@@ -249,21 +249,35 @@ export function Privacy() {
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'bg-primary-container text-on-primary-container rounded-lg',
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.cornerRadius('lg'),
           )}
         >
           <p
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
           >
             <span
-              className="material-symbols-outlined text-sm align-middle mr-1"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('sm'),
+                cm.verticalAlign('middle'),
+                cm.sp('mr', 1),
+              )}
               aria-hidden="true"
             >
               shield
             </span>
             {t('privacy.pledge.eyebrow', {}, { defaultValue: 'Honest trade privacy pledge' })}
           </p>
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+          >
             {t(
               'privacy.pledge.title',
               {},
@@ -287,7 +301,9 @@ export function Privacy() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-primary',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
                   )}
                 >
                   {t(`privacy.pledge.${rule.key}.badge`, {}, { defaultValue: rule.badge })}
@@ -296,17 +312,23 @@ export function Privacy() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
-                    'h-10 w-10 bg-primary-container text-on-primary-container',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                    aria-hidden="true"
+                  >
                     {rule.icon}
                   </span>
                 </span>
                 <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                   {t(`privacy.pledge.${rule.key}.title`, {}, { defaultValue: rule.title })}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(`privacy.pledge.${rule.key}.body`, {}, { defaultValue: rule.body })}
                 </p>
                 <p
@@ -314,10 +336,10 @@ export function Privacy() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-success',
+                    cm.textColor('success'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-sm" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     check_circle
                   </span>
                   {t(`privacy.pledge.${rule.key}.proof`, {}, { defaultValue: rule.proof })}
@@ -327,7 +349,7 @@ export function Privacy() {
           </div>
         </section>
 
-        <div className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {/* Bonded legal policy — the same copy the footer modal shows
               (@molecule/app-locales-legal-default), kept in sync by loadContent. */}
           <div dangerouslySetInnerHTML={{ __html: legalHtml }} />
@@ -338,7 +360,9 @@ export function Privacy() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t(
@@ -353,16 +377,22 @@ export function Privacy() {
               data-mol-id={`privacy-section-${idx + 1}`}
               className={cm.cn(cm.stack(3))}
             >
-              <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.fontFamily('display'),
+                )}
+              >
                 {t(`privacy.s${idx + 1}.heading`, {}, { defaultValue: section.heading })}
               </h2>
               {section.intro ? (
-                <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                   {t(`privacy.s${idx + 1}.intro`, {}, { defaultValue: section.intro })}
                 </p>
               ) : null}
               {section.paragraphs?.map((p, pi) => (
-                <p key={pi} className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+                <p key={pi} className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
                   {t(`privacy.s${idx + 1}.p${pi}`, {}, { defaultValue: p })}
                 </p>
               ))}
@@ -381,10 +411,17 @@ export function Privacy() {
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
                           cm.roundedFull,
-                          'h-8 w-8 shrink-0 bg-primary-container text-on-primary-container',
+                          cm.h(8),
+                          cm.w(8),
+                          cm.flexShrink(0),
+                          cm.bgColor('primary-container'),
+                          cm.textColor('on-primary-container'),
                         )}
                       >
-                        <span className="material-symbols-outlined text-base" aria-hidden="true">
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                          aria-hidden="true"
+                        >
                           verified
                         </span>
                       </span>
@@ -392,7 +429,13 @@ export function Privacy() {
                         <strong className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                           {t(`privacy.s${idx + 1}.b${bi}.title`, {}, { defaultValue: b.title })}
                         </strong>
-                        <span className={cm.cn(cm.textSize('sm'), 'block text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.display('block'),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
                           {t(`privacy.s${idx + 1}.b${bi}.body`, {}, { defaultValue: b.body })}
                         </span>
                       </span>
@@ -401,9 +444,9 @@ export function Privacy() {
                 </ul>
               ) : null}
               {section.table ? (
-                <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-                  <table className={'w-full text-left text-sm'}>
-                    <caption className="sr-only">
+                <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+                  <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
+                    <caption className={cm.srOnly}>
                       {t(
                         `privacy.s${idx + 1}.tableCaption`,
                         {},
@@ -411,7 +454,12 @@ export function Privacy() {
                       )}
                     </caption>
                     <thead>
-                      <tr className={'border-b border-outline-variant'}>
+                      <tr
+                        className={cm.cn(
+                          cm.borderWidth(undefined, 'bottom'),
+                          cm.borderColor('outline-variant'),
+                        )}
+                      >
                         {[
                           { def: 'Partner Entity' },
                           { def: 'Functional Purpose' },
@@ -425,7 +473,9 @@ export function Privacy() {
                               cm.sp('py', 3),
                               cm.textSize('xs'),
                               cm.fontWeight('semibold'),
-                              'text-on-surface-variant uppercase tracking-wider',
+                              cm.textColor('on-surface-variant'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
                             )}
                           >
                             {t(`privacy.s${idx + 1}.col${ci}`, {}, { defaultValue: col.def })}
@@ -437,7 +487,11 @@ export function Privacy() {
                       {section.table.map((row) => (
                         <tr
                           key={row.partner}
-                          className={'border-b border-outline-variant last:border-b-0'}
+                          className={cm.cn(
+                            cm.borderWidth(undefined, 'bottom'),
+                            cm.borderColor('outline-variant'),
+                            cm.when({ last: true }).borderWidth(0, 'bottom'),
+                          )}
                         >
                           <td
                             className={cm.cn(
@@ -452,7 +506,7 @@ export function Privacy() {
                             className={cm.cn(
                               cm.sp('px', 4),
                               cm.sp('py', 3),
-                              'text-on-surface-variant',
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {row.purpose}
@@ -461,7 +515,7 @@ export function Privacy() {
                             className={cm.cn(
                               cm.sp('px', 4),
                               cm.sp('py', 3),
-                              'text-on-surface-variant',
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {row.location}
@@ -470,7 +524,7 @@ export function Privacy() {
                             className={cm.cn(
                               cm.sp('px', 4),
                               cm.sp('py', 3),
-                              'text-on-surface-variant',
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {row.standard}
@@ -490,17 +544,20 @@ export function Privacy() {
           className={cm.cn(
             cm.stack(3),
             cm.sp('p', 8),
-            'bg-primary-container text-on-primary-container rounded-lg text-center',
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.cornerRadius('lg'),
+            cm.textAlign('center'),
           )}
         >
-          <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t(
               'privacy.enterprise.title',
               {},
               { defaultValue: 'Need a Signed BAA, Custom MSA, or Enterprise Data Addendum?' },
             )}
           </h3>
-          <p className={cm.cn(cm.prose, 'mx-auto max-w-2xl')}>
+          <p className={cm.cn(cm.prose, cm.sp('mx', 'auto'), cm.maxW('2xl'))}>
             {t(
               'privacy.enterprise.body',
               {},
@@ -519,7 +576,9 @@ export function Privacy() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('privacy.enterprise.cta', {}, { defaultValue: 'Request Addendum Pack' })}

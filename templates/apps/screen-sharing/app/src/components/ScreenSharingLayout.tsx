@@ -100,11 +100,27 @@ export function ScreenSharingLayout() {
             cm.flex({ align: 'center', justify: 'center', gap: 2 }),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'w-full py-2.5 rounded-xl text-white bg-gradient-to-r from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] hover:opacity-90 shadow-md shadow-[var(--color-brand-gradient-from)]/30 transition-all active:scale-[0.98]',
+            cm.w('full'),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+            cm.gradientTo({ var: '--color-brand-gradient-to' }),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.shadow('md'),
+            cm.shadowColor({ var: '--color-brand-gradient-from' }, 30),
+            cm.transition('all'),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-base inline-block animate-pulse')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.display('inline-block'),
+              cm.animation('pulse'),
+            )}
             style={{ color: 'var(--color-live-indicator)' }}
           >
             radio_button_checked
@@ -119,7 +135,7 @@ export function ScreenSharingLayout() {
           cm.textSize('sm'),
           cm.sp('px', 3),
           cm.stack(1),
-          'overflow-y-auto',
+          cm.overflow('auto', 'y'),
         )}
       >
         <SidebarSectionHeader label={t('nav.workspace', {}, { defaultValue: 'Workspace' })} />
@@ -142,7 +158,9 @@ export function ScreenSharingLayout() {
           cm.flex({ align: 'center', gap: 3 }),
           cm.cursorPointer,
           cm.sp('p', 2),
-          'rounded-lg hover:bg-surface-container transition-colors',
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+          cm.transition('colors'),
         )}
       >
         <div
@@ -151,41 +169,75 @@ export function ScreenSharingLayout() {
             cm.w(9),
             cm.h(9),
             cm.fontWeight('bold'),
-            'rounded-full bg-gradient-to-br from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] text-white text-sm',
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+            cm.gradientTo({ var: '--color-brand-gradient-to' }),
+            cm.textColor('white'),
+            cm.textSize('sm'),
           )}
         >
           {(user?.name || user?.email || 'G').slice(0, 1).toUpperCase()}
         </div>
-        <div className={cm.cn(cm.flex1, 'min-w-0')}>
+        <div className={cm.cn(cm.flex1, cm.minW(0))}>
           <div
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'truncate text-on-surface',
+              cm.textTruncate,
+              cm.textColor('on-surface'),
             )}
           >
             {user?.name || user?.email || t('nav.you', {}, { defaultValue: 'You' })}
           </div>
-          <div className={cm.cn('text-[10px] uppercase tracking-widest text-on-surface-variant')}>
+          <div
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('nav.viewProfile', {}, { defaultValue: 'View profile' })}
           </div>
         </div>
       </NavLink>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+        )}
+      >
         <UserMenu />
       </div>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+        )}
+      >
         <ThemeToggle />
       </div>
     </div>
   )
 
   return (
-    <ResponsiveAppShell sidebarWidth={260} className="bg-surface text-on-surface antialiased">
+    <ResponsiveAppShell
+      sidebarWidth={260}
+      className={cm.cn(cm.bgColor('surface'), cm.textColor('on-surface'), cm.antialiased)}
+    >
       {/* Mobile top bar — the shell renders the menu trigger itself. */}
       <ResponsiveAppShell.TopBar
         mobileOnly
-        className="bg-surface-container-lowest/95 backdrop-blur border-outline-variant"
+        className={cm.cn(
+          cm.bgColor('surface-container-lowest', 95),
+          cm.backdropBlur(),
+          cm.borderColor('outline-variant'),
+        )}
         brand={
           <Link to="/library" className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
             <BrandWordmark as="span" size="sm" />
@@ -199,11 +251,19 @@ export function ScreenSharingLayout() {
               cm.flex({ align: 'center', justify: 'center', gap: 1 }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'min-h-[40px] px-3 rounded-full text-white bg-gradient-to-r from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] active:scale-[0.98] transition-transform',
+              cm.minH({ px: 40 }),
+              cm.sp('px', 3),
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+              cm.gradientTo({ var: '--color-brand-gradient-to' }),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+              cm.transition('transform'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-base animate-pulse')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.animation('pulse'))}
               style={{ color: 'var(--color-live-indicator)' }}
             >
               radio_button_checked
@@ -214,20 +274,22 @@ export function ScreenSharingLayout() {
       />
 
       <ResponsiveAppShell.Sidebar
-        className="bg-surface-container-lowest border-outline-variant"
+        className={cm.cn(cm.bgColor('surface-container-lowest'), cm.borderColor('outline-variant'))}
         footer={footer}
       >
         {nav}
       </ResponsiveAppShell.Sidebar>
 
       <ResponsiveAppShell.Drawer
-        className="bg-surface-container-lowest border-outline-variant"
+        className={cm.cn(cm.bgColor('surface-container-lowest'), cm.borderColor('outline-variant'))}
         footer={footer}
       >
         {nav}
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className={cm.cn(cm.sp('p', 4), 'md:p-8')}>
+      <ResponsiveAppShell.Content
+        className={cm.cn(cm.sp('p', 4), cm.when({ from: 'md' }).sp('p', 8))}
+      >
         <Outlet />
         <Footer />
       </ResponsiveAppShell.Content>
@@ -242,7 +304,10 @@ function SidebarSectionHeader({ label }: { label: string }) {
       <span
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-[11px] uppercase tracking-[0.2em] text-on-surface-variant',
+          cm.textSize({ px: 11 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.2 }),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -271,10 +336,22 @@ function SidebarLink({
         cm.flex({ align: 'center', gap: 3 }),
         cm.sp('px', 3),
         cm.sp('py', 2),
-        'min-h-[40px] rounded-lg transition-all',
+        cm.minH({ px: 40 }),
+        cm.cornerRadius('lg'),
+        cm.transition('all'),
         active
-          ? 'bg-gradient-to-r from-[var(--color-brand-gradient-from)]/15 to-[var(--color-brand-gradient-to)]/10 text-[var(--color-brand-gradient-from)] font-semibold'
-          : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+          ? cm.cn(
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--color-brand-gradient-from' }, 15),
+              cm.gradientTo({ var: '--color-brand-gradient-to' }, 10),
+              cm.textColor({ var: '--color-brand-gradient-from' }),
+              cm.fontWeight('semibold'),
+            )
+          : cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+            ),
       )}
     >
       <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>{icon}</span>

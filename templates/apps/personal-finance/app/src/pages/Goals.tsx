@@ -53,19 +53,26 @@ function Goals() {
 
   return (
     <FinanceShell>
-      <div className={cm.cn(cm.flex1, cm.sp('p', 10), 'max-w-7xl', cm.mxAuto)}>
+      <div className={cm.cn(cm.flex1, cm.sp('p', 10), cm.maxW('7xl'), cm.mxAuto)}>
         <GoalsPageHeader onAddGoal={() => navigate('/goals/new')} showForm={false} />
         {loading ? (
           <div
-            className={cm.cn(cm.grid({ gap: 'xl' }), cm.sp('mb', 16), 'grid-cols-1 md:grid-cols-2')}
+            className={cm.cn(
+              cm.grid({ gap: 'xl' }),
+              cm.sp('mb', 16),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
           >
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'rounded-3xl',
-                  'bg-surface-container-lowest shadow-sm animate-pulse',
+                  cm.cornerRadius('3xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
+                  cm.animation('pulse'),
                 )}
                 style={{ minHeight: 200 }}
               />
@@ -73,7 +80,13 @@ function Goals() {
           </div>
         ) : error ? (
           <div
-            className={cm.cn(cm.sp('mb', 8), cm.sp('p', 4), 'text-error bg-error-light rounded-xl')}
+            className={cm.cn(
+              cm.sp('mb', 8),
+              cm.sp('p', 4),
+              cm.textColor('error'),
+              cm.bgColor('error-light'),
+              cm.cornerRadius('xl'),
+            )}
           >
             {error}
           </div>

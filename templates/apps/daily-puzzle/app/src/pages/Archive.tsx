@@ -89,11 +89,18 @@ export function Archive() {
   }, [http, t])
 
   return (
-    <section className={cm.cn(cm.container({ size: 'md' }), 'py-10')}>
+    <section className={cm.cn(cm.container({ size: 'md' }), cm.sp('py', 10))}>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('archive.title', {}, { defaultValue: 'Archive' })}
       </h1>
-      <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant mt-1 mb-6')}>
+      <p
+        className={cm.cn(
+          cm.textSize('base'),
+          cm.textColor('on-surface-variant'),
+          cm.sp('mt', 1),
+          cm.sp('mb', 6),
+        )}
+      >
         {t(
           'archive.subhead',
           {},
@@ -119,17 +126,24 @@ export function Archive() {
               className={cm.cn(
                 cm.card(),
                 cm.flex({ align: 'center', justify: 'between' }),
-                'px-4 py-3 hover:border-primary/50 transition-colors',
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                cm.transition('colors'),
               )}
               data-mol-id={`archive-link-${day.date}`}
             >
               <span className={cm.cn(cm.flex({ align: 'center', gap: 3 }))}>
                 <span
-                  className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {formatDay(day.date)}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'archive.puzzleNumber',
                     { number: day.puzzleNumber },
@@ -140,7 +154,9 @@ export function Archive() {
               <span className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
                 {day.played ? (
                   day.solved ? (
-                    <span className={cm.cn(cm.badge({ variant: 'success' }), 'font-semibold')}>
+                    <span
+                      className={cm.cn(cm.badge({ variant: 'success' }), cm.fontWeight('semibold'))}
+                    >
                       {t(
                         'archive.solvedIn',
                         { count: day.attempts },
@@ -150,12 +166,14 @@ export function Archive() {
                       )}
                     </span>
                   ) : (
-                    <span className={cm.cn(cm.badge({ variant: 'error' }), 'font-semibold')}>
+                    <span
+                      className={cm.cn(cm.badge({ variant: 'error' }), cm.fontWeight('semibold'))}
+                    >
                       {t('archive.missed', {}, { defaultValue: 'Missed' })}
                     </span>
                   )
                 ) : (
-                  <span className={cm.cn(cm.badge({ variant: 'info' }), 'font-semibold')}>
+                  <span className={cm.cn(cm.badge({ variant: 'info' }), cm.fontWeight('semibold'))}>
                     {t('archive.notPlayed', {}, { defaultValue: 'Not played' })}
                   </span>
                 )}
@@ -169,13 +187,15 @@ export function Archive() {
       {/* Board inspection: your latest solve, reconstructed tile by tile. */}
       {inspection && (
         <section
-          className={cm.cn(cm.card(), cm.cardPadding('md'), cm.stack(4), 'mt-6')}
+          className={cm.cn(cm.card(), cm.cardPadding('md'), cm.stack(4), cm.sp('mt', 6))}
           data-mol-id="archive-inspection"
         >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 2 }),
-              'border-b border-outline-variant/60 pb-3',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.sp('pb', 3),
             )}
           >
             <div>
@@ -183,12 +203,14 @@ export function Archive() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wider text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('archive.inspection.eyebrow', {}, { defaultValue: 'Board inspection' })}
               </p>
-              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'mt-0.5')}>
+              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mt', 0.5))}>
                 {t(
                   'archive.inspection.title',
                   { number: inspection.puzzleNumber },
@@ -197,7 +219,11 @@ export function Archive() {
               </h2>
             </div>
             <span
-              className={cm.cn(cm.badge({ variant: 'success' }), 'font-semibold whitespace-nowrap')}
+              className={cm.cn(
+                cm.badge({ variant: 'success' }),
+                cm.fontWeight('semibold'),
+                cm.whiteSpace('nowrap'),
+              )}
             >
               {t(
                 'archive.inspection.solvedIn',
@@ -206,10 +232,16 @@ export function Archive() {
               )}
             </span>
           </div>
-          <div className={cm.cn('flex justify-center')}>
+          <div className={cm.cn(cm.display('flex'), cm.justifyContent('center'))}>
             <PuzzleBoard guesses={inspection.guesses} animate={false} />
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant text-center')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
+            )}
+          >
             {t(
               'archive.inspection.note',
               {},

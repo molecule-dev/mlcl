@@ -241,16 +241,33 @@ export function Orders() {
   return (
     <div className={cm.stack(6)}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('orders.eyebrow', {}, { defaultValue: 'Movement' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('orders.title', {}, { defaultValue: 'Orders' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'orders.subtitle',
               {},
@@ -267,11 +284,18 @@ export function Orders() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-white shadow shadow-primary/30 hover:opacity-95',
+              cm.cornerRadius('lg'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-dark'),
+              cm.textColor('white'),
+              cm.shadow(),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(95),
             )}
             onClick={openCreate}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="add">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="add">
               add
             </span>
             {t('orders.create', {}, { defaultValue: 'Create order' })}
@@ -279,7 +303,15 @@ export function Orders() {
         </div>
       </header>
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <InventoryKpiCard
           label={t('orders.kpis.openInbound', {}, { defaultValue: 'Open inbound' })}
           value={String(openInbound)}
@@ -310,7 +342,11 @@ export function Orders() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('p', 4),
-          'flex-wrap rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.flexWrap('wrap'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         {(['all', 'inbound', 'outbound'] as const).map((option) => (
@@ -323,10 +359,16 @@ export function Orders() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'rounded-md uppercase tracking-wider transition-colors',
+              cm.cornerRadius('md'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.transition('colors'),
               direction === option
-                ? 'bg-primary text-white shadow'
-                : 'text-on-surface-variant hover:bg-background-secondary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow())
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                  ),
             )}
           >
             {t(
@@ -342,7 +384,12 @@ export function Orders() {
         <div
           role="alert"
           className={cm.cn(
-            'rounded-lg bg-error-container text-on-error-container px-4 py-3 text-sm',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -351,11 +398,15 @@ export function Orders() {
 
       <section
         className={cm.cn(
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
+          cm.overflow('hidden'),
         )}
       >
-        <div className={cm.cn('overflow-x-auto')}>
-          <table className={cm.cn(cm.w('full'), 'text-left')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
             <thead>
               <tr style={{ backgroundColor: 'var(--color-background-secondary)' }}>
                 <Th label={t('orders.col.reference', {}, { defaultValue: 'Reference' })} />
@@ -367,12 +418,18 @@ export function Orders() {
                 <Th label={t('nav.status', {}, { defaultValue: 'Status' })} />
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {loading && (
                 <tr>
                   <td
                     colSpan={7}
-                    className={cm.cn('px-4 py-6 text-center text-sm text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 6),
+                      cm.textAlign('center'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('orders.loading', {}, { defaultValue: 'Loading orders…' })}
                   </td>
@@ -382,7 +439,13 @@ export function Orders() {
                 <tr>
                   <td
                     colSpan={7}
-                    className={cm.cn('px-4 py-6 text-center text-sm text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 6),
+                      cm.textAlign('center'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'orders.empty',
@@ -397,20 +460,30 @@ export function Orders() {
                 return (
                   <tr
                     key={row.id}
-                    className={cm.cn('hover:bg-background-secondary transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                      cm.transition('colors'),
+                    )}
                   >
-                    <td className={cm.cn('px-4 py-3')}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <Link
                         to={`/orders/${row.id}`}
                         className={cm.cn(
-                          'font-mono text-sm font-semibold text-primary hover:underline',
+                          cm.fontFamily('mono'),
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
                         )}
                       >
                         {row.reference}
                       </Link>
                       <p
                         className={cm.cn(
-                          'text-[11px] text-on-surface-variant uppercase tracking-wider',
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                       >
                         {row.type === 'inbound'
@@ -418,26 +491,75 @@ export function Orders() {
                           : t('orders.row.so', {}, { defaultValue: 'Sales order' })}
                       </p>
                     </td>
-                    <td className={cm.cn('px-4 py-3 text-sm text-on-surface')}>{row.partner}</td>
-                    <td className={cm.cn('px-4 py-3 text-sm text-on-surface-variant')}>
+                    <td
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
+                      {row.partner}
+                    </td>
+                    <td
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {row.warehouse}
                     </td>
-                    <td className={cm.cn('px-4 py-3 text-sm text-on-surface tabular-nums')}>
+                    <td
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {row.expectedAt}
                     </td>
-                    <td className={cm.cn('px-4 py-3 text-right font-mono text-sm tabular-nums')}>
+                    <td
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {row.totalUnits}
                     </td>
-                    <td className={cm.cn('px-4 py-3 text-right font-mono text-sm tabular-nums')}>
+                    <td
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textAlign('right'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       $
                       {(row.totalValueCents / 100).toLocaleString(undefined, {
                         minimumFractionDigits: 2,
                       })}
                     </td>
-                    <td className={cm.cn('px-4 py-3')}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <span
                         className={cm.cn(
-                          'inline-flex rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em]',
+                          cm.display('inline-flex'),
+                          cm.cornerRadius('full'),
+                          cm.sp('px', 3),
+                          cm.sp('py', 1),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing({ em: 0.16 }),
                         )}
                         style={{ backgroundColor: status?.tone.bg, color: status?.tone.text }}
                       >
@@ -462,7 +584,14 @@ export function Orders() {
         title={t('orders.create', {}, { defaultValue: 'Create order' })}
       >
         <form onSubmit={submitCreate} className={cm.stack(4)}>
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(3),
+            )}
+          >
             <Field
               id="ord-reference"
               label={t('orders.form.reference', {}, { defaultValue: 'Reference' })}
@@ -552,7 +681,12 @@ export function Orders() {
             <div
               role="alert"
               className={cm.cn(
-                'rounded-lg bg-error-container text-on-error-container px-4 py-3 text-sm',
+                cm.cornerRadius('lg'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.textSize('sm'),
               )}
             >
               {submitError}
@@ -567,7 +701,11 @@ export function Orders() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant text-on-surface hover:bg-background-secondary',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('background-secondary'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -582,7 +720,11 @@ export function Orders() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-lg bg-primary text-white hover:opacity-95 disabled:opacity-60',
+                cm.cornerRadius('lg'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {submitting
@@ -601,8 +743,14 @@ function Th({ label, align = 'left' }: { label: string; align?: 'left' | 'right'
   return (
     <th
       className={cm.cn(
-        'px-4 py-3 text-[10px] font-black uppercase tracking-[0.16em] text-on-surface-variant',
-        align === 'right' ? 'text-right' : 'text-left',
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        cm.textSize({ px: 10 }),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing({ em: 0.16 }),
+        cm.textColor('on-surface-variant'),
+        align === 'right' ? cm.textAlign('right') : cm.textAlign('left'),
       )}
     >
       {label}

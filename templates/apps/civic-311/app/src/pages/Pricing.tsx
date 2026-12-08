@@ -283,16 +283,18 @@ export function Pricing() {
 
   const tr = (key: string, def: string, values?: Record<string, string>): string =>
     t(key, values ?? {}, { defaultValue: def })
-  const h2 = cm.cn(cm.textSize('2xl'), cm.fontWeight('semibold'), 'text-on-surface')
+  const h2 = cm.cn(cm.textSize('2xl'), cm.fontWeight('semibold'), cm.textColor('on-surface'))
   const eyebrow = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('bold'),
-    'uppercase tracking-wider text-primary',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('wider'),
+    cm.textColor('primary'),
   )
   const badgeTone: Record<string, string> = {
-    muted: 'bg-surface-container text-on-surface-variant',
-    accent: 'bg-secondary-container text-on-secondary-container',
-    primary: 'bg-primary-fixed text-on-primary-fixed',
+    muted: cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
+    accent: cm.cn(cm.bgColor('secondary-container'), cm.textColor('on-secondary-container')),
+    primary: cm.cn(cm.bgColor('primary-fixed'), cm.textColor('on-primary-fixed')),
   }
 
   return (
@@ -321,7 +323,15 @@ export function Pricing() {
         <div className={cm.stack(3)}>
           <div
             className={cm.cn(
-              'mx-auto inline-flex items-center rounded-xl border border-outline-variant/40 bg-surface-container p-1 shadow-sm',
+              cm.sp('mx', 'auto'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container'),
+              cm.sp('p', 1),
+              cm.shadow('sm'),
             )}
           >
             <button
@@ -335,7 +345,13 @@ export function Pricing() {
                 className={cm.cn(
                   cm.sp('px', 2),
                   cm.sp('py', 1),
-                  'rounded-full bg-on-primary-container text-[11px] font-bold uppercase tracking-wider text-on-primary-fixed',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('on-primary-container'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-primary-fixed'),
                 )}
               >
                 {tr('pricing.annualSave', 'Save 15% + GIS Audit')}
@@ -350,7 +366,9 @@ export function Pricing() {
               <span>{tr('pricing.monthly', 'Monthly Operational')}</span>
             </button>
           </div>
-          <p className={cm.cn(cm.textCenter, cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textCenter, cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+          >
             {tr(
               'pricing.fiscalNote',
               'Fiscal Year 2025/2026 encumbrance vouchers supported via Standard Municipal PO.',
@@ -359,7 +377,16 @@ export function Pricing() {
         </div>
 
         {/* Municipal tier grid */}
-        <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-2 xl:grid-cols-4">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.alignItems('stretch'),
+            cm.gap(6),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(4),
+          )}
+        >
           {CIVIC_TIERS.map((tier) => (
             <div
               key={tier.id}
@@ -367,10 +394,20 @@ export function Pricing() {
               className={cm.cn(
                 cm.flex({ direction: 'col', justify: 'between' }),
                 cm.sp('p', 6),
-                'relative rounded-xl',
+                cm.position('relative'),
+                cm.cornerRadius('xl'),
                 tier.featured
-                  ? 'border-2 border-primary bg-surface-container-lowest shadow-md'
-                  : 'border border-outline-variant/40 bg-surface-container-lowest',
+                  ? cm.cn(
+                      cm.borderWidth(2),
+                      cm.borderColor('primary'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.shadow('md'),
+                    )
+                  : cm.cn(
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.bgColor('surface-container-lowest'),
+                    ),
               )}
             >
               {tier.featured && (
@@ -392,7 +429,7 @@ export function Pricing() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'rounded-full',
+                      cm.cornerRadius('full'),
                       badgeTone[tier.badgeTone],
                     )}
                   >
@@ -400,8 +437,9 @@ export function Pricing() {
                   </span>
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-[20px]',
-                      tier.id === 'regional' ? 'text-tertiary' : 'text-primary',
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 20 }),
+                      tier.id === 'regional' ? cm.textColor('tertiary') : cm.textColor('primary'),
                     )}
                   >
                     {tier.icon}
@@ -412,15 +450,28 @@ export function Pricing() {
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
                     cm.sp('mb', 1),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {tr(`pricing.tier.${tier.id}.title`, tier.title)}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 5), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.sp('mb', 5),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {tr(`pricing.tier.${tier.id}.body`, tier.body)}
                 </p>
-                <div className={cm.cn(cm.sp('mb', 6), 'border-b border-outline-variant/40 pb-6')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('mb', 6),
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.sp('pb', 6),
+                  )}
+                >
                   <div className={cm.flex({ align: 'baseline', gap: 1 })}>
                     {tier.priceAnnual === null ? (
                       <span className={cnPrice(cm, 'text-3xl')}>
@@ -432,7 +483,9 @@ export function Pricing() {
                       </span>
                     )}
                     {tier.priceAnnual !== null && (
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {tier.priceAnnual === 0
                           ? tr('pricing.foreverFree', '/ forever free')
                           : tr('pricing.perMonth', '/ month')}
@@ -444,8 +497,8 @@ export function Pricing() {
                       cm.textSize('xs'),
                       cm.sp('mt', 1),
                       tier.id === 'resident'
-                        ? 'font-medium text-primary'
-                        : 'text-on-surface-variant',
+                        ? cm.cn(cm.fontWeight('medium'), cm.textColor('primary'))
+                        : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {tr(`pricing.tier.${tier.id}.priceNote`, tier.priceNote)}
@@ -456,17 +509,25 @@ export function Pricing() {
                     cm.stack(3),
                     cm.textSize('sm'),
                     cm.sp('mb', 6),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {tier.features.map((f, i) => (
                     <li key={i} className={cm.flex({ align: 'start', gap: 'sm' })}>
-                      <span className="material-symbols-outlined mt-0.5 shrink-0 text-[18px] text-primary">
+                      <span
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.sp('mt', 0.5),
+                          cm.flexShrink(0),
+                          cm.textSize({ px: 18 }),
+                          cm.textColor('primary'),
+                        )}
+                      >
                         check_circle
                       </span>
                       <span>
                         {f.bold && (
-                          <strong className="text-on-surface">
+                          <strong className={cm.textColor('on-surface')}>
                             {tr(`pricing.tier.${tier.id}.f${i}Bold`, f.bold)}
                           </strong>
                         )}
@@ -552,12 +613,26 @@ export function Pricing() {
               )}
             </p>
           </div>
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.alignItems('start'),
+              cm.gap(8),
+              cm.when({ from: 'lg' }).gridColumns(12),
+            )}
+          >
             {/* Ward parameter sliders */}
             <div
               className={cm.cn(
                 cm.stack(6),
-                'rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-6 shadow-sm lg:col-span-5',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface-container-lowest'),
+                cm.sp('p', 6),
+                cm.shadow('sm'),
+                cm.when({ from: 'lg' }).columnSpan(5),
               )}
             >
               <h3
@@ -565,10 +640,10 @@ export function Pricing() {
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
-                <span className="material-symbols-outlined text-primary">tune</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}>tune</span>
                 {tr('pricing.roi.params', 'Ward Parameters')}
               </h3>
               <label className={cm.stack(2)}>
@@ -594,7 +669,8 @@ export function Pricing() {
                   className={cm.cn(
                     cm.flex({ justify: 'between' }),
                     cm.textSize('xs'),
-                    'font-mono text-on-surface-variant',
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span>{tr('pricing.roi.ticketsMin', '2k (Borough)')}</span>
@@ -625,7 +701,8 @@ export function Pricing() {
                   className={cm.cn(
                     cm.flex({ justify: 'between' }),
                     cm.textSize('xs'),
-                    'font-mono text-on-surface-variant',
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span>5</span>
@@ -650,7 +727,7 @@ export function Pricing() {
                   value={rate}
                   onChange={(e) => setRate(Number(e.target.value))}
                 />
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {tr(
                     'pricing.roi.rateNote',
                     'Includes municipal benefits, equipment mobilization, and fuel allowance.',
@@ -662,7 +739,9 @@ export function Pricing() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mb', 2),
-                    'block font-medium text-on-surface-variant',
+                    cm.display('block'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {tr('pricing.roi.presets', 'Riverton Precinct Benchmarks:')}
@@ -693,11 +772,25 @@ export function Pricing() {
               </div>
             </div>
             {/* ROI metric bentos */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.gap(4),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'lg' }).columnSpan(7),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.flex({ direction: 'col', justify: 'between' }),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-6 shadow-sm sm:col-span-2',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('p', 6),
+                  cm.shadow('sm'),
+                  cm.when({ from: 'sm' }).columnSpan(2),
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}>
@@ -706,7 +799,9 @@ export function Pricing() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'uppercase tracking-wider text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {tr('pricing.roi.savingsLabel', 'Estimated Annual Fiscal Recovery')}
@@ -715,28 +810,57 @@ export function Pricing() {
                       className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), cm.sp('mt', 1))}
                     >
                       <span
-                        className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'text-primary')}
+                        className={cm.cn(
+                          cm.textSize('4xl'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('primary'),
+                        )}
                         data-mol-id="pricing-roi-savings"
                       >
                         ${fmt(dollarSavings)}
                       </span>
-                      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+                      >
                         {tr('pricing.roi.perFiscalYear', '/ municipal fiscal yr')}
                       </span>
                     </div>
                   </div>
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-container text-on-primary">
-                    <span className="material-symbols-outlined text-[24px]">savings</span>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.h(12),
+                      cm.w(12),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary'),
+                    )}
+                  >
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}>
+                      savings
+                    </span>
                   </div>
                 </div>
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('mt', 4),
-                    'border-t border-outline-variant/40 pt-4 text-xs text-on-surface-variant',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.sp('pt', 4),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[18px] text-primary">
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 18 }),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     verified
                   </span>
                   <span>
@@ -750,11 +874,22 @@ export function Pricing() {
               <div
                 className={cm.cn(
                   cm.flex({ direction: 'col', justify: 'between' }),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-sm',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('p', 5),
+                  cm.shadow('sm'),
                 )}
               >
                 <div>
-                  <span className={cm.cn(cm.textSize('xs'), 'font-medium text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {tr('pricing.roi.rollsLabel', 'Duplicate Truck Rolls Avoided')}
                   </span>
                   <p
@@ -762,13 +897,19 @@ export function Pricing() {
                       cm.textSize('xl'),
                       cm.fontWeight('bold'),
                       cm.sp('mt', 1),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {fmt(duplicatesAvoided)} {tr('pricing.roi.rolls', 'rolls')}
                   </p>
                 </div>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mt', 3),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {tr(
                     'pricing.roi.rollsNote',
                     'Saves ~1,870 staff hours in unnecessary travel and redundant on-site assessments.',
@@ -778,11 +919,22 @@ export function Pricing() {
               <div
                 className={cm.cn(
                   cm.flex({ direction: 'col', justify: 'between' }),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-sm',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('p', 5),
+                  cm.shadow('sm'),
                 )}
               >
                 <div>
-                  <span className={cm.cn(cm.textSize('xs'), 'font-medium text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {tr('pricing.roi.turnaroundLabel', 'Turnaround SLA Improvement')}
                   </span>
                   <p
@@ -790,13 +942,19 @@ export function Pricing() {
                       cm.textSize('xl'),
                       cm.fontWeight('bold'),
                       cm.sp('mt', 1),
-                      'text-primary',
+                      cm.textColor('primary'),
                     )}
                   >
                     {tr('pricing.roi.turnaround', '-42.4% Faster')}
                   </p>
                 </div>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 3), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mt', 3),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {tr(
                     'pricing.roi.turnaroundNote',
                     'From 6.2 day average down to 3.5 days for Tier-2 road and pothole repairs.',
@@ -806,24 +964,45 @@ export function Pricing() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-                  'rounded-xl border border-outline-variant/40 bg-surface-container p-5 sm:col-span-2',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container'),
+                  cm.sp('p', 5),
+                  cm.when({ from: 'sm' }).columnSpan(2),
                 )}
               >
                 <div className={cm.flex({ align: 'center', gap: 'md' })}>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-outline-variant/40 bg-surface-container-lowest text-primary">
-                    <span className="material-symbols-outlined text-[20px]">description</span>
+                  <span
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.h(10),
+                      cm.w(10),
+                      cm.flexShrink(0),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('primary'),
+                    )}
+                  >
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
+                      description
+                    </span>
                   </span>
                   <div>
                     <h4
                       className={cm.cn(
                         cm.textSize('base'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {tr('pricing.roi.sunshine.title', 'Sunshine Act Automation')}
                     </h4>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {tr(
                         'pricing.roi.sunshine.body',
                         'Averages 340 staff hours saved on public FOIA record redactions per quarter.',
@@ -836,7 +1015,15 @@ export function Pricing() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'shrink-0 rounded-lg border border-primary text-sm font-semibold text-primary transition-colors hover:bg-surface-container-lowest',
+                    cm.flexShrink(0),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('primary'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('primary'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
                   )}
                   href="mailto:comptroller@rivertonpa.gov?subject=Audit%20Memo"
                 >
@@ -863,10 +1050,28 @@ export function Pricing() {
               )}
             </p>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm">
-            <table className="w-full border-collapse text-left">
+          <div
+            className={cm.cn(
+              cm.overflow('auto', 'x'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
+          >
+            <table
+              className={cm.cn(cm.w('full'), cm.tableBorders('collapse'), cm.textAlign('left'))}
+            >
               <thead>
-                <tr className="border-b border-outline-variant/40 bg-surface-container text-on-surface">
+                <tr
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   <th
                     className={cm.cn(
                       cm.sp('py', 4),
@@ -884,18 +1089,31 @@ export function Pricing() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant/30 text-sm text-on-surface-variant">
+              <tbody
+                className={cm.cn(
+                  cm.divider('y'),
+                  cm.dividerColor('outline-variant', 30),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {FEATURE_MATRIX.map((row, i) =>
                   row.category ? (
                     <tr
                       key={i}
-                      className="bg-surface-container-low text-xs font-bold text-on-surface"
+                      className={cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       <td
                         className={cm.cn(
                           cm.sp('py', 3),
                           cm.sp('px', 6),
-                          'uppercase tracking-wider',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wider'),
                         )}
                         colSpan={4}
                       >
@@ -903,13 +1121,19 @@ export function Pricing() {
                       </td>
                     </tr>
                   ) : (
-                    <tr key={i} className="transition-colors hover:bg-surface-container-low">
+                    <tr
+                      key={i}
+                      className={cm.cn(
+                        cm.transition('colors'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      )}
+                    >
                       <td
                         className={cm.cn(
                           cm.sp('py', 4),
                           cm.sp('px', 6),
                           cm.fontWeight('medium'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {tr(`pricing.matrix.r${i}.cap`, row.capability ?? '')}
@@ -937,7 +1161,11 @@ export function Pricing() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.flex({ direction: 'col', align: 'center', justify: 'between', gap: 'lg' }),
-              'rounded-2xl border border-outline-variant/40 bg-surface-container lg:flex-row',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container'),
+              cm.when({ from: 'lg' }).flexDirection('row'),
             )}
           >
             <div className={cm.stack(4)}>
@@ -956,7 +1184,13 @@ export function Pricing() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded-md border border-outline-variant/40 bg-surface-container-lowest font-mono font-medium text-on-surface-variant',
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {tr(`pricing.rfp.badge.${id}`, badge)}
@@ -964,7 +1198,11 @@ export function Pricing() {
                 ))}
               </div>
               <h2
-                className={cm.cn(cm.textSize('xl'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {tr('pricing.rfp.title', 'Sole Source Justification & Municipal RFP Packet')}
               </h2>
@@ -975,13 +1213,20 @@ export function Pricing() {
                 )}
               </p>
             </div>
-            <div className={cm.cn(cm.stack(3), 'w-full shrink-0 sm:w-auto')}>
+            <div
+              className={cm.cn(
+                cm.stack(3),
+                cm.w('full'),
+                cm.flexShrink(0),
+                cm.when({ from: 'sm' }).w('auto'),
+              )}
+            >
               <a
                 data-mol-id="pricing-rfp-download"
                 className={cnBtnPrimary(cm)}
                 href="mailto:procurement@rivertonpa.gov?subject=RFP%20Packet"
               >
-                <span className="material-symbols-outlined text-[20px]">download</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>download</span>
                 {tr('pricing.rfp.download', 'Download RFP & Sole Source Packet')}
               </a>
               <a
@@ -989,7 +1234,7 @@ export function Pricing() {
                 className={cnBtnOutline(cm)}
                 href="mailto:procurement@rivertonpa.gov?subject=Briefing"
               >
-                <span className="material-symbols-outlined text-[20px]">schedule</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>schedule</span>
                 {tr('pricing.rfp.briefing', 'Schedule Legal/Procurement Briefing')}
               </a>
             </div>
@@ -1014,24 +1259,49 @@ export function Pricing() {
             {FAQS.map((faq, i) => (
               <details
                 key={faq.id}
-                className="group rounded-xl border border-outline-variant/40 bg-surface-container-lowest p-5 transition-all [&_summary::-webkit-details-marker]:hidden"
+                className={cm.cn(
+                  'group',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.sp('p', 5),
+                  cm.transition('all'),
+                  cm.appStyle('hide-summary-marker'),
+                )}
                 open={i === 0}
               >
                 <summary
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-                    'cursor-pointer text-base font-semibold text-on-surface',
+                    cm.cursor('pointer'),
+                    cm.textSize('base'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   <span>{tr(`pricing.faq.${faq.id}.q`, faq.q)}</span>
-                  <span className="material-symbols-outlined shrink-0 text-on-surface-variant transition-transform group-open:rotate-180">
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.flexShrink(0),
+                      cm.textColor('on-surface-variant'),
+                      cm.transition('transform'),
+                      cm.when({ group: 'open' }).rotate(180),
+                    )}
+                  >
                     expand_more
                   </span>
                 </summary>
                 <div
                   className={cm.cn(
                     cm.sp('mt', 4),
-                    'border-t border-outline-variant/40 pt-2 text-sm leading-relaxed text-on-surface-variant',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.sp('pt', 2),
+                    cm.textSize('sm'),
+                    cm.lineHeight('relaxed'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {tr(`pricing.faq.${faq.id}.a`, faq.a)}
@@ -1053,20 +1323,41 @@ const cnToggle = (cm: ReturnType<typeof getClassMap>, active: boolean): string =
     cm.sp('px', 5),
     cm.sp('py', 3),
     cm.roundedFull,
-    'text-sm transition-all',
+    cm.textSize('sm'),
+    cm.transition('all'),
     active
-      ? 'bg-surface-container-lowest font-semibold text-primary shadow-sm'
-      : 'font-medium text-on-surface-variant hover:text-on-surface',
+      ? cm.cn(
+          cm.bgColor('surface-container-lowest'),
+          cm.fontWeight('semibold'),
+          cm.textColor('primary'),
+          cm.shadow('sm'),
+        )
+      : cm.cn(
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        ),
   )
 
 const cnPrice = (cm: ReturnType<typeof getClassMap>, size: string, primary = false): string =>
-  cm.cn(size, cm.fontWeight('bold'), primary ? 'text-primary' : 'text-on-surface')
+  cm.cn(size, cm.fontWeight('bold'), primary ? cm.textColor('primary') : cm.textColor('on-surface'))
 
 const cnFeaturedBadge = (cm: ReturnType<typeof getClassMap>): string =>
   cm.cn(
     cm.sp('px', 3),
     cm.sp('py', 1),
-    'absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-primary text-xs font-bold uppercase tracking-wide text-on-primary shadow-sm',
+    cm.position('absolute'),
+    cm.offset('top', -3.5),
+    cm.offset('left', '1/2'),
+    cm.translateX('-1/2'),
+    cm.cornerRadius('full'),
+    cm.bgColor('primary'),
+    cm.textSize('xs'),
+    cm.fontWeight('bold'),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('wide'),
+    cm.textColor('on-primary'),
+    cm.shadow('sm'),
   )
 
 const cnTierCta = (
@@ -1080,36 +1371,60 @@ const cnTierCta = (
     cm.textCenter,
     cm.sp('px', 4),
     cm.sp('py', 3),
-    'rounded-lg',
+    cm.cornerRadius('lg'),
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
-    'transition-colors',
+    cm.transition('colors'),
     featured
-      ? 'bg-primary text-on-primary shadow-sm hover:bg-primary-container'
+      ? cm.cn(
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.shadow('sm'),
+          cm.when({ on: 'hover' }).bgColor('primary-container'),
+        )
       : free
-        ? 'border border-primary text-primary hover:bg-surface-container-low'
+        ? cm.cn(
+            cm.borderWidth(),
+            cm.borderColor('primary'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+          )
         : regional
-          ? 'border border-secondary text-secondary hover:bg-surface-container hover:text-on-surface'
-          : 'bg-surface-container text-on-surface hover:bg-surface-container-high',
+          ? cm.cn(
+              cm.borderWidth(),
+              cm.borderColor('secondary'),
+              cm.textColor('secondary'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+            )
+          : cm.cn(
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            ),
   )
 
 const cnSection = (cm: ReturnType<typeof getClassMap>, extra = ''): string =>
-  cm.cn(extra || 'py-16')
+  cm.cn(extra || cm.sp('py', 16))
 
 const cnSectionHead = (cm: ReturnType<typeof getClassMap>): string =>
-  cm.cn('mx-auto mb-12 max-w-3xl text-center')
+  cm.cn(cm.sp('mx', 'auto'), cm.sp('mb', 12), cm.maxW('3xl'), cm.textAlign('center'))
 
 const cnSectionBody = (cm: ReturnType<typeof getClassMap>, extra = ''): string =>
-  cm.cn(cm.textSize('base'), 'text-on-surface-variant', extra)
+  cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), extra)
 
 const cnSliderLabel = (cm: ReturnType<typeof getClassMap>): string =>
-  cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')
+  cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textColor('on-surface'))
 
 const cnSliderValue = (cm: ReturnType<typeof getClassMap>): string =>
-  cm.cn(cm.textSize('sm'), 'font-mono font-bold text-primary')
+  cm.cn(cm.textSize('sm'), cm.fontFamily('mono'), cm.fontWeight('bold'), cm.textColor('primary'))
 
 const cnWell = (cm: ReturnType<typeof getClassMap>): string =>
-  cm.cn('border-t border-outline-variant/40 pt-4')
+  cm.cn(
+    cm.borderWidth(undefined, 'top'),
+    cm.borderColor('outline-variant', undefined, 40),
+    cm.sp('pt', 4),
+  )
 
 const cnPreset = (cm: ReturnType<typeof getClassMap>): string =>
   cm.cn(
@@ -1117,7 +1432,12 @@ const cnPreset = (cm: ReturnType<typeof getClassMap>): string =>
     cm.sp('py', 1),
     cm.textSize('xs'),
     cm.fontWeight('medium'),
-    'rounded-md bg-surface-container text-on-surface-variant transition-colors hover:bg-surface-variant hover:text-on-surface',
+    cm.cornerRadius('md'),
+    cm.bgColor('surface-container'),
+    cm.textColor('on-surface-variant'),
+    cm.transition('colors'),
+    cm.when({ on: 'hover' }).bgColor('surface-variant'),
+    cm.when({ on: 'hover' }).textColor('on-surface'),
   )
 
 const cnTh = (cm: ReturnType<typeof getClassMap>, extra = ''): string =>
@@ -1126,22 +1446,26 @@ const cnTh = (cm: ReturnType<typeof getClassMap>, extra = ''): string =>
     cm.sp('px', 4),
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
-    'text-center',
+    cm.textAlign('center'),
     extra,
   )
 
 const cnTd = (cm: ReturnType<typeof getClassMap>, extra = ''): string =>
-  cm.cn(cm.sp('py', 4), cm.sp('px', 4), 'text-center', extra)
+  cm.cn(cm.sp('py', 4), cm.sp('px', 4), cm.textAlign('center'), extra)
 
 const cnBtnPrimary = (cm: ReturnType<typeof getClassMap>): string =>
   cm.cn(
     cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
     cm.sp('px', 6),
     cm.sp('py', 3),
-    'rounded-lg',
+    cm.cornerRadius('lg'),
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
-    'bg-primary text-on-primary shadow-sm transition-colors hover:bg-primary-container',
+    cm.bgColor('primary'),
+    cm.textColor('on-primary'),
+    cm.shadow('sm'),
+    cm.transition('colors'),
+    cm.when({ on: 'hover' }).bgColor('primary-container'),
   )
 
 const cnBtnOutline = (cm: ReturnType<typeof getClassMap>): string =>
@@ -1149,10 +1473,15 @@ const cnBtnOutline = (cm: ReturnType<typeof getClassMap>): string =>
     cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
     cm.sp('px', 6),
     cm.sp('py', 3),
-    'rounded-lg',
+    cm.cornerRadius('lg'),
     cm.textSize('sm'),
     cm.fontWeight('semibold'),
-    'border border-outline-variant bg-surface-container-lowest text-on-surface transition-colors hover:bg-surface-container',
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.bgColor('surface-container-lowest'),
+    cm.textColor('on-surface'),
+    cm.transition('colors'),
+    cm.when({ on: 'hover' }).bgColor('surface-container'),
   )
 
 const formatNum = (n: number): string => (n >= 999_999 ? '∞' : n.toLocaleString())

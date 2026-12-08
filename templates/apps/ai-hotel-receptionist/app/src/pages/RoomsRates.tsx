@@ -39,10 +39,34 @@ const ROOM_STATUSES = ['vacant_clean', 'occupied', 'cleaning', 'out_of_order'] a
 
 /** Room-board status tones — the design's chip grammar on the select. */
 const STATUS_TONES: Record<string, string> = {
-  vacant_clean: 'bg-tertiary-fixed/40 border-tertiary-fixed text-on-tertiary-fixed-variant',
-  occupied: 'bg-secondary/10 border-secondary/30 text-secondary',
-  cleaning: 'bg-accent/15 border-accent/30 text-accent-strong',
-  out_of_order: 'bg-error/10 border-error/30 text-error',
+  get vacant_clean() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-fixed', 40),
+      getClassMap().borderColor('tertiary-fixed'),
+      getClassMap().textColor('on-tertiary-fixed-variant'),
+    )
+  },
+  get occupied() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 10),
+      getClassMap().borderColor('secondary', undefined, 30),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get cleaning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('accent', 15),
+      getClassMap().borderColor('accent', undefined, 30),
+      getClassMap().textColor('accent-strong'),
+    )
+  },
+  get out_of_order() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error', 10),
+      getClassMap().borderColor('error', undefined, 30),
+      getClassMap().textColor('error'),
+    )
+  },
 }
 
 export function RoomsRates() {
@@ -95,11 +119,22 @@ export function RoomsRates() {
     <h2
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'sm' }),
-        'sb-serif text-lg font-medium text-primary',
+        'sb-serif',
+        cm.textSize('lg'),
+        cm.fontWeight('medium'),
+        cm.textColor('primary'),
       )}
     >
       <span
-        className="sb-icon flex h-5 w-5 items-center justify-center text-secondary"
+        className={cm.cn(
+          'sb-icon',
+          cm.display('flex'),
+          cm.h(5),
+          cm.w(5),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.textColor('secondary'),
+        )}
         aria-hidden="true"
       >
         <span className="material-symbols-outlined">{icon}</span>
@@ -113,39 +148,65 @@ export function RoomsRates() {
     cm.sp('py', 3),
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'uppercase tracking-wider',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('wider'),
   )
   const tdClass = cm.cn(cm.sp('px', 4), cm.sp('py', 4))
 
   return (
     <div className={cm.cn(cm.maxW('6xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
       {/* Header strip — eyebrow ledger trail, serif headline */}
-      <div className="border-b border-outline-variant/60 pb-6">
+      <div
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('pb', 6),
+        )}
+      >
         <p
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>
             {t('roomsRates.eyebrow', {}, { defaultValue: 'Switchboard autonomous ledger' })}
           </span>
-          <span className="sb-icon flex h-3 w-3 items-center justify-center" aria-hidden="true">
+          <span
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(3),
+              cm.w(3),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+            aria-hidden="true"
+          >
             <span className="material-symbols-outlined">chevron_right</span>
           </span>
-          <span className="text-secondary">
+          <span className={cm.textColor('secondary')}>
             {t('roomsRates.eyebrowSegment', {}, { defaultValue: 'Rooms & inventory' })}
           </span>
         </p>
         <h1
-          className={cm.cn('sb-serif mt-1 text-3xl font-normal tracking-tight text-primary')}
+          className={cm.cn(
+            'sb-serif',
+            cm.sp('mt', 1),
+            cm.textSize('3xl'),
+            cm.fontWeight('normal'),
+            cm.letterSpacing('tight'),
+            cm.textColor('primary'),
+          )}
           data-mol-id="rooms-heading"
         >
           {t('roomsRates.heading', {}, { defaultValue: 'Rooms & Rates' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'roomsRates.subheading',
             {},
@@ -164,7 +225,11 @@ export function RoomsRates() {
             cm.sp('mt', 4),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg bg-error/10 text-error border border-error/30',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -175,7 +240,12 @@ export function RoomsRates() {
       <section
         className={cm.cn(
           cm.sp('mt', 6),
-          'sb-card-shadow overflow-hidden rounded-lg border border-outline-variant/50 bg-surface-container-lowest',
+          'sb-card-shadow',
+          cm.overflow('hidden'),
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 50),
+          cm.bgColor('surface-container-lowest'),
         )}
         aria-label={t('roomsRates.roomTypesLabel', {}, { defaultValue: 'Room types' })}
       >
@@ -184,10 +254,18 @@ export function RoomsRates() {
         </div>
         {/* Horizontal scroll on narrow screens — keeps the section's rounded
             clipping from cutting the table off. */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className={cm.overflow('auto', 'x')}>
+          <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
             <thead>
-              <tr className="border-y border-outline-variant/40 bg-surface-container-low/70 text-left text-on-surface-variant">
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'y'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low', 70),
+                  cm.textAlign('left'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 <th className={thClass} scope="col">
                   {t('roomsRates.type', {}, { defaultValue: 'Type' })}
                 </th>
@@ -202,23 +280,28 @@ export function RoomsRates() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant/30">
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
               {roomTypes.map((rt) => (
                 <tr
                   key={rt.id}
-                  className="bg-surface/80 transition-colors hover:bg-surface-container-low/60"
+                  className={cm.cn(
+                    cm.bgColor('surface', 80),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                  )}
                 >
                   <td className={tdClass}>
                     <span
                       data-mol-id={'room-type-' + rt.id}
-                      className={cm.fontWeight('semibold') + ' text-primary'}
+                      className={cm.fontWeight('semibold') + ' ' + cm.textColor('primary')}
                     >
                       {rt.name}
                     </span>
                     {rt.description ? (
                       <span
                         className={cm.cn(
-                          'block text-on-surface-variant',
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
                           cm.sp('mt', 0.5),
                           cm.textSize('xs'),
                         )}
@@ -235,10 +318,10 @@ export function RoomsRates() {
                     )}
                   </td>
                   <td className={cnRate(tdClass)}>
-                    <span className={cm.fontWeight('semibold') + ' text-primary'}>
+                    <span className={cm.fontWeight('semibold') + ' ' + cm.textColor('primary')}>
                       {formatCents(rt.base_rate_cents)}
                     </span>
-                    <span className="text-on-surface-variant">
+                    <span className={cm.textColor('on-surface-variant')}>
                       {t('common.perNight', {}, { defaultValue: '/night' })}
                     </span>
                   </td>
@@ -261,7 +344,11 @@ export function RoomsRates() {
         className={cm.cn(
           cm.sp('mt', 6),
           cm.sp('p', 5),
-          'sb-card-shadow rounded-lg border border-outline-variant/50 bg-surface-container-lowest',
+          'sb-card-shadow',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 50),
+          cm.bgColor('surface-container-lowest'),
         )}
         aria-label={t('roomsRates.roomBoardLabel', {}, { defaultValue: 'Room board' })}
       >
@@ -277,7 +364,12 @@ export function RoomsRates() {
               className={cm.cn(
                 cm.sp('p', 3),
                 cm.sp('px', 4),
-                'rounded-lg border border-outline-variant/50 bg-surface-container-lowest transition-colors hover:border-outline-variant',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.bgColor('surface-container-lowest'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).borderColor('outline-variant'),
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' }),
               )}
             >
@@ -286,24 +378,32 @@ export function RoomsRates() {
                   aria-hidden="true"
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-8 w-14 shrink-0 rounded border border-outline-variant/60 bg-surface-container-high font-mono text-primary',
+                    cm.h(8),
+                    cm.w(14),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.bgColor('surface-container-high'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('primary'),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                   )}
                 >
                   {room.number}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'roomsRates.floor',
                     { floor: room.floor },
                     { defaultValue: 'floor {{floor}}' },
                   )}{' '}
-                  · <span className="text-primary">{typeName(room.room_type_id)}</span>
+                  · <span className={cm.textColor('primary')}>{typeName(room.room_type_id)}</span>
                 </span>
               </span>
               <label className={cm.flex({ align: 'center', gap: 'xs' })}>
-                <span className="sr-only">
+                <span className={cm.srOnly}>
                   {t(
                     'roomsRates.statusFor',
                     { number: room.number },
@@ -319,8 +419,9 @@ export function RoomsRates() {
                     cm.sp('py', 1),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded border',
-                    STATUS_TONES[room.status] ?? 'border-outline-variant',
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    STATUS_TONES[room.status] ?? cm.borderColor('outline-variant'),
                   )}
                 >
                   {ROOM_STATUSES.map((s) => (
@@ -340,7 +441,11 @@ export function RoomsRates() {
         className={cm.cn(
           cm.sp('mt', 6),
           cm.sp('p', 5),
-          'sb-card-shadow rounded-lg border border-outline-variant/50 bg-surface-container-lowest',
+          'sb-card-shadow',
+          cm.cornerRadius('lg'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 50),
+          cm.bgColor('surface-container-lowest'),
         )}
         aria-label={t('roomsRates.ratePlansLabel', {}, { defaultValue: 'Rate plans' })}
       >
@@ -352,7 +457,12 @@ export function RoomsRates() {
               data-mol-id={'rate-plan-' + plan.id}
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-lg border border-outline-variant/50 bg-surface-container-lowest transition-colors hover:border-outline-variant',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.bgColor('surface-container-lowest'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).borderColor('outline-variant'),
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' }),
               )}
             >
@@ -361,18 +471,37 @@ export function RoomsRates() {
                   aria-hidden="true"
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-9 w-9 shrink-0 rounded-lg border border-outline-variant/60 bg-surface-container-high text-secondary',
+                    cm.h(9),
+                    cm.w(9),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.bgColor('surface-container-high'),
+                    cm.textColor('secondary'),
                   )}
                 >
-                  <span className="sb-icon flex h-5 w-5 items-center justify-center">
+                  <span
+                    className={cm.cn(
+                      'sb-icon',
+                      cm.display('flex'),
+                      cm.h(5),
+                      cm.w(5),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                    )}
+                  >
                     <span className="material-symbols-outlined">sell</span>
                   </span>
                 </span>
                 <span>
-                  <span className={cm.fontWeight('semibold') + ' text-primary'}>{plan.name}</span>
+                  <span className={cm.fontWeight('semibold') + ' ' + cm.textColor('primary')}>
+                    {plan.name}
+                  </span>
                   <span
                     className={cm.cn(
-                      'block text-on-surface-variant',
+                      cm.display('block'),
+                      cm.textColor('on-surface-variant'),
                       cm.sp('mt', 0.5),
                       cm.textSize('xs'),
                     )}
@@ -386,7 +515,7 @@ export function RoomsRates() {
                   cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' }),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
@@ -405,7 +534,17 @@ export function RoomsRates() {
                   )}
                 </span>
                 {plan.seasonal_override_cents !== null ? (
-                  <span className="rounded border border-secondary/30 bg-secondary/10 px-2 py-1 text-secondary">
+                  <span
+                    className={cm.cn(
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('secondary', undefined, 30),
+                      cm.bgColor('secondary', 10),
+                      cm.sp('px', 2),
+                      cm.sp('py', 1),
+                      cm.textColor('secondary'),
+                    )}
+                  >
                     {t(
                       'roomsRates.seasonal',
                       {
@@ -427,7 +566,7 @@ export function RoomsRates() {
 
   /** Local helpers kept below the JSX so the section list reads first. */
   function cnRate(base: string): string {
-    return cm.cn(base, 'whitespace-nowrap')
+    return cm.cn(base, cm.whiteSpace('nowrap'))
   }
   function cnUnitCount(count: number): string {
     return cm.cn(
@@ -435,19 +574,39 @@ export function RoomsRates() {
       cm.sp('py', 0.5),
       cm.textSize('xs'),
       cm.fontWeight('semibold'),
-      'rounded border',
+      cm.cornerRadius('default'),
+      cm.borderWidth(),
       count > 0
-        ? 'border-tertiary-fixed bg-tertiary-fixed/40 text-on-tertiary-fixed-variant'
-        : 'border-outline-variant bg-surface-container text-on-surface-variant',
+        ? cm.cn(
+            cm.borderColor('tertiary-fixed'),
+            cm.bgColor('tertiary-fixed', 40),
+            cm.textColor('on-tertiary-fixed-variant'),
+          )
+        : cm.cn(
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface-variant'),
+          ),
     )
   }
   function cnPlanAdjustment(weekday: number, weekend: number): string {
     const neutral = weekday === 0 && weekend === 0
     return cm.cn(
-      'rounded border px-2 py-1',
+      cm.cornerRadius('default'),
+      cm.borderWidth(),
+      cm.sp('px', 2),
+      cm.sp('py', 1),
       neutral
-        ? 'border-outline-variant/60 bg-surface-container text-on-surface-variant'
-        : 'border-outline-variant/60 bg-surface-container-high text-primary',
+        ? cm.cn(
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface-variant'),
+          )
+        : cm.cn(
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-high'),
+            cm.textColor('primary'),
+          ),
     )
   }
 }

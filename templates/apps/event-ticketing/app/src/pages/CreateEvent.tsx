@@ -375,7 +375,13 @@ export function CreateEvent({
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(8), 'max-w-6xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 8),
+        cm.stack(8),
+        cm.maxW('6xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id={`page-${mode === 'edit' ? 'edit' : 'create'}-event`}
     >
       <header className={cm.stack(2)}>
@@ -383,20 +389,33 @@ export function CreateEvent({
           to="/dashboard"
           className={cm.cn(
             cm.textSize('xs'),
-            'inline-flex items-center gap-1 font-bold uppercase tracking-widest text-primary hover:underline',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
         </Link>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {mode === 'edit'
             ? t('createEvent.editHeading', {}, { defaultValue: 'Edit event' })
             : t('createEvent.heading', {}, { defaultValue: 'Host a new event' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}>
           {mode === 'edit'
             ? t(
                 'createEvent.editSubtitle',
@@ -418,7 +437,15 @@ export function CreateEvent({
         {status === 'published' ? (
           <span
             className={cm.cn(
-              'inline-flex w-fit px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.w('fit'),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{ background: 'var(--color-success-light)', color: 'var(--color-success)' }}
             data-mol-id="event-status-published"
@@ -429,7 +456,14 @@ export function CreateEvent({
       </header>
 
       {/* Step indicator */}
-      <ol className={cm.cn('flex items-center gap-3 flex-wrap')}>
+      <ol
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(3),
+          cm.flexWrap('wrap'),
+        )}
+      >
         {STEPS.map((s, i) => {
           const active = step === s.key
           const done = STEPS.findIndex((x) => x.key === step) > i
@@ -439,12 +473,23 @@ export function CreateEvent({
                 type="button"
                 onClick={() => setStep(s.key)}
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.transition('colors'),
                   active
-                    ? 'text-white shadow-md shadow-primary/30'
+                    ? cm.cn(cm.textColor('white'), cm.shadow('md'), cm.shadowColor('primary', 30))
                     : done
-                      ? 'bg-success/10 text-success'
-                      : 'bg-surface-container-low text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('success', 10), cm.textColor('success'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                        ),
                 )}
                 style={
                   active
@@ -457,8 +502,17 @@ export function CreateEvent({
               >
                 <span
                   className={cm.cn(
-                    'w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-extrabold',
-                    active ? 'bg-surface/20' : 'bg-surface text-primary',
+                    cm.w(5),
+                    cm.h(5),
+                    cm.cornerRadius('full'),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('extrabold'),
+                    active
+                      ? cm.bgColor('surface', 20)
+                      : cm.cn(cm.bgColor('surface'), cm.textColor('primary')),
                   )}
                 >
                   {i + 1}
@@ -466,7 +520,10 @@ export function CreateEvent({
                 {t(`createEvent.step.${s.key}`, {}, { defaultValue: s.defaultLabel })}
               </button>
               {i < STEPS.length - 1 ? (
-                <span className={cm.cn('w-6 h-px bg-outline-variant')} aria-hidden="true" />
+                <span
+                  className={cm.cn(cm.w(6), cm.h('px'), cm.bgColor('outline-variant'))}
+                  aria-hidden="true"
+                />
               ) : null}
             </li>
           )
@@ -476,7 +533,14 @@ export function CreateEvent({
       {error ? (
         <div
           role="alert"
-          className={cm.cn('p-3 rounded-xl bg-error/10 text-error text-sm font-bold')}
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+          )}
           data-mol-id="event-form-error"
         >
           {error}
@@ -485,7 +549,14 @@ export function CreateEvent({
       {success ? (
         <div
           role="status"
-          className={cm.cn('p-3 rounded-xl bg-success/10 text-success text-sm font-bold')}
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.cornerRadius('xl'),
+            cm.bgColor('success', 10),
+            cm.textColor('success'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+          )}
         >
           {success}
         </div>
@@ -494,7 +565,9 @@ export function CreateEvent({
       <div
         className={cm.cn(
           cm.grid({ gap: 'lg' }),
-          'grid-cols-1 lg:grid-cols-[1fr_360px] items-start',
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { px: 360 }]),
+          cm.alignItems('start'),
         )}
       >
         {/* Left form */}
@@ -502,16 +575,33 @@ export function CreateEvent({
           {step === 'basics' ? (
             <section
               className={cm.cn(
-                'p-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm stack-y space-y-5',
+                cm.sp('p', 6),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
+                'stack-y',
+                cm.spaceBetween(5, 'vertical'),
               )}
             >
-              <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('createEvent.basics.heading', {}, { defaultValue: 'The basics' })}
               </h2>
               <label className={cm.stack(2)}>
                 <span
                   className={cm.cn(
-                    'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('createEvent.basics.title', {}, { defaultValue: 'Event title' })}
@@ -522,14 +612,27 @@ export function CreateEvent({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   className={cm.cn(
-                    'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-base font-bold',
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
                   )}
                 />
               </label>
               <label className={cm.stack(2)}>
                 <span
                   className={cm.cn(
-                    'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.description', {}, { defaultValue: 'Description' })}
@@ -540,15 +643,27 @@ export function CreateEvent({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   className={cm.cn(
-                    'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-sm',
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.textSize('sm'),
                   )}
                 />
               </label>
-              <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1')}>
+              <div className={cm.cn(cm.grid({ gap: 'md' }), cm.gridColumns(1))}>
                 <label className={cm.stack(2)}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('form.category', {}, { defaultValue: 'Category' })}
@@ -558,7 +673,16 @@ export function CreateEvent({
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     className={cm.cn(
-                      'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-sm font-medium',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
                     )}
                   >
                     {CATEGORY_OPTIONS.map((c) => (
@@ -571,7 +695,11 @@ export function CreateEvent({
                 <label className={cm.stack(2)}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('createEvent.basics.tags', {}, { defaultValue: 'Tags (comma separated)' })}
@@ -586,7 +714,15 @@ export function CreateEvent({
                     value={tagsInput}
                     onChange={(e) => setTagsInput(e.target.value)}
                     className={cm.cn(
-                      'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-sm',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.textSize('sm'),
                     )}
                   />
                 </label>
@@ -597,17 +733,40 @@ export function CreateEvent({
           {step === 'when' ? (
             <section
               className={cm.cn(
-                'p-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm stack-y space-y-5',
+                cm.sp('p', 6),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
+                'stack-y',
+                cm.spaceBetween(5, 'vertical'),
               )}
             >
-              <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('createEvent.when.heading', {}, { defaultValue: 'When & where' })}
               </h2>
-              <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+              <div
+                className={cm.cn(
+                  cm.grid({ gap: 'md' }),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                )}
+              >
                 <label className={cm.stack(2)}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('form.startDate', {}, { defaultValue: 'Start date' })}
@@ -619,14 +778,26 @@ export function CreateEvent({
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
                     className={cm.cn(
-                      'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-sm',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.textSize('sm'),
                     )}
                   />
                 </label>
                 <label className={cm.stack(2)}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('createEvent.when.startTime', {}, { defaultValue: 'Start time' })}
@@ -637,14 +808,26 @@ export function CreateEvent({
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
                     className={cm.cn(
-                      'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-sm',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.textSize('sm'),
                     )}
                   />
                 </label>
                 <label className={cm.stack(2)}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('createEvent.when.endTime', {}, { defaultValue: 'End time' })}
@@ -655,14 +838,26 @@ export function CreateEvent({
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                     className={cm.cn(
-                      'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-sm',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.textSize('sm'),
                     )}
                   />
                 </label>
-                <label className={cm.cn(cm.stack(2), 'md:col-span-2')}>
+                <label className={cm.cn(cm.stack(2), cm.when({ from: 'md' }).columnSpan(2))}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('createEvent.when.venue', {}, { defaultValue: 'Venue' })}
@@ -673,14 +868,27 @@ export function CreateEvent({
                     value={venue}
                     onChange={(e) => setVenue(e.target.value)}
                     className={cm.cn(
-                      'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-sm font-medium',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
                     )}
                   />
                 </label>
-                <label className={cm.cn(cm.stack(2), 'md:col-span-2')}>
+                <label className={cm.cn(cm.stack(2), cm.when({ from: 'md' }).columnSpan(2))}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('form.address', {}, { defaultValue: 'Address' })}
@@ -690,14 +898,27 @@ export function CreateEvent({
                     value={venueAddress}
                     onChange={(e) => setVenueAddress(e.target.value)}
                     className={cm.cn(
-                      'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-sm font-medium',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
                     )}
                   />
                 </label>
-                <label className={cm.cn(cm.stack(2), 'md:col-span-2')}>
+                <label className={cm.cn(cm.stack(2), cm.when({ from: 'md' }).columnSpan(2))}>
                   <span
                     className={cm.cn(
-                      'text-xs font-bold uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('createEvent.when.city', {}, { defaultValue: 'City' })}
@@ -707,7 +928,16 @@ export function CreateEvent({
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     className={cm.cn(
-                      'px-4 py-3 rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none text-sm font-medium',
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
                     )}
                   />
                 </label>
@@ -718,17 +948,30 @@ export function CreateEvent({
           {step === 'tiers' ? (
             <section
               className={cm.cn(
-                'p-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm stack-y space-y-5',
+                cm.sp('p', 6),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
+                'stack-y',
+                cm.spaceBetween(5, 'vertical'),
               )}
             >
-              <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('createEvent.tiers.heading', {}, { defaultValue: 'Ticket tiers' })}
               </h2>
               <ul className={cm.cn(cm.stack(3))} data-mol-id="tier-list">
                 {tiers.map((tier, i) => (
                   <li
                     key={tier.id}
-                    className={cm.cn('p-4 rounded-xl border')}
+                    className={cm.cn(cm.sp('p', 4), cm.cornerRadius('xl'), cm.borderWidth())}
                     style={{
                       borderStyle: 'dashed',
                       borderColor: 'var(--color-border-secondary)',
@@ -744,7 +987,7 @@ export function CreateEvent({
                         // 5-across row would leave the price input single digits
                         // wide. Name/description span both columns; price and
                         // quantity sit side by side; delete spans below, right.
-                        'grid-cols-2',
+                        cm.gridColumns(2),
                       )}
                     >
                       <input
@@ -759,7 +1002,17 @@ export function CreateEvent({
                           // width would otherwise floor its track and squeeze the
                           // price/qty cells. Grid tracks are minmax(auto, 1fr) —
                           // they need shrinkable items.
-                          'min-w-0 w-full col-span-2 px-3 py-2 rounded-lg bg-surface border border-outline-variant text-sm font-bold',
+                          cm.minW(0),
+                          cm.w('full'),
+                          cm.columnSpan(2),
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('surface'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
                         )}
                         value={tier.name}
                         onChange={(e) => patchTier(tier.id, { name: e.target.value })}
@@ -777,7 +1030,16 @@ export function CreateEvent({
                           { defaultValue: 'Optional description' },
                         )}
                         className={cm.cn(
-                          'min-w-0 w-full col-span-2 px-3 py-2 rounded-lg bg-surface border border-outline-variant text-sm',
+                          cm.minW(0),
+                          cm.w('full'),
+                          cm.columnSpan(2),
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('surface'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.textSize('sm'),
                         )}
                         value={tier.description}
                         onChange={(e) => patchTier(tier.id, { description: e.target.value })}
@@ -790,11 +1052,20 @@ export function CreateEvent({
                       <div
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'xs' }),
-                          'px-3 py-2 rounded-lg bg-surface border border-outline-variant',
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('surface'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
                         )}
                       >
                         <span
-                          className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           $
                         </span>
@@ -802,7 +1073,14 @@ export function CreateEvent({
                           data-mol-id={`tier-${i}-price`}
                           inputMode="decimal"
                           className={cm.cn(
-                            'w-0 min-w-0 flex-1 bg-transparent text-sm font-mono tabular-nums focus:outline-none',
+                            cm.w(0),
+                            cm.minW(0),
+                            cm.flexFactor(1),
+                            cm.bgColor('transparent'),
+                            cm.textSize('sm'),
+                            cm.fontFamily('mono'),
+                            cm.tabularNumbers,
+                            cm.when({ on: 'focus' }).outline('none'),
                           )}
                           value={tier.price}
                           onChange={(e) => patchTier(tier.id, { price: e.target.value })}
@@ -822,7 +1100,17 @@ export function CreateEvent({
                           { defaultValue: 'Qty' },
                         )}
                         className={cm.cn(
-                          'min-w-0 w-full px-3 py-2 rounded-lg bg-surface border border-outline-variant text-sm font-mono tabular-nums',
+                          cm.minW(0),
+                          cm.w('full'),
+                          cm.sp('px', 3),
+                          cm.sp('py', 2),
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('surface'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.textSize('sm'),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
                         )}
                         value={tier.total}
                         onChange={(e) => patchTier(tier.id, { total: e.target.value })}
@@ -841,11 +1129,14 @@ export function CreateEvent({
                         )}
                         onClick={() => removeTier(tier.id)}
                         className={cm.cn(
-                          'col-span-2 justify-self-end text-on-surface-variant hover:text-error',
+                          cm.columnSpan(2),
+                          cm.justifySelf('end'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('error'),
                         )}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-lg')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}
                           aria-hidden="true"
                         >
                           delete
@@ -862,10 +1153,20 @@ export function CreateEvent({
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 2.5),
-                  'rounded-full border border-dashed border-primary text-primary text-sm font-bold inline-flex items-center gap-2 self-start',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('primary'),
+                  cm.textColor('primary'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.alignSelf('start'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   add
                 </span>
                 {t('createEvent.tiers.add', {}, { defaultValue: 'Add another tier' })}
@@ -876,45 +1177,77 @@ export function CreateEvent({
           {step === 'review' ? (
             <section
               className={cm.cn(
-                'p-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm stack-y space-y-5',
+                cm.sp('p', 6),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
+                'stack-y',
+                cm.spaceBetween(5, 'vertical'),
               )}
               data-mol-id="event-review"
             >
-              <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('createEvent.review.heading', {}, { defaultValue: 'Almost there — review' })}
               </h2>
-              <div className={cm.cn('grid grid-cols-2 gap-4 text-sm')}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(2),
+                  cm.gap(4),
+                  cm.textSize('sm'),
+                )}
+              >
                 <div>
                   <dt
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('createEvent.review.title', {}, { defaultValue: 'Title' })}
                   </dt>
-                  <dd className={cm.cn('font-bold mt-1')}>{title || '—'}</dd>
+                  <dd className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 1))}>{title || '—'}</dd>
                 </div>
                 <div>
                   <dt
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('createEvent.review.when', {}, { defaultValue: 'When' })}
                   </dt>
-                  <dd className={cm.cn('font-bold mt-1')}>
+                  <dd className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 1))}>
                     {startDate || '—'} {startTime ? `· ${startTime}` : ''}
                   </dd>
                 </div>
                 <div>
                   <dt
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('createEvent.review.venue', {}, { defaultValue: 'Venue' })}
                   </dt>
-                  <dd className={cm.cn('font-bold mt-1')}>
+                  <dd className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 1))}>
                     {venue || '—'}
                     {city ? ` · ${city}` : ''}
                   </dd>
@@ -922,12 +1255,16 @@ export function CreateEvent({
                 <div>
                   <dt
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('createEvent.review.tiers', {}, { defaultValue: 'Tiers' })}
                   </dt>
-                  <dd className={cm.cn('font-bold mt-1')}>
+                  <dd className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 1))}>
                     {t(
                       'createEvent.review.tiersConfigured',
                       { count: tiers.filter((tier) => tier.name.trim()).length },
@@ -951,7 +1288,11 @@ export function CreateEvent({
 
           {/* Step nav */}
           <div
-            className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}
+            className={cm.cn(
+              cm.flex({ align: 'center', justify: 'between' }),
+              cm.flexWrap('wrap'),
+              cm.gap(3),
+            )}
           >
             <button
               type="button"
@@ -963,12 +1304,17 @@ export function CreateEvent({
               className={cm.cn(
                 cm.sp('px', 5),
                 cm.sp('py', 2.5),
-                'rounded-full border border-outline-variant text-sm font-bold disabled:opacity-40',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'disabled' }).opacity(40),
               )}
             >
               {t('createEvent.previous', {}, { defaultValue: 'Previous' })}
             </button>
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
               <button
                 type="button"
                 disabled={busy}
@@ -977,7 +1323,12 @@ export function CreateEvent({
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 2.5),
-                  'rounded-full border border-outline-variant text-sm font-bold disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {busy
@@ -993,7 +1344,13 @@ export function CreateEvent({
                   className={cm.cn(
                     cm.sp('px', 6),
                     cm.sp('py', 2.5),
-                    'rounded-full text-white text-sm font-extrabold shadow-md shadow-primary/30 disabled:opacity-50',
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('extrabold'),
+                    cm.shadow('md'),
+                    cm.shadowColor('primary', 30),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{
                     background:
@@ -1016,7 +1373,12 @@ export function CreateEvent({
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 2.5),
-                    'rounded-full text-white text-sm font-bold shadow-md shadow-primary/30',
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.shadow('md'),
+                    cm.shadowColor('primary', 30),
                   )}
                   style={{
                     background:
@@ -1031,17 +1393,43 @@ export function CreateEvent({
         </form>
 
         {/* Right rail */}
-        <aside className={cm.cn('lg:sticky lg:top-6 stack-y space-y-4')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).position('sticky'),
+            cm.when({ from: 'lg' }).offset('top', 6),
+            'stack-y',
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           <article
             className={cm.cn(
-              'p-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('sm'),
             )}
           >
-            <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary mb-2')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+                cm.sp('mb', 2),
+              )}
+            >
               {t('createEvent.preview.eyebrow', {}, { defaultValue: 'Live preview' })}
             </p>
             <div
-              className={cm.cn('aspect-[16/9] rounded-xl relative overflow-hidden')}
+              className={cm.cn(
+                cm.aspectRatio([16, 9]),
+                cm.cornerRadius('xl'),
+                cm.position('relative'),
+                cm.overflow('hidden'),
+              )}
               style={{
                 background: 'linear-gradient(135deg, var(--color-primary), var(--color-secondary))',
               }}
@@ -1049,7 +1437,14 @@ export function CreateEvent({
             >
               <span
                 className={cm.cn(
-                  'absolute top-3 left-3 px-3 py-2 rounded-xl text-white text-center',
+                  cm.position('absolute'),
+                  cm.offset('top', 3),
+                  cm.offset('left', 3),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('xl'),
+                  cm.textColor('white'),
+                  cm.textAlign('center'),
                 )}
                 style={{
                   background:
@@ -1058,7 +1453,13 @@ export function CreateEvent({
               >
                 <span
                   className={cm.cn(
-                    'block text-[10px] font-black uppercase tracking-widest leading-none opacity-90',
+                    cm.display('block'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.lineHeight('none'),
+                    cm.opacity(90),
                   )}
                 >
                   {startDate
@@ -1067,13 +1468,28 @@ export function CreateEvent({
                         .toUpperCase()
                     : t('createEvent.preview.tbd', {}, { defaultValue: 'TBD' })}
                 </span>
-                <span className={cm.cn('block text-xl font-extrabold leading-none mt-0.5')}>
+                <span
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.textSize('xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.lineHeight('none'),
+                    cm.sp('mt', 0.5),
+                  )}
+                >
                   {startDate ? new Date(startDate).getDate() : '—'}
                 </span>
               </span>
               <span
                 className={cm.cn(
-                  'absolute bottom-3 left-3 right-3 text-white font-extrabold text-lg leading-snug',
+                  cm.position('absolute'),
+                  cm.offset('bottom', 3),
+                  cm.offset('left', 3),
+                  cm.offset('right', 3),
+                  cm.textColor('white'),
+                  cm.fontWeight('extrabold'),
+                  cm.textSize('lg'),
+                  cm.lineHeight('snug'),
                 )}
               >
                 {title ||
@@ -1084,7 +1500,13 @@ export function CreateEvent({
                   )}
               </span>
             </div>
-            <p className={cm.cn(cm.textSize('xs'), 'mt-3 text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 3),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'createEvent.preview.body',
                 {},
@@ -1096,16 +1518,36 @@ export function CreateEvent({
           {mode === 'edit' && eventId ? (
             <article
               className={cm.cn(
-                'p-6 rounded-2xl border border-error/30 bg-error/5 stack-y space-y-3',
+                cm.sp('p', 6),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
+                cm.bgColor('error', 5),
+                'stack-y',
+                cm.spaceBetween(3, 'vertical'),
               )}
             >
-              <p className={cm.cn('text-xs font-black uppercase tracking-widest text-error')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('error'),
+                )}
+              >
                 {t('nav.dangerZone', {}, { defaultValue: 'Danger zone' })}
               </p>
-              <h3 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('createEvent.danger.heading', {}, { defaultValue: 'Cancel or delete' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'createEvent.danger.body',
                   {},

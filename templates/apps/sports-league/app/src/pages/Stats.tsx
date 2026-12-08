@@ -317,17 +317,40 @@ export function Stats() {
   ]
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
+    >
       <header>
         <p
-          className={cm.cn('text-[11px] font-black uppercase tracking-[0.28em] text-primary mb-2')}
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('stats.eyebrow', {}, { defaultValue: 'Statistical leaders' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('stats.title', {}, { defaultValue: 'Stats' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'stats.subtitle',
             {},
@@ -336,20 +359,29 @@ export function Stats() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+        )}
+      >
         {sections.map((sec) => (
           <section
             key={sec.key}
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/40',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 2))}>
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-2xl text-primary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('primary'))}
               >
                 {sec.icon}
               </span>
@@ -369,13 +401,16 @@ export function Stats() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'sm' }),
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 2))}>
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-2xl text-primary')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('primary'))}
           >
             psychology
           </span>

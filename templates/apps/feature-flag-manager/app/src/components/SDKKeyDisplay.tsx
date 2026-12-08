@@ -43,32 +43,53 @@ export function SDKKeyDisplay({ envName, envTone, sdkKey }: SDKKeyDisplayProps) 
   }
 
   return (
-    <div className={cm.cn('space-y-2')} data-mol-id={`sdk-key-${envTone}`}>
+    <div className={cm.cn(cm.spaceBetween(2, 'vertical'))} data-mol-id={`sdk-key-${envTone}`}>
       <div className={cm.flex({ align: 'center', gap: 'sm' })}>
         <EnvironmentBadge tone={envTone} label={envName} />
         <span
           className={cm.cn(
-            'font-mono text-[10px] text-on-surface-variant tracking-widest uppercase',
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textColor('on-surface-variant'),
+            cm.letterSpacing('widest'),
+            cm.textTransform('uppercase'),
           )}
         >
           {t('sdkKeyDisplay.label', {}, { defaultValue: 'SDK key' })}
         </span>
       </div>
       <div
-        className={cm.cn('flex items-center gap-2 rounded-lg px-3 py-2.5')}
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.cornerRadius('lg'),
+          cm.sp('px', 3),
+          cm.sp('py', 2.5),
+        )}
         style={{
           backgroundColor: 'var(--color-code-block)',
           border: '1px solid rgba(30, 41, 59, 0.8)',
         }}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+          )}
           aria-hidden="true"
         >
           key
         </span>
         <code
-          className={cm.cn('font-mono text-sm flex-1 min-w-0 truncate')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.flexFactor(1),
+            cm.minW(0),
+            cm.textTruncate,
+          )}
           style={{ color: 'var(--color-text-code)', letterSpacing: '0.025em' }}
         >
           {revealed ? sdkKey : maskKey(sdkKey)}
@@ -77,7 +98,16 @@ export function SDKKeyDisplay({ envName, envTone, sdkKey }: SDKKeyDisplayProps) 
           type="button"
           onClick={() => setRevealed((v) => !v)}
           className={cm.cn(
-            'inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded-md p-2 text-on-surface-variant hover:text-on-surface transition-colors',
+            cm.display('inline-flex'),
+            cm.minH({ px: 28 }),
+            cm.minW({ px: 28 }),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('md'),
+            cm.sp('p', 2),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
           aria-label={
             revealed
@@ -85,7 +115,7 @@ export function SDKKeyDisplay({ envName, envTone, sdkKey }: SDKKeyDisplayProps) 
               : t('sdkKeyDisplay.reveal', {}, { defaultValue: 'Reveal key' })
           }
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
             {revealed ? 'visibility_off' : 'visibility'}
           </span>
         </button>
@@ -93,14 +123,24 @@ export function SDKKeyDisplay({ envName, envTone, sdkKey }: SDKKeyDisplayProps) 
           type="button"
           onClick={handleCopy}
           className={cm.cn(
-            'inline-flex min-h-[28px] items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-mono font-semibold transition-colors',
+            cm.display('inline-flex'),
+            cm.minH({ px: 28 }),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.cornerRadius('md'),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1.5),
+            cm.textSize('xs'),
+            cm.fontFamily('mono'),
+            cm.fontWeight('semibold'),
+            cm.transition('colors'),
           )}
           style={{
             backgroundColor: copied ? 'var(--color-env-filter-active-bg)' : 'rgba(30, 41, 59, 0.8)',
             color: copied ? 'var(--color-emerald-chip-text)' : 'var(--color-on-surface-variant)',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             {copied ? 'check' : 'content_copy'}
           </span>
           {copied

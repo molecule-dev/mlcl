@@ -110,9 +110,23 @@ export function ListingDetail() {
   if (loading) {
     return (
       <div className={cm.cn(cm.maxW('7xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
-        <div className={cm.cn('h-12 w-2/3 bg-surface-container animate-pulse rounded')} />
         <div
-          className={cm.cn('aspect-[16/9] mt-6 bg-surface-container animate-pulse rounded-2xl')}
+          className={cm.cn(
+            cm.h(12),
+            cm.w('2/3'),
+            cm.bgColor('surface-container'),
+            cm.animation('pulse'),
+            cm.cornerRadius('default'),
+          )}
+        />
+        <div
+          className={cm.cn(
+            cm.aspectRatio([16, 9]),
+            cm.sp('mt', 6),
+            cm.bgColor('surface-container'),
+            cm.animation('pulse'),
+            cm.cornerRadius('2xl'),
+          )}
         />
       </div>
     )
@@ -123,7 +137,11 @@ export function ListingDetail() {
         className={cm.cn(cm.maxW('xl'), cm.sp('px', 6), cm.sp('py', 20), cm.mxAuto, cm.textCenter)}
       >
         <span
-          className="material-symbols-outlined text-6xl text-on-surface-variant"
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('6xl'),
+            cm.textColor('on-surface-variant'),
+          )}
           aria-hidden="true"
         >
           cottage
@@ -138,7 +156,11 @@ export function ListingDetail() {
             cm.sp('mt', 6),
             cm.sp('px', 5),
             cm.sp('py', 2),
-            'inline-block rounded-full bg-primary text-on-primary font-semibold',
+            cm.display('inline-block'),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('semibold'),
           )}
         >
           {t('nav.browseStays', {}, { defaultValue: 'Browse stays' })}
@@ -165,7 +187,9 @@ export function ListingDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary-dark'),
           )}
         >
           {listing.property_type}
@@ -175,7 +199,8 @@ export function ListingDetail() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
         >
@@ -186,12 +211,12 @@ export function ListingDetail() {
             cm.textSize('sm'),
             cm.sp('mt', 2),
             cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
             <span
-              className={'material-symbols-outlined text-base text-warning'}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('warning'))}
               aria-hidden="true"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
@@ -210,11 +235,12 @@ export function ListingDetail() {
               <span
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
-                  'text-warning font-semibold',
+                  cm.textColor('warning'),
+                  cm.fontWeight('semibold'),
                 )}
               >
                 <span
-                  className={'material-symbols-outlined text-base'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                   aria-hidden="true"
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
@@ -229,33 +255,56 @@ export function ListingDetail() {
 
       <div
         className={cm.cn(
-          'grid grid-cols-1 md:grid-cols-4 gap-2 sm:gap-3 rounded-2xl overflow-hidden',
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.gap(2),
+          cm.when({ from: 'sm' }).gap(3),
+          cm.cornerRadius('2xl'),
+          cm.overflow('hidden'),
           cm.sp('mb', 8),
         )}
       >
         <div
           className={cm.cn(
-            'relative md:col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto bg-surface-variant overflow-hidden',
+            cm.position('relative'),
+            cm.when({ from: 'md' }).columnSpan(2),
+            cm.when({ from: 'md' }).rowSpan(2),
+            cm.aspectRatio([4, 3]),
+            cm.when({ from: 'md' }).aspectRatio('auto'),
+            cm.bgColor('surface-variant'),
+            cm.overflow('hidden'),
           )}
         >
           {listing.gallery[0] ? (
             <img
               src={listing.gallery[0]}
               alt={listing.title}
-              className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
             />
           ) : null}
         </div>
         {listing.gallery.slice(1, 5).map((src, i) => (
           <div
             key={i}
-            className={cm.cn('relative aspect-[4/3] bg-surface-variant overflow-hidden')}
+            className={cm.cn(
+              cm.position('relative'),
+              cm.aspectRatio([4, 3]),
+              cm.bgColor('surface-variant'),
+              cm.overflow('hidden'),
+            )}
           >
-            <img src={src} alt="" className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')} />
+            <img
+              src={src}
+              alt=""
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
+            />
             {i === 3 ? (
               <div
                 className={cm.cn(
-                  'absolute inset-0 bg-foreground/40',
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.bgColor('foreground', 40),
                   cm.flex({ align: 'center', justify: 'center' }),
                 )}
               >
@@ -263,7 +312,9 @@ export function ListingDetail() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'text-white uppercase tracking-widest',
+                    cm.textColor('white'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   +{Math.max(0, listing.gallery.length - 5)}{' '}
@@ -275,21 +326,31 @@ export function ListingDetail() {
         ))}
       </div>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-12')}>
-        <div className={'lg:col-span-2 space-y-10'}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(12),
+        )}
+      >
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(10, 'vertical'))}
+        >
           <section
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
               cm.sp('pb', 6),
-              'border-b border-outline-variant/40',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <img
               src={listing.host_photo}
               alt=""
-              className={cm.cn(cm.roundedFull, 'w-16 h-16 object-cover')}
+              className={cm.cn(cm.roundedFull, cm.w(16), cm.h(16), cm.objectFit('cover'))}
             />
-            <div className={'flex-1'}>
+            <div className={cm.flexFactor(1)}>
               <h2
                 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}
                 style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
@@ -300,7 +361,13 @@ export function ListingDetail() {
                   { defaultValue: 'Hosted by {{host}}' },
                 )}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 1),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'listingDetail.hostMeta',
                   { years: listing.host_years, response: listing.host_response_rate },
@@ -308,7 +375,7 @@ export function ListingDetail() {
                 )}
               </p>
             </div>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {listing.max_guests} {t('listingDetail.guests', {}, { defaultValue: 'guests' })} ·{' '}
               {listing.bedrooms} {t('listingDetail.bedrooms', {}, { defaultValue: 'bedrooms' })} ·{' '}
               {listing.beds} {t('listingDetail.beds', {}, { defaultValue: 'beds' })} ·{' '}
@@ -323,7 +390,13 @@ export function ListingDetail() {
             >
               {t('listingDetail.about', {}, { defaultValue: 'About this place' })}
             </h3>
-            <p className={cm.cn(cm.textSize('base'), 'text-on-surface leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {listing.description}
             </p>
           </section>
@@ -335,13 +408,23 @@ export function ListingDetail() {
             >
               {t('listingDetail.amenities', {}, { defaultValue: 'What this place offers' })}
             </h3>
-            <ul className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-3')}>
+            <ul
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.gap(3),
+              )}
+            >
               {listing.amenities.map((a) => (
                 <li
                   key={a}
                   className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.textSize('sm'))}
                 >
-                  <span className="material-symbols-outlined text-primary-dark" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('primary-dark'))}
+                    aria-hidden="true"
+                  >
                     check_circle
                   </span>
                   {a}
@@ -357,7 +440,13 @@ export function ListingDetail() {
             >
               {t('listingDetail.houseRules', {}, { defaultValue: 'House rules' })}
             </h3>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {listing.house_rules}
             </p>
           </section>
@@ -373,24 +462,34 @@ export function ListingDetail() {
                 { defaultValue: '{{rating}} · {{count}} reviews' },
               )}
             </h3>
-            <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-6')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(6),
+              )}
+            >
               {reviews.slice(0, 4).map((r) => (
                 <article
                   key={r.id}
                   className={cm.cn(
                     cm.sp('p', 5),
-                    'bg-surface-container-low rounded-2xl border border-outline-variant/40',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     <img
                       src={r.guest_photo}
                       alt=""
-                      className={cm.cn(cm.roundedFull, 'w-10 h-10 object-cover')}
+                      className={cm.cn(cm.roundedFull, cm.w(10), cm.h(10), cm.objectFit('cover'))}
                     />
                     <div>
                       <p className={cm.fontWeight('semibold')}>{r.guest_name}</p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {new Date(r.created_at).toLocaleDateString(undefined, {
                           month: 'long',
                           year: 'numeric',
@@ -402,7 +501,8 @@ export function ListingDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('mt', 3),
-                      'text-on-surface leading-relaxed',
+                      cm.textColor('on-surface'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {r.comment}
@@ -413,30 +513,39 @@ export function ListingDetail() {
           </section>
         </div>
 
-        <aside className={'lg:col-span-1'}>
+        <aside className={cm.when({ from: 'lg' }).columnSpan(1)}>
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'sticky top-24 bg-surface rounded-2xl shadow-lg border border-outline-variant/40 space-y-4',
+              cm.position('sticky'),
+              cm.offset('top', 24),
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.spaceBetween(4, 'vertical'),
             )}
           >
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
               <span
-                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'tabular-nums')}
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
               >
                 {fmtPrice(listing.price_per_night_cents)}
               </span>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('listingDetail.perNight', {}, { defaultValue: 'per night' })}
               </span>
             </div>
-            <div className={cm.cn('grid grid-cols-2 gap-2')}>
+            <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(2))}>
               <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.checkIn', {}, { defaultValue: 'Check in' })}
@@ -448,7 +557,11 @@ export function ListingDetail() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'bg-surface-container-low rounded-xl border border-outline-variant font-semibold',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.fontWeight('semibold'),
                   )}
                 />
               </label>
@@ -457,7 +570,9 @@ export function ListingDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.checkOut', {}, { defaultValue: 'Check out' })}
@@ -469,7 +584,11 @@ export function ListingDetail() {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'bg-surface-container-low rounded-xl border border-outline-variant font-semibold',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.fontWeight('semibold'),
                   )}
                 />
               </label>
@@ -479,7 +598,9 @@ export function ListingDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nav.guests', {}, { defaultValue: 'Guests' })}
@@ -490,7 +611,11 @@ export function ListingDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'bg-surface-container-low rounded-xl border border-outline-variant font-semibold',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.fontWeight('semibold'),
                 )}
               >
                 {Array.from({ length: listing.max_guests }, (_, i) => i + 1).map((n) => (
@@ -505,7 +630,10 @@ export function ListingDetail() {
               <div
                 className={cm.cn(
                   cm.sp('pt', 3),
-                  'border-t border-outline-variant/40 space-y-2 tabular-nums',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.spaceBetween(2, 'vertical'),
+                  cm.tabularNumbers,
                 )}
               >
                 <Row
@@ -528,7 +656,9 @@ export function ListingDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('pt', 2),
-                    'border-t border-outline-variant/40 font-bold',
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
@@ -597,10 +727,17 @@ export function ListingDetail() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                'w-full rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-lg disabled:opacity-60',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
+                cm.shadow('lg'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {listing.instant_book ? 'bolt' : 'event_available'}
               </span>
               {reserving
@@ -614,11 +751,17 @@ export function ListingDetail() {
                   : t('listingDetail.requestBook', {}, { defaultValue: 'Request to book' })}
             </button>
             {reserveError ? (
-              <p className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-error')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textCenter, cm.textColor('error'))}>
                 {reserveError}
               </p>
             ) : null}
-            <p className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textCenter,
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'listingDetail.noChargeYet',
                 {},
@@ -636,8 +779,8 @@ function Row({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
-      <span className="text-on-surface-variant">{label}</span>
-      <span className="font-semibold">{value}</span>
+      <span className={cm.textColor('on-surface-variant')}>{label}</span>
+      <span className={cm.fontWeight('semibold')}>{value}</span>
     </div>
   )
 }

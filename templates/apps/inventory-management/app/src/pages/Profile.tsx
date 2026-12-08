@@ -105,12 +105,21 @@ export function Profile() {
 
   return (
     <div className={cm.stack(8)}>
-      <header className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-wrap')}>
+      <header className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexWrap('wrap'))}>
         <span
           className={cm.cn(
-            'h-20 w-20 rounded-full bg-gradient-to-br from-primary to-secondary text-white text-3xl font-extrabold',
+            cm.h(20),
+            cm.w(20),
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
             cm.flex({ align: 'center', justify: 'center' }),
-            'shadow-lg shadow-primary/30',
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
           )}
         >
           {name
@@ -119,17 +128,40 @@ export function Profile() {
             .join('')}
         </span>
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {t('profile.eyebrow', {}, { defaultValue: 'Operator profile' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>{name}</h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
+            {name}
+          </h1>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {role} · {email}
           </p>
         </div>
       </header>
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+          cm.gap(4),
+        )}
+      >
         <InventoryKpiCard
           label={t('profile.kpis.actions', {}, { defaultValue: 'Actions logged' })}
           value="412"
@@ -152,23 +184,43 @@ export function Profile() {
         />
       </section>
 
-      <div className={cm.cn('grid lg:grid-cols-2 gap-6 [&>*]:min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.gap(6),
+          cm.when({ children: true }).minW(0),
+        )}
+      >
         <section
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <header>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.contact', {}, { defaultValue: 'Contact' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('profile.contact.title', {}, { defaultValue: 'Personal details' })}
             </h2>
           </header>
@@ -215,18 +267,31 @@ export function Profile() {
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <header>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.security', {}, { defaultValue: 'Security' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('profile.security.title', {}, { defaultValue: 'Sign-in & devices' })}
             </h2>
           </header>
@@ -238,24 +303,38 @@ export function Profile() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('p', 3),
-                'rounded-lg border border-outline-variant/60 bg-background-secondary',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 60),
+                cm.bgColor('background-secondary'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-primary text-[20px]')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textColor('primary'),
+                  cm.textSize({ px: 20 }),
+                )}
                 data-icon="laptop"
               >
                 laptop
               </span>
-              <div className={cm.cn('flex-1 min-w-0')}>
-                <p className={cm.cn('text-sm font-semibold text-on-surface truncate')}>
+              <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                    cm.textTruncate,
+                  )}
+                >
                   {t(
                     'profile.security.thisSessionLabel',
                     { email },
                     { defaultValue: 'This browser · {{email}}' },
                   )}
                 </p>
-                <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-surface-variant'))}>
                   {t(
                     'profile.security.thisSessionHint',
                     {},
@@ -264,7 +343,12 @@ export function Profile() {
                 </p>
               </div>
               <span
-                className={cm.cn('text-[10px] font-black uppercase tracking-wider')}
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                )}
                 style={{ color: 'var(--color-stock-in)' }}
               >
                 {t('profile.security.active', {}, { defaultValue: 'active' })}
@@ -280,10 +364,18 @@ export function Profile() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg border border-outline-variant text-on-surface hover:bg-background-secondary self-start',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('background-secondary'),
+              cm.alignSelf('start'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="lock_reset">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+              data-icon="lock_reset"
+            >
               lock_reset
             </span>
             {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
@@ -292,19 +384,33 @@ export function Profile() {
       </div>
 
       {/* Account health + permission scope — profile posture at a glance */}
-      <div className={cm.cn('grid lg:grid-cols-2 gap-6 [&>*]:min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.gap(6),
+          cm.when({ children: true }).minW(0),
+        )}
+      >
         <section
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
           data-mol-id="account-health"
         >
           <header>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('profile.health.eyebrow', {}, { defaultValue: 'Standing' })}
@@ -313,12 +419,13 @@ export function Profile() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
               )}
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-primary text-xl')}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('xl'))}
               >
                 health_and_safety
               </span>
@@ -329,16 +436,24 @@ export function Profile() {
             <div
               className={cm.cn(cm.flex({ justify: 'between' }), cm.textSize('sm'), cm.sp('mb', 2))}
             >
-              <span className={cm.cn('text-on-surface-variant font-medium')}>
+              <span className={cm.cn(cm.textColor('on-surface-variant'), cm.fontWeight('medium'))}>
                 {t('profile.health.completeness', {}, { defaultValue: 'Profile Completeness' })}
               </span>
-              <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+              <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                 {completenessPct}%
               </span>
             </div>
-            <div className={cm.cn('w-full bg-surface-container rounded-full h-2 overflow-hidden')}>
+            <div
+              className={cm.cn(
+                cm.w('full'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('full'),
+                cm.h(2),
+                cm.overflow('hidden'),
+              )}
+            >
               <div
-                className={cm.cn('h-2 rounded-full bg-success')}
+                className={cm.cn(cm.h(2), cm.cornerRadius('full'), cm.bgColor('success'))}
                 style={{ width: `${completenessPct}%` }}
               />
             </div>
@@ -348,17 +463,19 @@ export function Profile() {
               <span
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'rounded-lg bg-surface-container text-on-surface-variant',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-xl')}>password</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>password</span>
               </span>
               <div>
                 <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                   {t('profile.health.password', {}, { defaultValue: 'Password' })}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'profile.health.passwordHint',
                     {},
@@ -372,7 +489,8 @@ export function Profile() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('profile.health.update', {}, { defaultValue: 'Update' })}
@@ -383,17 +501,19 @@ export function Profile() {
               <span
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'rounded-lg bg-surface-container text-on-surface-variant',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-xl')}>devices</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>devices</span>
               </span>
               <div>
                 <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                   {t('profile.health.sessions', {}, { defaultValue: 'Active Sessions' })}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t('profile.health.sessionsHint', {}, { defaultValue: 'Web & mobile' })}
                 </p>
               </div>
@@ -406,14 +526,21 @@ export function Profile() {
           className={cm.cn(
             cm.stack(4),
             cm.sp('p', 6),
-            'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
           )}
           data-mol-id="permissions"
         >
           <header>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('profile.permissions.eyebrow', {}, { defaultValue: 'Scope' })}
@@ -422,12 +549,17 @@ export function Profile() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
               )}
             >
               <span
                 aria-hidden="true"
-                className={cm.cn('material-symbols-outlined text-on-surface-variant text-xl')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('xl'),
+                )}
               >
                 shield_person
               </span>
@@ -444,20 +576,29 @@ export function Profile() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'rounded-full border',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
                   perm.granted
-                    ? 'bg-success-container text-on-success-container border-success/30'
-                    : 'bg-surface-container text-on-surface-variant border-outline-variant',
+                    ? cm.cn(
+                        cm.bgColor('success-container'),
+                        cm.textColor('on-success-container'),
+                        cm.borderColor('success', undefined, 30),
+                      )
+                    : cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.borderColor('outline-variant'),
+                      ),
                 )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+                <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
                   {perm.granted ? 'check_circle' : 'cancel'}
                 </span>
                 {t(`profile.permissions.${perm.key}`, {}, { defaultValue: perm.label })}
               </span>
             ))}
           </div>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'profile.permissions.footnote',
               {},
@@ -490,11 +631,18 @@ function FieldRow({ label, value, input, footnote, loading, loadingLabel }: Fiel
   const cm = getClassMap()
   return (
     <div
-      className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }), 'flex-wrap')}
+      className={cm.cn(
+        cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
+        cm.flexWrap('wrap'),
+      )}
     >
       <p
         className={cm.cn(
-          'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.2 }),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -504,7 +652,13 @@ function FieldRow({ label, value, input, footnote, loading, loadingLabel }: Fiel
           // No testid here: tests + users wait for the real <select> to appear,
           // which only happens once the options have loaded and the controlled
           // value can resolve to a matching <option>.
-          <p className={cm.cn('text-sm font-semibold text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {loadingLabel ?? '…'}
           </p>
         ) : (
@@ -515,7 +669,15 @@ function FieldRow({ label, value, input, footnote, loading, loadingLabel }: Fiel
               onChange={(e) => input.onChange(e.target.value)}
               disabled={input.disabled}
               className={cm.cn(
-                'text-sm font-semibold text-on-surface bg-background-secondary border border-outline-variant rounded-md px-3 py-1',
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+                cm.bgColor('background-secondary'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
               )}
             >
               {input.options.map((option) => (
@@ -527,7 +689,12 @@ function FieldRow({ label, value, input, footnote, loading, loadingLabel }: Fiel
             {footnote ? (
               <span
                 data-testid="profile-default-warehouse-saved"
-                className={cm.cn('text-[10px] uppercase tracking-wider text-on-surface-variant')}
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
+                )}
               >
                 {footnote}
               </span>
@@ -535,7 +702,15 @@ function FieldRow({ label, value, input, footnote, loading, loadingLabel }: Fiel
           </div>
         )
       ) : (
-        <p className={cm.cn('text-sm font-semibold text-on-surface')}>{value}</p>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
+          {value}
+        </p>
       )}
     </div>
   )

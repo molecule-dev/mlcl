@@ -16,17 +16,33 @@ interface TaskListProps {
 }
 
 const PRIORITY_RING: Record<Priority, string> = {
-  1: 'border-error',
-  2: 'border-warning',
-  3: 'border-primary',
-  4: 'border-outline',
+  get 1() {
+    return getClassMap().borderColor('error')
+  },
+  get 2() {
+    return getClassMap().borderColor('warning')
+  },
+  get 3() {
+    return getClassMap().borderColor('primary')
+  },
+  get 4() {
+    return getClassMap().borderColor('outline')
+  },
 }
 
 const PRIORITY_BG: Record<Priority, string> = {
-  1: 'bg-error',
-  2: 'bg-warning',
-  3: 'bg-primary',
-  4: 'bg-outline',
+  get 1() {
+    return getClassMap().bgColor('error')
+  },
+  get 2() {
+    return getClassMap().bgColor('warning')
+  },
+  get 3() {
+    return getClassMap().bgColor('primary')
+  },
+  get 4() {
+    return getClassMap().bgColor('outline')
+  },
 }
 
 function fmtDue(iso: string): string {
@@ -63,7 +79,7 @@ export function TaskList({ tasks, showProject = false, emptyMessage, onToggle }:
         className={cm.cn(
           cm.sp('py', 16),
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.textSize('sm'),
         )}
       >
@@ -73,7 +89,14 @@ export function TaskList({ tasks, showProject = false, emptyMessage, onToggle }:
   }
 
   return (
-    <ul className={cm.cn(cm.card(), 'overflow-hidden divide-y divide-outline-variant')}>
+    <ul
+      className={cm.cn(
+        cm.card(),
+        cm.overflow('hidden'),
+        cm.divider('y'),
+        cm.dividerColor('outline-variant'),
+      )}
+    >
       {tasks.map((task) => {
         const overdue = !task.completed && isOverdue(task.due_date)
         return (
@@ -83,7 +106,8 @@ export function TaskList({ tasks, showProject = false, emptyMessage, onToggle }:
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.flex({ align: 'start', gap: 'md' }),
-              'group hover:bg-surface-container',
+              'group',
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             <button
@@ -108,14 +132,26 @@ export function TaskList({ tasks, showProject = false, emptyMessage, onToggle }:
               className={cm.cn(
                 // Visual circle stays 20px; the `before` pseudo extends the
                 // hit area to a 44px touch target without shifting the row.
-                "relative h-5 w-5 mt-0.5 rounded-full border-2 grid place-items-center shrink-0 before:content-[''] before:absolute before:-inset-3 before:rounded-full",
+                cm.position('relative'),
+                cm.h(5),
+                cm.w(5),
+                cm.sp('mt', 0.5),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.display('grid'),
+                cm.placeItems('center'),
+                cm.flexShrink(0),
+                cm.when({ part: 'before' }).content(''),
+                cm.when({ part: 'before' }).position('absolute'),
+                cm.when({ part: 'before' }).inset(-3),
+                cm.when({ part: 'before' }).cornerRadius('full'),
                 PRIORITY_RING[task.priority],
                 task.completed ? PRIORITY_BG[task.priority] : '',
               )}
             >
               {task.completed ? (
                 <span
-                  className={cm.cn('material-symbols-outlined text-on-primary')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('on-primary'))}
                   style={{ fontSize: '14px' }}
                   aria-hidden="true"
                 >
@@ -125,12 +161,21 @@ export function TaskList({ tasks, showProject = false, emptyMessage, onToggle }:
             </button>
             <Link
               to={`/tasks/${task.id}`}
-              className={cm.cn('min-w-0 flex-1 -my-3 py-3 -mr-4 pr-4')}
+              className={cm.cn(
+                cm.minW(0),
+                cm.flexFactor(1),
+                cm.sp('my', -3),
+                cm.sp('py', 3),
+                cm.sp('mr', -4),
+                cm.sp('pr', 4),
+              )}
             >
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  task.completed ? cm.cn('line-through', 'text-on-surface-variant') : '',
+                  task.completed
+                    ? cm.cn(cm.textDecoration('line-through'), cm.textColor('on-surface-variant'))
+                    : '',
                 )}
               >
                 {task.title}
@@ -140,15 +185,19 @@ export function TaskList({ tasks, showProject = false, emptyMessage, onToggle }:
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('mt', 1),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'flex-wrap',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexWrap('wrap'),
                 )}
               >
                 {showProject && task.project ? (
-                  <span className={cm.cn('hover:underline')}>{task.project.name}</span>
+                  <span className={cm.cn(cm.when({ on: 'hover' }).textDecoration('underline'))}>
+                    {task.project.name}
+                  </span>
                 ) : null}
                 {task.due_date ? (
-                  <span className={overdue ? 'text-error' : ''}>📅 {fmtDue(task.due_date)}</span>
+                  <span className={overdue ? cm.textColor('error') : ''}>
+                    📅 {fmtDue(task.due_date)}
+                  </span>
                 ) : null}
                 {task.recurring ? <span>🔁 {task.recurring}</span> : null}
                 {task.labels.map((l) => (
@@ -156,7 +205,9 @@ export function TaskList({ tasks, showProject = false, emptyMessage, onToggle }:
                     key={l}
                     className={cm.cn(
                       cm.sp('px', 2),
-                      'rounded-full bg-surface-container-high font-mono',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-high'),
+                      cm.fontFamily('mono'),
                     )}
                   >
                     @{l}

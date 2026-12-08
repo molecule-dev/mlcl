@@ -108,18 +108,28 @@ export function NewObjective() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-[0.22em] text-indigo-700',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('indigo-700'),
             )}
           >
             {t('newObjective.eyebrow', {}, { defaultValue: 'New objective · Set the summit' })}
           </span>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-heading-ink)' }}
           >
             {t('newObjective.heading', {}, { defaultValue: 'Define your next climb' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+          >
             {t(
               'newObjective.subheading',
               { appName: APP_NAME },
@@ -137,7 +147,11 @@ export function NewObjective() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl text-on-surface bg-surface-container-low hover:bg-surface-container transition-colors',
+            cm.cornerRadius('xl'),
+            cm.textColor('on-surface'),
+            cm.bgColor('surface-container-low'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
         >
           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -150,7 +164,12 @@ export function NewObjective() {
           data-testid="new-objective-error"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl bg-error-light border border-red-200 text-error text-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-light'),
+            cm.borderWidth(),
+            cm.borderColor('red-200'),
+            cm.textColor('error'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -158,19 +177,32 @@ export function NewObjective() {
       )}
 
       <form onSubmit={handleSubmit} className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8', cm.stack(5))}>
+        <section
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8), cm.stack(5))}
+        >
           <article
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <header className={cm.cn(cm.stack(1))}>
-              <h2 className={cm.cn(cm.textSize('lg'), 'font-bold tracking-tight text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('newObjective.outcomeHeading', {}, { defaultValue: 'Outcome' })}
               </h2>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'newObjective.outcomeBody',
                   {},
@@ -183,7 +215,7 @@ export function NewObjective() {
             </header>
             <label className={cm.cn(cm.stack(1))}>
               <span
-                className={cm.cn(cm.textSize('sm'), 'font-semibold')}
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}
                 style={{ color: 'var(--color-heading-ink)' }}
               >
                 {t('form.title', {}, { defaultValue: 'Title' })}
@@ -203,13 +235,22 @@ export function NewObjective() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant/40 focus:bg-surface focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).bgColor('surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                  cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                  cm.outline('none'),
+                  cm.transition('all'),
                 )}
               />
             </label>
             <label className={cm.cn(cm.stack(1))}>
               <span
-                className={cm.cn(cm.textSize('sm'), 'font-semibold')}
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}
                 style={{ color: 'var(--color-heading-ink)' }}
               >
                 {t('newObjective.descriptionLabel', {}, { defaultValue: 'Why this matters' })}
@@ -228,14 +269,25 @@ export function NewObjective() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant/40 focus:bg-surface focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all leading-relaxed resize-none',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'focus' }).bgColor('surface'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                  cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                  cm.outline('none'),
+                  cm.transition('all'),
+                  cm.lineHeight('relaxed'),
+                  cm.resize('none'),
                 )}
               />
             </label>
             <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }))}>
               <label className={cm.cn(cm.stack(1))}>
                 <span
-                  className={cm.cn(cm.textSize('sm'), 'font-semibold')}
+                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}
                   style={{ color: 'var(--color-heading-ink)' }}
                 >
                   {t('newObjective.scopeLabel', {}, { defaultValue: 'Scope' })}
@@ -248,7 +300,16 @@ export function NewObjective() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'bg-surface-container-low rounded-xl border border-outline-variant/40 focus:bg-surface focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.when({ on: 'focus' }).bgColor('surface'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                    cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                    cm.outline('none'),
+                    cm.transition('all'),
                   )}
                 >
                   <option value="individual">
@@ -269,17 +330,26 @@ export function NewObjective() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <header className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
               <div className={cm.cn(cm.stack(1))}>
                 <h2
-                  className={cm.cn(cm.textSize('lg'), 'font-bold tracking-tight text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t('newObjective.krsHeading', {}, { defaultValue: 'Key results' })}
                 </h2>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'newObjective.krsBody',
                     {},
@@ -296,10 +366,14 @@ export function NewObjective() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-xl bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('indigo-100'),
+                  cm.textColor('indigo-700'),
+                  cm.when({ on: 'hover' }).bgColor('indigo-200'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className="material-symbols-outlined text-[16px]">add</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>add</span>
                 {t('newObjective.addKr', {}, { defaultValue: 'Add KR' })}
               </button>
             </header>
@@ -310,14 +384,20 @@ export function NewObjective() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.stack(3),
-                    'rounded-xl bg-surface-container-low border border-outline-variant/40',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -333,7 +413,14 @@ export function NewObjective() {
                         className={cm.cn(
                           // py: bare text button is ~16px tall — under the
                           // mobile tap-target floor (fleet-qa 2026-09-22).
-                          '-my-1 py-2 px-2 text-xs font-bold text-error hover:text-error transition-colors',
+                          cm.sp('my', -1),
+                          cm.sp('py', 2),
+                          cm.sp('px', 2),
+                          cm.textSize('xs'),
+                          cm.fontWeight('bold'),
+                          cm.textColor('error'),
+                          cm.when({ on: 'hover' }).textColor('error'),
+                          cm.transition('colors'),
                         )}
                       >
                         {t('common.remove', {}, { defaultValue: 'Remove' })}
@@ -354,7 +441,15 @@ export function NewObjective() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'bg-surface rounded-lg border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                      cm.bgColor('surface'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                      cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                      cm.outline('none'),
+                      cm.transition('all'),
                     )}
                   />
                   <div className={cm.cn(cm.grid({ cols: 3, gap: 'sm' }))}>
@@ -367,7 +462,15 @@ export function NewObjective() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'bg-surface rounded-lg border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all',
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                        cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                        cm.outline('none'),
+                        cm.transition('all'),
                       )}
                     >
                       <option value="percentage">
@@ -393,7 +496,17 @@ export function NewObjective() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'tabular-nums bg-surface rounded-lg border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all disabled:opacity-50',
+                        cm.tabularNumbers,
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                        cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                        cm.outline('none'),
+                        cm.transition('all'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     />
                     <input
@@ -410,7 +523,17 @@ export function NewObjective() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'tabular-nums bg-surface rounded-lg border border-outline-variant/40 focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all disabled:opacity-50',
+                        cm.tabularNumbers,
+                        cm.bgColor('surface'),
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('indigo-500', 30),
+                        cm.when({ on: 'focus' }).borderColor('indigo-500'),
+                        cm.outline('none'),
+                        cm.transition('all'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     />
                   </div>
@@ -420,28 +543,43 @@ export function NewObjective() {
           </article>
         </section>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4', cm.stack(4))}>
+        <aside
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4), cm.stack(4))}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 5),
               cm.stack(3),
-              'rounded-2xl bg-gradient-to-br from-indigo-50 to-sky-50 border border-indigo-100',
+              cm.cornerRadius('2xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('indigo-50'),
+              cm.gradientTo('sky-50'),
+              cm.borderWidth(),
+              cm.borderColor('indigo-100'),
             )}
           >
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-indigo-700',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('indigo-700'),
               )}
             >
-              <span className="material-symbols-outlined text-[16px]">school</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>school</span>
               {t('newObjective.coachLabel', {}, { defaultValue: 'Coach reminders' })}
             </span>
             {/* Fixed dark ink — the card keeps its light indigo tint in dark
                 mode, so theme-flipping `text-on-surface` would be unreadable. */}
             <ul
-              className={cm.cn(cm.stack(2), cm.textSize('sm'), 'text-indigo-950 leading-relaxed')}
+              className={cm.cn(
+                cm.stack(2),
+                cm.textSize('sm'),
+                cm.textColor('indigo-950'),
+                cm.lineHeight('relaxed'),
+              )}
             >
               <li>
                 {t(
@@ -476,13 +614,24 @@ export function NewObjective() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl text-white bg-gradient-to-br from-indigo-600 to-sky-500 shadow-lg shadow-indigo-500/30 hover:scale-[1.01] active:scale-[0.99] transition-transform disabled:opacity-60 disabled:cursor-not-allowed',
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('indigo-600'),
+              cm.gradientTo('sky-500'),
+              cm.shadow('lg'),
+              cm.shadowColor('indigo-500', 30),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+              cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+              cm.transition('transform'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {submitting
               ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
               : t('newObjective.submit', {}, { defaultValue: 'Save objective' })}
-            <span className="material-symbols-outlined text-[18px]">flag</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>flag</span>
           </button>
         </aside>
       </form>

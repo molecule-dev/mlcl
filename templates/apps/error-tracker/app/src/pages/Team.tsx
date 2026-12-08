@@ -137,10 +137,26 @@ export function Team() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t(
@@ -150,7 +166,7 @@ export function Team() {
             )}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             style={{ color: 'var(--color-text)' }}
           >
             {t('nav.team', {}, { defaultValue: 'Team' })}
@@ -171,11 +187,23 @@ export function Team() {
           type="button"
           data-testid="team-invite-open"
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-opacity hover:opacity-90',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('opacity'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             person_add
           </span>
           {t('team.invite', {}, { defaultValue: 'Invite' })}
@@ -186,7 +214,7 @@ export function Team() {
         <p
           role="alert"
           data-testid="team-error"
-          className={cm.cn('mb-4 font-mono text-xs')}
+          className={cm.cn(cm.sp('mb', 4), cm.fontFamily('mono'), cm.textSize('xs'))}
           style={{ color: 'var(--color-severity-critical)' }}
         >
           {error}
@@ -197,19 +225,34 @@ export function Team() {
         <section
           role="dialog"
           aria-label={t('team.inviteDialog', {}, { defaultValue: 'Invite team member' })}
-          className={cm.cn('mb-6 rounded-2xl p-5')}
+          className={cm.cn(cm.sp('mb', 6), cm.cornerRadius('2xl'), cm.sp('p', 5))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)',
           }}
         >
           <h2
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 3),
+            )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t('team.inviteEyebrow', {}, { defaultValue: '// invite by email' })}
           </h2>
-          <div className={cm.cn('flex flex-col md:flex-row gap-2 md:items-center')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.when({ from: 'md' }).flexDirection('row'),
+              cm.gap(2),
+              cm.when({ from: 'md' }).alignItems('center'),
+            )}
+          >
             <input
               type="email"
               data-testid="team-invite-email"
@@ -220,7 +263,14 @@ export function Team() {
                 {},
                 { defaultValue: 'teammate@company.com' },
               )}
-              className={cm.cn('flex-1 px-3 py-2 rounded font-mono text-sm')}
+              className={cm.cn(
+                cm.flexFactor(1),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--color-background-secondary)',
                 color: 'var(--color-text)',
@@ -231,7 +281,13 @@ export function Team() {
               data-testid="team-invite-role"
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value as typeof inviteRole)}
-              className={cm.cn('px-2 py-2 rounded font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 2),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--color-background-secondary)',
                 color: 'var(--color-text)',
@@ -248,7 +304,15 @@ export function Team() {
               disabled={inviting || !inviteEmail.trim()}
               onClick={() => void sendInvite()}
               className={cm.cn(
-                'px-4 py-2 rounded font-mono text-xs font-bold uppercase tracking-widest disabled:opacity-50',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
             >
@@ -261,7 +325,15 @@ export function Team() {
                 setInviteEmail('')
               }}
               className={cm.cn(
-                'px-4 py-2 rounded font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface/5',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).bgColor('surface', 5),
               )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
@@ -273,14 +345,21 @@ export function Team() {
 
       {invites.length > 0 ? (
         <section
-          className={cm.cn('mb-6 rounded-2xl p-5')}
+          className={cm.cn(cm.sp('mb', 6), cm.cornerRadius('2xl'), cm.sp('p', 5))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
           }}
         >
           <p
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 3),
+            )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t(
@@ -289,23 +368,42 @@ export function Team() {
               { defaultValue: '// pending invites · {{count}}' },
             )}
           </p>
-          <ul data-testid="team-invites" className={cm.cn('space-y-2')}>
+          <ul data-testid="team-invites" className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {invites.map((inv) => (
               <li
                 key={inv.id}
                 data-testid="invite-row"
-                className={cm.cn('flex items-center gap-3 rounded-md px-3 py-2.5')}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.cornerRadius('md'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2.5),
+                )}
                 style={{ backgroundColor: 'var(--color-background-tertiary)' }}
               >
                 <span
-                  className={cm.cn('font-mono text-sm flex-1 truncate')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.flexFactor(1),
+                    cm.textTruncate,
+                  )}
                   style={{ color: 'var(--color-text)' }}
                 >
                   {inv.email}
                 </span>
                 <span
                   className={cm.cn(
-                    'font-mono text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('default'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-surface-overlay)',
@@ -319,7 +417,17 @@ export function Team() {
                   data-testid="invite-cancel"
                   onClick={() => void cancelInvite(inv.id)}
                   className={cm.cn(
-                    'inline-flex min-h-[36px] items-center -my-2 px-2 font-mono text-[10px] font-bold uppercase tracking-widest hover:opacity-80',
+                    cm.display('inline-flex'),
+                    cm.minH({ px: 36 }),
+                    cm.alignItems('center'),
+                    cm.sp('my', -2),
+                    cm.sp('px', 2),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.when({ on: 'hover' }).opacity(80),
                   )}
                   style={{ color: 'var(--color-severity-critical)' }}
                 >
@@ -332,33 +440,51 @@ export function Team() {
       ) : null}
 
       <section
-        className={cm.cn('mb-6 rounded-2xl p-5')}
+        className={cm.cn(cm.sp('mb', 6), cm.cornerRadius('2xl'), cm.sp('p', 5))}
         style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
       >
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 3),
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('team.rotation', {}, { defaultValue: '// on-call rotation · this week' })}
         </p>
-        <div className={cm.cn('grid grid-cols-7 gap-2')}>
+        <div className={cm.cn(cm.display('grid'), cm.gridColumns(7), cm.gap(2))}>
           {rotation.map((r) => (
             <div
               key={r.day}
-              className={cm.cn('rounded-md p-3 text-center')}
+              className={cm.cn(cm.cornerRadius('md'), cm.sp('p', 3), cm.textAlign('center'))}
               style={{
                 backgroundColor: 'var(--color-background-tertiary)',
                 border: '1px solid var(--color-border)',
               }}
             >
               <p
-                className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
                 style={{ color: 'var(--color-severity-muted)' }}
               >
                 {r.day}
               </p>
               <p
-                className={cm.cn('mt-1 font-bold text-sm truncate')}
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.textTruncate,
+                )}
                 style={{ color: 'var(--color-text)' }}
               >
                 {r.name}
@@ -369,38 +495,54 @@ export function Team() {
       </section>
 
       <section
-        className={cm.cn('rounded-2xl overflow-hidden')}
+        className={cm.cn(cm.cornerRadius('2xl'), cm.overflow('hidden'))}
         style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
       >
         <div
           className={cm.cn(
-            'hidden md:grid md:grid-cols-12 px-5 py-3 border-b font-mono text-[9px] font-black uppercase tracking-widest',
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('grid'),
+            cm.when({ from: 'md' }).gridColumns(12),
+            cm.sp('px', 5),
+            cm.sp('py', 3),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           style={{ borderColor: 'var(--color-border)', color: 'var(--color-severity-muted)' }}
         >
-          <span className={cm.cn('col-span-4')}>
+          <span className={cm.cn(cm.columnSpan(4))}>
             {t('form.name', {}, { defaultValue: 'Name' })}
           </span>
-          <span className={cm.cn('col-span-3')}>
+          <span className={cm.cn(cm.columnSpan(3))}>
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
           </span>
-          <span className={cm.cn('col-span-1')}>
+          <span className={cm.cn(cm.columnSpan(1))}>
             {t('form.role', {}, { defaultValue: 'Role' })}
           </span>
-          <span className={cm.cn('col-span-2')}>
+          <span className={cm.cn(cm.columnSpan(2))}>
             {t('team.col.oncall', {}, { defaultValue: 'On-call' })}
           </span>
-          <span className={cm.cn('col-span-1 text-right')}>
+          <span className={cm.cn(cm.columnSpan(1), cm.textAlign('right'))}>
             {t('team.col.last', {}, { defaultValue: 'Last' })}
           </span>
-          <span className={cm.cn('col-span-1 text-right')} aria-hidden="true">
+          <span className={cm.cn(cm.columnSpan(1), cm.textAlign('right'))} aria-hidden="true">
             ·
           </span>
         </div>
         {members.length === 0 ? (
           <p
             data-testid="team-empty"
-            className={cm.cn('px-5 py-6 font-mono text-xs text-center')}
+            className={cm.cn(
+              cm.sp('px', 5),
+              cm.sp('py', 6),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textAlign('center'),
+            )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t('team.empty', {}, { defaultValue: 'No team yet — invite your first teammate.' })}
@@ -408,7 +550,7 @@ export function Team() {
         ) : (
           <ul
             data-testid="team-members"
-            className={cm.cn('divide-y')}
+            className={cm.cn(cm.divider('y'))}
             style={{ borderColor: 'var(--color-border-subtle)' }}
           >
             {members.map((m) => (
@@ -417,13 +559,37 @@ export function Team() {
                 data-testid="team-row"
                 data-member-id={m.id}
                 className={cm.cn(
-                  'px-5 py-4 md:py-3 hover:bg-surface/5 transition-colors md:grid md:grid-cols-12 md:items-center md:gap-2',
+                  cm.sp('px', 5),
+                  cm.sp('py', 4),
+                  cm.when({ from: 'md' }).sp('py', 3),
+                  cm.when({ on: 'hover' }).bgColor('surface', 5),
+                  cm.transition('colors'),
+                  cm.when({ from: 'md' }).display('grid'),
+                  cm.when({ from: 'md' }).gridColumns(12),
+                  cm.when({ from: 'md' }).alignItems('center'),
+                  cm.when({ from: 'md' }).gap(2),
                 )}
               >
-                <div className={cm.cn('flex items-center gap-3 min-w-0 md:col-span-4')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(3),
+                    cm.minW(0),
+                    cm.when({ from: 'md' }).columnSpan(4),
+                  )}
+                >
                   <span
                     className={cm.cn(
-                      'h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0',
+                      cm.h(8),
+                      cm.w(8),
+                      cm.cornerRadius('full'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.fontWeight('bold'),
+                      cm.textSize('sm'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       backgroundColor: 'var(--color-severity-info-light)',
@@ -434,15 +600,20 @@ export function Team() {
                   >
                     {(m.name?.[0] ?? '?').toUpperCase()}
                   </span>
-                  <div className={cm.cn('min-w-0 flex-1')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                     <p
-                      className={cm.cn('font-bold truncate')}
+                      className={cm.cn(cm.fontWeight('bold'), cm.textTruncate)}
                       style={{ color: 'var(--color-text)' }}
                     >
                       {m.name}
                     </p>
                     <p
-                      className={cm.cn('md:hidden font-mono text-xs truncate')}
+                      className={cm.cn(
+                        cm.hiddenFrom('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.textTruncate,
+                      )}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
                       {m.email}
@@ -450,15 +621,38 @@ export function Team() {
                   </div>
                 </div>
                 <span
-                  className={cm.cn('hidden md:block md:col-span-3 font-mono text-xs truncate')}
+                  className={cm.cn(
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('block'),
+                    cm.when({ from: 'md' }).columnSpan(3),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.textTruncate,
+                  )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {m.email}
                 </span>
-                <span className={cm.cn('mt-2 md:mt-0 md:col-span-1 inline-flex')}>
+                <span
+                  className={cm.cn(
+                    cm.sp('mt', 2),
+                    cm.when({ from: 'md' }).sp('mt', 0),
+                    cm.when({ from: 'md' }).columnSpan(1),
+                    cm.display('inline-flex'),
+                  )}
+                >
                   <span
                     className={cm.cn(
-                      'inline-flex items-center font-mono text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('px', 2),
+                      cm.sp('py', 0.5),
+                      cm.cornerRadius('default'),
                     )}
                     style={{
                       backgroundColor: 'var(--color-surface-overlay)',
@@ -469,7 +663,15 @@ export function Team() {
                   </span>
                 </span>
                 <span
-                  className={cm.cn('mt-3 md:mt-0 md:col-span-2 flex flex-wrap items-center gap-2')}
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.when({ from: 'md' }).sp('mt', 0),
+                    cm.when({ from: 'md' }).columnSpan(2),
+                    cm.display('flex'),
+                    cm.flexWrap('wrap'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                  )}
                 >
                   {m.oncall ? (
                     <SeverityPill
@@ -478,7 +680,7 @@ export function Team() {
                     />
                   ) : (
                     <span
-                      className={cm.cn('font-mono text-xs')}
+                      className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                       style={{ color: 'var(--color-severity-muted)' }}
                     >
                       —
@@ -489,7 +691,17 @@ export function Team() {
                     data-testid="team-toggle-oncall"
                     onClick={() => void toggleOncall(m)}
                     className={cm.cn(
-                      'inline-flex min-h-[36px] items-center -my-2 px-2 font-mono text-[9px] font-bold uppercase tracking-widest hover:opacity-80',
+                      cm.display('inline-flex'),
+                      cm.minH({ px: 36 }),
+                      cm.alignItems('center'),
+                      cm.sp('my', -2),
+                      cm.sp('px', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 9 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.when({ on: 'hover' }).opacity(80),
                     )}
                     style={{ color: 'var(--color-text-code)' }}
                   >
@@ -500,13 +712,27 @@ export function Team() {
                 </span>
                 <span
                   className={cm.cn(
-                    'mt-1 md:mt-0 md:col-span-1 block md:text-right font-mono text-xs',
+                    cm.sp('mt', 1),
+                    cm.when({ from: 'md' }).sp('mt', 0),
+                    cm.when({ from: 'md' }).columnSpan(1),
+                    cm.display('block'),
+                    cm.when({ from: 'md' }).textAlign('right'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
                   )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {m.last_active ?? '—'}
                 </span>
-                <span className={cm.cn('mt-2 md:mt-0 md:col-span-1 md:text-right inline-flex')}>
+                <span
+                  className={cm.cn(
+                    cm.sp('mt', 2),
+                    cm.when({ from: 'md' }).sp('mt', 0),
+                    cm.when({ from: 'md' }).columnSpan(1),
+                    cm.when({ from: 'md' }).textAlign('right'),
+                    cm.display('inline-flex'),
+                  )}
+                >
                   <button
                     type="button"
                     data-testid="team-member-remove"
@@ -519,7 +745,17 @@ export function Team() {
                       void removeMember(m.id)
                     }}
                     className={cm.cn(
-                      'inline-flex min-h-[36px] items-center -my-2 px-2 font-mono text-[10px] font-bold uppercase tracking-widest hover:opacity-80',
+                      cm.display('inline-flex'),
+                      cm.minH({ px: 36 }),
+                      cm.alignItems('center'),
+                      cm.sp('my', -2),
+                      cm.sp('px', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.when({ on: 'hover' }).opacity(80),
                     )}
                     style={{ color: 'var(--color-severity-critical)' }}
                   >

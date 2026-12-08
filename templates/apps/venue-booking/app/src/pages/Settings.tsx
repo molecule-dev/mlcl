@@ -42,26 +42,40 @@ function ToggleRow({ cm, title, hint, value, onToggle }: ToggleRowProps) {
       className={cm.cn(
         cm.sp('py', 4),
         cm.flex({ align: 'center', justify: 'between' }),
-        'border-b border-outline-variant/40 last:border-b-0',
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ last: true }).borderWidth(0, 'bottom'),
       )}
     >
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'pr-4')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('pr', 4))}>
         <p className={cm.fontWeight('bold')}>{title}</p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{hint}</p>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{hint}</p>
       </div>
       <button
         type="button"
         onClick={onToggle}
         aria-pressed={value}
         className={cm.cn(
-          'w-12 h-7 rounded-full transition-colors relative flex-shrink-0',
-          value ? 'bg-primary' : 'bg-outline-variant',
+          cm.w(12),
+          cm.h(7),
+          cm.cornerRadius('full'),
+          cm.transition('colors'),
+          cm.position('relative'),
+          cm.flexShrink(0),
+          value ? cm.bgColor('primary') : cm.bgColor('outline-variant'),
         )}
       >
         <span
           className={cm.cn(
-            'absolute top-1 w-5 h-5 rounded-full bg-surface shadow transition-transform',
-            value ? 'right-1' : 'left-1',
+            cm.position('absolute'),
+            cm.offset('top', 1),
+            cm.w(5),
+            cm.h(5),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface'),
+            cm.shadow(),
+            cm.transition('transform'),
+            value ? cm.offset('right', 1) : cm.offset('left', 1),
           )}
         />
       </button>
@@ -217,7 +231,9 @@ export function Settings() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.preferences', {}, { defaultValue: 'Preferences' })}
@@ -227,7 +243,7 @@ export function Settings() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight',
+            cm.lineHeight('tight'),
           )}
           style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
         >
@@ -235,9 +251,16 @@ export function Settings() {
         </h1>
       </div>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+        )}
+      >
         <nav
-          className={'lg:col-span-3'}
+          className={cm.when({ from: 'lg' }).columnSpan(3)}
           aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
         >
           <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
@@ -250,10 +273,21 @@ export function Settings() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.flex({ align: 'center', gap: 'sm' }),
-                    'w-full rounded-xl text-left transition-colors',
+                    cm.w('full'),
+                    cm.cornerRadius('xl'),
+                    cm.textAlign('left'),
+                    cm.transition('colors'),
                     active === s.id
-                      ? 'bg-primary text-on-primary font-bold'
-                      : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary',
+                      ? cm.cn(
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.fontWeight('bold'),
+                        )
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                        ),
                   )}
                   aria-current={active === s.id ? 'page' : undefined}
                 >
@@ -269,11 +303,14 @@ export function Settings() {
           </ul>
         </nav>
 
-        <section className={'lg:col-span-9'}>
+        <section className={cm.when({ from: 'lg' }).columnSpan(9)}>
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface rounded-2xl border border-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             {active === 'notifications' ? (
@@ -417,7 +454,9 @@ export function Settings() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.lang.label', {}, { defaultValue: 'Display language' })}
@@ -433,7 +472,15 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'bg-surface-container-low rounded-xl border border-outline-variant/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 font-semibold',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 60),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 20),
+                      cm.fontWeight('semibold'),
                     )}
                   >
                     {[...locales]
@@ -463,10 +510,26 @@ export function Settings() {
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 2),
-                        'cursor-pointer rounded-full border transition-colors text-sm font-bold uppercase tracking-widest',
+                        cm.cursor('pointer'),
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(),
+                        cm.transition('colors'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                         themeName === opt
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                          ? cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
+                              cm.borderColor('primary'),
+                            )
+                          : cm.cn(
+                              cm.borderColor('outline-variant'),
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).borderColor('primary'),
+                              cm.when({ on: 'hover' }).textColor('primary'),
+                            ),
                       )}
                     >
                       <input
@@ -475,13 +538,19 @@ export function Settings() {
                         value={opt}
                         checked={themeName === opt}
                         onChange={() => setTheme(opt)}
-                        className="sr-only"
+                        className={cm.srOnly}
                       />
                       {t(`settings.appearance.${opt}`, {}, { defaultValue: opt })}
                     </label>
                   ))}
                 </fieldset>
-                <p className={cm.cn(cm.sp('mt', 3), cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'settings.appearance.hint',
                     {},

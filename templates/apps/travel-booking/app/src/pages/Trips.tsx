@@ -78,7 +78,9 @@ export function Trips() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('trips.eyebrow', {}, { defaultValue: 'Your wanders' })}
@@ -88,13 +90,16 @@ export function Trips() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
           >
             {t('trips.heading', {}, { defaultValue: 'Trips' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'trips.subheading',
               { upcoming: upcoming.length, past: past.length },
@@ -109,7 +114,12 @@ export function Trips() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-sm',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('sm'),
           )}
         >
           {t('trips.searchCta', {}, { defaultValue: 'Plan another trip' })}
@@ -132,10 +142,20 @@ export function Trips() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               tab === tabKey
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-primary hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             {t(
@@ -148,11 +168,19 @@ export function Trips() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className={cm.cn('h-32 rounded-2xl bg-surface-container animate-pulse')} />
+            <div
+              key={i}
+              className={cm.cn(
+                cm.h(32),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container'),
+                cm.animation('pulse'),
+              )}
+            />
           ))}
         </div>
       ) : visible.length === 0 ? (
@@ -164,7 +192,11 @@ export function Trips() {
           )}
         >
           <span
-            className="material-symbols-outlined text-6xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             luggage
@@ -188,7 +220,12 @@ export function Trips() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'inline-block bg-primary text-on-primary rounded-full hover:bg-primary-container transition-colors',
+              cm.display('inline-block'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('nav.browseStays', {}, { defaultValue: 'Browse stays' })}

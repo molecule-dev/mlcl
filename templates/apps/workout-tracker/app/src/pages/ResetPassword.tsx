@@ -74,7 +74,10 @@ export function ResetPassword() {
           to="/login"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-primary-dark hover:underline uppercase tracking-wide',
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
           )}
         >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
@@ -133,7 +136,9 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {mismatch
@@ -151,7 +156,25 @@ export function ResetPassword() {
           disabled={isSubmitting}
           className={cm.cn(
             cm.fontWeight('bold'),
-            'w-full h-[48px] bg-primary hover:bg-primary-light text-on-primary rounded-lg shadow-md shadow-primary/30 active:scale-[0.98] transition-all focus:ring-2 focus:ring-offset-2 focus:ring-primary focus:outline-none mt-2 disabled:opacity-60 disabled:cursor-not-allowed uppercase tracking-wide',
+            cm.w('full'),
+            cm.h({ px: 48 }),
+            cm.bgColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-light'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('lg'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringOffset(2),
+            cm.when({ on: 'focus' }).ringColor('primary'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.sp('mt', 2),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
           )}
         >
           {isSubmitting
@@ -160,12 +183,16 @@ export function ResetPassword() {
         </button>
       </form>
 
-      <p className={cm.cn(cm.textCenter, cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textCenter, cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t('auth.legalConsent', {}, { defaultValue: 'By continuing, you agree to our' })}{' '}
         <button
           type="button"
           onClick={openTerms}
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary-dark hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('nav.terms', {}, { defaultValue: 'Terms' })}
         </button>{' '}
@@ -173,7 +200,11 @@ export function ResetPassword() {
         <button
           type="button"
           onClick={openPrivacy}
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary-dark hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
         </button>

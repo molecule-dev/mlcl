@@ -22,12 +22,21 @@ export function NotFound() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
-        'antialiased font-body p-6 relative overflow-hidden',
+        cm.antialiased,
+        cm.fontFamily('body'),
+        cm.sp('p', 6),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
       style={{ backgroundColor: SURFACE_DARK, color: 'var(--color-text-primary)' }}
     >
       <div
-        className={cm.cn('absolute inset-0 -z-10 pointer-events-none')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.zIndex(-10),
+          cm.pointerEvents('none'),
+        )}
         style={{
           backgroundImage:
             'linear-gradient(color-mix(in srgb, var(--color-text) 3.5%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--color-text) 3.5%, transparent) 1px, transparent 1px)',
@@ -37,32 +46,61 @@ export function NotFound() {
       />
       <div
         className={cm.cn(
-          'absolute -z-10 top-1/3 left-1/2 -translate-x-1/2 w-[40rem] h-[40rem] rounded-full pointer-events-none',
+          cm.position('absolute'),
+          cm.zIndex(-10),
+          cm.offset('top', '1/3'),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.w({ rem: 40 }),
+          cm.h({ rem: 40 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: BRAND_COLOR, filter: 'blur(140px)', opacity: 0.1 }}
         aria-hidden="true"
       />
 
-      <div className={cm.cn(cm.w('full'), cm.maxW('lg'), 'text-center')}>
+      <div className={cm.cn(cm.w('full'), cm.maxW('lg'), cm.textAlign('center'))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-3')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 3),
+          )}
           style={{ color: 'var(--color-error)' }}
         >
           {t('notFound.eyebrow', {}, { defaultValue: '$ pylon resolve --strict' })}
         </p>
         <h1
-          className={cm.cn('text-7xl md:text-8xl font-extrabold tracking-tighter mb-4')}
+          className={cm.cn(
+            cm.textSize('7xl'),
+            cm.when({ from: 'md' }).textSize('8xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.sp('mb', 4),
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           404
         </h1>
         <p
-          className={cm.cn('text-xl font-bold tracking-tight mb-2')}
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: 'var(--color-text)' }}
         >
           {t('notFound.title', {}, { defaultValue: 'Route not found' })}
         </p>
-        <p className={cm.cn('text-sm mb-6')} style={{ color: 'var(--color-text-secondary)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('mb', 6))}
+          style={{ color: 'var(--color-text-secondary)' }}
+        >
           {t(
             'notFound.body',
             { app: APP_NAME },
@@ -75,7 +113,14 @@ export function NotFound() {
 
         <pre
           className={cm.cn(
-            'text-left font-mono text-[12px] p-4 rounded-xl m-0 mb-6 overflow-x-auto',
+            cm.textAlign('left'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 12 }),
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.sp('m', 0),
+            cm.sp('mb', 6),
+            cm.overflow('auto', 'x'),
           )}
           style={{
             backgroundColor: SURFACE_PANEL,
@@ -94,7 +139,17 @@ export function NotFound() {
           <Link
             to="/workspace"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-6 py-3 font-mono font-semibold rounded-md transition-all hover:opacity-90 shadow-xl',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.fontFamily('mono'),
+              cm.fontWeight('semibold'),
+              cm.cornerRadius('md'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.shadow('xl'),
             )}
             style={{
               backgroundColor: 'var(--color-primary)',
@@ -103,7 +158,7 @@ export function NotFound() {
                 '0 12px 32px -10px color-mix(in srgb, var(--color-primary) 45%, transparent)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               terminal
             </span>
             {t('notFound.backToWorkspace', {}, { defaultValue: 'Back to workspace' })}
@@ -111,7 +166,17 @@ export function NotFound() {
           <Link
             to="/"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-6 py-3 font-mono font-semibold rounded-md border transition-colors hover:bg-surface/5',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 6),
+              cm.sp('py', 3),
+              cm.fontFamily('mono'),
+              cm.fontWeight('semibold'),
+              cm.cornerRadius('md'),
+              cm.borderWidth(),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface', 5),
             )}
             style={{
               borderColor: 'color-mix(in srgb, var(--color-text) 18%, transparent)',

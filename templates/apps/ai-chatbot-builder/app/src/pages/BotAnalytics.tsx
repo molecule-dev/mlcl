@@ -59,12 +59,18 @@ function BotAnalytics() {
 
   return (
     <AppShell
-      className="bg-background text-on-surface antialiased"
+      className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}
       leading={
         <h1
           className={cm.cn(
             cm.textSize('lg'),
-            'font-extrabold bg-gradient-to-r from-primary to-tertiary-fixed-dim bg-clip-text text-transparent whitespace-nowrap',
+            cm.fontWeight('extrabold'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary-fixed-dim'),
+            cm.bgClip('text'),
+            cm.textColor('transparent'),
+            cm.whiteSpace('nowrap'),
           )}
         >
           {t('botAnalyticsTopBar.title', {}, { defaultValue: 'Analytics Dashboard' })}
@@ -74,7 +80,7 @@ function BotAnalytics() {
     >
       {/* Main Content Canvas */}
       <main>
-        <div className={cm.cn(cm.sp('p', 8), 'max-w-[1600px]', cm.mxAuto, cm.stack(8))}>
+        <div className={cm.cn(cm.sp('p', 8), cm.maxW({ px: 1600 }), cm.mxAuto, cm.stack(8))}>
           {/* KPI Row */}
           <BotAnalyticsKPIRow analytics={analytics} />
           {/* Charts Section */}
@@ -87,18 +93,32 @@ function BotAnalytics() {
       {/* Floating Sparkle Background Decoration */}
       <div
         className={cm.cn(
-          'w-[600px]',
-          'h-[600px]',
+          cm.w({ px: 600 }),
+          cm.h({ px: 600 }),
           cm.roundedFull,
-          'fixed top-0 right-0 -z-10 bg-primary/5 blur-[120px] translate-x-1/3 -translate-y-1/3',
+          cm.position('fixed'),
+          cm.offset('top', 0),
+          cm.offset('right', 0),
+          cm.zIndex(-10),
+          cm.bgColor('primary', 5),
+          cm.blur({ px: 120 }),
+          cm.translateX('1/3'),
+          cm.translateY('-1/3'),
         )}
       ></div>
       <div
         className={cm.cn(
-          'w-[400px]',
-          'h-[400px]',
+          cm.w({ px: 400 }),
+          cm.h({ px: 400 }),
           cm.roundedFull,
-          'fixed bottom-0 left-64 -z-10 bg-tertiary-fixed-dim/10 blur-[100px] -translate-x-1/2 translate-y-1/2',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.offset('left', 64),
+          cm.zIndex(-10),
+          cm.bgColor('tertiary-fixed-dim', 10),
+          cm.blur({ px: 100 }),
+          cm.translateX('-1/2'),
+          cm.translateY('1/2'),
         )}
       ></div>
     </AppShell>

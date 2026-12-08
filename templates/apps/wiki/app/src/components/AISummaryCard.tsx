@@ -26,7 +26,13 @@ export function AISummaryCard({ summary, onRegenerate, isRegenerating }: AISumma
     <aside
       className={cm.cn(
         cm.sp('p', 5),
-        'rounded-xl border border-primary/30 bg-gradient-to-br from-primary/5 via-transparent to-secondary/5',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('primary', undefined, 30),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary', 5),
+        cm.gradientVia('transparent'),
+        cm.gradientTo('secondary', 5),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}>
@@ -34,17 +40,22 @@ export function AISummaryCard({ summary, onRegenerate, isRegenerating }: AISumma
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-7 w-7 rounded-md bg-primary/15 text-primary',
+              cm.h(7),
+              cm.w(7),
+              cm.cornerRadius('md'),
+              cm.bgColor('primary', 15),
+              cm.textColor('primary'),
             )}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>auto_awesome</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>auto_awesome</span>
           </span>
           <span
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface tracking-tight',
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('aiSummaryCard.heading', {}, { defaultValue: 'AI summary' })}
@@ -53,7 +64,13 @@ export function AISummaryCard({ summary, onRegenerate, isRegenerating }: AISumma
             className={cm.cn(
               cm.sp('px', 2),
               cm.sp('py', 0),
-              'rounded-full text-[10px] font-black uppercase tracking-widest bg-primary/10 text-primary',
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
             )}
           >
             {t('aiSummaryCard.beta', {}, { defaultValue: 'Beta' })}
@@ -69,13 +86,19 @@ export function AISummaryCard({ summary, onRegenerate, isRegenerating }: AISumma
               cm.sp('px', 2),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'h-7 rounded-md text-primary hover:bg-primary/10 disabled:opacity-60 transition-colors',
+              cm.h(7),
+              cm.cornerRadius('md'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 10),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.transition('colors'),
             )}
           >
             <span
               className={cm.cn(
-                'material-symbols-outlined text-[14px]',
-                isRegenerating ? 'animate-spin' : '',
+                cm.iconGlyphFont,
+                cm.textSize({ px: 14 }),
+                isRegenerating ? cm.animation('spin') : '',
               )}
               aria-hidden="true"
             >
@@ -87,7 +110,13 @@ export function AISummaryCard({ summary, onRegenerate, isRegenerating }: AISumma
           </button>
         ) : null}
       </div>
-      <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface-variant')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {summary}
       </p>
     </aside>

@@ -41,7 +41,13 @@ export function SnagrAuthShell({ heading, subheading, children, footer }: SnagrA
         cm.flex({ align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('p', 4),
-        'bg-gradient-to-br from-surface-container-low via-surface to-background text-on-surface antialiased md:p-8',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('surface-container-low'),
+        cm.gradientVia('surface'),
+        cm.gradientTo('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.when({ from: 'md' }).sp('p', 8),
       )}
     >
       <main
@@ -49,36 +55,80 @@ export function SnagrAuthShell({ heading, subheading, children, footer }: SnagrA
           cm.flex({ direction: 'col' }),
           cm.maxW('xl'),
           cm.w('full'),
-          'lg:flex-row max-w-screen-xl rounded-[2rem] overflow-hidden bg-surface-container-lowest shadow-xl shadow-primary/5 border border-outline-variant/30',
+          cm.when({ from: 'lg' }).flexDirection('row'),
+          cm.maxW('screen-xl'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.overflow('hidden'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('xl'),
+          cm.shadowColor('primary', 5),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <aside
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 12),
-            'hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-primary to-primary-container text-on-primary',
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('flex'),
+            cm.when({ from: 'lg' }).w('1/2'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
           )}
         >
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-secondary/30 blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('bottom', -24),
+              cm.offset('right', -24),
+              cm.h(96),
+              cm.w(96),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary', 30),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
           />
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute top-1/4 -left-12 h-64 w-64 rounded-full bg-surface/15 blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('top', '1/4'),
+              cm.offset('left', -12),
+              cm.h(64),
+              cm.w(64),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
           />
 
-          <Link to="/" className="relative">
+          <Link to="/" className={cm.position('relative')}>
             <BrandWordmark as="span" invert />
           </Link>
 
-          <div className={cm.cn('relative space-y-6 max-w-md')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.spaceBetween(6, 'vertical'),
+              cm.maxW('md'),
+            )}
+          >
             <h2
-              className={cm.cn('text-4xl xl:text-5xl font-extrabold leading-tight tracking-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'xl' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.lineHeight('tight'),
+                cm.letterSpacing('tight'),
+              )}
             >
               {t(
                 'snagrAuthShell.heroTitle',
@@ -86,7 +136,13 @@ export function SnagrAuthShell({ heading, subheading, children, footer }: SnagrA
                 { defaultValue: '{{tagline}}.' },
               )}
             </h2>
-            <p className={cm.cn(cm.textSize('lg'), 'text-on-primary/85 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('on-primary', 85),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'snagrAuthShell.heroSubtitle',
                 {},
@@ -98,7 +154,12 @@ export function SnagrAuthShell({ heading, subheading, children, footer }: SnagrA
             </p>
             <div
               className={cm.cn(
-                'rounded-2xl bg-surface/10 backdrop-blur-md p-1 ring-1 ring-white/20',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface', 10),
+                cm.backdropBlur('md'),
+                cm.sp('p', 1),
+                cm.ring(1),
+                cm.ringColor('white', 20),
               )}
             >
               <TotalSavingsHero
@@ -119,15 +180,29 @@ export function SnagrAuthShell({ heading, subheading, children, footer }: SnagrA
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'relative w-fit rounded-full bg-surface/15 backdrop-blur-md',
+              cm.position('relative'),
+              cm.w('fit'),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('h-2.5 w-2.5 rounded-full bg-secondary-container animate-pulse')}
+              className={cm.cn(
+                cm.h(2.5),
+                cm.w(2.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('secondary-container'),
+                cm.animation('pulse'),
+              )}
             />
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-primary/90')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-primary', 90),
+              )}
             >
               {t('snagrAuthShell.statusLive', {}, { defaultValue: '50,000+ deals live right now' })}
             </span>
@@ -140,18 +215,26 @@ export function SnagrAuthShell({ heading, subheading, children, footer }: SnagrA
             cm.sp('px', 6),
             cm.sp('py', 12),
             cm.w('full'),
-            'lg:w-1/2 sm:px-12 bg-surface-container-lowest',
+            cm.when({ from: 'lg' }).w('1/2'),
+            cm.when({ from: 'sm' }).sp('px', 12),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
-          <div className={cm.cn(cm.w('full'), 'max-w-[440px] space-y-8')}>
-            <Link to="/" className="lg:hidden">
+          <div
+            className={cm.cn(cm.w('full'), cm.maxW({ px: 440 }), cm.spaceBetween(8, 'vertical'))}
+          >
+            <Link to="/" className={cm.hiddenFrom('lg')}>
               <BrandWordmark as="span" />
             </Link>
 
             <header className={cm.cn(cm.textCenter)}>
               <h1
                 className={cm.cn(
-                  'text-3xl font-extrabold tracking-tight text-on-surface leading-tight',
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('tight'),
                 )}
               >
                 {heading}
@@ -160,7 +243,8 @@ export function SnagrAuthShell({ heading, subheading, children, footer }: SnagrA
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.textSize('sm'),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {subheading}
@@ -174,7 +258,7 @@ export function SnagrAuthShell({ heading, subheading, children, footer }: SnagrA
                 cm.textCenter,
                 cm.sp('pt', 2),
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {footer}

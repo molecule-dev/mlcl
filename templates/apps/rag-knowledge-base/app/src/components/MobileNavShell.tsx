@@ -15,8 +15,13 @@ import { UserMenu } from './UserMenu.js'
 // drawer. Conditionally RENDERED via matchMedia, never CSS-hidden, so nav
 // `data-mol-id`s are never duplicated in the DOM.
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 export interface MobileNavItem {
   to: string
@@ -68,15 +73,24 @@ export function MobileNavShell({ navItems, navAriaLabel }: MobileNavShellProps) 
   }, null)
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-h-screen')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'))}>
       <header
         data-mol-id="mobile-top-bar"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'h-[56px] shrink-0 sticky top-0 z-40 px-2 border-b border-outline-variant/40 bg-surface-container-lowest/95 backdrop-blur-xl',
+          cm.h({ px: 56 }),
+          cm.flexShrink(0),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.sp('px', 2),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-lowest', 95),
+          cm.backdropBlur('xl'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}>
           <button
             type="button"
             data-mol-id="mobile-nav-toggle"
@@ -87,8 +101,12 @@ export function MobileNavShell({ navItems, navAriaLabel }: MobileNavShellProps) 
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'h-11 w-11 shrink-0 text-on-surface-variant hover:bg-surface-container',
-              FOCUS_RING,
+              cm.h(11),
+              cm.w(11),
+              cm.flexShrink(0),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              FOCUS_RING(),
             )}
           >
             <span
@@ -99,11 +117,15 @@ export function MobileNavShell({ navItems, navAriaLabel }: MobileNavShellProps) 
               menu
             </span>
           </button>
-          <Link to="/ask" data-mol-id="mobile-brand" className={cm.cn('truncate', FOCUS_RING)}>
+          <Link
+            to="/ask"
+            data-mol-id="mobile-brand"
+            className={cm.cn(cm.textTruncate, FOCUS_RING())}
+          >
             <BrandWordmark as="span" size="sm" />
           </Link>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.flexShrink(0))}>
           <UserMenu />
         </div>
       </header>
@@ -113,11 +135,22 @@ export function MobileNavShell({ navItems, navAriaLabel }: MobileNavShellProps) 
       </main>
 
       {drawerOpen ? (
-        <div className="fixed inset-0 z-50" data-mol-id="mobile-nav-drawer-root">
+        <div
+          className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50))}
+          data-mol-id="mobile-nav-drawer-root"
+        >
           <button
             type="button"
             aria-label={t('mobileNav.closeMenu', {}, { defaultValue: 'Close navigation menu' })}
-            className="absolute inset-0 h-full w-full cursor-default bg-black/50 backdrop-blur-sm"
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.h('full'),
+              cm.w('full'),
+              cm.cursor('default'),
+              cm.bgColor('black', 50),
+              cm.backdropBlur('sm'),
+            )}
             onClick={closeDrawer}
           />
           <nav
@@ -126,14 +159,24 @@ export function MobileNavShell({ navItems, navAriaLabel }: MobileNavShellProps) 
             data-mol-id="mobile-nav-drawer"
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'absolute left-0 top-0 h-full w-[280px] max-w-[85vw] bg-surface-container-lowest border-r border-outline-variant/40 shadow-xl',
+              cm.position('absolute'),
+              cm.offset('left', 0),
+              cm.offset('top', 0),
+              cm.h('full'),
+              cm.w({ px: 280 }),
+              cm.maxW({ vw: 85 }),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('xl'),
             )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('px', 5),
-                'pt-5 pb-2',
+                cm.sp('pt', 5),
+                cm.sp('pb', 2),
               )}
             >
               <BrandWordmark as="span" size="sm" />
@@ -145,8 +188,11 @@ export function MobileNavShell({ navItems, navAriaLabel }: MobileNavShellProps) 
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
-                  'h-11 w-11 text-on-surface-variant hover:bg-surface-container',
-                  FOCUS_RING,
+                  cm.h(11),
+                  cm.w(11),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  FOCUS_RING(),
                 )}
               >
                 <span
@@ -158,7 +204,14 @@ export function MobileNavShell({ navItems, navAriaLabel }: MobileNavShellProps) 
                 </span>
               </button>
             </div>
-            <ul className={cm.cn(cm.flex1, cm.sp('p', 3), 'space-y-1 overflow-y-auto')}>
+            <ul
+              className={cm.cn(
+                cm.flex1,
+                cm.sp('p', 3),
+                cm.spaceBetween(1, 'vertical'),
+                cm.overflow('auto', 'y'),
+              )}
+            >
               {navItems.map((item) => {
                 const isActive = item.key === activeKey
                 return (
@@ -171,10 +224,17 @@ export function MobileNavShell({ navItems, navAriaLabel }: MobileNavShellProps) 
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'sm' }),
                         cm.sp('px', 4),
-                        'py-3 rounded-xl text-sm font-medium',
+                        cm.sp('py', 3),
+                        cm.cornerRadius('xl'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('medium'),
                         isActive
                           ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-                          : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                          : cm.cn(
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
+                              cm.when({ on: 'hover' }).textColor('on-surface'),
+                            ),
                       )}
                     >
                       {item.icon ? (

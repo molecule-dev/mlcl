@@ -66,7 +66,10 @@ export function ForgotPassword() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'h-14 w-14 bg-success-container text-on-success-container',
+              cm.h(14),
+              cm.w(14),
+              cm.bgColor('success-container'),
+              cm.textColor('on-success-container'),
             )}
           >
             <span
@@ -109,7 +112,15 @@ export function ForgotPassword() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.textSize('base'),
-                'h-12 bg-surface-container-high border-0 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all',
+                cm.h(12),
+                cm.bgColor('surface-container-high'),
+                cm.borderWidth(0),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
+                cm.transition('all'),
               )}
             />
           </label>
@@ -122,7 +133,9 @@ export function ForgotPassword() {
                 cm.textCenter,
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-xl bg-error-container text-on-error-container',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
               )}
             >
               {error}
@@ -138,7 +151,17 @@ export function ForgotPassword() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('base'),
-              'h-12 rounded-xl text-on-primary bg-gradient-to-r from-primary to-primary-container shadow-lg hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-60',
+              cm.h(12),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-primary'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.shadow('lg'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {submitting

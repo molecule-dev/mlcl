@@ -49,7 +49,13 @@ export function BidPanelCard({
 
   return (
     <aside
-      className={cm.cn(cm.sp('p', 6), cm.stack(5), 'rounded-2xl border shadow-md')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(5),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.shadow('md'),
+      )}
       style={{ background: 'var(--color-bid-panel)', borderColor: 'var(--mol-color-border)' }}
     >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -63,13 +69,21 @@ export function BidPanelCard({
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('bidPanelCard.currentBid', {}, { defaultValue: 'Current bid' })}
         </p>
         <p
-          className={cm.cn('text-5xl font-extrabold tracking-tighter tabular-nums')}
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.tabularNumbers,
+          )}
           style={{ color: 'var(--mol-color-primary)' }}
         >
           {fmt(currentBidCents)}
@@ -90,7 +104,10 @@ export function BidPanelCard({
               htmlFor="bid-amount"
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('bidPanelCard.amountLabel', {}, { defaultValue: 'Your bid' })}
@@ -98,10 +115,18 @@ export function BidPanelCard({
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'rounded-lg bg-surface border border-outline-variant px-4 py-3 focus-within:border-primary',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.when({ on: 'focus-within' }).borderColor('primary'),
               )}
             >
-              <span className={cm.cn('text-on-surface-variant font-bold')}>$</span>
+              <span className={cm.cn(cm.textColor('on-surface-variant'), cm.fontWeight('bold'))}>
+                $
+              </span>
               <input
                 id="bid-amount"
                 type="number"
@@ -109,7 +134,14 @@ export function BidPanelCard({
                 value={Math.round(amountCents / 100)}
                 onChange={(e) => setAmountCents(Math.round(Number(e.target.value) * 100))}
                 className={cm.cn(
-                  'flex-1 bg-transparent border-none focus:outline-none text-xl font-bold tabular-nums text-on-surface',
+                  cm.flexFactor(1),
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
                 )}
               />
             </div>
@@ -122,7 +154,15 @@ export function BidPanelCard({
                   className={cm.cn(
                     cm.textSize('xs'),
                     // min-h-11 keeps the quick-increment chips tappable on phones.
-                    'px-4 min-h-11 rounded-full font-semibold border border-outline-variant hover:border-primary hover:text-primary transition-colors',
+                    cm.sp('px', 4),
+                    cm.minH(11),
+                    cm.cornerRadius('full'),
+                    cm.fontWeight('semibold'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   +{fmt(inc)}
@@ -139,7 +179,13 @@ export function BidPanelCard({
               cm.sp('py', 4),
               cm.fontWeight('bold'),
               cm.textSize('lg'),
-              'rounded-lg text-white shadow-md shadow-primary/30 hover:shadow-lg active:scale-95 transition-all',
+              cm.cornerRadius('lg'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
             )}
             style={{
               background:
@@ -159,11 +205,14 @@ export function BidPanelCard({
                 cm.fontWeight('bold'),
                 cm.textSize('base'),
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-                'rounded-lg text-white hover:brightness-105 transition-all',
+                cm.cornerRadius('lg'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).brightness(105),
+                cm.transition('all'),
               )}
               style={{ background: 'var(--color-accent)' }}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 bolt
               </span>
               {t(
@@ -180,7 +229,9 @@ export function BidPanelCard({
             cm.textSize('sm'),
             cm.textCenter,
             cm.sp('py', 3),
-            'rounded-lg bg-surface text-on-surface-variant',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('bidPanelCard.auctionClosed', {}, { defaultValue: 'This auction has ended.' })}

@@ -170,7 +170,8 @@ function TripDetail() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
       )}
     >
       <header
@@ -178,12 +179,17 @@ function TripDetail() {
           cm.flex({ direction: 'col', gap: 'sm' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
         <Link
           to="/trips"
-          className={cm.cn(cm.textSize('sm'), cm.textMuted, 'hover:text-foreground')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textMuted,
+            cm.when({ on: 'hover' }).textColor('foreground'),
+          )}
         >
           {t('trip.back', {}, { defaultValue: '← All trips' })}
         </Link>
@@ -193,7 +199,7 @@ function TripDetail() {
           )}
         >
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             data-mol-id="trip-title"
           >
             {trip
@@ -214,7 +220,7 @@ function TripDetail() {
           cm.w('full'),
           cm.flex({ direction: 'col' }),
           cm.stack(6),
-          'max-w-[960px]',
+          cm.maxW({ px: 960 }),
         )}
       >
         {notice ? (
@@ -224,7 +230,11 @@ function TripDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-success/15 text-success border border-success/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('success', 15),
+              cm.textColor('success'),
+              cm.borderWidth(),
+              cm.borderColor('success', undefined, 30),
             )}
           >
             {notice}
@@ -236,7 +246,11 @@ function TripDetail() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error/15 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 15),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error}
@@ -245,7 +259,13 @@ function TripDetail() {
 
         {live ? (
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+            )}
             data-mol-id="trip-booking"
           >
             <div
@@ -258,12 +278,16 @@ function TripDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.textMuted,
-                    'uppercase tracking-widest font-semibold',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontWeight('semibold'),
                   )}
                 >
                   {live.airline} · {live.flight_number}
                 </span>
-                <span className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+                <span
+                  className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.tabularNumbers)}
+                >
                   {formatTime(live.depart_at)} → {formatTime(live.arrive_at)}
                 </span>
                 <span className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -287,7 +311,7 @@ function TripDetail() {
                 </span>
               </div>
               <span
-                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tabular-nums')}
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.tabularNumbers)}
                 data-mol-id="trip-total"
               >
                 {formatMoney(live.total_cents, live.currency)}
@@ -318,7 +342,13 @@ function TripDetail() {
                     cm.textSize('sm'),
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'bg-primary/15 text-primary border border-primary/30 hover:bg-primary/25 disabled:opacity-50 transition-colors',
+                    cm.bgColor('primary', 15),
+                    cm.textColor('primary'),
+                    cm.borderWidth(),
+                    cm.borderColor('primary', undefined, 30),
+                    cm.when({ on: 'hover' }).bgColor('primary', 25),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('trip.rebook', {}, { defaultValue: 'Move to next flight' })}
@@ -335,7 +365,12 @@ function TripDetail() {
                       cm.textSize('sm'),
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'border border-border text-foreground hover:bg-surface-secondary disabled:opacity-50 transition-colors',
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.textColor('foreground'),
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('trip.simulateDelay', {}, { defaultValue: 'Simulate a 90-minute delay' })}
@@ -352,7 +387,10 @@ function TripDetail() {
                     cm.textSize('sm'),
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'text-error hover:bg-error/10 disabled:opacity-50 transition-colors',
+                    cm.textColor('error'),
+                    cm.when({ on: 'hover' }).bgColor('error', 10),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('trip.cancel', {}, { defaultValue: 'Cancel booking' })}
@@ -368,7 +406,13 @@ function TripDetail() {
 
         {trip && trip.bookings.length > 1 ? (
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+            )}
             data-mol-id="trip-history"
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
@@ -395,7 +439,13 @@ function TripDetail() {
 
         {live ? (
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-border')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+            )}
             data-mol-id="trip-split"
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 1))}>
@@ -423,21 +473,27 @@ function TripDetail() {
                       cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                       cm.textSize('sm'),
                       cm.sp('py', 2),
-                      'border-b border-border last:border-0',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('border'),
+                      cm.when({ last: true }).borderWidth(0),
                     )}
                   >
                     <span className={cm.cn(cm.flex({ direction: 'col' }))}>
                       <span className={cm.fontWeight('semibold')}>{s.name}</span>
                       <Link
                         to={`/pay/${s.pay_token}`}
-                        className={cm.cn(cm.textSize('xs'), cm.textMuted, 'hover:text-foreground')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textMuted,
+                          cm.when({ on: 'hover' }).textColor('foreground'),
+                        )}
                         data-mol-id="split-pay-link"
                       >
                         {t('trip.payLink', {}, { defaultValue: 'Pay link' })}
                       </Link>
                     </span>
                     <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-                      <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums')}>
+                      <span className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
                         {formatMoney(s.amount_cents, s.currency)}
                       </span>
                       <span
@@ -448,10 +504,20 @@ function TripDetail() {
                           cm.fontWeight('bold'),
                           cm.sp('px', 2),
                           cm.sp('py', 1),
-                          'uppercase tracking-widest border',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.borderWidth(),
                           s.status === 'paid'
-                            ? 'bg-success/15 text-success border-success/30'
-                            : 'bg-warning/15 text-warning border-warning/30',
+                            ? cm.cn(
+                                cm.bgColor('success', 15),
+                                cm.textColor('success'),
+                                cm.borderColor('success', undefined, 30),
+                              )
+                            : cm.cn(
+                                cm.bgColor('warning', 15),
+                                cm.textColor('warning'),
+                                cm.borderColor('warning', undefined, 30),
+                              ),
                         )}
                       >
                         {s.status === 'paid'
@@ -481,7 +547,16 @@ function TripDetail() {
                         cm.flex1,
                         cm.sp('px', 4),
                         cm.sp('py', 2),
-                        'min-w-[140px] rounded-xl bg-surface-secondary border border-border text-foreground focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none',
+                        cm.minW({ px: 140 }),
+                        cm.cornerRadius('xl'),
+                        cm.bgColor('surface-secondary'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.textColor('foreground'),
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('primary', 30),
+                        cm.outline('none'),
                       )}
                     />
                     <input
@@ -508,7 +583,16 @@ function TripDetail() {
                         cm.flex1,
                         cm.sp('px', 4),
                         cm.sp('py', 2),
-                        'min-w-[180px] rounded-xl bg-surface-secondary border border-border text-foreground focus:border-primary focus:ring-2 focus:ring-primary/30 outline-none',
+                        cm.minW({ px: 180 }),
+                        cm.cornerRadius('xl'),
+                        cm.bgColor('surface-secondary'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.textColor('foreground'),
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('primary', 30),
+                        cm.outline('none'),
                       )}
                     />
                   </div>
@@ -524,7 +608,11 @@ function TripDetail() {
                       cm.fontWeight('semibold'),
                       cm.sp('px', 4),
                       cm.sp('py', 2),
-                      'border border-border text-foreground hover:bg-surface-secondary transition-colors',
+                      cm.borderWidth(),
+                      cm.borderColor('border'),
+                      cm.textColor('foreground'),
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('trip.addPerson', {}, { defaultValue: 'Add a person' })}
@@ -539,7 +627,15 @@ function TripDetail() {
                       cm.fontWeight('bold'),
                       cm.sp('px', 5),
                       cm.sp('py', 2),
-                      'bg-gradient-to-r from-primary to-secondary text-white shadow shadow-primary/30 hover:opacity-90 disabled:opacity-40 transition-all',
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('secondary'),
+                      cm.textColor('white'),
+                      cm.shadow(),
+                      cm.shadowColor('primary', 30),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.when({ on: 'disabled' }).opacity(40),
+                      cm.transition('all'),
                     )}
                   >
                     {t('trip.splitSubmit', {}, { defaultValue: 'Split and send links' })}

@@ -65,10 +65,13 @@ function CommentRow({ comment, byId, meId, onDelete, busy }: CommentRowProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'xs' }),
         cm.sp('p', 4),
-        'rounded-xl border border-outline-variant/40 bg-surface',
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.bgColor('surface'),
       )}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
@@ -77,7 +80,9 @@ function CommentRow({ comment, byId, meId, onDelete, busy }: CommentRowProps) {
             cm.roundedFull,
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'shrink-0 ring-2 ring-surface',
+            cm.flexShrink(0),
+            cm.ring(2),
+            cm.ringColor('surface'),
           )}
           style={{
             backgroundColor:
@@ -88,15 +93,32 @@ function CommentRow({ comment, byId, meId, onDelete, busy }: CommentRowProps) {
         >
           {authorInitials(name)}
         </span>
-        <span className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}>
+        <span
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {name}
         </span>
-        <span className={cm.cn(cm.textSize('xs'), 'ml-auto text-on-surface-variant')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.sp('ml', 'auto'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {formatRelative(comment.created_at)}
         </span>
       </div>
       <p
-        className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface whitespace-pre-wrap')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface'),
+          cm.whiteSpace('pre-wrap'),
+        )}
       >
         {comment.body}
       </p>
@@ -109,7 +131,10 @@ function CommentRow({ comment, byId, meId, onDelete, busy }: CommentRowProps) {
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.textSize('xs'),
-            'self-start text-on-surface-variant hover:text-error transition-colors',
+            cm.alignSelf('start'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('error'),
+            cm.transition('colors'),
           )}
         >
           {t('common.delete', {}, { defaultValue: 'Delete' })}
@@ -260,7 +285,7 @@ export function AnnouncementDetail() {
   if (loading) {
     return (
       <div className={cm.cn(cm.sp('p', 8), cm.textCenter)}>
-        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('detail.loading', {}, { defaultValue: 'Loading announcement…' })}
         </span>
       </div>
@@ -270,10 +295,12 @@ export function AnnouncementDetail() {
   if (!announcement) {
     return (
       <div data-testid="announcement-not-found" className={cm.cn(cm.sp('p', 8), cm.textCenter)}>
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-2xl text-on-surface')}>
+        <h1
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('2xl'), cm.textColor('on-surface'))}
+        >
           {t('detail.notFoundTitle', {}, { defaultValue: 'Announcement not found' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 2))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}>
           {error ??
             t(
               'detail.notFoundBody',
@@ -283,7 +310,12 @@ export function AnnouncementDetail() {
         </p>
         <Link
           to="/feed"
-          className={cm.cn(cm.sp('mt', 4), 'inline-block text-primary hover:underline')}
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('detail.back', {}, { defaultValue: 'Back to feed' })}
         </Link>
@@ -303,18 +335,24 @@ export function AnnouncementDetail() {
           data-testid="detail-back-link"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'text-on-surface-variant hover:text-primary transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('detail.back', {}, { defaultValue: 'Back to feed' })}
         </Link>
         {category && (
           <>
-            <span className="text-outline-variant/60">·</span>
+            <span className={cm.textColor('outline-variant', 60)}>·</span>
             <Link
               to={`/feed?channel=${channelSlug}`}
-              className={cm.cn(cm.fontWeight('semibold'), 'hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
               style={{ color: channelColor }}
             >
               #{category.name}
@@ -328,13 +366,19 @@ export function AnnouncementDetail() {
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 6),
           cm.accentCard({ tone: 'custom' }),
-          'rounded-2xl border border-outline-variant/40 bg-gradient-to-br from-surface via-surface to-primary/5',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('surface'),
+          cm.gradientVia('surface'),
+          cm.gradientTo('primary', 5),
         )}
         style={{ ['--mol-accent' as string]: accent }}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <PriorityPill priority={toCardPriority(announcement)} />
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {formatRelative(announcement.published_at ?? announcement.created_at)}
           </span>
         </div>
@@ -343,13 +387,16 @@ export function AnnouncementDetail() {
           data-testid="detail-title"
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-3xl leading-tight tracking-tight text-on-surface',
+            cm.textSize('3xl'),
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {announcement.title}
         </h1>
 
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
@@ -358,7 +405,9 @@ export function AnnouncementDetail() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'shrink-0 ring-2 ring-surface',
+              cm.flexShrink(0),
+              cm.ring(2),
+              cm.ringColor('surface'),
             )}
             style={{
               backgroundColor:
@@ -371,12 +420,16 @@ export function AnnouncementDetail() {
           </span>
           <div className={cm.cn(cm.flex({ direction: 'col' }))}>
             <span
-              className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+              )}
             >
               {authorName}
             </span>
             {author?.email && (
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {author.email}
               </span>
             )}
@@ -388,7 +441,27 @@ export function AnnouncementDetail() {
             data-testid="detail-body"
             className={cm.cn(
               cm.textSize('base'),
-              'leading-relaxed text-on-surface [&_a]:text-primary [&_a]:underline [&_code]:rounded [&_code]:bg-surface-container [&_code]:px-1 [&_h2]:mt-4 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mt-3 [&_h3]:text-lg [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:my-2 [&_blockquote]:border-l-4 [&_blockquote]:border-outline-variant/40 [&_blockquote]:pl-3 [&_blockquote]:text-on-surface-variant [&_ul]:list-disc',
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface'),
+              cm.when({ descendants: 'a' }).textColor('primary'),
+              cm.when({ descendants: 'a' }).textDecoration('underline'),
+              cm.when({ descendants: 'code' }).cornerRadius('default'),
+              cm.when({ descendants: 'code' }).bgColor('surface-container'),
+              cm.when({ descendants: 'code' }).sp('px', 1),
+              cm.when({ descendants: 'h2' }).sp('mt', 4),
+              cm.when({ descendants: 'h2' }).textSize('xl'),
+              cm.when({ descendants: 'h2' }).fontWeight('bold'),
+              cm.when({ descendants: 'h3' }).sp('mt', 3),
+              cm.when({ descendants: 'h3' }).textSize('lg'),
+              cm.when({ descendants: 'h3' }).fontWeight('bold'),
+              cm.when({ descendants: 'li' }).sp('ml', 5),
+              cm.when({ descendants: 'ol' }).listStyle('decimal'),
+              cm.when({ descendants: 'p' }).sp('my', 2),
+              cm.when({ descendants: 'blockquote' }).borderWidth(4, 'left'),
+              cm.when({ descendants: 'blockquote' }).borderColor('outline-variant', undefined, 40),
+              cm.when({ descendants: 'blockquote' }).sp('pl', 3),
+              cm.when({ descendants: 'blockquote' }).textColor('on-surface-variant'),
+              cm.when({ descendants: 'ul' }).listStyle('disc'),
             )}
             dangerouslySetInnerHTML={{ __html: bodyHtml }}
           />
@@ -397,7 +470,9 @@ export function AnnouncementDetail() {
             data-testid="detail-body"
             className={cm.cn(
               cm.textSize('base'),
-              'leading-relaxed text-on-surface whitespace-pre-wrap',
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface'),
+              cm.whiteSpace('pre-wrap'),
             )}
           >
             {announcement.body}
@@ -409,7 +484,8 @@ export function AnnouncementDetail() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 4),
-              'rounded-xl bg-surface-container-low/40',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low', 40),
             )}
           >
             <AcknowledgmentBar acknowledged={acks.length} total={ackTotal} />
@@ -423,8 +499,16 @@ export function AnnouncementDetail() {
                 cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
                 cm.sp('px', 5),
                 cm.sp('py', 3),
-                'self-start rounded-full transition-colors',
-                hasAcked ? 'cursor-default' : 'bg-primary text-on-primary hover:bg-primary/90',
+                cm.alignSelf('start'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
+                hasAcked
+                  ? cm.cursor('default')
+                  : cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    ),
               )}
               style={
                 hasAcked
@@ -435,7 +519,7 @@ export function AnnouncementDetail() {
                   : undefined
               }
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 {hasAcked ? 'check_circle' : 'how_to_reg'}
               </span>
               {hasAcked
@@ -457,7 +541,12 @@ export function AnnouncementDetail() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl border border-error/40 bg-error-container/40 text-on-error-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -468,7 +557,14 @@ export function AnnouncementDetail() {
         data-testid="comments-section"
         className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}
       >
-        <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t(
             'detail.commentsHeading',
             { count: comments.length },
@@ -478,7 +574,7 @@ export function AnnouncementDetail() {
         {comments.length === 0 ? (
           <p
             data-testid="comments-empty"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t(
               'detail.commentsEmpty',
@@ -507,13 +603,20 @@ export function AnnouncementDetail() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'sm' }),
           cm.sp('p', 4),
-          'rounded-2xl border border-outline-variant/40 bg-surface',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
         )}
         onSubmit={handleReply}
       >
         <label
           htmlFor="detail-reply"
-          className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface'),
+          )}
         >
           {t('detail.replyLabel', {}, { defaultValue: 'Add a reply' })}
         </label>
@@ -531,11 +634,18 @@ export function AnnouncementDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 3),
-            'rounded-xl border border-outline-variant/40 bg-surface-container-low/30 text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary/50',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-low', 30),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ on: 'focus' }).borderColor('primary', undefined, 50),
           )}
         />
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'detail.replyHint',
               {},
@@ -550,7 +660,13 @@ export function AnnouncementDetail() {
               cm.fontWeight('semibold'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
             )}
           >
             {submitting

@@ -126,7 +126,7 @@ export function DeviceDetail() {
 
   if (!id) {
     return (
-      <p className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('deviceDetail.missingId', {}, { defaultValue: 'No meter selected.' })}
       </p>
     )
@@ -154,21 +154,21 @@ export function DeviceDetail() {
       label: 'Latest hour',
       value: `${latestWatts.toLocaleString()} W`,
       icon: 'electric_bolt',
-      tint: 'text-primary',
+      tint: cm.textColor('primary'),
     },
     {
       key: 'today',
       label: 'Today',
       value: `${todayKwh.toFixed(1)} kWh`,
       icon: 'today',
-      tint: 'text-success',
+      tint: cm.textColor('success'),
     },
     {
       key: 'recent',
       label: 'Last 24 samples',
       value: `${last7dKwh.toFixed(1)} kWh`,
       icon: 'timer',
-      tint: 'text-warning',
+      tint: cm.textColor('warning'),
     },
   ]
 
@@ -252,10 +252,11 @@ export function DeviceDetail() {
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-on-surface-variant hover:text-on-surface',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('deviceDetail.back', {}, { defaultValue: 'All circuits' })}
@@ -267,7 +268,10 @@ export function DeviceDetail() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-error-container text-on-error-container rounded-xl text-sm',
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -280,7 +284,9 @@ export function DeviceDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('deviceDetail.loading', {}, { defaultValue: 'Loading meter\u2026' })}
@@ -291,7 +297,9 @@ export function DeviceDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'bg-surface-container-lowest rounded-2xl text-on-surface-variant',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('deviceDetail.notFound', {}, { defaultValue: 'Meter not found.' })}
@@ -303,18 +311,30 @@ export function DeviceDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('deviceDetail.eyebrow', {}, { defaultValue: 'Circuit detail' })}
             </p>
             <h1
               data-mol-id="device-detail-name"
-              className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+              )}
             >
               {meter.name}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {meter.type} ·{' '}
               {meter.location ?? t('status.unassigned', {}, { defaultValue: 'Unassigned' })} ·{' '}
               {meter.status}
@@ -325,16 +345,25 @@ export function DeviceDetail() {
             className={cm.cn(
               cm.flex({ direction: 'col', justify: 'between' }),
               cm.sp('p', 10),
-              'min-h-[280px] bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+              cm.minH({ px: 280 }),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.cornerRadius({ rem: 2 }),
+              cm.textColor('white'),
+              cm.position('relative'),
+              cm.overflow('hidden'),
             )}
           >
-            <div className={cm.cn('relative z-10')}>
+            <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
                   cm.sp('mb', 2),
-                  'uppercase tracking-widest text-primary-fixed/80',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary-fixed', 80),
                 )}
               >
                 {t('deviceDetail.heroLabel', {}, { defaultValue: 'Last 24 samples' })}
@@ -342,7 +371,13 @@ export function DeviceDetail() {
               <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
                 <span
                   data-mol-id="device-detail-watts"
-                  className="font-mono text-6xl font-extrabold tracking-tighter tabular-nums"
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize('6xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tighter'),
+                    cm.tabularNumbers,
+                  )}
                 >
                   {latestWatts.toLocaleString()} W
                 </span>
@@ -354,17 +389,20 @@ export function DeviceDetail() {
                     cm.roundedFull,
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'bg-surface/20 backdrop-blur-md',
+                    cm.bgColor('surface', 20),
+                    cm.backdropBlur('md'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                     fiber_manual_record
                   </span>
                   {meter.status}
                 </span>
               </div>
             </div>
-            <div className={'relative z-10 mt-8 h-24'}>
+            <div
+              className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.sp('mt', 8), cm.h(24))}
+            >
               <svg
                 className={cm.cn(cm.w('full'), cm.h('full'))}
                 viewBox="0 0 400 100"
@@ -380,9 +418,16 @@ export function DeviceDetail() {
               </svg>
             </div>
             <div
-              className={
-                'absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface/10 blur-3xl'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('right', -20),
+                cm.offset('bottom', -20),
+                cm.w(80),
+                cm.h(80),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.blur('3xl'),
+              )}
               aria-hidden="true"
             />
           </section>
@@ -390,7 +435,12 @@ export function DeviceDetail() {
           <EnergyKpiTriad kpis={kpis} />
 
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl', cm.stack(4))}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.stack(4),
+            )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('deviceDetail.controlsHeading', {}, { defaultValue: 'Quick controls' })}
@@ -408,10 +458,16 @@ export function DeviceDetail() {
                   cm.roundedFull,
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest bg-surface-container text-on-surface hover:bg-surface-container-high transition-all disabled:opacity-60',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   pause
                 </span>
                 {meter.status === 'inactive'
@@ -427,10 +483,15 @@ export function DeviceDetail() {
                   cm.roundedFull,
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest bg-surface-container text-on-surface hover:bg-surface-container-high transition-all',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('all'),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   notifications_active
                 </span>
                 {t('deviceDetail.newRule', {}, { defaultValue: 'Add alert rule' })}
@@ -447,10 +508,16 @@ export function DeviceDetail() {
                   cm.roundedFull,
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 transition-all disabled:opacity-60',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   vpn_key
                 </span>
                 {t('deviceDetail.mintToken', {}, { defaultValue: 'Issue ingest token' })}
@@ -467,10 +534,16 @@ export function DeviceDetail() {
                   cm.roundedFull,
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest bg-error-container text-on-error-container hover:bg-error-container/80 transition-all disabled:opacity-60',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
+                  cm.when({ on: 'hover' }).bgColor('error-container', 80),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   delete
                 </span>
                 {deleteArmed
@@ -484,7 +557,9 @@ export function DeviceDetail() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.textSize('sm'),
-                  'rounded-xl bg-success-container text-on-success-container',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('success-container'),
+                  cm.textColor('on-success-container'),
                   cm.stack(1),
                 )}
               >
@@ -495,7 +570,9 @@ export function DeviceDetail() {
                     { defaultValue: 'New ingest token (shown once)' },
                   )}
                 </p>
-                <code className={cm.cn('font-mono break-all')}>{newTokenSecret}</code>
+                <code className={cm.cn(cm.fontFamily('mono'), cm.wordBreak('all'))}>
+                  {newTokenSecret}
+                </code>
               </div>
             ) : null}
             {tokens && tokens.length > 0 ? (
@@ -504,7 +581,9 @@ export function DeviceDetail() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('deviceDetail.activeTokens', {}, { defaultValue: 'Active ingest tokens' })}
@@ -513,7 +592,11 @@ export function DeviceDetail() {
                   {tokens.map((tok) => (
                     <li
                       key={tok.id}
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
                     >
                       {tok.label || t('deviceDetail.unnamedToken', {}, { defaultValue: 'unnamed' })}{' '}
                       · {new Date(tok.created_at).toLocaleString()} ·{' '}
@@ -528,7 +611,12 @@ export function DeviceDetail() {
           </section>
 
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl', cm.stack(4))}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.stack(4),
+            )}
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('deviceDetail.recentHeading', {}, { defaultValue: 'Recent samples' })}
@@ -536,7 +624,7 @@ export function DeviceDetail() {
             {sortedReadings.length === 0 ? (
               <p
                 data-mol-id="device-detail-no-readings"
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               >
                 {t(
                   'deviceDetail.noReadings',
@@ -565,13 +653,16 @@ export function DeviceDetail() {
                           cm.flex({ align: 'center', justify: 'between' }),
                           cm.sp('px', 3),
                           cm.sp('py', 2),
-                          'border-b border-surface-container last:border-0',
+                          cm.borderWidth(undefined, 'bottom'),
+                          cm.borderColor('surface-container'),
+                          cm.when({ last: true }).borderWidth(0),
                         )}
                       >
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant tabular-nums',
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {ts.toLocaleString(undefined, {
@@ -582,7 +673,12 @@ export function DeviceDetail() {
                           })}
                         </span>
                         <span
-                          className={cm.cn(cm.fontWeight('bold'), 'font-mono text-sm tabular-nums')}
+                          className={cm.cn(
+                            cm.fontWeight('bold'),
+                            cm.fontFamily('mono'),
+                            cm.textSize('sm'),
+                            cm.tabularNumbers,
+                          )}
                         >
                           {(Number(p.value) * 1000).toLocaleString()} W ·{' '}
                           {Number(p.value).toFixed(3)} kWh

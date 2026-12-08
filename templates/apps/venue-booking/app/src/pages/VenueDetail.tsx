@@ -117,7 +117,14 @@ export function VenueDetail() {
   if (loading) {
     return (
       <div className={cm.cn(cm.maxW('7xl'), cm.sp('px', 6), cm.sp('py', 12), cm.mxAuto)}>
-        <div className={cm.cn('aspect-[2/1] rounded-2xl bg-surface-container animate-pulse')} />
+        <div
+          className={cm.cn(
+            cm.aspectRatio([2, 1]),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container'),
+            cm.animation('pulse'),
+          )}
+        />
       </div>
     )
   }
@@ -131,7 +138,15 @@ export function VenueDetail() {
           {error ??
             t('venueDetail.notFound', {}, { defaultValue: 'We could not find that space.' })}
         </p>
-        <Link to="/search" className={cm.cn(cm.sp('mt', 4), 'inline-block text-primary font-bold')}>
+        <Link
+          to="/search"
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
+        >
           {t('venueDetail.backToSearch', {}, { defaultValue: 'Back to search' })}
         </Link>
       </div>
@@ -153,7 +168,9 @@ export function VenueDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
           )}
         >
           {venue.neighborhood ? `${venue.neighborhood} · ${venue.city}` : venue.city}
@@ -163,7 +180,7 @@ export function VenueDetail() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight',
+            cm.lineHeight('tight'),
           )}
           style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
         >
@@ -174,12 +191,12 @@ export function VenueDetail() {
             cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
             cm.sp('mt', 3),
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.flex({ align: 'center', gap: 'xs' })}>
             <span
-              className={'material-symbols-outlined text-base text-warning'}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('warning'))}
               aria-hidden="true"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
@@ -207,7 +224,7 @@ export function VenueDetail() {
           {venue.venue_type ? (
             <>
               <span aria-hidden="true">·</span>
-              <span className="capitalize">{venue.venue_type}</span>
+              <span className={cm.textTransform('capitalize')}>{venue.venue_type}</span>
             </>
           ) : null}
           {venue.instant_book ? (
@@ -215,7 +232,13 @@ export function VenueDetail() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 1),
-                'bg-teal-100 text-teal-800 rounded-full text-xs font-bold uppercase tracking-widest',
+                cm.bgColor('teal-100'),
+                cm.textColor('teal-800'),
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('venueDetail.instantBook', {}, { defaultValue: 'Instant book' })}
@@ -226,7 +249,13 @@ export function VenueDetail() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 1),
-                'bg-orange-100 text-orange-800 rounded-full text-xs font-bold uppercase tracking-widest',
+                cm.bgColor('orange-100'),
+                cm.textColor('orange-800'),
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('venueDetail.superhost', {}, { defaultValue: 'Superhost' })}
@@ -237,28 +266,61 @@ export function VenueDetail() {
 
       {/* Photo gallery — 1 large left + 4 small right per DESIGN.md */}
       <section className={cm.sp('mb', 8)}>
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-1 rounded-2xl overflow-hidden')}>
-          <div className="relative aspect-[4/3] bg-surface-variant overflow-hidden">
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(1),
+            cm.cornerRadius('2xl'),
+            cm.overflow('hidden'),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.aspectRatio([4, 3]),
+              cm.bgColor('surface-variant'),
+              cm.overflow('hidden'),
+            )}
+          >
             {photos[0] ? (
               <img
                 src={photos[0]}
                 alt={venue.name}
-                className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               />
             ) : null}
           </div>
-          <div className={cm.cn('grid grid-cols-2 gap-1')}>
+          <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(1))}>
             {photos.slice(1, 5).map((p, i) => (
-              <div key={i} className="relative aspect-square bg-surface-variant overflow-hidden">
+              <div
+                key={i}
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.aspectRatio('square'),
+                  cm.bgColor('surface-variant'),
+                  cm.overflow('hidden'),
+                )}
+              >
                 <img
                   src={p}
                   alt={`${venue.name} ${i + 2}`}
-                  className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                 />
                 {i === 3 && photos.length > 5 ? (
                   <span
                     className={cm.cn(
-                      'absolute bottom-3 right-3 bg-surface text-primary font-bold uppercase tracking-widest text-xs rounded-full',
+                      cm.position('absolute'),
+                      cm.offset('bottom', 3),
+                      cm.offset('right', 3),
+                      cm.bgColor('surface'),
+                      cm.textColor('primary'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textSize('xs'),
+                      cm.cornerRadius('full'),
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                     )}
@@ -277,8 +339,20 @@ export function VenueDetail() {
       </section>
 
       {/* Content + booking sidebar */}
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-10')}>
-        <div className={'lg:col-span-7 xl:col-span-8'}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(10),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.when({ from: 'xl' }).columnSpan(8),
+          )}
+        >
           {/* About */}
           <section className={cm.sp('mb', 10)}>
             <h2
@@ -287,7 +361,13 @@ export function VenueDetail() {
             >
               {t('venueDetail.about', {}, { defaultValue: 'About this space' })}
             </h2>
-            <p className={cm.cn(cm.textSize('base'), 'leading-relaxed text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.lineHeight('relaxed'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {venue.description ??
                 venue.subtitle ??
                 t(
@@ -310,14 +390,26 @@ export function VenueDetail() {
               >
                 {t('venueDetail.amenities', {}, { defaultValue: 'Amenities' })}
               </h2>
-              <ul className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-6')}>
+              <ul
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.rowGap(3),
+                  cm.columnGap(6),
+                )}
+              >
                 {venue.amenities.map((a) => (
                   <li
                     key={a}
                     className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.textSize('sm'))}
                   >
                     <span
-                      className={'material-symbols-outlined text-base text-primary'}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('primary'),
+                      )}
                       aria-hidden="true"
                     >
                       check_circle
@@ -334,13 +426,27 @@ export function VenueDetail() {
             <div
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface-container-low rounded-2xl border border-outline-variant/40',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
                 cm.flex({ align: 'center', gap: 'md' }),
               )}
             >
               <div
                 className={cm.cn(
-                  'w-16 h-16 rounded-full bg-gradient-to-br from-primary to-primary-container flex items-center justify-center text-on-primary text-xl font-extrabold',
+                  cm.w(16),
+                  cm.h(16),
+                  cm.cornerRadius('full'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('on-primary'),
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
                 )}
               >
                 {(venue.host_name ?? 'H').charAt(0)}
@@ -353,7 +459,7 @@ export function VenueDetail() {
                     { defaultValue: 'Hosted by {{host}}' },
                   )}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {venue.superhost
                     ? t(
                         'venueDetail.superhostMeta',
@@ -382,7 +488,7 @@ export function VenueDetail() {
               style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
             >
               <span
-                className="material-symbols-outlined text-warning"
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('warning'))}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -401,7 +507,10 @@ export function VenueDetail() {
                     key={rv.id}
                     className={cm.cn(
                       cm.sp('p', 5),
-                      'bg-surface-container-lowest rounded-2xl border border-outline-variant/40',
+                      cm.bgColor('surface-container-lowest'),
+                      cm.cornerRadius('2xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
                     )}
                   >
                     <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 2))}>
@@ -409,13 +518,26 @@ export function VenueDetail() {
                         <img
                           src={rv.author_avatar_url}
                           alt=""
-                          className={'w-10 h-10 rounded-full object-cover'}
+                          className={cm.cn(
+                            cm.w(10),
+                            cm.h(10),
+                            cm.cornerRadius('full'),
+                            cm.objectFit('cover'),
+                          )}
                         />
                       ) : (
                         <div
-                          className={
-                            'w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold'
-                          }
+                          className={cm.cn(
+                            cm.w(10),
+                            cm.h(10),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('primary', 15),
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                            cm.textColor('primary'),
+                            cm.fontWeight('bold'),
+                          )}
                         >
                           {rv.author_name.charAt(0)}
                         </div>
@@ -424,7 +546,7 @@ export function VenueDetail() {
                         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                           {rv.author_name}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {new Date(rv.created_at_iso).toLocaleDateString(undefined, {
                             month: 'long',
                             year: 'numeric',
@@ -435,13 +557,16 @@ export function VenueDetail() {
                       <div
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'xs' }),
-                          'ml-auto text-warning text-sm font-bold',
+                          cm.sp('ml', 'auto'),
+                          cm.textColor('warning'),
+                          cm.textSize('sm'),
+                          cm.fontWeight('bold'),
                         )}
                       >
                         {Array.from({ length: 5 }).map((_, i) => (
                           <span
                             key={i}
-                            className={'material-symbols-outlined text-base'}
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                             aria-hidden="true"
                             style={{
                               fontVariationSettings: i < rv.rating ? "'FILL' 1" : "'FILL' 0",
@@ -452,14 +577,17 @@ export function VenueDetail() {
                         ))}
                       </div>
                     </div>
-                    <p className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}>{rv.comment}</p>
+                    <p className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}>
+                      {rv.comment}
+                    </p>
                     {rv.host_response ? (
                       <div
                         className={cm.cn(
                           cm.sp('mt', 3),
                           cm.sp('p', 4),
                           cm.accentCard({ tone: 'primary' }),
-                          'rounded-xl bg-primary/5',
+                          cm.cornerRadius('xl'),
+                          cm.bgColor('primary', 5),
                         )}
                       >
                         <p className={cm.accentCardLabel({ tone: 'primary' })}>
@@ -469,7 +597,13 @@ export function VenueDetail() {
                             { defaultValue: 'Response from {{host}}' },
                           )}
                         </p>
-                        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'leading-relaxed')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.sp('mt', 1),
+                            cm.lineHeight('relaxed'),
+                          )}
+                        >
                           {rv.host_response}
                         </p>
                       </div>
@@ -477,7 +611,7 @@ export function VenueDetail() {
                   </article>
                 ))
               ) : (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'venueDetail.noReviews',
                     {},
@@ -490,18 +624,32 @@ export function VenueDetail() {
         </div>
 
         {/* Booking sidebar */}
-        <aside className={'lg:col-span-5 xl:col-span-4'}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.when({ from: 'xl' }).columnSpan(4),
+          )}
+        >
           <div
             className={cm.cn(
-              'sticky top-24',
+              cm.position('sticky'),
+              cm.offset('top', 24),
               cm.sp('p', 6),
-              'bg-surface rounded-2xl shadow-lg border border-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             {venue.hourly_rate_cents ? (
               <p className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }))}>
                 <span
-                  className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), 'tabular-nums')}
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                  )}
                 >
                   {fmtPrice(venue.hourly_rate_cents)}
                 </span>
@@ -509,7 +657,7 @@ export function VenueDetail() {
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
-                    'text-indigo-600',
+                    cm.textColor('indigo-600'),
                   )}
                 >
                   {t('venueDetail.perHour', {}, { defaultValue: '/hr' })}
@@ -518,7 +666,11 @@ export function VenueDetail() {
             ) : venue.daily_rate_cents ? (
               <p className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }))}>
                 <span
-                  className={cm.cn(cm.textSize('3xl'), cm.fontWeight('extrabold'), 'tabular-nums')}
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                  )}
                 >
                   {fmtPrice(venue.daily_rate_cents)}
                 </span>
@@ -526,7 +678,7 @@ export function VenueDetail() {
                   className={cm.cn(
                     cm.textSize('base'),
                     cm.fontWeight('semibold'),
-                    'text-violet-600',
+                    cm.textColor('violet-600'),
                   )}
                 >
                   {t('venueDetail.perDay', {}, { defaultValue: '/day' })}
@@ -534,7 +686,13 @@ export function VenueDetail() {
               </p>
             ) : null}
             {venue.minimum_hours ? (
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 1),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'venueDetail.minimum',
                   { count: venue.minimum_hours },
@@ -546,7 +704,12 @@ export function VenueDetail() {
             <div
               className={cm.cn(
                 cm.sp('mt', 5),
-                'rounded-xl border border-outline-variant overflow-hidden divide-y divide-outline-variant',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.overflow('hidden'),
+                cm.divider('y'),
+                cm.dividerColor('outline-variant'),
               )}
             >
               <label
@@ -556,7 +719,9 @@ export function VenueDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.date', {}, { defaultValue: 'Date' })}
@@ -565,10 +730,15 @@ export function VenueDetail() {
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className={'bg-transparent border-0 outline-none font-semibold'}
+                  className={cm.cn(
+                    cm.bgColor('transparent'),
+                    cm.borderWidth(0),
+                    cm.outline('none'),
+                    cm.fontWeight('semibold'),
+                  )}
                 />
               </label>
-              <div className={cm.cn('grid grid-cols-2')}>
+              <div className={cm.cn(cm.display('grid'), cm.gridColumns(2))}>
                 <label
                   className={cm.cn(cm.flex({ direction: 'col' }), cm.sp('px', 4), cm.sp('py', 3))}
                 >
@@ -576,7 +746,9 @@ export function VenueDetail() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('common.start', {}, { defaultValue: 'Start' })}
@@ -585,7 +757,12 @@ export function VenueDetail() {
                     type="time"
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className={'bg-transparent border-0 outline-none font-semibold'}
+                    className={cm.cn(
+                      cm.bgColor('transparent'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.fontWeight('semibold'),
+                    )}
                   />
                 </label>
                 <label
@@ -593,14 +770,17 @@ export function VenueDetail() {
                     cm.flex({ direction: 'col' }),
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'border-l border-outline-variant',
+                    cm.borderWidth(undefined, 'left'),
+                    cm.borderColor('outline-variant'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('venueDetail.endLabel', {}, { defaultValue: 'End' })}
@@ -609,7 +789,12 @@ export function VenueDetail() {
                     type="time"
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className={'bg-transparent border-0 outline-none font-semibold'}
+                    className={cm.cn(
+                      cm.bgColor('transparent'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.fontWeight('semibold'),
+                    )}
                   />
                 </label>
               </div>
@@ -620,7 +805,9 @@ export function VenueDetail() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('nav.guests', {}, { defaultValue: 'Guests' })}
@@ -631,7 +818,12 @@ export function VenueDetail() {
                   max={venue.capacity}
                   value={guestCount}
                   onChange={(e) => setGuestCount(Math.max(1, Number(e.target.value) || 1))}
-                  className={'bg-transparent border-0 outline-none font-semibold'}
+                  className={cm.cn(
+                    cm.bgColor('transparent'),
+                    cm.borderWidth(0),
+                    cm.outline('none'),
+                    cm.fontWeight('semibold'),
+                  )}
                 />
               </label>
             </div>
@@ -645,43 +837,44 @@ export function VenueDetail() {
             >
               {venue.hourly_rate_cents && hours > 0 ? (
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <span className="text-on-surface-variant">
+                  <span className={cm.textColor('on-surface-variant')}>
                     {t(
                       'venueDetail.subtotalHours',
                       { count: hours },
                       { defaultValue: '{{count}} hours' },
                     )}
                   </span>
-                  <span className="tabular-nums">{fmtPrice(subtotalCents)}</span>
+                  <span className={cm.tabularNumbers}>{fmtPrice(subtotalCents)}</span>
                 </div>
               ) : venue.daily_rate_cents ? (
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <span className="text-on-surface-variant">
+                  <span className={cm.textColor('on-surface-variant')}>
                     {t('venueDetail.subtotalDay', {}, { defaultValue: 'Daily rate' })}
                   </span>
-                  <span className="tabular-nums">{fmtPrice(subtotalCents)}</span>
+                  <span className={cm.tabularNumbers}>{fmtPrice(subtotalCents)}</span>
                 </div>
               ) : null}
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <span className="text-on-surface-variant">
+                <span className={cm.textColor('on-surface-variant')}>
                   {t(
                     'venueDetail.serviceFee',
                     { appName: APP_NAME },
                     { defaultValue: '{{appName}} service fee (10%)' },
                   )}
                 </span>
-                <span className="tabular-nums">{fmtPrice(serviceFeeCents)}</span>
+                <span className={cm.tabularNumbers}>{fmtPrice(serviceFeeCents)}</span>
               </div>
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('pt', 3),
                   cm.fontWeight('bold'),
-                  'border-t border-outline-variant',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
-                <span className="tabular-nums">{fmtPrice(totalCents)}</span>
+                <span className={cm.tabularNumbers}>{fmtPrice(totalCents)}</span>
               </div>
             </div>
 
@@ -693,7 +886,14 @@ export function VenueDetail() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-                'block bg-primary text-on-primary rounded-xl hover:bg-primary-container transition-colors shadow-md text-center',
+                cm.display('block'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
+                cm.shadow('md'),
+                cm.textAlign('center'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
@@ -709,7 +909,7 @@ export function VenueDetail() {
                 cm.sp('mt', 3),
                 cm.textSize('xs'),
                 cm.textCenter,
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(

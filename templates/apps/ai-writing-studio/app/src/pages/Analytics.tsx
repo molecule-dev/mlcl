@@ -78,12 +78,16 @@ export function Analytics() {
       : 0
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'bg-background min-h-screen')}>
-      <div className={cm.cn('max-w-7xl', cm.mxAuto, cm.stack(8))}>
+    <div className={cm.cn(cm.sp('p', 8), cm.bgColor('background'), cm.minH('screen'))}>
+      <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
         <div>
           <h1
             className={cm.cn(
-              'text-3xl font-extrabold tracking-tight font-serif text-on-background',
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
+              cm.textColor('on-background'),
             )}
           >
             {t('nav.analytics', {}, { defaultValue: 'Analytics' })}
@@ -103,7 +107,9 @@ export function Analytics() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -111,7 +117,12 @@ export function Analytics() {
         ) : null}
 
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
         >
           <WritingStatCard
             labelKey="analytics.kpi.totalWords"
@@ -144,7 +155,13 @@ export function Analytics() {
         </section>
 
         <section
-          className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface border border-outline-variant')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+          )}
         >
           <header
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}
@@ -152,10 +169,13 @@ export function Analytics() {
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'text-lg font-extrabold tracking-tight font-serif',
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
               )}
             >
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 stacked_line_chart
               </span>
               {t('analytics.activityTitle', {}, { defaultValue: 'Writing activity' })}
@@ -165,7 +185,8 @@ export function Analytics() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.textMuted,
-                'uppercase tracking-widest',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('status.last30Days', {}, { defaultValue: 'Last 30 days' })}
@@ -176,7 +197,9 @@ export function Analytics() {
               {t('nav.loadingActivity', {}, { defaultValue: 'Loading activity…' })}
             </p>
           ) : series.every((s) => s.value === 0) ? (
-            <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.fontFamily('serif'), cm.italic)}
+            >
               {t(
                 'analytics.activityEmpty',
                 {},
@@ -189,7 +212,7 @@ export function Analytics() {
           ) : (
             <svg
               viewBox={`0 0 ${w} ${h}`}
-              className={cm.cn('w-full h-40')}
+              className={cm.cn(cm.w('full'), cm.h(40))}
               preserveAspectRatio="none"
             >
               <defs>
@@ -211,21 +234,34 @@ export function Analytics() {
           )}
         </section>
 
-        <div className={cm.cn(cm.grid({ gap: 'xl' }), 'grid-cols-1 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'xl' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-xl bg-surface border border-outline-variant lg:col-span-2',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ from: 'lg' }).columnSpan(2),
             )}
           >
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('mb', 4),
-                'text-lg font-extrabold tracking-tight font-serif',
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
               )}
             >
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 trending_up
               </span>
               {t('analytics.topArticlesTitle', {}, { defaultValue: 'Top articles by length' })}
@@ -235,7 +271,14 @@ export function Analytics() {
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : topArticles.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textMuted,
+                  cm.fontFamily('serif'),
+                  cm.italic,
+                )}
+              >
                 {t(
                   'analytics.topArticlesEmpty',
                   {},
@@ -243,31 +286,56 @@ export function Analytics() {
                 )}
               </p>
             ) : (
-              <table className={cm.cn('w-full text-sm')}>
+              <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
                 <thead>
-                  <tr className="text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
-                    <th className={cm.cn('text-left pb-3')}>
+                  <tr
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
+                    <th className={cm.cn(cm.textAlign('left'), cm.sp('pb', 3))}>
                       {t('form.title', {}, { defaultValue: 'Title' })}
                     </th>
-                    <th className={cm.cn('text-right pb-3')}>
+                    <th className={cm.cn(cm.textAlign('right'), cm.sp('pb', 3))}>
                       {t('analytics.col.words', {}, { defaultValue: 'Words' })}
                     </th>
-                    <th className={cm.cn('text-right pb-3')}>
+                    <th className={cm.cn(cm.textAlign('right'), cm.sp('pb', 3))}>
                       {t('analytics.col.readMin', {}, { defaultValue: 'Read time' })}
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant">
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                   {topArticles.map((a) => (
                     <tr
                       key={a.id}
-                      className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
+                      )}
                     >
-                      <td className={cm.cn('py-3 font-serif')}>{a.title}</td>
-                      <td className={cm.cn('py-3 text-right font-mono tabular-nums')}>
+                      <td className={cm.cn(cm.sp('py', 3), cm.fontFamily('serif'))}>{a.title}</td>
+                      <td
+                        className={cm.cn(
+                          cm.sp('py', 3),
+                          cm.textAlign('right'),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                        )}
+                      >
                         {a.wordCount.toLocaleString()}
                       </td>
-                      <td className={cm.cn('py-3 text-right font-mono tabular-nums')}>
+                      <td
+                        className={cm.cn(
+                          cm.sp('py', 3),
+                          cm.textAlign('right'),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                        )}
+                      >
                         {a.readingMinutes} min
                       </td>
                     </tr>
@@ -278,22 +346,38 @@ export function Analytics() {
           </section>
 
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface border border-outline-variant')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('mb', 4),
-                'text-lg font-extrabold tracking-tight font-serif',
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
               )}
             >
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 donut_large
               </span>
               {t('analytics.trafficTitle', {}, { defaultValue: 'Traffic sources' })}
             </h2>
             {trafficSources.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textMuted,
+                  cm.fontFamily('serif'),
+                  cm.italic,
+                )}
+              >
                 {t(
                   'analytics.trafficEmpty',
                   {},
@@ -314,17 +398,32 @@ export function Analytics() {
                       )}
                     >
                       <span>{src.label}</span>
-                      <span className="font-mono tabular-nums text-on-surface-variant">
+                      <span
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {src.value}%
                       </span>
                     </div>
                     <div
                       className={cm.cn(
-                        'mt-1 h-1.5 w-full rounded-full bg-surface-container-low overflow-hidden',
+                        cm.sp('mt', 1),
+                        cm.h(1.5),
+                        cm.w('full'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface-container-low'),
+                        cm.overflow('hidden'),
                       )}
                     >
                       <div
-                        className={cm.cn('h-full rounded-full bg-primary')}
+                        className={cm.cn(
+                          cm.h('full'),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('primary'),
+                        )}
                         style={{ width: `${src.value}%` }}
                       />
                     </div>
@@ -336,22 +435,33 @@ export function Analytics() {
         </div>
 
         <section
-          className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface border border-outline-variant')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+          )}
         >
           <h2
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mb', 4),
-              'text-lg font-extrabold tracking-tight font-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
             )}
           >
-            <span className="material-symbols-outlined text-primary" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
               public
             </span>
             {t('analytics.geographyTitle', {}, { defaultValue: 'Reader geography' })}
           </h2>
           {geography.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.fontFamily('serif'), cm.italic)}
+            >
               {t(
                 'analytics.geographyEmpty',
                 {},
@@ -370,16 +480,33 @@ export function Analytics() {
                       cm.textSize('sm'),
                     )}
                   >
-                    <span className="font-serif">{g.country}</span>
-                    <span className="font-mono tabular-nums text-on-surface-variant">{g.pct}%</span>
+                    <span className={cm.fontFamily('serif')}>{g.country}</span>
+                    <span
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
+                      {g.pct}%
+                    </span>
                   </div>
                   <div
                     className={cm.cn(
-                      'mt-1 h-2 w-full rounded-full bg-surface-container-low overflow-hidden',
+                      cm.sp('mt', 1),
+                      cm.h(2),
+                      cm.w('full'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-low'),
+                      cm.overflow('hidden'),
                     )}
                   >
                     <div
-                      className={cm.cn('h-full rounded-full bg-primary')}
+                      className={cm.cn(
+                        cm.h('full'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary'),
+                      )}
                       style={{ width: `${g.pct}%` }}
                     />
                   </div>

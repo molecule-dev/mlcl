@@ -294,10 +294,16 @@ export function ArticleEditor() {
   }
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-surface-container-low')}>
+    <div className={cm.cn(cm.minH('screen'), cm.bgColor('surface-container-low'))}>
       <header
         className={cm.cn(
-          'sticky top-0 z-30 border-b border-outline-variant bg-surface/95 backdrop-blur',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(30),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur(),
         )}
       >
         <div
@@ -306,7 +312,7 @@ export function ArticleEditor() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-            'mx-auto',
+            cm.sp('mx', 'auto'),
           )}
         >
           <Link
@@ -315,7 +321,8 @@ export function ArticleEditor() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant hover:text-on-surface',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             <span
@@ -331,7 +338,7 @@ export function ArticleEditor() {
             <CairnArticleStatusPill status={status} />
             <span
               aria-live="polite"
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+              className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
             >
               {saving
                 ? t('articleEditor.saving', {}, { defaultValue: 'Saving\u2026' })
@@ -352,7 +359,12 @@ export function ArticleEditor() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full border border-outline text-on-surface hover:bg-surface-container disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {t('common.saveDraft', {}, { defaultValue: 'Save draft' })}
@@ -366,7 +378,16 @@ export function ArticleEditor() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('extrabold'),
-                'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0',
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.when({ on: ['disabled', 'hover'] }).translateY(0),
               )}
             >
               {publishing
@@ -383,7 +404,9 @@ export function ArticleEditor() {
             cm.sp('px', 6),
             cm.sp('py', 2),
             cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
-            'mx-auto border-t border-outline-variant',
+            cm.sp('mx', 'auto'),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant'),
           )}
         >
           {TOOLBAR_GROUPS.map((group, i) => (
@@ -404,7 +427,13 @@ export function ArticleEditor() {
                     aria-label={itemLabel}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-9 w-9 rounded-md text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface',
+                      cm.h(9),
+                      cm.w(9),
+                      cm.cornerRadius('md'),
+                      cm.textColor('on-surface-variant'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
                     )}
                   >
                     <span
@@ -420,7 +449,12 @@ export function ArticleEditor() {
               {i < TOOLBAR_GROUPS.length - 1 ? (
                 <span
                   aria-hidden="true"
-                  className={cm.cn(cm.sp('mx', 2), 'h-6 w-px bg-outline-variant')}
+                  className={cm.cn(
+                    cm.sp('mx', 2),
+                    cm.h(6),
+                    cm.w('px'),
+                    cm.bgColor('outline-variant'),
+                  )}
                 />
               ) : null}
             </div>
@@ -433,7 +467,13 @@ export function ArticleEditor() {
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'ml-auto rounded-full bg-secondary/15 uppercase tracking-widest text-secondary hover:bg-secondary/25',
+              cm.sp('ml', 'auto'),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary', 15),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
+              cm.when({ on: 'hover' }).bgColor('secondary', 25),
             )}
           >
             {t('articleEditor.slash', {}, { defaultValue: 'Slash menu (/)' })}
@@ -441,7 +481,15 @@ export function ArticleEditor() {
         </div>
       </header>
 
-      <main className={cm.cn(cm.maxW('5xl'), cm.sp('px', 6), cm.sp('py', 12), 'relative mx-auto')}>
+      <main
+        className={cm.cn(
+          cm.maxW('5xl'),
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+          cm.position('relative'),
+          cm.sp('mx', 'auto'),
+        )}
+      >
         {error ? (
           <p
             role="alert"
@@ -451,7 +499,9 @@ export function ArticleEditor() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg bg-error/10 text-error',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -465,7 +515,9 @@ export function ArticleEditor() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('articleEditor.spaceLabel', {}, { defaultValue: 'Space' })}
@@ -480,7 +532,12 @@ export function ArticleEditor() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg border border-outline bg-surface-container-lowest text-on-surface disabled:opacity-60',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {spaces.map((s) => (
@@ -504,7 +561,13 @@ export function ArticleEditor() {
           className={cm.cn(
             cm.w('full'),
             cm.fontWeight('extrabold'),
-            'border-0 bg-transparent text-4xl tracking-tight text-on-surface focus:outline-none placeholder:text-on-surface-variant/40',
+            cm.borderWidth(0),
+            cm.bgColor('transparent'),
+            cm.textSize('4xl'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 40),
           )}
         />
 
@@ -512,7 +575,11 @@ export function ArticleEditor() {
           className={cm.cn(
             cm.sp('mt', 8),
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
+            cm.shadow('sm'),
           )}
         >
           <textarea
@@ -528,7 +595,13 @@ export function ArticleEditor() {
             )}
             className={cm.cn(
               cm.w('full'),
-              'min-h-[420px] resize-none border-0 bg-transparent leading-[1.75] text-on-surface focus:outline-none',
+              cm.minH({ px: 420 }),
+              cm.resize('none'),
+              cm.borderWidth(0),
+              cm.bgColor('transparent'),
+              cm.lineHeight({ ratio: 1.75 }),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
             style={{ fontFamily: 'Georgia, "Iowan Old Style", serif', fontSize: '1.0625rem' }}
           />
@@ -538,7 +611,13 @@ export function ArticleEditor() {
           <div
             className={cm.cn(
               cm.sp('p', 3),
-              'mt-6 max-w-md rounded-xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-lg',
+              cm.sp('mt', 6),
+              cm.maxW('md'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.ring(1),
+              cm.ringColor('outline-variant'),
+              cm.shadow('lg'),
             )}
             role="menu"
           >
@@ -546,12 +625,14 @@ export function ArticleEditor() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('articleEditor.slashHeading', {}, { defaultValue: 'Insert block' })}
             </p>
-            <ul className={cm.cn(cm.sp('mt', 2), 'space-y-1')}>
+            <ul className={cm.cn(cm.sp('mt', 2), cm.spaceBetween(1, 'vertical'))}>
               {SLASH_COMMANDS.map((c) => (
                 <li key={c.key}>
                   <button
@@ -564,13 +645,20 @@ export function ArticleEditor() {
                       cm.flex({ align: 'center', gap: 'sm' }),
                       cm.sp('p', 2),
                       cm.w('full'),
-                      'rounded-lg text-left transition-colors hover:bg-surface-container',
+                      cm.cornerRadius('lg'),
+                      cm.textAlign('left'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'h-8 w-8 rounded-lg bg-primary/15 text-primary',
+                        cm.h(8),
+                        cm.w(8),
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('primary', 15),
+                        cm.textColor('primary'),
                       )}
                       aria-hidden="true"
                     >
@@ -581,17 +669,24 @@ export function ArticleEditor() {
                         {c.icon}
                       </span>
                     </span>
-                    <span className={cm.cn('min-w-0 flex-1')}>
+                    <span className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                       <span
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('extrabold'),
-                          'block text-on-surface',
+                          cm.display('block'),
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {t(`articleEditor.slashCmd.${c.key}.label`, {}, { defaultValue: c.label })}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {t(
                           `articleEditor.slashCmd.${c.key}.description`,
                           {},

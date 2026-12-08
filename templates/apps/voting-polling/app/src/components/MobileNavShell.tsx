@@ -16,8 +16,13 @@ import { buildNavItems, type NavItem } from './nav-items.js'
 import { ThemeToggle } from './ThemeToggle.js'
 import { UserMenu } from './UserMenu.js'
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 export function MobileNavShell() {
   const cm = getClassMap()
@@ -54,16 +59,25 @@ export function MobileNavShell() {
       : pathname === item.to || pathname.startsWith(`${item.to}/`)
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.h('screen'), 'overflow-hidden')}>
+    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.h('screen'), cm.overflow('hidden'))}>
       {/* Sticky top bar — in normal flow, so pages need no offset padding. */}
       <div
         data-mol-id="mobile-top-bar"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'h-[56px] shrink-0 sticky top-0 z-40 px-2 border-b border-outline-variant/20 bg-surface-container-lowest/95 backdrop-blur-xl',
+          cm.h({ px: 56 }),
+          cm.flexShrink(0),
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.sp('px', 2),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.bgColor('surface-container-lowest', 95),
+          cm.backdropBlur('xl'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}>
           <button
             type="button"
             data-mol-id="mobile-nav-toggle"
@@ -74,8 +88,12 @@ export function MobileNavShell() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
-              'h-11 w-11 shrink-0 text-on-surface-variant hover:bg-surface-container',
-              FOCUS_RING,
+              cm.h(11),
+              cm.w(11),
+              cm.flexShrink(0),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              FOCUS_RING(),
             )}
           >
             <span className={cm.cn(cm.textSize('2xl'), 'material-symbols-outlined')} aria-hidden>
@@ -84,28 +102,45 @@ export function MobileNavShell() {
           </button>
           <Link
             to="/dashboard"
-            className={cm.cn('inline-flex min-h-[44px] items-center truncate', FOCUS_RING)}
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.minH({ px: 44 }),
+              cm.alignItems('center'),
+              cm.textTruncate,
+              FOCUS_RING(),
+            )}
           >
             <BrandWordmark as="span" size="md" />
           </Link>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}>
           <ThemeToggle />
           <UserMenu />
         </div>
       </div>
 
-      <main className={cm.cn(cm.flex1, 'overflow-y-auto bg-background')}>
+      <main className={cm.cn(cm.flex1, cm.overflow('auto', 'y'), cm.bgColor('background'))}>
         <Outlet />
       </main>
 
       {/* Slide-in drawer + scrim */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50" data-mol-id="mobile-nav-drawer-root">
+        <div
+          className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50))}
+          data-mol-id="mobile-nav-drawer-root"
+        >
           <button
             type="button"
             aria-label={t('mobileNav.closeMenu', {}, { defaultValue: 'Close navigation menu' })}
-            className="absolute inset-0 h-full w-full cursor-default bg-black/60 backdrop-blur-sm"
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.h('full'),
+              cm.w('full'),
+              cm.cursor('default'),
+              cm.bgColor('black', 60),
+              cm.backdropBlur('sm'),
+            )}
             onClick={closeDrawer}
           />
           <nav
@@ -117,7 +152,16 @@ export function MobileNavShell() {
             )}
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'absolute left-0 top-0 h-full w-[280px] max-w-[85vw] bg-surface-container-lowest border-r border-outline-variant/20 shadow-xl',
+              cm.position('absolute'),
+              cm.offset('left', 0),
+              cm.offset('top', 0),
+              cm.h('full'),
+              cm.w({ px: 280 }),
+              cm.maxW({ vw: 85 }),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('xl'),
             )}
             data-mol-id="mobile-nav-drawer"
           >
@@ -125,7 +169,8 @@ export function MobileNavShell() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('px', 5),
-                'pt-5 pb-2',
+                cm.sp('pt', 5),
+                cm.sp('pb', 2),
               )}
             >
               <BrandWordmark as="span" size="md" />
@@ -135,8 +180,11 @@ export function MobileNavShell() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.roundedFull,
-                  'h-11 w-11 text-on-surface-variant hover:bg-surface-container',
-                  FOCUS_RING,
+                  cm.h(11),
+                  cm.w(11),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  FOCUS_RING(),
                 )}
                 data-mol-id="mobile-nav-close"
                 onClick={closeDrawer}
@@ -149,7 +197,15 @@ export function MobileNavShell() {
                 </span>
               </button>
             </div>
-            <ul className={cm.cn(cm.flex1, cm.sp('p', 3), 'space-y-1 overflow-y-auto text-sm')}>
+            <ul
+              className={cm.cn(
+                cm.flex1,
+                cm.sp('p', 3),
+                cm.spaceBetween(1, 'vertical'),
+                cm.overflow('auto', 'y'),
+                cm.textSize('sm'),
+              )}
+            >
               {items.map((item) => (
                 <li key={item.key}>
                   <Link
@@ -160,15 +216,26 @@ export function MobileNavShell() {
                             cm.sp('px', 4),
                             cm.sp('py', 3),
                             cm.fontWeight('bold'),
-                            'rounded-xl border-l-4 border-primary bg-primary/5 text-primary min-h-[44px]',
+                            cm.cornerRadius('xl'),
+                            cm.borderWidth(4, 'left'),
+                            cm.borderColor('primary'),
+                            cm.bgColor('primary', 5),
+                            cm.textColor('primary'),
+                            cm.minH({ px: 44 }),
                           )
                         : cm.cn(
                             cm.flex({ align: 'center', gap: 'md' }),
                             cm.sp('px', 4),
                             cm.sp('py', 3),
                             cm.fontWeight('semibold'),
-                            'rounded-xl border-l-4 border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface min-h-[44px]',
-                            FOCUS_RING,
+                            cm.cornerRadius('xl'),
+                            cm.borderWidth(4, 'left'),
+                            cm.borderColor('transparent'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                            cm.when({ on: 'hover' }).textColor('on-surface'),
+                            cm.minH({ px: 44 }),
+                            FOCUS_RING(),
                           )
                     }
                     data-mol-id="mobile-nav-item"

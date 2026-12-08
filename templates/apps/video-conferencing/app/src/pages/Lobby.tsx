@@ -67,28 +67,68 @@ export function Lobby() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
-        'bg-gradient-to-br from-[var(--color-video-grid)] via-[var(--color-video-grid)] to-participant-tile p-8 text-white relative overflow-hidden',
+        cm.gradientDirection('br'),
+        cm.gradientFrom({ var: '--color-video-grid' }),
+        cm.gradientVia({ var: '--color-video-grid' }),
+        cm.gradientTo('participant-tile'),
+        cm.sp('p', 8),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
-        className={
-          'absolute -right-24 -top-24 w-96 h-96 rounded-full bg-primary/30 blur-3xl pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', -24),
+          cm.w(96),
+          cm.h(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 30),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+        )}
       />
       <div
-        className={
-          'absolute -left-32 bottom-0 w-96 h-96 rounded-full bg-secondary/25 blur-3xl pointer-events-none'
-        }
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -32),
+          cm.offset('bottom', 0),
+          cm.w(96),
+          cm.h(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 25),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
+        )}
       />
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 8), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 3 }),
+          cm.sp('mb', 8),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <BrandWordmark as="span" invert heading />
       </div>
 
       <div
         className={cm.cn(
           cm.maxW('lg'),
-          'w-full relative z-10 bg-surface/10 backdrop-blur-xl rounded-3xl border border-surface/15 shadow-2xl shadow-black/30 p-8',
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.bgColor('surface', 10),
+          cm.backdropBlur('xl'),
+          cm.cornerRadius('3xl'),
+          cm.borderWidth(),
+          cm.borderColor('surface', undefined, 15),
+          cm.shadow('2xl'),
+          cm.shadowColor('black', 30),
+          cm.sp('p', 8),
         )}
       >
         <div className={cm.cn(cm.stack(3), cm.sp('mb', 6), cm.textCenter)}>
@@ -96,22 +136,37 @@ export function Lobby() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('lobby.yourPreview', {}, { defaultValue: 'Your preview' })}
           </span>
-          <h2 className={cm.cn('text-3xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('lobby.title', {}, { defaultValue: "You're almost in" })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-white/70')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 70))}>
             {t('lobby.subtitle', {}, { defaultValue: 'Check your camera and mic before joining.' })}
           </p>
         </div>
 
         <div
           className={cm.cn(
-            'relative aspect-video w-full bg-[var(--color-video-grid)] rounded-2xl overflow-hidden border border-surface/15',
+            cm.position('relative'),
+            cm.aspectRatio('video'),
+            cm.w('full'),
+            cm.bgColor({ var: '--color-video-grid' }),
+            cm.cornerRadius('2xl'),
+            cm.overflow('hidden'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 15),
             cm.sp('mb', 6),
           )}
         >
@@ -119,40 +174,77 @@ export function Lobby() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'absolute inset-0 bg-gradient-to-br from-primary/40 via-primary-dark/40 to-secondary/40',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary', 40),
+                cm.gradientVia('primary-dark', 40),
+                cm.gradientTo('secondary', 40),
               )}
             >
               <div
-                className={
-                  'w-24 h-24 rounded-full bg-surface/15 backdrop-blur-md flex items-center justify-center shadow-xl'
-                }
+                className={cm.cn(
+                  cm.w(24),
+                  cm.h(24),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 15),
+                  cm.backdropBlur('md'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.shadow('xl'),
+                )}
               >
-                <span className="material-symbols-outlined text-5xl">person</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'))}>person</span>
               </div>
             </div>
           ) : (
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'absolute inset-0 bg-participant-tile',
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.bgColor('participant-tile'),
               )}
             >
-              <div className={cm.stack(3) + ' text-center'}>
-                <span className="material-symbols-outlined text-6xl text-white/40">
+              <div className={cm.stack(3) + ' ' + cm.textAlign('center')}>
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('6xl'), cm.textColor('white', 40))}
+                >
                   videocam_off
                 </span>
-                <p className={cm.cn(cm.textSize('sm'), 'text-white/60')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 60))}>
                   {t('lobby.cameraOff', {}, { defaultValue: 'Camera off' })}
                 </p>
               </div>
             </div>
           )}
           <div
-            className={
-              'absolute bottom-3 left-3 px-3 py-1 text-xs font-semibold rounded-full bg-foreground/60 backdrop-blur-md flex items-center gap-2'
-            }
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('bottom', 3),
+              cm.offset('left', 3),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.textSize('xs'),
+              cm.fontWeight('semibold'),
+              cm.cornerRadius('full'),
+              cm.bgColor('foreground', 60),
+              cm.backdropBlur('md'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+            )}
           >
-            <span className={'w-1.5 h-1.5 rounded-full bg-success animate-pulse'} />
+            <span
+              className={cm.cn(
+                cm.w(1.5),
+                cm.h(1.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('success'),
+                cm.animation('pulse'),
+              )}
+            />
             You
           </div>
         </div>
@@ -163,8 +255,13 @@ export function Lobby() {
             onClick={() => setAudioEnabled((v) => !v)}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-14 h-14 rounded-full transition-all',
-              audioEnabled ? 'bg-surface/15 hover:bg-surface/25' : 'bg-error/80 hover:bg-error',
+              cm.w(14),
+              cm.h(14),
+              cm.cornerRadius('full'),
+              cm.transition('all'),
+              audioEnabled
+                ? cm.cn(cm.bgColor('surface', 15), cm.when({ on: 'hover' }).bgColor('surface', 25))
+                : cm.cn(cm.bgColor('error', 80), cm.when({ on: 'hover' }).bgColor('error')),
             )}
             aria-label={
               audioEnabled
@@ -172,7 +269,7 @@ export function Lobby() {
                 : t('meeting.unmute', {}, { defaultValue: 'Unmute' })
             }
           >
-            <span className={'material-symbols-outlined text-2xl'}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>
               {audioEnabled ? 'mic' : 'mic_off'}
             </span>
           </button>
@@ -181,8 +278,13 @@ export function Lobby() {
             onClick={() => setVideoEnabled((v) => !v)}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-14 h-14 rounded-full transition-all',
-              videoEnabled ? 'bg-surface/15 hover:bg-surface/25' : 'bg-error/80 hover:bg-error',
+              cm.w(14),
+              cm.h(14),
+              cm.cornerRadius('full'),
+              cm.transition('all'),
+              videoEnabled
+                ? cm.cn(cm.bgColor('surface', 15), cm.when({ on: 'hover' }).bgColor('surface', 25))
+                : cm.cn(cm.bgColor('error', 80), cm.when({ on: 'hover' }).bgColor('error')),
             )}
             aria-label={
               videoEnabled
@@ -190,7 +292,7 @@ export function Lobby() {
                 : t('meeting.startVideo', {}, { defaultValue: 'Start video' })
             }
           >
-            <span className={'material-symbols-outlined text-2xl'}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}>
               {videoEnabled ? 'videocam' : 'videocam_off'}
             </span>
           </button>
@@ -229,7 +331,11 @@ export function Lobby() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/20 border border-error/40 text-white',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 20),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.textColor('white'),
             )}
           >
             {joinError}
@@ -245,7 +351,9 @@ export function Lobby() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-surface/10 hover:bg-surface/20 transition-colors',
+              cm.bgColor('surface', 10),
+              cm.when({ on: 'hover' }).bgColor('surface', 20),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -260,7 +368,17 @@ export function Lobby() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-gradient-to-r from-primary to-secondary text-on-primary shadow-lg shadow-primary/40 hover:shadow-xl hover:shadow-primary/60 transition-all disabled:opacity-60 disabled:cursor-wait',
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('on-primary'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 40),
+              cm.when({ on: 'hover' }).shadow('xl'),
+              cm.when({ on: 'hover' }).shadowColor('primary', 60),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
+              cm.when({ on: 'disabled' }).cursor('wait'),
             )}
           >
             <span className="material-symbols-outlined">
@@ -294,11 +412,23 @@ function DeviceSelect({
     <label
       className={cm.cn(
         cm.flex({ align: 'center', gap: 3 }),
-        'bg-surface/5 rounded-xl px-4 py-3 border border-surface/10 hover:border-surface/25 transition-colors',
+        cm.bgColor('surface', 5),
+        cm.cornerRadius('xl'),
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 10),
+        cm.when({ on: 'hover' }).borderColor('surface', undefined, 25),
+        cm.transition('colors'),
       )}
     >
       <span
-        className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined text-secondary shrink-0')}
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.iconGlyphFont,
+          cm.textColor('secondary'),
+          cm.flexShrink(0),
+        )}
       >
         {icon}
       </span>
@@ -307,7 +437,9 @@ function DeviceSelect({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-white/60',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white', 60),
           )}
         >
           {label}
@@ -315,10 +447,20 @@ function DeviceSelect({
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className={cm.cn(cm.textSize('sm'), 'bg-transparent text-white outline-none w-full')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.bgColor('transparent'),
+            cm.textColor('white'),
+            cm.outline('none'),
+            cm.w('full'),
+          )}
         >
           {options.map((option) => (
-            <option key={option} value={option} className="bg-participant-tile text-white">
+            <option
+              key={option}
+              value={option}
+              className={cm.cn(cm.bgColor('participant-tile'), cm.textColor('white'))}
+            >
               {option}
             </option>
           ))}

@@ -54,12 +54,19 @@ export function EmbarkAuthShell({
   const legalLinkClass = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'hover:text-primary transition-colors',
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.transition('colors'),
   )
 
   return (
     <div
-      className={cm.cn(cm.flex(), cm.minH('screen'), 'bg-background text-on-surface antialiased')}
+      className={cm.cn(
+        cm.flex(),
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
     >
       {/* Decorative left brand panel — hidden on small screens */}
       <aside
@@ -69,7 +76,7 @@ export function EmbarkAuthShell({
           // `flex: '0 0 480px'` below is an inline style, so a media-query class
           // is the only way to take the panel off the phone layout — without it
           // the 480px basis overflows every <768px viewport (mobileOverflow).
-          'max-md:hidden',
+          cm.hiddenBelow('md'),
         )}
         style={{
           flex: '0 0 480px',
@@ -120,7 +127,11 @@ export function EmbarkAuthShell({
           <BrandWordmark as="span" size="lg" invert />
           <div>
             <p
-              className="text-[10px] uppercase tracking-[0.18em]"
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.18 }),
+              )}
               style={{ color: 'rgba(255,255,255,0.85)' }}
             >
               {APP_TAGLINE}
@@ -130,7 +141,7 @@ export function EmbarkAuthShell({
 
         <div style={{ position: 'relative', zIndex: 1 }}>
           <h2
-            className="font-extrabold tracking-tight"
+            className={cm.cn(cm.fontWeight('extrabold'), cm.letterSpacing('tight'))}
             style={{ fontSize: 'clamp(28px, 3vw, 40px)', lineHeight: 1.05 }}
           >
             {panelHeadline ??
@@ -151,7 +162,7 @@ export function EmbarkAuthShell({
                 },
               )}
           </p>
-          <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mt', 6), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.sp('mt', 6), cm.flexWrap('wrap'))}>
             {[
               { label: 'Tasks', value: '12/18' },
               { label: 'Milestones', value: '2/3' },
@@ -171,7 +182,11 @@ export function EmbarkAuthShell({
               >
                 <span style={{ fontWeight: 800, fontSize: '14px' }}>{p.value}</span>
                 <span
-                  className="text-[10px] uppercase tracking-[0.18em]"
+                  className={cm.cn(
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.18 }),
+                  )}
                   style={{ color: 'rgba(255,255,255,0.85)', fontWeight: 700 }}
                 >
                   {p.label}
@@ -182,7 +197,7 @@ export function EmbarkAuthShell({
         </div>
 
         <p
-          className="uppercase tracking-[0.18em]"
+          className={cm.cn(cm.textTransform('uppercase'), cm.letterSpacing({ em: 0.18 }))}
           style={{ color: 'rgba(255,255,255,0.7)', position: 'relative', zIndex: 1 }}
         >
           {t(
@@ -219,7 +234,15 @@ export function EmbarkAuthShell({
             className={cm.cn(cm.maxW('full'))}
             style={{ width: '100%', maxWidth: '420px', margin: '0 auto' }}
           >
-            <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight')}>{heading}</h1>
+            <h1
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('3xl'),
+                cm.letterSpacing('tight'),
+              )}
+            >
+              {heading}
+            </h1>
             {subheading && <p className={cm.cn(cm.textMuted, cm.sp('mt', 2))}>{subheading}</p>}
 
             {error && (
@@ -241,7 +264,9 @@ export function EmbarkAuthShell({
             <div className={cm.sp('mt', 8)}>{children}</div>
 
             {footer && (
-              <div className={cm.cn(cm.sp('mt', 8), cm.textCenter, cm.textMuted, 'text-sm')}>
+              <div
+                className={cm.cn(cm.sp('mt', 8), cm.textCenter, cm.textMuted, cm.textSize('sm'))}
+              >
                 {footer}
               </div>
             )}

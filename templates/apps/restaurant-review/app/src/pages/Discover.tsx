@@ -238,13 +238,15 @@ export function Discover() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.3em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.discover', {}, { defaultValue: 'Discover' })}
         </p>
         <h1
-          className={cm.cn(cm.textSize('5xl'), 'leading-tight')}
+          className={cm.cn(cm.textSize('5xl'), cm.lineHeight('tight'))}
           style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
         >
           {t('discover.heading', {}, { defaultValue: 'Find your next favorite spot' })}
@@ -253,7 +255,8 @@ export function Discover() {
           className={cm.cn(
             cm.textSize('base'),
             cm.maxW('2xl'),
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -271,7 +274,11 @@ export function Discover() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.sp('mb', 8),
-          'bg-surface rounded-2xl border border-outline-variant/40 shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
         )}
       >
         <form
@@ -279,14 +286,21 @@ export function Discover() {
             e.preventDefault()
             updateParams({ q: query, cuisine, price })
           }}
-          className={cm.cn('grid grid-cols-1 md:grid-cols-[1.6fr_1fr_0.8fr_auto] gap-3')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridTemplate([{ fr: 1.6 }, { fr: 1 }, { fr: 0.8 }, 'auto']),
+            cm.gap(3),
+          )}
         >
           <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.search', {}, { defaultValue: 'Search' })}
@@ -305,7 +319,15 @@ export function Discover() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
@@ -314,7 +336,9 @@ export function Discover() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('discover.cuisine.label', {}, { defaultValue: 'Cuisine' })}
@@ -330,7 +354,12 @@ export function Discover() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary outline-none',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.outline('none'),
               )}
             >
               {CUISINE_FILTERS.map((c) => (
@@ -346,7 +375,9 @@ export function Discover() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.price', {}, { defaultValue: 'Price' })}
@@ -362,7 +393,12 @@ export function Discover() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary outline-none',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.outline('none'),
               )}
             >
               {PRICE_FILTERS.map((p) => (
@@ -379,10 +415,16 @@ export function Discover() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-              'self-end rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-lg',
+              cm.alignSelf('end'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-container'),
+              cm.transition('colors'),
+              cm.shadow('lg'),
             )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               search
             </span>
             {t('common.search', {}, { defaultValue: 'Search' })}
@@ -405,13 +447,19 @@ export function Discover() {
                   cm.sp('px', 4),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'py-1.5 rounded-full transition-colors',
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-on-primary shadow-sm'
-                    : 'bg-surface-container-low text-on-surface hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
-                <span className={'mr-1'}>{c.emoji}</span>
+                <span className={cm.sp('mr', 1)}>{c.emoji}</span>
                 {t(`discover.chip.${c.value}`, {}, { defaultValue: c.label })}
               </button>
             )
@@ -426,20 +474,29 @@ export function Discover() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('primary'),
               )}
             >
               {t('discover.neighborhoods.eyebrow', {}, { defaultValue: 'Hot tonight' })}
             </p>
             <h2
-              className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'leading-tight')}
+              className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), cm.lineHeight('tight'))}
               style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
             >
               {t('discover.neighborhoods.heading', {}, { defaultValue: 'Trending neighborhoods' })}
             </h2>
           </div>
         </header>
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-3 gap-5')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.gap(5),
+          )}
+        >
           {FEATURED_NEIGHBORHOODS.map((n) => (
             <CuisineDiscoveryCard
               key={n.id}
@@ -463,7 +520,9 @@ export function Discover() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('primary'),
               )}
             >
               {t(
@@ -473,7 +532,7 @@ export function Discover() {
               )}
             </p>
             <h2
-              className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'leading-tight')}
+              className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), cm.lineHeight('tight'))}
               style={{ fontFamily: '"DM Serif Display", Georgia, serif', fontWeight: 400 }}
             >
               {t('discover.results.heading', {}, { defaultValue: 'Restaurants for you' })}
@@ -483,10 +542,12 @@ export function Discover() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={'hidden md:inline'}>
+            <span
+              className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('inline'))}
+            >
               {t('discover.sortLabel', {}, { defaultValue: 'Sort' })}
             </span>
             <select
@@ -496,7 +557,11 @@ export function Discover() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-surface-container-low rounded-lg border border-outline-variant outline-none',
+                cm.bgColor('surface-container-low'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.outline('none'),
               )}
             >
               <option value="rating">
@@ -519,10 +584,12 @@ export function Discover() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full bg-primary/10 text-primary',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
             >
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 near_me
               </span>
               {t('discover.nearFilter', { near }, { defaultValue: 'Near {{near}}' })}
@@ -533,9 +600,14 @@ export function Discover() {
                   updateParams({ near: '' })
                 }}
                 aria-label={t('discover.clearNear', {}, { defaultValue: 'Clear location filter' })}
-                className={'flex items-center hover:opacity-70 transition-opacity'}
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.when({ on: 'hover' }).opacity(70),
+                  cm.transition('opacity'),
+                )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   close
                 </span>
               </button>
@@ -544,9 +616,9 @@ export function Discover() {
         ) : null}
 
         {error ? (
-          <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('error'))}>{error}</p>
         ) : loading ? (
-          <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('discover.loading', {}, { defaultValue: 'Loading restaurants…' })}
           </p>
         ) : filtered.length === 0 ? (
@@ -555,11 +627,18 @@ export function Discover() {
               cm.sp('p', 10),
               cm.flex({ direction: 'col', gap: 'sm', align: 'center' }),
               cm.textCenter,
-              'rounded-2xl border border-dashed border-outline-variant',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-5xl text-on-surface-variant"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               no_meals
@@ -567,7 +646,7 @@ export function Discover() {
             <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'))}>
               {t('discover.empty.heading', {}, { defaultValue: 'No tables match those filters' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'discover.empty.body',
                 {},
@@ -578,7 +657,13 @@ export function Discover() {
         ) : (
           <div
             data-testid="discover-results"
-            className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(6),
+            )}
           >
             {filtered.map((r) => (
               <RestaurantListingCard

@@ -99,7 +99,7 @@ export function BranchesLayout() {
   // simultaneously: the Sidebar is unmounted below 768px and the mobileOnly
   // TopBar returns null above it).
   const brand = (
-    <Link to="/tree" className={cm.cn(cm.flex({ align: 'center' }), 'text-on-surface')}>
+    <Link to="/tree" className={cm.cn(cm.flex({ align: 'center' }), cm.textColor('on-surface'))}>
       <BrandWordmark as="span" />
     </Link>
   )

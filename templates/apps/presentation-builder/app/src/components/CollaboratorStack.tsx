@@ -27,10 +27,13 @@ export function CollaboratorStack({ collaborators, max = 4, size = 'md' }: Colla
   const { t } = useTranslation()
   const visible = collaborators.slice(0, max)
   const overflow = collaborators.length - visible.length
-  const dim = size === 'sm' ? 'w-6 h-6 text-[10px]' : 'w-8 h-8 text-xs'
+  const dim =
+    size === 'sm'
+      ? cm.cn(cm.w(6), cm.h(6), cm.textSize({ px: 10 }))
+      : cm.cn(cm.w(8), cm.h(8), cm.textSize('xs'))
 
   return (
-    <div className={cm.cn(cm.flex({ align: 'center' }), '-space-x-2')}>
+    <div className={cm.cn(cm.flex({ align: 'center' }), cm.spaceBetween(-2, 'horizontal'))}>
       {visible.map((c) => (
         <span
           key={c.id}
@@ -39,7 +42,10 @@ export function CollaboratorStack({ collaborators, max = 4, size = 'md' }: Colla
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'relative border-2 border-surface-container-lowest text-white',
+            cm.position('relative'),
+            cm.borderWidth(2),
+            cm.borderColor('surface-container-lowest'),
+            cm.textColor('white'),
             dim,
           )}
           style={{ backgroundColor: c.avatarColor }}
@@ -48,7 +54,15 @@ export function CollaboratorStack({ collaborators, max = 4, size = 'md' }: Colla
           {c.online && (
             <span
               className={cm.cn(
-                'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-tertiary border-2 border-surface-container-lowest',
+                cm.position('absolute'),
+                cm.offset('bottom', -0.5),
+                cm.offset('right', -0.5),
+                cm.w(2.5),
+                cm.h(2.5),
+                cm.cornerRadius('full'),
+                cm.bgColor('tertiary'),
+                cm.borderWidth(2),
+                cm.borderColor('surface-container-lowest'),
               )}
               aria-label={t('settings.online', {}, { defaultValue: 'Online' })}
             ></span>
@@ -61,7 +75,10 @@ export function CollaboratorStack({ collaborators, max = 4, size = 'md' }: Colla
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'border-2 border-surface-container-lowest bg-surface-container-high text-on-surface-variant',
+            cm.borderWidth(2),
+            cm.borderColor('surface-container-lowest'),
+            cm.bgColor('surface-container-high'),
+            cm.textColor('on-surface-variant'),
             dim,
           )}
         >

@@ -7,7 +7,13 @@ function LoginSignupPrompt() {
   const { t } = useTranslation()
   return (
     <div className={cm.cn(cm.sp('mt', 10), cm.textCenter)}>
-      <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('auth.login.dontHaveAccount', {}, { defaultValue: "Don't have an account?" })}
 
         <Link className={cm.fv5e9a3b86} to="/signup">

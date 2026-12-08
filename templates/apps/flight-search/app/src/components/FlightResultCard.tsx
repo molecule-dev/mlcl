@@ -71,16 +71,39 @@ const DEAL_THEME: Record<
   { bg: string; text: string; ring: string; label: string }
 > = {
   cheapest: {
-    bg: 'bg-cheapest-light',
-    text: 'text-cheapest',
-    ring: 'ring-cheapest/30',
+    get bg() {
+      return getClassMap().bgColor('cheapest-light')
+    },
+    get text() {
+      return getClassMap().textColor('cheapest')
+    },
+    get ring() {
+      return getClassMap().ringColor('cheapest', 30)
+    },
     label: 'Cheapest',
   },
-  deal: { bg: 'bg-deal-light', text: 'text-deal', ring: 'ring-deal/30', label: 'Deal' },
+  deal: {
+    get bg() {
+      return getClassMap().bgColor('deal-light')
+    },
+    get text() {
+      return getClassMap().textColor('deal')
+    },
+    get ring() {
+      return getClassMap().ringColor('deal', 30)
+    },
+    label: 'Deal',
+  },
   expensive: {
-    bg: 'bg-expensive-light',
-    text: 'text-expensive',
-    ring: 'ring-expensive/30',
+    get bg() {
+      return getClassMap().bgColor('expensive-light')
+    },
+    get text() {
+      return getClassMap().textColor('expensive')
+    },
+    get ring() {
+      return getClassMap().ringColor('expensive', 30)
+    },
     label: 'Expensive',
   },
 }
@@ -111,7 +134,17 @@ export function FlightResultCard({
   return (
     <article
       className={cm.cn(
-        'group relative bg-surface rounded-2xl shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all ring-1 ring-outline-variant/40 overflow-hidden',
+        'group',
+        cm.position('relative'),
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.ring(1),
+        cm.ringColor('outline-variant', 40),
+        cm.overflow('hidden'),
       )}
     >
       {dealTheme ? (
@@ -121,7 +154,13 @@ export function FlightResultCard({
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute top-3 left-3 uppercase tracking-widest rounded-full ring-1',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.cornerRadius('full'),
+            cm.ring(1),
             dealTheme.bg,
             dealTheme.text,
             dealTheme.ring,
@@ -144,12 +183,19 @@ export function FlightResultCard({
             cm.h(9),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'absolute top-3 right-3 bg-surface-container-low ring-1 ring-outline-variant/60 hover:scale-110 transition-transform',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('right', 3),
+            cm.bgColor('surface-container-low'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 60),
+            cm.when({ on: 'hover' }).scale(110),
+            cm.transition('transform'),
           )}
           aria-label={t('flightResultCard.bookmarkAria', {}, { defaultValue: 'Save flight' })}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-accent text-lg')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'), cm.textSize('lg'))}
             style={{ fontVariationSettings: flight.bookmarked ? "'FILL' 1" : "'FILL' 0" }}
             aria-hidden="true"
           >
@@ -162,7 +208,11 @@ export function FlightResultCard({
         className={cm.cn(
           cm.sp('p', 5),
           cm.sp('pt', dealTheme ? 12 : 5),
-          'grid grid-cols-1 md:grid-cols-[1.4fr_2fr_1fr_auto] gap-6 items-center',
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridTemplate([{ fr: 1.4 }, { fr: 2 }, { fr: 1 }, 'auto']),
+          cm.gap(6),
+          cm.alignItems('center'),
         )}
       >
         {/* Airline */}
@@ -172,7 +222,14 @@ export function FlightResultCard({
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(10),
               cm.h(10),
-              'rounded-lg bg-primary/10 text-primary font-extrabold tracking-tight ring-1 ring-primary/20 text-sm',
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.ring(1),
+              cm.ringColor('primary', 20),
+              cm.textSize('sm'),
             )}
             aria-hidden="true"
           >
@@ -180,23 +237,35 @@ export function FlightResultCard({
               <img
                 src={flight.airline_logo}
                 alt=""
-                className={cm.cn(cm.w('full'), cm.h('full'), 'rounded-lg object-cover')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.h('full'),
+                  cm.cornerRadius('lg'),
+                  cm.objectFit('cover'),
+                )}
               />
             ) : (
               flight.airline.slice(0, 2).toUpperCase()
             )}
           </span>
-          <div className={'min-w-0'}>
+          <div className={cm.minW(0)}>
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-on-surface truncate',
+                cm.textColor('on-surface'),
+                cm.textTruncate,
               )}
             >
               {flight.airline}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.textTruncate,
+              )}
+            >
               {flight.flight_number}
               {flight.cabin_class
                 ? ` · ${t(`flightResultCard.cabin.${flight.cabin_class}`, {}, { defaultValue: flight.cabin_class.replace('_', ' ') })}`
@@ -207,12 +276,13 @@ export function FlightResultCard({
 
         {/* Route + times */}
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
-          <div className="text-center">
+          <div className={cm.textAlign('center')}>
             <p
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
-                'tabular-nums leading-none',
+                cm.tabularNumbers,
+                cm.lineHeight('none'),
               )}
             >
               {fmtTime(flight.departure_time)}
@@ -222,7 +292,9 @@ export function FlightResultCard({
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {flight.origin_code}
@@ -231,35 +303,65 @@ export function FlightResultCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mt', 1),
-                'text-on-surface-variant tabular-nums',
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
               )}
             >
               {fmtDate(flight.departure_time)}
             </p>
           </div>
-          <div className={'flex-1 relative'}>
+          <div className={cm.cn(cm.flexFactor(1), cm.position('relative'))}>
             <div
-              className={
-                'absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-outline'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0, 'x'),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.borderWidth(2, 'top'),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline'),
+              )}
               aria-hidden="true"
             />
             <div
-              className={'absolute left-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary'}
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('left', 0),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.w(2),
+                cm.h(2),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+              )}
               aria-hidden="true"
             />
             <div
-              className={
-                'absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-primary'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('right', 0),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.w(2),
+                cm.h(2),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+              )}
               aria-hidden="true"
             />
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'relative text-center bg-surface px-2 mx-auto w-fit uppercase tracking-widest',
-                flight.stops === 0 ? 'text-nonstop' : 'text-layover',
+                cm.position('relative'),
+                cm.textAlign('center'),
+                cm.bgColor('surface'),
+                cm.sp('px', 2),
+                cm.sp('mx', 'auto'),
+                cm.w('fit'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                flight.stops === 0 ? cm.textColor('nonstop') : cm.textColor('layover'),
               )}
             >
               {stopsLabel}
@@ -268,12 +370,13 @@ export function FlightResultCard({
                 : ''}
             </p>
           </div>
-          <div className="text-center">
+          <div className={cm.textAlign('center')}>
             <p
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
-                'tabular-nums leading-none',
+                cm.tabularNumbers,
+                cm.lineHeight('none'),
               )}
             >
               {fmtTime(flight.arrival_time)}
@@ -283,7 +386,9 @@ export function FlightResultCard({
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {flight.destination_code}
@@ -292,7 +397,8 @@ export function FlightResultCard({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mt', 1),
-                'text-on-surface-variant tabular-nums',
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
               )}
             >
               {fmtDate(flight.arrival_time)}
@@ -301,34 +407,43 @@ export function FlightResultCard({
         </div>
 
         {/* Duration */}
-        <div className={'text-center md:text-left'}>
+        <div className={cm.cn(cm.textAlign('center'), cm.when({ from: 'md' }).textAlign('left'))}>
           <p
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'tabular-nums text-on-surface',
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
             )}
             style={{ fontFamily: '"DM Mono", SFMono-Regular, Menlo, monospace' }}
           >
             {fmtDuration(flight.duration_minutes)}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t('flightResultCard.totalLabel', {}, { defaultValue: 'Total time' })}
           </p>
         </div>
 
         {/* Price + CTA */}
-        <div className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'xs' }), 'shrink-0')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', align: 'end', gap: 'xs' }),
+            cm.flexShrink(0),
+          )}
+        >
           <p
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'tabular-nums leading-none',
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
               flight.deal_label === 'cheapest'
-                ? 'text-cheapest'
+                ? cm.textColor('cheapest')
                 : flight.deal_label === 'deal'
-                  ? 'text-deal'
-                  : 'text-on-surface',
+                  ? cm.textColor('deal')
+                  : cm.textColor('on-surface'),
             )}
           >
             {fmtPrice(flight.price)}
@@ -353,11 +468,16 @@ export function FlightResultCard({
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'xs' }),
-              'rounded-full bg-accent text-on-accent hover:bg-accent/90 transition-colors shadow-sm',
+              cm.cornerRadius('full'),
+              cm.bgColor('accent'),
+              cm.textColor('on-accent'),
+              cm.when({ on: 'hover' }).bgColor('accent', 90),
+              cm.transition('colors'),
+              cm.shadow('sm'),
             )}
           >
             {t('flightResultCard.select', {}, { defaultValue: 'Select' })}
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>

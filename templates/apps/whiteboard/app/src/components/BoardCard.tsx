@@ -49,11 +49,21 @@ export function BoardCard({ board }: BoardCardProps) {
       to={`/board/${board.id}`}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'group bg-surface-container-lowest rounded-xl shadow-sm border border-outline-variant/30 overflow-hidden hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.overflow('hidden'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.duration(200),
       )}
     >
       <div
-        className={cm.cn(cm.h(40), 'relative overflow-hidden')}
+        className={cm.cn(cm.h(40), cm.position('relative'), cm.overflow('hidden'))}
         style={{ backgroundColor: board.background }}
       >
         <svg
@@ -123,10 +133,18 @@ export function BoardCard({ board }: BoardCardProps) {
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'absolute top-3 right-3 bg-surface/85 backdrop-blur-md text-on-surface uppercase tracking-widest text-[10px]',
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('right', 3),
+            cm.bgColor('surface', 85),
+            cm.backdropBlur('md'),
+            cm.textColor('on-surface'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize({ px: 10 }),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')}>{visibilityIcon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>{visibilityIcon}</span>
           {t(
             `boardCard.visibility.${board.visibility ?? 'private'}`,
             {},
@@ -140,7 +158,10 @@ export function BoardCard({ board }: BoardCardProps) {
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {board.folder}
@@ -150,7 +171,9 @@ export function BoardCard({ board }: BoardCardProps) {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'text-on-surface tracking-tight truncate',
+              cm.textColor('on-surface'),
+              cm.letterSpacing('tight'),
+              cm.textTruncate,
             )}
           >
             {board.title}
@@ -163,10 +186,10 @@ export function BoardCard({ board }: BoardCardProps) {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')}>schedule</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>schedule</span>
             {board.updatedLabel}
           </span>
         </div>

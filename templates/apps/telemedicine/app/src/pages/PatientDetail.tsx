@@ -44,17 +44,57 @@ interface Prescription {
 }
 
 const FLAG_COLOR: Record<Patient['flag'], string> = {
-  none: 'bg-surface-container text-on-surface',
-  overdue: 'bg-warning-container text-on-warning-container',
-  urgent: 'bg-error-container text-on-error-container',
-  new: 'bg-info-container text-on-info-container',
+  get none() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get overdue() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get urgent() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get new() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
 }
 
 const STATUS_COLOR: Record<Appointment['status'], string> = {
-  scheduled: 'bg-info-container text-on-info-container',
-  in_progress: 'bg-success-container text-on-success-container',
-  completed: 'bg-surface-container text-on-surface',
-  cancelled: 'bg-error-container text-on-error-container',
+  get scheduled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 const TYPE_ICON: Record<Appointment['type'], string> = {
@@ -64,11 +104,36 @@ const TYPE_ICON: Record<Appointment['type'], string> = {
 }
 
 const RX_STATUS_COLOR: Record<Prescription['status'], string> = {
-  active: 'bg-success-container text-on-success-container',
-  pending_pharmacy: 'bg-warning-container text-on-warning-container',
-  filled: 'bg-info-container text-on-info-container',
-  expired: 'bg-surface-container text-on-surface-variant',
-  cancelled: 'bg-error-container text-on-error-container',
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get pending_pharmacy() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get filled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get expired() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 export function PatientDetail() {
@@ -107,25 +172,43 @@ export function PatientDetail() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!patient) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 8),
+          cm.maxW('5xl'),
+          cm.mxAuto,
+          cm.spaceBetween(6, 'vertical'),
+        )}
       >
         <Link
           to="/patients"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          )}
         >
           ← {t('patientDetail.backLink', {}, { defaultValue: 'All patients' })}
         </Link>
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('patientDetail.notFound', {}, { defaultValue: 'Patient not found.' })}
         </p>
       </div>
@@ -153,11 +236,23 @@ export function PatientDetail() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <Link
           to="/patients"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          )}
         >
           ← {t('patientDetail.backLink', {}, { defaultValue: 'All patients' })}
         </Link>
@@ -167,7 +262,7 @@ export function PatientDetail() {
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'rounded-full',
+            cm.cornerRadius('full'),
             FLAG_COLOR[patient.flag],
           )}
         >
@@ -182,17 +277,22 @@ export function PatientDetail() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.h(16),
               cm.w(16),
-              'rounded-full bg-primary-container text-on-primary-container shrink-0',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.flexShrink(0),
             )}
           >
             <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>{initials}</span>
           </div>
-          <div className={cm.cn(cm.flex1, 'min-w-0')}>
+          <div className={cm.cn(cm.flex1, cm.minW(0))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('patientDetail.eyebrow', {}, { defaultValue: 'Patient chart' })}
@@ -202,12 +302,18 @@ export function PatientDetail() {
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {patient.name}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+              )}
+            >
               {t(
                 'patientDetail.demographics',
                 {
@@ -226,7 +332,10 @@ export function PatientDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md shrink-0',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.flexShrink(0),
             )}
           >
             {t('patientDetail.viewRecords', {}, { defaultValue: 'View records' })}
@@ -234,12 +343,14 @@ export function PatientDetail() {
         </div>
       </header>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
         <h2
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('patientDetail.overviewHeading', {}, { defaultValue: 'Overview' })}
@@ -285,18 +396,20 @@ export function PatientDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
           {t('patientDetail.upcomingHeading', {}, { defaultValue: 'Upcoming appointments' })}
         </h2>
         {upcoming.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('patientDetail.noUpcoming', {}, { defaultValue: 'No upcoming appointments.' })}
           </p>
         ) : (
-          <ul className={'space-y-2'}>
+          <ul className={cm.spaceBetween(2, 'vertical')}>
             {upcoming.map((a) => {
               const d = new Date(a.scheduled_for)
               return (
@@ -306,7 +419,10 @@ export function PatientDetail() {
                     className={cm.cn(
                       cm.sp('p', 3),
                       cm.flex({ align: 'center', gap: 'md' }),
-                      'rounded border border-outline-variant hover:bg-surface-container',
+                      cm.cornerRadius('default'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <div
@@ -314,20 +430,27 @@ export function PatientDetail() {
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.h(10),
                         cm.w(10),
-                        'rounded bg-primary-container text-on-primary-container shrink-0',
+                        cm.cornerRadius('default'),
+                        cm.bgColor('primary-container'),
+                        cm.textColor('on-primary-container'),
+                        cm.flexShrink(0),
                       )}
                     >
                       <span className="material-symbols-outlined" aria-hidden="true">
                         {TYPE_ICON[a.type]}
                       </span>
                     </div>
-                    <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                    <div className={cm.cn(cm.flex1, cm.minW(0))}>
                       <p
-                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textTruncate,
+                        )}
                       >
                         {a.reason}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {d.toLocaleDateString(undefined, {
                           weekday: 'short',
                           month: 'short',
@@ -341,7 +464,8 @@ export function PatientDetail() {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.textSize('xs'),
-                        'rounded shrink-0',
+                        cm.cornerRadius('default'),
+                        cm.flexShrink(0),
                         STATUS_COLOR[a.status],
                       )}
                     >
@@ -364,25 +488,29 @@ export function PatientDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
           {t('patientDetail.medsHeading', {}, { defaultValue: 'Medications' })}
         </h2>
         {prescriptions.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('patientDetail.noMeds', {}, { defaultValue: 'No prescriptions on file.' })}
           </p>
         ) : (
-          <ul className={'space-y-2'}>
+          <ul className={cm.spaceBetween(2, 'vertical')}>
             {prescriptions.map((rx) => (
               <li
                 key={rx.id}
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'rounded border border-outline-variant',
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 <div
@@ -390,21 +518,30 @@ export function PatientDetail() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.h(10),
                     cm.w(10),
-                    'rounded bg-secondary-container text-on-secondary-container shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.bgColor('secondary-container'),
+                    cm.textColor('on-secondary-container'),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span className="material-symbols-outlined" aria-hidden="true">
                     medication
                   </span>
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
                   <p
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}
                     style={{ fontFamily: 'var(--font-family-mono)' }}
                   >
                     {rx.drug} {rx.dose}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {rx.frequency} · {rx.pharmacy} ·{' '}
                     {t(
                       'patientDetail.refillsLeft',
@@ -418,7 +555,8 @@ export function PatientDetail() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.flexShrink(0),
                     RX_STATUS_COLOR[rx.status],
                   )}
                 >
@@ -439,18 +577,20 @@ export function PatientDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
           {t('patientDetail.pastHeading', {}, { defaultValue: 'Past visits' })}
         </h2>
         {past.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('patientDetail.noPast', {}, { defaultValue: 'No past visits recorded.' })}
           </p>
         ) : (
-          <ul className={'space-y-2'}>
+          <ul className={cm.spaceBetween(2, 'vertical')}>
             {past.map((a) => {
               const d = new Date(a.scheduled_for)
               return (
@@ -460,26 +600,32 @@ export function PatientDetail() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'md' }),
                       cm.sp('p', 3),
-                      'rounded hover:bg-surface-container',
+                      cm.cornerRadius('default'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     <span
-                      className={'material-symbols-outlined text-base text-primary shrink-0'}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('base'),
+                        cm.textColor('primary'),
+                        cm.flexShrink(0),
+                      )}
                       aria-hidden="true"
                     >
                       {TYPE_ICON[a.type]}
                     </span>
-                    <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {d.toLocaleDateString(undefined, {
                           month: 'short',
                           day: 'numeric',
                           year: 'numeric',
                         })}
                       </p>
-                      <p className={cm.cn(cm.textSize('sm'), 'truncate')}>{a.reason}</p>
+                      <p className={cm.cn(cm.textSize('sm'), cm.textTruncate)}>{a.reason}</p>
                     </div>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         `appointments.status.${a.status}`,
                         {},
@@ -504,9 +650,10 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
       <dt
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}

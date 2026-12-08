@@ -38,13 +38,35 @@ function LiveCursor({
   name: string
   className: string
 }) {
+  const cm = getClassMap()
   return (
-    <div className={`absolute flex items-center gap-1 ${className}`} aria-hidden="true">
-      <svg className="w-5 h-5" viewBox="0 0 24 24" style={{ fill: `var(${color})` }}>
+    <div
+      className={[
+        cm.position('absolute'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        className,
+      ].join(' ')}
+      aria-hidden="true"
+    >
+      <svg
+        className={cm.cn(cm.w(5), cm.h(5))}
+        viewBox="0 0 24 24"
+        style={{ fill: `var(${color})` }}
+      >
         <path d="M7 2l12 11.2-5.8.5 3.3 7.3-2.2.9-3.2-7.4-4.4 5.2z" />
       </svg>
       <span
-        className="text-on-cursor text-xs font-bold px-1.5 py-0.5 rounded shadow-sm"
+        className={cm.cn(
+          'text-on-cursor',
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.sp('px', 1.5),
+          cm.sp('py', 0.5),
+          cm.cornerRadius('default'),
+          cm.shadow('sm'),
+        )}
         style={{ backgroundColor: `var(${color})` }}
       >
         {name}
@@ -65,12 +87,30 @@ function StickyNote({
   className: string
   children: ReactNode
 }) {
+  const cm = getClassMap()
   return (
     <div
-      className={`absolute aspect-square shadow-md p-4 rounded-sm ${rotate} ${className}`}
+      className={[
+        cm.position('absolute'),
+        cm.aspectRatio('square'),
+        cm.shadow('md'),
+        cm.sp('p', 4),
+        cm.cornerRadius('sm'),
+        rotate,
+        className,
+      ].join(' ')}
       style={{ backgroundColor: `var(${color})` }}
     >
-      <p className="font-handwriting text-on-surface text-xl leading-tight">{children}</p>
+      <p
+        className={cm.cn(
+          cm.fontFamily('handwriting'),
+          cm.textColor('on-surface'),
+          cm.textSize('xl'),
+          cm.lineHeight('tight'),
+        )}
+      >
+        {children}
+      </p>
     </div>
   )
 }
@@ -84,14 +124,26 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
       to={`/board/${board.id}`}
       aria-label={board.title}
       className={cm.cn(
-        'group relative flex flex-col w-full overflow-hidden bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-2xl hover:shadow-xl transition-shadow',
+        'group',
+        cm.position('relative'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.w('full'),
+        cm.overflow('hidden'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('2xl'),
+        cm.when({ on: 'hover' }).shadow('xl'),
+        cm.transition('shadow'),
       )}
       style={{ aspectRatio: '4 / 3' }}
     >
       {/* Dot-grid canvas surface */}
       <div
         aria-hidden="true"
-        className={cm.cn(cm.inset0, cm.position('absolute'), 'dot-grid opacity-60')}
+        className={cm.cn(cm.inset0, cm.position('absolute'), 'dot-grid', cm.opacity(60))}
       ></div>
 
       {/* Floating tool toolbar */}
@@ -100,13 +152,28 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.position('absolute'),
-          'top-4 left-1/2 -translate-x-1/2 z-20 bg-surface/90 backdrop-blur-md px-4 py-2 rounded-full shadow-sm border border-outline-variant/30',
+          cm.offset('top', 4),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.zIndex(20),
+          cm.bgColor('surface', 90),
+          cm.backdropBlur('md'),
+          cm.sp('px', 4),
+          cm.sp('py', 2),
+          cm.cornerRadius('full'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-8 h-8 rounded bg-surface-container-high text-on-surface-variant',
+            cm.w(8),
+            cm.h(8),
+            cm.cornerRadius('default'),
+            cm.bgColor('surface-container-high'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>near_me</span>
@@ -114,7 +181,12 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-8 h-8 rounded bg-primary text-white shadow-sm',
+            cm.w(8),
+            cm.h(8),
+            cm.cornerRadius('default'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.shadow('sm'),
           )}
         >
           <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -124,7 +196,11 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-8 h-8 rounded bg-surface-container-high text-on-surface-variant',
+            cm.w(8),
+            cm.h(8),
+            cm.cornerRadius('default'),
+            cm.bgColor('surface-container-high'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>edit</span>
@@ -132,7 +208,11 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'w-8 h-8 rounded bg-surface-container-high text-on-surface-variant',
+            cm.w(8),
+            cm.h(8),
+            cm.cornerRadius('default'),
+            cm.bgColor('surface-container-high'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>title</span>
@@ -143,21 +223,37 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
       <StickyNote
         color="--color-sticky-yellow"
         rotate="-rotate-3"
-        className="top-10 left-8 w-36 md:w-40"
+        className={cm.cn(
+          cm.offset('top', 10),
+          cm.offset('left', 8),
+          cm.w(36),
+          cm.when({ from: 'md' }).w(40),
+        )}
       >
         {t('boardHeroCard.noteYellow', {}, { defaultValue: 'Redesign landing page header' })}
       </StickyNote>
       <StickyNote
         color="--color-sticky-pink"
         rotate="rotate-3"
-        className="top-1/3 right-8 w-36 md:w-44"
+        className={cm.cn(
+          cm.offset('top', '1/3'),
+          cm.offset('right', 8),
+          cm.w(36),
+          cm.when({ from: 'md' }).w(44),
+        )}
       >
         {t('boardHeroCard.notePink', {}, { defaultValue: 'Need more contrast here!' })}
       </StickyNote>
       <StickyNote
         color="--color-sticky-blue"
         rotate="-rotate-1"
-        className="bottom-28 left-16 md:left-24 w-32 md:w-36"
+        className={cm.cn(
+          cm.offset('bottom', 28),
+          cm.offset('left', 16),
+          cm.when({ from: 'md' }).offset('left', 24),
+          cm.w(32),
+          cm.when({ from: 'md' }).w(36),
+        )}
       >
         {t('boardHeroCard.noteBlue', {}, { defaultValue: 'Add animation' })}
       </StickyNote>
@@ -165,7 +261,13 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
       {/* Hand-drawn connectors + shapes */}
       <svg
         aria-hidden="true"
-        className={cm.cn(cm.inset0, cm.position('absolute'), 'w-full h-full pointer-events-none')}
+        className={cm.cn(
+          cm.inset0,
+          cm.position('absolute'),
+          cm.w('full'),
+          cm.h('full'),
+          cm.pointerEvents('none'),
+        )}
         viewBox="0 0 400 300"
         preserveAspectRatio="none"
       >
@@ -190,40 +292,79 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
       <div
         aria-hidden="true"
         className={cm.cn(
-          'font-handwriting text-canvas-accent text-3xl font-bold -rotate-12 absolute top-2/5 left-2/5',
+          cm.fontFamily('handwriting'),
+          cm.textColor('canvas-accent'),
+          cm.textSize('3xl'),
+          cm.fontWeight('bold'),
+          cm.rotate(-12),
+          cm.position('absolute'),
+          cm.offset('top', '2/5'),
+          cm.offset('left', '2/5'),
         )}
       >
         {t('boardHeroCard.bigIdea', {}, { defaultValue: 'Big Idea!' })}
       </div>
 
       {/* Multiplayer cursors */}
-      <LiveCursor color="--color-cursor-pink" name="Ari" className="bottom-2/3 right-4 z-10" />
-      <LiveCursor color="--color-cursor-cyan" name="Jin" className="bottom-40 left-10 z-10" />
-      <LiveCursor color="--color-cursor-orange" name="Maya" className="top-1/2 left-1/2 z-10" />
+      <LiveCursor
+        color="--color-cursor-pink"
+        name="Ari"
+        className={cm.cn(cm.offset('bottom', '2/3'), cm.offset('right', 4), cm.zIndex(10))}
+      />
+      <LiveCursor
+        color="--color-cursor-cyan"
+        name="Jin"
+        className={cm.cn(cm.offset('bottom', 40), cm.offset('left', 10), cm.zIndex(10))}
+      />
+      <LiveCursor
+        color="--color-cursor-orange"
+        name="Maya"
+        className={cm.cn(cm.offset('top', '1/2'), cm.offset('left', '1/2'), cm.zIndex(10))}
+      />
 
       {/* Board data bar — the real, linkable payload */}
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
           cm.position('absolute'),
-          'bottom-4 left-4 right-4 z-20 bg-surface/85 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-outline-variant/30 shadow-sm',
+          cm.offset('bottom', 4),
+          cm.offset('left', 4),
+          cm.offset('right', 4),
+          cm.zIndex(20),
+          cm.bgColor('surface', 85),
+          cm.backdropBlur('md'),
+          cm.sp('px', 4),
+          cm.sp('py', 2.5),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
-        <div className="flex flex-col min-w-0">
+        <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.textSize('xs'))}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.uppercase,
                 cm.trackingWide,
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {board.projectCode ??
                 t('boardHeroCard.eyebrow', {}, { defaultValue: 'Active board' })}
             </span>
-            <span className={cm.cn('h-px w-6 bg-outline-variant/40')} aria-hidden="true"></span>
-            <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface-variant truncate')}>
+            <span
+              className={cm.cn(cm.h('px'), cm.w(6), cm.bgColor('outline-variant', 40))}
+              aria-hidden="true"
+            ></span>
+            <span
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface-variant'),
+                cm.textTruncate,
+              )}
+            >
               {board.updatedLabel}
             </span>
           </span>
@@ -231,13 +372,14 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('base'),
-              'text-on-surface truncate',
+              cm.textColor('on-surface'),
+              cm.textTruncate,
             )}
           >
             {board.title}
           </span>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
@@ -246,7 +388,8 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-primary text-white',
+              cm.bgColor('primary'),
+              cm.textColor('white'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>group</span>
@@ -264,7 +407,10 @@ export function BoardHeroCard({ board }: BoardHeroCardProps) {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface-container-high text-on-surface hidden sm:flex',
+              cm.bgColor('surface-container-high'),
+              cm.textColor('on-surface'),
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('flex'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>

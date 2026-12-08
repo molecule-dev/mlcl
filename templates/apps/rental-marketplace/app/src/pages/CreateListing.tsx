@@ -151,7 +151,10 @@ export function CreateListing() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary-dark hover:underline',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           ← {t('createListing.back', {}, { defaultValue: 'Back to listings' })}
@@ -161,13 +164,14 @@ export function CreateListing() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mt', 2),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
           style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
         >
           {t('createListing.heading', {}, { defaultValue: 'Open your door' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'createListing.subheading',
             {},
@@ -195,15 +199,20 @@ export function CreateListing() {
                   cm.roundedFull,
                   cm.fontWeight('bold'),
                   isDone
-                    ? 'bg-primary text-on-primary'
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
                     : isActive
-                      ? 'bg-accent text-on-primary ring-4 ring-accent/30'
-                      : 'bg-surface-container text-on-surface-variant',
+                      ? cm.cn(
+                          cm.bgColor('accent'),
+                          cm.textColor('on-primary'),
+                          cm.ring(4),
+                          cm.ringColor('accent', 30),
+                        )
+                      : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                 )}
                 aria-label={s.label}
               >
                 {isDone ? (
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     check
                   </span>
                 ) : (
@@ -215,7 +224,9 @@ export function CreateListing() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -236,18 +247,33 @@ export function CreateListing() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-surface rounded-[2rem] shadow-md border border-outline-variant/40',
+          cm.bgColor('surface'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.shadow('md'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         {step === 1 && (
-          <div className={'space-y-6'}>
+          <div className={cm.spaceBetween(6, 'vertical')}>
             <h2
-              className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'leading-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.lineHeight('tight'),
+              )}
               style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
             >
               {t('createListing.place.heading', {}, { defaultValue: 'What kind of place is it?' })}
             </h2>
-            <div className={cm.cn('grid grid-cols-2 sm:grid-cols-4 gap-3')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.when({ from: 'sm' }).gridColumns(4),
+                cm.gap(3),
+              )}
+            >
               {PROPERTY_TYPES.map((p) => (
                 <button
                   key={p.v}
@@ -256,13 +282,23 @@ export function CreateListing() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
-                    'rounded-2xl border-2 transition-colors',
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(2),
+                    cm.transition('colors'),
                     propertyType === p.v
-                      ? 'border-primary bg-primary-container/30 text-primary-dark'
-                      : 'border-outline-variant text-on-surface-variant hover:border-primary',
+                      ? cm.cn(
+                          cm.borderColor('primary'),
+                          cm.bgColor('primary-container', 30),
+                          cm.textColor('primary-dark'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline-variant'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).borderColor('primary'),
+                        ),
                   )}
                 >
-                  <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
                     {p.icon}
                   </span>
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -276,7 +312,9 @@ export function CreateListing() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('createListing.cityLabel', {}, { defaultValue: 'Where is it?' })}
@@ -294,11 +332,18 @@ export function CreateListing() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
-                  'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.outline('none'),
                 )}
               />
             </label>
-            <div className={cm.cn('grid grid-cols-2 gap-4')}>
+            <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(4))}>
               <Counter
                 label={t('createListing.bedrooms', {}, { defaultValue: 'Bedrooms' })}
                 value={bedrooms}
@@ -313,9 +358,13 @@ export function CreateListing() {
           </div>
         )}
         {step === 2 && (
-          <div className={'space-y-4'}>
+          <div className={cm.spaceBetween(4, 'vertical')}>
             <h2
-              className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'leading-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.lineHeight('tight'),
+              )}
               style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
             >
               {t(
@@ -324,19 +373,32 @@ export function CreateListing() {
                 { defaultValue: 'Add photos that make travelers stop scrolling' },
               )}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'createListing.photos.subheading',
                 {},
                 { defaultValue: 'Hosts who upload at least 3 photos earn 2.3× more on average.' },
               )}
             </p>
-            <div className={cm.cn('grid grid-cols-2 sm:grid-cols-3 gap-3')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.when({ from: 'sm' }).gridColumns(3),
+                cm.gap(3),
+              )}
+            >
               {photos.map((src, i) => (
                 <div
                   key={`${src}-${i}`}
                   className={cm.cn(
-                    'aspect-[4/3] rounded-2xl overflow-hidden border border-outline-variant relative bg-surface-container',
+                    cm.aspectRatio([4, 3]),
+                    cm.cornerRadius('2xl'),
+                    cm.overflow('hidden'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.position('relative'),
+                    cm.bgColor('surface-container'),
                   )}
                 >
                   <img
@@ -346,13 +408,19 @@ export function CreateListing() {
                       { number: i + 1 },
                       { defaultValue: 'Listing {{number}}' },
                     )}
-                    className="w-full h-full object-cover"
+                    className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                   />
                   <button
                     type="button"
                     onClick={() => setPhotos((prev) => prev.filter((_, idx) => idx !== i))}
                     className={cm.cn(
-                      'absolute top-2 right-2 bg-surface/90 rounded-full text-on-surface-variant hover:text-error',
+                      cm.position('absolute'),
+                      cm.offset('top', 2),
+                      cm.offset('right', 2),
+                      cm.bgColor('surface', 90),
+                      cm.cornerRadius('full'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('error'),
                       cm.w(8),
                       cm.h(8),
                       cm.flex({ align: 'center', justify: 'center' }),
@@ -363,7 +431,10 @@ export function CreateListing() {
                       { defaultValue: 'Remove photo' },
                     )}
                   >
-                    <span className="material-symbols-outlined text-base" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                      aria-hidden="true"
+                    >
                       close
                     </span>
                   </button>
@@ -373,20 +444,34 @@ export function CreateListing() {
                 <label
                   key={`slot-${i}`}
                   className={cm.cn(
-                    'aspect-[4/3] rounded-2xl border-2 border-dashed border-outline-variant flex flex-col items-center justify-center gap-2 hover:border-primary hover:text-primary transition-colors text-on-surface-variant cursor-pointer',
+                    cm.aspectRatio([4, 3]),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(2),
+                    cm.borderStyle('dashed'),
+                    cm.borderColor('outline-variant'),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.gap(2),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
+                    cm.textColor('on-surface-variant'),
+                    cm.cursor('pointer'),
                   )}
                 >
                   <input
                     type="file"
                     accept="image/*"
-                    className="sr-only"
+                    className={cm.srOnly}
                     onChange={(e) => {
                       const file = e.target.files?.[0]
                       if (file) handlePhotoFile(file)
                       e.target.value = ''
                     }}
                   />
-                  <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
                     add_photo_alternate
                   </span>
                   <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}>
@@ -407,7 +492,11 @@ export function CreateListing() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full border border-outline-variant hover:border-primary hover:text-primary',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
               )}
             >
               {t('createListing.useSample', {}, { defaultValue: 'Use a sample photo' })}
@@ -415,9 +504,13 @@ export function CreateListing() {
           </div>
         )}
         {step === 3 && (
-          <div className={'space-y-6'}>
+          <div className={cm.spaceBetween(6, 'vertical')}>
             <h2
-              className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'leading-tight')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.lineHeight('tight'),
+              )}
               style={{ fontFamily: '"DM Sans", -apple-system, sans-serif' }}
             >
               {t(
@@ -426,7 +519,14 @@ export function CreateListing() {
                 { defaultValue: 'Final touches before going live' },
               )}
             </h2>
-            <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-3')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.gap(3),
+              )}
+            >
               <Field
                 label={t('createListing.title', {}, { defaultValue: 'Listing title' })}
                 placeholder={t(
@@ -459,7 +559,14 @@ export function CreateListing() {
         )}
 
         {error && (
-          <p className={cm.cn(cm.sp('mt', 6), cm.textSize('sm'), cm.textCenter, 'text-error')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 6),
+              cm.textSize('sm'),
+              cm.textCenter,
+              cm.textColor('error'),
+            )}
+          >
             {error}
           </p>
         )}
@@ -473,7 +580,10 @@ export function CreateListing() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline-variant disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('common.back', {}, { defaultValue: 'Back' })}
@@ -486,7 +596,11 @@ export function CreateListing() {
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-container shadow-md',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.shadow('md'),
               )}
             >
               {t('common.continue', {}, { defaultValue: 'Continue' })}
@@ -500,7 +614,12 @@ export function CreateListing() {
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-full bg-accent text-on-primary hover:bg-accent-hover shadow-md disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('accent'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('accent-hover'),
+                cm.shadow('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -529,7 +648,10 @@ function Counter({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('p', 4),
-        'bg-surface-container-low rounded-xl border border-outline-variant',
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
       )}
     >
       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{label}</span>
@@ -542,7 +664,10 @@ function Counter({
             cm.h(8),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'border border-outline-variant hover:border-primary hover:text-primary',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).borderColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
           −
@@ -551,7 +676,9 @@ function Counter({
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'tabular-nums w-8 text-center',
+            cm.tabularNumbers,
+            cm.w(8),
+            cm.textAlign('center'),
           )}
         >
           {value}
@@ -564,7 +691,10 @@ function Counter({
             cm.h(8),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.roundedFull,
-            'border border-outline-variant hover:border-primary hover:text-primary',
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).borderColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
           +
@@ -592,7 +722,14 @@ function Field({
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.fontWeight('semibold'),
-    'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none',
+    cm.bgColor('surface-container-low'),
+    cm.cornerRadius('xl'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 20),
+    cm.outline('none'),
   )
   return (
     <label className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
@@ -600,7 +737,9 @@ function Field({
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}

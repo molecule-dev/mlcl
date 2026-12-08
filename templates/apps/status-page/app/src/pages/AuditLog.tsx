@@ -91,18 +91,24 @@ export function AuditLog() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-audit-log">
-      <header className={cm.cn('mb-8')}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
           className={cm.cn(
-            'font-mono text-xs font-bold uppercase tracking-widest text-primary mb-2',
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
           )}
         >
           {t('auditLog.eyebrow', { app: APP_NAME }, { defaultValue: '$ {{app}} audit --tail' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.auditLog', {}, { defaultValue: 'Audit log' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'auditLog.subheading',
             {},
@@ -114,7 +120,15 @@ export function AuditLog() {
         </p>
       </header>
 
-      <div className={cm.cn('flex flex-wrap items-center gap-2 mb-4')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexWrap('wrap'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.sp('mb', 4),
+        )}
+      >
         {filters.map((f) => {
           const active = filter === f.key
           return (
@@ -123,7 +137,18 @@ export function AuditLog() {
               type="button"
               onClick={() => setFilter(f.key)}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-xs font-bold uppercase tracking-widest transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: active ? 'rgba(16, 185, 129, 0.20)' : 'rgba(30, 41, 59, 0.6)',
@@ -138,12 +163,12 @@ export function AuditLog() {
       </div>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
         <ol
-          className={cm.cn('rounded-2xl overflow-hidden')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.overflow('hidden'))}
           style={{
             backgroundColor: 'rgba(15, 23, 42, 0.6)',
             border: '1px solid var(--color-border-card)',
@@ -154,13 +179,26 @@ export function AuditLog() {
             return (
               <li
                 key={e.id}
-                className={cm.cn('px-5 py-4 border-b last:border-b-0')}
+                className={cm.cn(
+                  cm.sp('px', 5),
+                  cm.sp('py', 4),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
+                )}
                 style={{ borderColor: 'var(--color-border-card)' }}
               >
-                <div className={cm.cn('flex items-start gap-4')}>
+                <div className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(4))}>
                   <span
                     className={cm.cn(
-                      'inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-extrabold shrink-0',
+                      cm.display('inline-flex'),
+                      cm.h(8),
+                      cm.w(8),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('full'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('extrabold'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       backgroundColor: 'rgba(99, 102, 241, 0.25)',
@@ -171,16 +209,26 @@ export function AuditLog() {
                   >
                     {e.actor_initial}
                   </span>
-                  <div className={cm.cn('flex-1 min-w-0')}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
                       <span
                         className={cm.cn(
-                          'inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-mono text-[10px] font-extrabold uppercase tracking-widest',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.gap(1),
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('md'),
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('extrabold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                         style={{ backgroundColor: tint.bg, color: tint.text }}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-[11px]')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 11 }))}
                           aria-hidden="true"
                         >
                           {tint.icon}
@@ -193,21 +241,45 @@ export function AuditLog() {
                       </span>
                       <span
                         className={cm.cn(
-                          'font-mono text-[11px] font-extrabold text-on-surface truncate',
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.fontWeight('extrabold'),
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
                         )}
                       >
                         {e.action}
                       </span>
                       <span
-                        className={cm.cn('font-mono text-[11px] text-on-surface-variant ml-auto')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 11 }),
+                          cm.textColor('on-surface-variant'),
+                          cm.sp('ml', 'auto'),
+                        )}
                       >
                         {fmtTimestamp(e.created_at)}
                       </span>
                     </div>
-                    <p className={cm.cn('mt-1 text-sm text-on-surface')}>{e.summary}</p>
-                    <p className={cm.cn('mt-0.5 font-mono text-[11px] text-on-surface-variant')}>
-                      <span className={cm.cn('opacity-70')}>{e.actor}</span>
-                      <span className={cm.cn('mx-1.5 opacity-50')}>→</span>
+                    <p
+                      className={cm.cn(
+                        cm.sp('mt', 1),
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
+                      {e.summary}
+                    </p>
+                    <p
+                      className={cm.cn(
+                        cm.sp('mt', 0.5),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
+                      <span className={cm.cn(cm.opacity(70))}>{e.actor}</span>
+                      <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>→</span>
                       <span>{e.target}</span>
                     </p>
                   </div>
@@ -216,7 +288,15 @@ export function AuditLog() {
             )
           })}
           {visible.length === 0 ? (
-            <li className={cm.cn('px-5 py-12 text-center text-on-surface-variant text-sm')}>
+            <li
+              className={cm.cn(
+                cm.sp('px', 5),
+                cm.sp('py', 12),
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
+              )}
+            >
               {t('auditLog.empty', {}, { defaultValue: 'No audit events for this scope yet.' })}
             </li>
           ) : null}

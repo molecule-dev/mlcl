@@ -68,7 +68,16 @@ function ModelEditActionBar(props: ModelEditActionBarProps = {}) {
         cm.flex({ justify: 'between', align: 'center' }),
         cm.sp('py', 4),
         cm.sp('px', 8),
-        'fixed bottom-0 left-[260px] right-0 bg-surface/90 backdrop-blur-md border-t border-outline-variant/20 z-30 shadow-[0_-4px_24px_rgba(26,26,46,0.04)]',
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', { px: 260 }),
+        cm.offset('right', 0),
+        cm.bgColor('surface', 90),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.zIndex(30),
+        cm.shadow({ x: 0, y: -4, blur: 24, color: { rgb: [26, 26, 46], alpha: 0.04 } }),
       )}
     >
       <ConfirmButton
@@ -84,7 +93,10 @@ function ModelEditActionBar(props: ModelEditActionBarProps = {}) {
       />
       <div className={cm.flex({ align: 'center', gap: 4 })}>
         {props.savedAt ? (
-          <span data-mol-id="model-edit-saved" className={cm.cn(cm.textSize('xs'), 'text-primary')}>
+          <span
+            data-mol-id="model-edit-saved"
+            className={cm.cn(cm.textSize('xs'), cm.textColor('primary'))}
+          >
             {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
           </span>
         ) : null}
@@ -92,7 +104,7 @@ function ModelEditActionBar(props: ModelEditActionBarProps = {}) {
           <span
             data-mol-id="model-edit-error-inline"
             role="alert"
-            className={cm.cn(cm.textSize('xs'), 'text-error')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
           >
             {props.error}
           </span>
@@ -104,7 +116,10 @@ function ModelEditActionBar(props: ModelEditActionBarProps = {}) {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-xl text-on-surface-variant hover:bg-surface-container transition-colors',
+            cm.cornerRadius('xl'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.transition('colors'),
           )}
           onClick={handleCancel}
         >
@@ -118,12 +133,19 @@ function ModelEditActionBar(props: ModelEditActionBarProps = {}) {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-xl gradient-cta text-on-primary hover:shadow-lg hover:shadow-primary/20 hover:-translate-y-[1px] active:translate-y-0 transition-all',
+            cm.cornerRadius('xl'),
+            'gradient-cta',
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).translateY({ px: -1 }),
+            cm.when({ on: 'active' }).translateY(0),
+            cm.transition('all'),
           )}
           onClick={handleSave}
           disabled={loading}
         >
-          <span className="material-symbols-outlined text-[18px]" data-icon="save">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="save">
             save
           </span>
           {loading

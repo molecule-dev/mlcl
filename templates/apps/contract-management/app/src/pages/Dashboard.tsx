@@ -64,14 +64,48 @@ const ACTIVITY_ICON: Record<ActivityNotification['type'], string> = {
 }
 
 const ACTIVITY_TONE: Record<ActivityNotification['type'], string> = {
-  sent: 'bg-info/15 text-info',
-  viewed: 'bg-surface-container text-on-surface-variant',
-  signed: 'bg-success/15 text-success',
-  declined: 'bg-error/15 text-error',
-  voided: 'bg-error/10 text-error/80',
-  expiring: 'bg-warning/15 text-warning',
-  mention: 'bg-tertiary/15 text-tertiary',
-  system_message: 'bg-surface-container text-on-surface-variant',
+  get sent() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get viewed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get signed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get declined() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get voided() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error', 10),
+      getClassMap().textColor('error', 80),
+    )
+  },
+  get expiring() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get mention() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary', 15),
+      getClassMap().textColor('tertiary'),
+    )
+  },
+  get system_message() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 type TranslateFn = ReturnType<typeof useTranslation>['t']
@@ -142,13 +176,13 @@ export function Dashboard() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('dashboard.loading', {}, { defaultValue: 'Loading\u2026' })}
       </div>
     )
   if (error)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')} role="alert">
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))} role="alert">
         {error}
       </div>
     )
@@ -159,14 +193,16 @@ export function Dashboard() {
   const cycleTime = stats.cycle_time_days
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-[var(--mol-color-secondary)]',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--mol-color-secondary' }),
             )}
           >
             {t(
@@ -180,7 +216,7 @@ export function Dashboard() {
               cm.sp('mt', 1),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
@@ -192,7 +228,14 @@ export function Dashboard() {
             cm.sp('px', 5),
             cm.sp('py', 3),
             cm.fontWeight('extrabold'),
-            'rounded-full bg-gradient-to-br from-sidebar-bg to-[var(--mol-color-primary)] text-white shadow-md transition-transform hover:-translate-y-0.5',
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('sidebar-bg'),
+            cm.gradientTo({ var: '--mol-color-primary' }),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).translateY(-0.5),
           )}
         >
           {t('dashboard.newCta', {}, { defaultValue: 'New contract' })}
@@ -239,9 +282,14 @@ export function Dashboard() {
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-7',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -249,7 +297,9 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.expiringHeading', {}, { defaultValue: 'Expiring soon' })}
@@ -260,7 +310,11 @@ export function Dashboard() {
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 // Tap-target floor: bare text link measured 16px tall.
-                'inline-flex items-center py-2 text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.sp('py', 2),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.viewAll', {}, { defaultValue: 'View all \u2192' })}
@@ -273,7 +327,7 @@ export function Dashboard() {
                 cm.sp('py', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -283,7 +337,7 @@ export function Dashboard() {
               )}
             </p>
           ) : (
-            <ul className={cm.cn(cm.sp('mt', 4), 'space-y-3')}>
+            <ul className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(3, 'vertical'))}>
               {expiring.map((c) => (
                 <li key={c.id}>
                   <VellumContractRow
@@ -302,9 +356,14 @@ export function Dashboard() {
 
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-5',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -312,7 +371,9 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
@@ -322,7 +383,11 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'inline-flex items-center py-2 text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.sp('py', 2),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.viewFeed', {}, { defaultValue: 'Open feed \u2192' })}
@@ -335,13 +400,13 @@ export function Dashboard() {
                 cm.sp('py', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.noActivity', {}, { defaultValue: 'No recent activity.' })}
             </p>
           ) : (
-            <ol className={cm.cn(cm.sp('mt', 4), 'space-y-3')}>
+            <ol className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(3, 'vertical'))}>
               {activity.map((ev) => (
                 <li
                   key={ev.id}
@@ -349,12 +414,20 @@ export function Dashboard() {
                     cm.flex({ align: 'start', gap: 'sm' }),
                     cm.sp('py', 2),
                     cm.sp('px', 2),
-                    '-mx-2 rounded-xl hover:bg-surface-container',
+                    cm.sp('mx', -2),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+                      cm.display('inline-flex'),
+                      cm.h(9),
+                      cm.w(9),
+                      cm.flexShrink(0),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('full'),
                       ACTIVITY_TONE[ev.type],
                     )}
                   >
@@ -366,12 +439,18 @@ export function Dashboard() {
                       {ACTIVITY_ICON[ev.type]}
                     </span>
                   </span>
-                  <div className={'min-w-0 flex-1'}>
-                    <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {ev.contract_id ? (
                         <Link
                           to={ev.href ?? `/contracts/${ev.contract_id}`}
-                          className={'hover:underline'}
+                          className={cm.when({ on: 'hover' }).textDecoration('underline')}
                         >
                           {ev.title}
                         </Link>
@@ -379,7 +458,7 @@ export function Dashboard() {
                         ev.title
                       )}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {ev.actor} · {fmtRelative(ev.created_at, t)}
                     </p>
                   </div>
@@ -393,7 +472,11 @@ export function Dashboard() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.ring(1),
+          cm.ringColor('outline-variant'),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -401,12 +484,14 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.statusLegend', {}, { defaultValue: 'Status legend' })}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'dashboard.statusLegendHint',
               { appName: APP_NAME },

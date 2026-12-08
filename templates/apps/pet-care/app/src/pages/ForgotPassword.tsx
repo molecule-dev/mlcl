@@ -40,21 +40,44 @@ export function ForgotPassword() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-surface-container-low font-body text-on-surface relative',
+        cm.bgColor('surface-container-low'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.position('relative'),
       )}
     >
       <div
-        className={cm.cn('fixed inset-0 -z-10 overflow-hidden pointer-events-none')}
+        className={cm.cn(
+          cm.position('fixed'),
+          cm.inset(0),
+          cm.zIndex(-10),
+          cm.overflow('hidden'),
+          cm.pointerEvents('none'),
+        )}
         aria-hidden="true"
       >
         <div
           className={cm.cn(
-            'w-[40%] h-[40%] rounded-full absolute top-[-10%] right-[-10%] bg-primary/10 blur-[120px]',
+            cm.w({ percent: 40 }),
+            cm.h({ percent: 40 }),
+            cm.cornerRadius('full'),
+            cm.position('absolute'),
+            cm.offset('top', { percent: -10 }),
+            cm.offset('right', { percent: -10 }),
+            cm.bgColor('primary', 10),
+            cm.blur({ px: 120 }),
           )}
         />
         <div
           className={cm.cn(
-            'w-[40%] h-[40%] rounded-full absolute bottom-[-10%] left-[-10%] bg-secondary/15 blur-[120px]',
+            cm.w({ percent: 40 }),
+            cm.h({ percent: 40 }),
+            cm.cornerRadius('full'),
+            cm.position('absolute'),
+            cm.offset('bottom', { percent: -10 }),
+            cm.offset('left', { percent: -10 }),
+            cm.bgColor('secondary', 15),
+            cm.blur({ px: 120 }),
           )}
         />
       </div>
@@ -67,7 +90,11 @@ export function ForgotPassword() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xl' }),
               cm.sp('p', 10),
-              'bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
+              cm.shadow('sm'),
             )}
           >
             <AuthBrandHeader />
@@ -83,7 +110,13 @@ export function ForgotPassword() {
               >
                 {t('auth.resetPassword.title', {}, { defaultValue: 'Reset your password' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), cm.textCenter, 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'forgotPassword.subtitle',
                   {},
@@ -94,7 +127,7 @@ export function ForgotPassword() {
 
             {!submitted ? (
               <form
-                className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')}
+                className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
                 onSubmit={handleSubmit}
               >
                 <div>
@@ -102,7 +135,10 @@ export function ForgotPassword() {
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.sp('mb', 2),
-                      'block text-[0.6875rem] text-on-surface-variant tracking-[0.05em]',
+                      cm.display('block'),
+                      cm.textSize({ rem: 0.6875 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.letterSpacing({ em: 0.05 }),
                     )}
                     htmlFor="email"
                   >
@@ -114,7 +150,14 @@ export function ForgotPassword() {
                       cm.sp('py', 4),
                       cm.sp('px', 5),
                       cm.textSize('sm'),
-                      'bg-surface-container-low border-none rounded-xl text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 transition-all',
+                      cm.bgColor('surface-container-low'),
+                      cm.borderStyle('none'),
+                      cm.cornerRadius('xl'),
+                      cm.textColor('on-surface'),
+                      cm.when({ part: 'placeholder' }).textColor('outline'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 20),
+                      cm.transition('all'),
                     )}
                     id="email"
                     type="email"
@@ -138,7 +181,9 @@ export function ForgotPassword() {
                       cm.sp('py', 3),
                       cm.textSize('sm'),
                       cm.textCenter,
-                      'bg-error-container text-on-error-container rounded-xl',
+                      cm.bgColor('error-container'),
+                      cm.textColor('on-error-container'),
+                      cm.cornerRadius('xl'),
                     )}
                   >
                     {requestError.message}
@@ -153,7 +198,12 @@ export function ForgotPassword() {
                     cm.sp('mt', 2),
                     cm.textSize('base'),
                     cm.fontWeight('bold'),
-                    'rounded-xl text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+                    cm.cornerRadius('xl'),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).shadow('lg'),
+                    cm.when({ on: 'active' }).scale(95),
+                    cm.transition('all'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                   style={{ background: submitGradient }}
                 >
@@ -172,10 +222,19 @@ export function ForgotPassword() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.textCenter,
-                  'rounded-xl bg-success-container text-on-success-container',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('success-container'),
+                  cm.textColor('on-success-container'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-3xl mb-2 block')}>
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize('3xl'),
+                    cm.sp('mb', 2),
+                    cm.display('block'),
+                  )}
+                >
                   mark_email_read
                 </span>
                 <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.sp('mb', 1))}>
@@ -199,24 +258,30 @@ export function ForgotPassword() {
             className={cm.cn(
               cm.sp('mt', 12),
               cm.flex({ direction: 'col', align: 'center' }),
-              'gap-4',
+              cm.gap(4),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <Link
                 to="/login"
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
-                  'inline-flex font-bold hover:underline decoration-2 underline-offset-4 text-primary-dark dark:text-primary',
+                  cm.display('inline-flex'),
+                  cm.fontWeight('bold'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.decorationThickness(2),
+                  cm.underlineOffset(4),
+                  cm.textColor('primary-dark'),
+                  cm.when({ dark: true }).textColor('primary'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
                 {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
               </Link>
             </p>

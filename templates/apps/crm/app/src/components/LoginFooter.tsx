@@ -13,15 +13,15 @@ function LoginFooter() {
     loadContent,
   })
   return (
-    <footer className={cm.cn(cm.w('full'), cm.sp('py', 6), 'mt-auto')}>
+    <footer className={cm.cn(cm.w('full'), cm.sp('py', 6), cm.sp('mt', 'auto'))}>
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.w('full'),
-          'max-w-7xl',
+          cm.maxW('7xl'),
           cm.mxAuto,
-          'md:flex-row',
+          cm.when({ from: 'md' }).flexDirection('row'),
         )}
       >
         <span
@@ -30,7 +30,11 @@ function LoginFooter() {
             cm.fontWeight('medium'),
             cm.sp('mb', 4),
             // foreground-tertiary (#94a3b8) was 2.56:1 on white (axe serious); secondary = 7.6:1
-            "uppercase tracking-widest text-foreground-secondary font-['Inter'] md:mb-0",
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('foreground-secondary'),
+            cm.fontFamily('Inter'),
+            cm.when({ from: 'md' }).sp('mb', 0),
           )}
         >
           {t(
@@ -53,7 +57,10 @@ function LoginFooter() {
               cm.textSize('xs'),
               cm.fontWeight('medium'),
               // foreground-tertiary (#94a3b8) was 2.56:1 on white (axe serious); secondary = 7.6:1
-              "uppercase tracking-widest text-foreground-secondary font-['Inter']",
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-secondary'),
+              cm.fontFamily('Inter'),
             )}
           >
             {t('nav.security', {}, { defaultValue: 'Security' })}

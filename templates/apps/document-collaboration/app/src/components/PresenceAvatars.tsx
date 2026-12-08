@@ -57,7 +57,7 @@ export function PresenceAvatars({
 
   return (
     <div
-      className={cm.cn(cm.flex({ align: 'center' }), '-space-x-2')}
+      className={cm.cn(cm.flex({ align: 'center' }), cm.spaceBetween(-2, 'horizontal'))}
       aria-label={t(
         'presenceAvatars.label',
         { count: total },
@@ -70,7 +70,17 @@ export function PresenceAvatars({
           <span
             key={c.id}
             className={cm.cn(
-              'relative inline-flex items-center justify-center rounded-full border-2 border-surface text-[11px] font-extrabold text-white shadow-sm',
+              cm.position('relative'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.cornerRadius('full'),
+              cm.borderWidth(2),
+              cm.borderColor('surface'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('extrabold'),
+              cm.textColor('white'),
+              cm.shadow('sm'),
             )}
             style={{ width: size, height: size, backgroundColor: color }}
             title={t(
@@ -84,7 +94,16 @@ export function PresenceAvatars({
               <span
                 aria-hidden="true"
                 className={cm.cn(
-                  'absolute -bottom-0.5 -right-0.5 inline-flex h-2.5 w-2.5 rounded-full border-2 border-surface bg-success',
+                  cm.position('absolute'),
+                  cm.offset('bottom', -0.5),
+                  cm.offset('right', -0.5),
+                  cm.display('inline-flex'),
+                  cm.h(2.5),
+                  cm.w(2.5),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(2),
+                  cm.borderColor('surface'),
+                  cm.bgColor('success'),
                 )}
               />
             ) : null}
@@ -94,7 +113,17 @@ export function PresenceAvatars({
       {overflow > 0 ? (
         <span
           className={cm.cn(
-            'relative inline-flex items-center justify-center rounded-full border-2 border-surface bg-surface-container text-[10px] font-extrabold text-on-surface-variant',
+            cm.position('relative'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('full'),
+            cm.borderWidth(2),
+            cm.borderColor('surface'),
+            cm.bgColor('surface-container'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface-variant'),
           )}
           style={{ width: size, height: size }}
         >

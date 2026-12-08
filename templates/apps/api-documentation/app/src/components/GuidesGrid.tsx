@@ -20,18 +20,33 @@ interface GuidesGridProps {
 }
 
 const STATUS_PILL: Record<NonNullable<Guide['status']>, string> = {
-  stable: 'bg-emerald-500/15 text-emerald-400',
-  beta: 'bg-amber-500/15 text-amber-400',
-  experimental: 'bg-violet-500/15 text-violet-400',
+  get stable() {
+    return getClassMap().cn(
+      getClassMap().bgColor('emerald-500', 15),
+      getClassMap().textColor('emerald-400'),
+    )
+  },
+  get beta() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 15),
+      getClassMap().textColor('amber-400'),
+    )
+  },
+  get experimental() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-500', 15),
+      getClassMap().textColor('violet-400'),
+    )
+  },
 }
 
 const ICON_TINT = [
-  'text-success',
-  'text-blue-500',
-  'text-violet-500',
-  'text-warning',
-  'text-cyan-500',
-  'text-pink-500',
+  () => getClassMap().textColor('success'),
+  () => getClassMap().textColor('blue-500'),
+  () => getClassMap().textColor('violet-500'),
+  () => getClassMap().textColor('warning'),
+  () => getClassMap().textColor('cyan-500'),
+  () => getClassMap().textColor('pink-500'),
 ]
 
 /**
@@ -45,30 +60,67 @@ export function GuidesGrid({ guides }: GuidesGridProps) {
   if (guides.length === 0) return null
 
   return (
-    <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
+    <div
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(3),
+      )}
+    >
       {guides.map((g, i) => (
         <Link
           key={g.key}
           to={g.href}
           className={cm.cn(
-            'group block rounded-2xl bg-surface-container-lowest p-6 hover:shadow-2xl hover:shadow-on-surface/5 transition-all border border-outline-variant/40',
+            'group',
+            cm.display('block'),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('p', 6),
+            cm.when({ on: 'hover' }).shadow('2xl'),
+            cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+            cm.transition('all'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <div
             className={cm.cn(
-              'inline-flex p-3 bg-surface rounded-xl shadow-sm group-hover:scale-110 transition-transform',
-              ICON_TINT[i % ICON_TINT.length],
+              cm.display('inline-flex'),
+              cm.sp('p', 3),
+              cm.bgColor('surface'),
+              cm.cornerRadius('xl'),
+              cm.shadow('sm'),
+              cm.when({ group: 'hover' }).scale(110),
+              cm.transition('transform'),
+              ICON_TINT[i % ICON_TINT.length](),
             )}
           >
-            <span className="material-symbols-outlined text-3xl" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
               {g.icon}
             </span>
           </div>
-          <div className={cm.cn('mt-5 flex items-center gap-2 flex-wrap')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 5),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
+            )}
+          >
             {g.status && (
               <span
                 className={cm.cn(
-                  'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest font-mono',
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 9 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontFamily('mono'),
                   STATUS_PILL[g.status],
                 )}
               >
@@ -76,7 +128,15 @@ export function GuidesGrid({ guides }: GuidesGridProps) {
               </span>
             )}
             {g.readingMins && (
-              <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'guidesGrid.readingMins',
                   { mins: g.readingMins },
@@ -87,12 +147,25 @@ export function GuidesGrid({ guides }: GuidesGridProps) {
           </div>
           <h3
             className={cm.cn(
-              'text-lg font-extrabold tracking-tight mt-2 group-hover:text-primary transition-colors',
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 2),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {g.title}
           </h3>
-          <p className={cm.cn('text-sm text-on-surface-variant leading-relaxed mt-2 line-clamp-3')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+              cm.sp('mt', 2),
+              cm.lineClamp(3),
+            )}
+          >
             {g.body}
           </p>
         </Link>

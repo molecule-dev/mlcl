@@ -108,7 +108,7 @@ export function WarehouseDetail() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant text-sm')}
+        className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'), cm.textSize('sm'))}
         data-testid="warehouse-detail-loading"
       >
         {t('warehouseDetail.loading', {}, { defaultValue: 'Loading warehouse…' })}
@@ -123,10 +123,15 @@ export function WarehouseDetail() {
           to="/warehouses"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
-            'text-xs font-bold uppercase tracking-wider text-primary hover:underline',
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[16px]')} data-icon="arrow_back">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} data-icon="arrow_back">
             arrow_back
           </span>
           {t('warehouseDetail.back', {}, { defaultValue: 'All warehouses' })}
@@ -136,7 +141,12 @@ export function WarehouseDetail() {
           data-testid="warehouse-detail-error"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-lg border border-error/40 bg-error/10 text-sm text-error',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.bgColor('error', 10),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error ?? t('warehouseDetail.notFound', {}, { defaultValue: 'Warehouse not found.' })}
@@ -151,29 +161,49 @@ export function WarehouseDetail() {
         to="/warehouses"
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
-          'text-xs font-bold uppercase tracking-wider text-primary hover:underline',
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[16px]')} data-icon="arrow_back">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} data-icon="arrow_back">
           arrow_back
         </span>
         {t('warehouseDetail.back', {}, { defaultValue: 'All warehouses' })}
       </Link>
 
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(1)}>
-          <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.textColor('primary'),
+            )}
+          >
             {warehouse.code}
           </p>
           <h1
             data-testid="warehouse-detail-name"
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {warehouse.name}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {[warehouse.city, warehouse.country].filter(Boolean).join(' · ') ||
               t(
                 'warehouseDetail.subtitle',
@@ -182,7 +212,7 @@ export function WarehouseDetail() {
               )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
           <Link
             to="/transfers"
             className={cm.cn(
@@ -191,10 +221,14 @@ export function WarehouseDetail() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg border border-outline-variant text-on-surface hover:bg-background-secondary',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('background-secondary'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="sync_alt">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="sync_alt">
               sync_alt
             </span>
             {t('warehouseDetail.transfer', {}, { defaultValue: 'Move stock' })}
@@ -207,11 +241,18 @@ export function WarehouseDetail() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-white shadow shadow-primary/30 hover:opacity-95',
+              cm.cornerRadius('lg'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-dark'),
+              cm.textColor('white'),
+              cm.shadow(),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(95),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[18px]')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
               data-icon="inventory_2"
             >
               inventory_2
@@ -221,7 +262,15 @@ export function WarehouseDetail() {
         </div>
       </header>
 
-      <section className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(4),
+        )}
+      >
         <InventoryKpiCard
           label={t('warehouseDetail.kpis.utilization', {}, { defaultValue: 'Utilization' })}
           value={
@@ -272,26 +321,44 @@ export function WarehouseDetail() {
         className={cm.cn(
           cm.stack(4),
           cm.sp('p', 6),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
           <div className={cm.stack(1)}>
             <p
               className={cm.cn(
-                'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.2 }),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('warehouseDetail.skus.eyebrow', {}, { defaultValue: 'Stocked here' })}
             </p>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('warehouseDetail.skus.title', {}, { defaultValue: 'SKUs at this site' })}
             </h2>
           </div>
           <Link
             to="/inventory"
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-[0.2em] text-primary hover:underline',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.2 }),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('warehouseDetail.skus.viewAll', {}, { defaultValue: 'View ledger' })}
@@ -300,7 +367,7 @@ export function WarehouseDetail() {
         {stockRows.length === 0 ? (
           <p
             data-testid="warehouse-detail-empty-stock"
-            className={cm.cn('text-sm text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t(
               'warehouseDetail.skus.empty',
@@ -310,7 +377,7 @@ export function WarehouseDetail() {
           </p>
         ) : (
           <div
-            className={cm.cn('divide-y divide-outline-variant/40')}
+            className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}
             data-testid="warehouse-stock-list"
           >
             {stockRows.map((row) => (
@@ -319,26 +386,43 @@ export function WarehouseDetail() {
                 data-testid="warehouse-stock-row"
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
-                  'py-3 hover:bg-background-secondary transition-colors',
+                  cm.sp('py', 3),
+                  cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                  cm.transition('colors'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                   <span
-                    className={cm.cn('font-mono text-sm font-semibold')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                    )}
                     style={{ color: 'var(--color-sku)' }}
                   >
                     {row.sku}
                   </span>
                   <Link
                     to={`/products/${row.product_id}`}
-                    className={cm.cn('font-semibold text-sm text-on-surface hover:text-primary')}
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    )}
                   >
                     {row.name}
                   </Link>
                 </div>
                 <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
                   <span
-                    className={cm.cn('font-mono font-bold tabular-nums text-sm text-on-surface')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {row.quantity.toLocaleString()}
                   </span>

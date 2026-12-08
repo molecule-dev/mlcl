@@ -52,7 +52,14 @@ export function FeaturedRestaurantsGrid({ restaurants, limit }: FeaturedRestaura
 
   if (visible.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t(
           'featuredRestaurantsGrid.empty',
           {},
@@ -63,7 +70,14 @@ export function FeaturedRestaurantsGrid({ restaurants, limit }: FeaturedRestaura
   }
 
   return (
-    <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
+    <div
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(3),
+      )}
+    >
       {visible.map((r) => {
         const gradient = CUISINE_GRADIENT[r.cuisine] ?? CUISINE_GRADIENT.default
         const open = r.open !== false
@@ -71,12 +85,26 @@ export function FeaturedRestaurantsGrid({ restaurants, limit }: FeaturedRestaura
           <Link
             key={r.id}
             to={`/restaurant/${r.id}`}
-            className={
-              'group block rounded-2xl overflow-hidden bg-surface-container-lowest hover:shadow-2xl hover:shadow-on-surface/5 transition-all'
-            }
+            className={cm.cn(
+              'group',
+              cm.display('block'),
+              cm.cornerRadius('2xl'),
+              cm.overflow('hidden'),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'hover' }).shadow('2xl'),
+              cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+              cm.transition('all'),
+            )}
           >
             <div
-              className={'aspect-[16/9] relative overflow-hidden flex items-center justify-center'}
+              className={cm.cn(
+                cm.aspectRatio([16, 9]),
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
               style={{ background: gradient }}
               aria-hidden="true"
             >
@@ -85,52 +113,110 @@ export function FeaturedRestaurantsGrid({ restaurants, limit }: FeaturedRestaura
                   src={r.thumbnail_url}
                   alt=""
                   loading="lazy"
-                  className={
-                    'w-full h-full object-cover group-hover:scale-105 transition-transform'
-                  }
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.h('full'),
+                    cm.objectFit('cover'),
+                    cm.when({ group: 'hover' }).scale(105),
+                    cm.transition('transform'),
+                  )}
                 />
               ) : (
                 <span
-                  className={
-                    'material-symbols-outlined text-[80px] text-white/40 group-hover:scale-110 transition-transform'
-                  }
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 80 }),
+                    cm.textColor('white', 40),
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
+                  )}
                 >
                   restaurant
                 </span>
               )}
               {!open && (
                 <div
-                  className={'absolute inset-0 bg-foreground/50 flex items-center justify-center'}
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.inset(0),
+                    cm.bgColor('foreground', 50),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                  )}
                 >
                   <span
-                    className={
-                      'px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest bg-surface text-on-surface'
-                    }
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 1.5),
+                      cm.cornerRadius('full'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {t('featuredRestaurantsGrid.closed', {}, { defaultValue: 'Closed' })}
                   </span>
                 </div>
               )}
               <span
-                className={
-                  'absolute top-3 left-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-surface/90 text-on-surface shadow-md'
-                }
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('top', 3),
+                  cm.offset('left', 3),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.bgColor('surface', 90),
+                  cm.textColor('on-surface'),
+                  cm.shadow('md'),
+                )}
               >
                 <span
-                  className="material-symbols-outlined text-[14px] text-warning"
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 14 }),
+                    cm.textColor('warning'),
+                  )}
                   aria-hidden="true"
                 >
                   star
                 </span>
-                <span className="tabular-nums">{r.rating.toFixed(1)}</span>
-                <span className="text-on-surface-variant tabular-nums">({r.review_count})</span>
+                <span className={cm.tabularNumbers}>{r.rating.toFixed(1)}</span>
+                <span className={cm.cn(cm.textColor('on-surface-variant'), cm.tabularNumbers)}>
+                  ({r.review_count})
+                </span>
               </span>
               <span
-                className={
-                  'absolute top-3 right-3 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-foreground/40 backdrop-blur-md text-white'
-                }
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.offset('top', 3),
+                  cm.offset('right', 3),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.bgColor('foreground', 40),
+                  cm.backdropBlur('md'),
+                  cm.textColor('white'),
+                )}
               >
-                <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
+                  aria-hidden="true"
+                >
                   schedule
                 </span>
                 {t(
@@ -141,29 +227,64 @@ export function FeaturedRestaurantsGrid({ restaurants, limit }: FeaturedRestaura
               </span>
             </div>
 
-            <div className={'p-4'}>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+            <div className={cm.sp('p', 4)}>
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {r.cuisine}
               </p>
               <h3
-                className={
-                  'text-base font-extrabold tracking-tight text-on-surface line-clamp-1 mt-0.5 group-hover:text-primary transition-colors'
-                }
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.lineClamp(1),
+                  cm.sp('mt', 0.5),
+                  cm.when({ group: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
+                )}
               >
                 {r.name}
               </h3>
               {r.description && (
-                <p className={'text-xs text-on-surface-variant line-clamp-2 mt-1 leading-relaxed'}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineClamp(2),
+                    cm.sp('mt', 1),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {r.description}
                 </p>
               )}
-              <div className={'flex items-center gap-2 mt-2 flex-wrap'}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('mt', 2),
+                  cm.flexWrap('wrap'),
+                )}
+              >
                 <span
                   className={cm.cn(
-                    'text-[11px] font-bold px-2 py-0.5 rounded-full',
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('bold'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
                     r.delivery_fee_cents === 0
-                      ? 'bg-success-container text-on-success-container'
-                      : 'bg-surface-container text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container'))
+                      : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                   )}
                 >
                   {r.delivery_fee_cents === 0
@@ -179,7 +300,10 @@ export function FeaturedRestaurantsGrid({ restaurants, limit }: FeaturedRestaura
                       )}
                 </span>
                 {(r.tags ?? []).slice(0, 2).map((tag) => (
-                  <span key={tag} className="text-[10px] text-on-surface-variant">
+                  <span
+                    key={tag}
+                    className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}
+                  >
                     · {tag}
                   </span>
                 ))}

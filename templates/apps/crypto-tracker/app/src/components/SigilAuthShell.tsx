@@ -37,12 +37,12 @@ export function SigilAuthShell({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-surface text-on-surface')}>
+    <div className={cm.cn(cm.minH('screen'), cm.bgColor('surface'), cm.textColor('on-surface'))}>
       <div
         className={cm.cn(
           cm.minH('screen'),
           cm.grid({ cols: 1, gap: 'sm' }),
-          'lg:grid-cols-[1.05fr_1fr]',
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.05 }, { fr: 1 }]),
         )}
       >
         {/* Brand panel */}
@@ -50,7 +50,13 @@ export function SigilAuthShell({
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 10),
-            'relative overflow-hidden bg-gradient-to-br from-stone-950 via-stone-900 to-stone-950 text-stone-50',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('stone-950'),
+            cm.gradientVia('stone-900'),
+            cm.gradientTo('stone-950'),
+            cm.textColor('stone-50'),
           )}
           aria-hidden="false"
         >
@@ -59,7 +65,11 @@ export function SigilAuthShell({
               cm.w(80),
               cm.h(80),
               cm.roundedFull,
-              'absolute -left-24 -top-24 bg-primary/30 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('left', -24),
+              cm.offset('top', -24),
+              cm.bgColor('primary', 30),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -68,17 +78,36 @@ export function SigilAuthShell({
               cm.w(80),
               cm.h(80),
               cm.roundedFull,
-              'absolute -right-24 -bottom-32 bg-secondary/30 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -24),
+              cm.offset('bottom', -32),
+              cm.bgColor('secondary', 30),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
 
-          <header className="relative z-10">
+          <header className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
             <BrandWordmark as="span" invert />
           </header>
 
-          <div className={cm.cn('relative z-10 max-w-md space-y-6')}>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.maxW('md'),
+              cm.spaceBetween(6, 'vertical'),
+            )}
+          >
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
+              )}
+            >
               {t(
                 'sigilAuthShell.tagline',
                 { tagline: APP_TAGLINE },
@@ -86,7 +115,13 @@ export function SigilAuthShell({
               )}
             </p>
             <h2
-              className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+              )}
             >
               {t(
                 'sigilAuthShell.brandHeadline',
@@ -94,7 +129,13 @@ export function SigilAuthShell({
                 { defaultValue: 'Decode every signal across the entire ledger.' },
               )}
             </h2>
-            <p className={cm.cn(cm.textSize('base'), 'text-foreground-tertiary leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('foreground-tertiary'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'sigilAuthShell.brandBody',
                 {},
@@ -110,7 +151,13 @@ export function SigilAuthShell({
 
           <footer
             className={cm.cn(
-              'relative z-10 text-[10px] font-bold uppercase tracking-widest text-foreground-secondary',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('foreground-secondary'),
             )}
           >
             {t(
@@ -126,17 +173,29 @@ export function SigilAuthShell({
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
             cm.sp('p', 8),
-            'relative bg-surface',
+            cm.position('relative'),
+            cm.bgColor('surface'),
           )}
         >
-          <div className={cm.cn('absolute top-6 right-6 z-10')}>
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('top', 6),
+              cm.offset('right', 6),
+              cm.zIndex(10),
+            )}
+          >
             <ThemeToggle />
           </div>
-          <div className={cm.cn(cm.w('full'), 'max-w-md space-y-6')}>
+          <div className={cm.cn(cm.w('full'), cm.maxW('md'), cm.spaceBetween(6, 'vertical'))}>
             <div>
               <p
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-primary-dark',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary-dark'),
                 )}
               >
                 {eyebrow}
@@ -145,13 +204,21 @@ export function SigilAuthShell({
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.sp('mt', 2),
-                  'font-extrabold tracking-tight text-on-surface',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {heading}
               </h1>
               {subheading ? (
-                <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.sp('mt', 2),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {subheading}
                 </p>
               ) : null}
@@ -160,7 +227,12 @@ export function SigilAuthShell({
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm space-y-5',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
+                cm.spaceBetween(5, 'vertical'),
               )}
             >
               {children}
@@ -176,13 +248,14 @@ export function SigilAuthShell({
               className={cm.cn(
                 cm.flex({ wrap: 'wrap', align: 'center', justify: 'center', gap: 'md' }),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <LegalModalLinks
                 linkClassName={cm.cn(
                   cm.fontWeight('semibold'),
-                  'text-primary-dark hover:underline',
+                  cm.textColor('primary-dark'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
                 appName={APP_NAME}
                 loadContent={loadContent}
@@ -191,10 +264,20 @@ export function SigilAuthShell({
               />
             </div>
 
-            <p className={cm.cn(cm.textCenter, cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textCenter,
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               <Link
                 to="/"
-                className={cm.cn(cm.fontWeight('bold'), 'text-primary-dark hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary-dark'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 {t(
                   'sigilAuthShell.backHomeCta',
@@ -217,41 +300,82 @@ function SamplePortfolioPreview() {
     <div
       className={cm.cn(
         cm.sp('p', 5),
-        'relative rounded-2xl bg-foreground/80 border border-stone-700/60 backdrop-blur-md shadow-xl',
+        cm.position('relative'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('foreground', 80),
+        cm.borderWidth(),
+        cm.borderColor('stone-700', undefined, 60),
+        cm.backdropBlur('md'),
+        cm.shadow('xl'),
       )}
       aria-hidden="true"
     >
-      <p className="text-[10px] font-black uppercase tracking-widest text-foreground-tertiary">
+      <p
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('foreground-tertiary'),
+        )}
+      >
         {t('sigilAuthShell.samplePortfolio', {}, { defaultValue: 'Sample portfolio' })}
       </p>
-      <div className={cm.cn('mt-2 flex items-baseline gap-3')}>
-        <span className="text-4xl font-extrabold tracking-tighter tabular-nums text-stone-50">
+      <div
+        className={cm.cn(cm.sp('mt', 2), cm.display('flex'), cm.alignItems('baseline'), cm.gap(3))}
+      >
+        <span
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.tabularNumbers,
+            cm.textColor('stone-50'),
+          )}
+        >
           $74.2K
         </span>
         <span
           className={cm.cn(
-            'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-success/15 text-success tabular-nums',
+            cm.sp('px', 2),
+            cm.sp('py', 0.5),
+            cm.cornerRadius('full'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.bgColor('success', 15),
+            cm.textColor('success'),
+            cm.tabularNumbers,
           )}
         >
           +3.18%
         </span>
       </div>
-      <ul className={cm.cn('mt-4 space-y-2 text-xs font-mono text-foreground-tertiary')}>
-        <li className={cm.cn('flex justify-between')}>
+      <ul
+        className={cm.cn(
+          cm.sp('mt', 4),
+          cm.spaceBetween(2, 'vertical'),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.textColor('foreground-tertiary'),
+        )}
+      >
+        <li className={cm.cn(cm.display('flex'), cm.justifyContent('between'))}>
           <span>BTC · Bitcoin</span>
-          <span className="tabular-nums text-success">+2.18%</span>
+          <span className={cm.cn(cm.tabularNumbers, cm.textColor('success'))}>+2.18%</span>
         </li>
-        <li className={cm.cn('flex justify-between')}>
+        <li className={cm.cn(cm.display('flex'), cm.justifyContent('between'))}>
           <span>ETH · Ethereum</span>
-          <span className="tabular-nums text-success">+1.94%</span>
+          <span className={cm.cn(cm.tabularNumbers, cm.textColor('success'))}>+1.94%</span>
         </li>
-        <li className={cm.cn('flex justify-between')}>
+        <li className={cm.cn(cm.display('flex'), cm.justifyContent('between'))}>
           <span>SOL · Solana</span>
-          <span className="tabular-nums text-success">+4.18%</span>
+          <span className={cm.cn(cm.tabularNumbers, cm.textColor('success'))}>+4.18%</span>
         </li>
-        <li className={cm.cn('flex justify-between')}>
+        <li className={cm.cn(cm.display('flex'), cm.justifyContent('between'))}>
           <span>DOGE · Dogecoin</span>
-          <span className="tabular-nums text-error">-1.42%</span>
+          <span className={cm.cn(cm.tabularNumbers, cm.textColor('error'))}>-1.42%</span>
         </li>
       </ul>
     </div>

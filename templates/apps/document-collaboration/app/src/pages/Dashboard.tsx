@@ -98,7 +98,7 @@ export function Dashboard() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}
       data-testid="dashboard-root"
     >
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
@@ -107,7 +107,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('dashboard.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}} studio' })}
@@ -117,12 +119,14 @@ export function Dashboard() {
               cm.sp('mt', 1),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('dashboard.heading', {}, { defaultValue: 'Manuscripts' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subtitle',
               {},
@@ -138,7 +142,11 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline text-on-surface hover:bg-surface-container',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('nav.templates', {}, { defaultValue: 'Templates' })}
@@ -166,7 +174,14 @@ export function Dashboard() {
               cm.sp('py', 3),
               cm.fontWeight('extrabold'),
               cm.textSize('sm'),
-              'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5',
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
             )}
             data-testid="dashboard-new-doc"
           >
@@ -180,7 +195,10 @@ export function Dashboard() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-xl bg-error/5 text-sm text-error',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 5),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
           role="alert"
         >
@@ -222,27 +240,47 @@ export function Dashboard() {
       </section>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8 space-y-4')}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.recentHeading', {}, { defaultValue: 'Recent manuscripts' })}
             </h2>
           </div>
           {loading ? (
-            <p className={cm.cn(cm.sp('py', 16), 'text-center text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('py', 16),
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('dashboard.loading', {}, { defaultValue: 'Opening the studio…' })}
             </p>
           ) : docs.length === 0 ? (
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-2xl border-2 border-dashed border-outline-variant text-center text-sm text-on-surface-variant',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.textAlign('center'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
               )}
               data-testid="dashboard-empty"
             >
@@ -254,7 +292,11 @@ export function Dashboard() {
             </div>
           ) : (
             <div
-              className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2 xl:grid-cols-3')}
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'md' }),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'xl' }).gridColumns(3),
+              )}
               data-testid="dashboard-doc-grid"
             >
               {docs.slice(0, 6).map((d) => {
@@ -277,9 +319,14 @@ export function Dashboard() {
 
         <section
           className={cm.cn(
-            'col-span-12 lg:col-span-4',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest ring-1 ring-outline-variant shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.ring(1),
+            cm.ringColor('outline-variant'),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -287,7 +334,9 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.activityHeading', {}, { defaultValue: 'What\u2019s happening' })}
@@ -297,7 +346,11 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'inline-flex min-h-[36px] items-center text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.minH({ px: 36 }),
+                cm.alignItems('center'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('dashboard.viewFeed', {}, { defaultValue: 'Feed →' })}
@@ -308,14 +361,19 @@ export function Dashboard() {
               className={cm.cn(
                 cm.sp('mt', 6),
                 cm.sp('py', 8),
-                'text-center text-sm text-on-surface-variant',
+                cm.textAlign('center'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
               )}
               data-testid="dashboard-activity-empty"
             >
               {t('dashboard.noActivity', {}, { defaultValue: 'No recent activity.' })}
             </p>
           ) : (
-            <ol className={cm.cn(cm.sp('mt', 4), 'space-y-1')} data-testid="dashboard-activity">
+            <ol
+              className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(1, 'vertical'))}
+              data-testid="dashboard-activity"
+            >
               {activity.slice(0, 6).map((ev) => (
                 <li key={ev.id}>
                   <QuillonActivityRow

@@ -57,21 +57,41 @@ export function Insights() {
   const maxThemeCount = data ? Math.max(1, ...data.top_themes.map((theme) => theme.count)) : 1
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('insights.eyebrow', {}, { defaultValue: 'Quiet patterns' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t('insights.heading', {}, { defaultValue: 'Insights' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'insights.subheading',
             {},
@@ -84,7 +104,7 @@ export function Insights() {
       </header>
 
       {loading && !data ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : null}
@@ -101,7 +121,13 @@ export function Insights() {
           <MoodTrendChart points={data.mood_trend} />
 
           <section
-            className={cm.cn(cm.sp('p', 8), 'rounded-2xl text-white relative overflow-hidden')}
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.cornerRadius('2xl'),
+              cm.textColor('white'),
+              cm.position('relative'),
+              cm.overflow('hidden'),
+            )}
             style={{
               background:
                 'linear-gradient(135deg, var(--mol-color-primary) 0%, var(--mol-color-secondary) 100%)',
@@ -109,21 +135,35 @@ export function Insights() {
           >
             <div
               className={cm.cn(
-                'absolute -right-16 -bottom-16 w-48 h-48 rounded-full bg-surface/15 blur-3xl pointer-events-none',
+                cm.position('absolute'),
+                cm.offset('right', -16),
+                cm.offset('bottom', -16),
+                cm.w(48),
+                cm.h(48),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 15),
+                cm.blur('3xl'),
+                cm.pointerEvents('none'),
               )}
             />
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('mb', 3),
-                'relative z-10',
+                cm.position('relative'),
+                cm.zIndex(10),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-2xl')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
                 auto_awesome
               </span>
               <span
-                className={cm.cn(cm.fontWeight('bold'), 'text-[10px] uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
               >
                 {t('insights.aiSummaryLabel', {}, { defaultValue: 'AI reflection' })}
               </span>
@@ -132,7 +172,9 @@ export function Insights() {
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('semibold'),
-                'italic relative z-10',
+                cm.italic,
+                cm.position('relative'),
+                cm.zIndex(10),
                 cm.maxW('2xl'),
               )}
             >
@@ -142,7 +184,12 @@ export function Insights() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mt', 4),
-                'text-white/75 relative z-10 uppercase tracking-widest font-bold',
+                cm.textColor('white', 75),
+                cm.position('relative'),
+                cm.zIndex(10),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
               )}
             >
               {t(
@@ -153,23 +200,41 @@ export function Insights() {
             </p>
           </section>
 
-          <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}>
+          <section
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <div
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface-container-lowest rounded-2xl shadow-sm space-y-4',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.spaceBetween(4, 'vertical'),
               )}
             >
               <h3
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('insights.themesHeading', {}, { defaultValue: 'Top themes' })}
               </h3>
               {data.top_themes.length === 0 ? (
-                <p className={cm.cn(cm.sp('py', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('py', 4),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'insights.themesEmpty',
                     {},
@@ -180,14 +245,17 @@ export function Insights() {
                   )}
                 </p>
               ) : (
-                <ul className={cm.cn('space-y-3')}>
+                <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                   {data.top_themes.map((theme) => (
                     <li key={theme.tag} className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                       <span
                         className={cm.cn(
                           cm.sp('px', 3),
                           cm.fontWeight('semibold'),
-                          'rounded-full text-[11px] py-0.5 shrink-0',
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 11 }),
+                          cm.sp('py', 0.5),
+                          cm.flexShrink(0),
                         )}
                         style={{
                           backgroundColor: SENTIMENT_COLORS[theme.sentiment],
@@ -199,11 +267,20 @@ export function Insights() {
                       <div
                         className={cm.cn(
                           cm.flex1,
-                          'h-2 rounded-full bg-surface-container relative overflow-hidden',
+                          cm.h(2),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container'),
+                          cm.position('relative'),
+                          cm.overflow('hidden'),
                         )}
                       >
                         <div
-                          className={cm.cn('absolute inset-y-0 left-0 rounded-full')}
+                          className={cm.cn(
+                            cm.position('absolute'),
+                            cm.inset(0, 'y'),
+                            cm.offset('left', 0),
+                            cm.cornerRadius('full'),
+                          )}
                           style={{
                             width: `${(theme.count / maxThemeCount) * 100}%`,
                             background:
@@ -215,7 +292,11 @@ export function Insights() {
                         className={cm.cn(
                           cm.fontWeight('extrabold'),
                           cm.textSize('sm'),
-                          'tabular-nums shrink-0 w-8 text-right text-on-surface',
+                          cm.tabularNumbers,
+                          cm.flexShrink(0),
+                          cm.w(8),
+                          cm.textAlign('right'),
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {theme.count}
@@ -229,13 +310,19 @@ export function Insights() {
             <div
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface-container-lowest rounded-2xl shadow-sm space-y-4',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.spaceBetween(4, 'vertical'),
               )}
             >
               <h3
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -245,7 +332,13 @@ export function Insights() {
                 )}
               </h3>
               {data.triggers.length === 0 ? (
-                <p className={cm.cn(cm.sp('py', 4), cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('py', 4),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'insights.triggersEmpty',
                     {},
@@ -256,7 +349,7 @@ export function Insights() {
                   )}
                 </p>
               ) : (
-                <ul className={cm.cn('space-y-2')}>
+                <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                   {data.triggers.map((trigger) => {
                     const positive = trigger.mood_delta >= 0
                     return (
@@ -265,12 +358,17 @@ export function Insights() {
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                           cm.sp('p', 3),
-                          'rounded-xl bg-surface-container',
+                          cm.cornerRadius('xl'),
+                          cm.bgColor('surface-container'),
                         )}
                       >
                         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                           <span
-                            className={cm.cn('material-symbols-outlined text-2xl shrink-0')}
+                            className={cm.cn(
+                              cm.iconGlyphFont,
+                              cm.textSize('2xl'),
+                              cm.flexShrink(0),
+                            )}
                             aria-hidden="true"
                             style={{
                               color: positive ? 'var(--color-success)' : 'var(--color-error)',
@@ -284,12 +382,17 @@ export function Insights() {
                               className={cm.cn(
                                 cm.textSize('sm'),
                                 cm.fontWeight('bold'),
-                                'text-on-surface',
+                                cm.textColor('on-surface'),
                               )}
                             >
                               {trigger.trigger}
                             </p>
-                            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                            <p
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.textColor('on-surface-variant'),
+                              )}
+                            >
                               {t(
                                 'insights.triggerFrequency',
                                 { count: trigger.frequency },
@@ -299,7 +402,12 @@ export function Insights() {
                           </div>
                         </div>
                         <span
-                          className={cm.cn('text-lg font-extrabold tracking-tight tabular-nums')}
+                          className={cm.cn(
+                            cm.textSize('lg'),
+                            cm.fontWeight('extrabold'),
+                            cm.letterSpacing('tight'),
+                            cm.tabularNumbers,
+                          )}
                           style={{
                             color: positive ? 'var(--color-success)' : 'var(--color-error)',
                           }}

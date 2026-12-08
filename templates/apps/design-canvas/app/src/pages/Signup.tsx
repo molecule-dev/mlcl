@@ -70,16 +70,29 @@ export function Signup() {
     cm.sp('py', 3),
     cm.fontWeight('medium'),
     cm.textSize('sm'),
-    'bg-surface-container-low border border-outline-variant/40 rounded-xl focus:bg-surface focus:ring-2 focus:ring-primary/30 transition-all outline-none',
+    cm.bgColor('surface-container-low'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 40),
+    cm.cornerRadius('xl'),
+    cm.when({ on: 'focus' }).bgColor('surface'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 30),
+    cm.transition('all'),
+    cm.outline('none'),
   )
   const labelClass = cm.cn(
     cm.fontWeight('bold'),
     cm.textSize('xs'),
-    'uppercase tracking-widest text-on-surface-variant',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.textColor('on-surface-variant'),
   )
   const legalLinkClass = cm.cn(
     cm.fontWeight('bold'),
-    'text-on-surface hover:text-primary underline transition-colors',
+    cm.textColor('on-surface'),
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.textDecoration('underline'),
+    cm.transition('colors'),
   )
 
   return (
@@ -111,7 +124,9 @@ export function Signup() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-center leading-relaxed text-on-surface-variant',
+              cm.textAlign('center'),
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -214,7 +229,7 @@ export function Signup() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'text-on-error-container',
+                cm.textColor('on-error-container'),
               )}
             >
               {t(
@@ -232,7 +247,9 @@ export function Signup() {
               cm.sp('p', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/40 text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
             )}
           >
             {error.message}
@@ -246,13 +263,23 @@ export function Signup() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-            'bg-gradient-to-br from-primary to-secondary text-white rounded-xl shadow-lg shadow-primary/30 hover:scale-[1.01] active:scale-[0.99] transition-transform disabled:opacity-60',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.cornerRadius('xl'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+            cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+            cm.transition('transform'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isPending
             ? t('common.creatingAccountEllipsis', {}, { defaultValue: 'Creating account…' })
             : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_forward</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_forward</span>
         </button>
       </form>
     </AuthShell>

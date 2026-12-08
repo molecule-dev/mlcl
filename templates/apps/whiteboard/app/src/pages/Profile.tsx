@@ -96,7 +96,13 @@ export function Profile() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'bg-surface-container text-on-surface rounded-xl border border-outline-variant/40 hover:bg-surface-container-high transition-colors',
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
           )}
         >
           {t('nav.editProfile', {}, { defaultValue: 'Edit profile' })}
@@ -112,7 +118,9 @@ export function Profile() {
               cm.sp('p', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/40 text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -123,13 +131,25 @@ export function Profile() {
           <section
             data-mol-id="profile-hero"
             className={cm.cn(
-              'col-span-8 relative overflow-hidden',
+              cm.columnSpan(8),
+              cm.position('relative'),
+              cm.overflow('hidden'),
               cm.sp('p', 8),
               cm.stack(6),
-              'bg-gradient-to-br from-primary to-primary-hover rounded-[2rem] text-white',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-hover'),
+              cm.cornerRadius({ rem: 2 }),
+              cm.textColor('white'),
             )}
           >
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'relative z-10')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'center', gap: 'md' }),
+                cm.position('relative'),
+                cm.zIndex(10),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
@@ -137,7 +157,11 @@ export function Profile() {
                   cm.h(20),
                   cm.roundedFull,
                   cm.fontWeight('bold'),
-                  'text-3xl bg-surface/20 backdrop-blur-md border-4 border-surface/40',
+                  cm.textSize('3xl'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.borderWidth(4),
+                  cm.borderColor('surface', undefined, 40),
                 )}
                 style={{ color: savedColor }}
               >
@@ -147,14 +171,22 @@ export function Profile() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-white/70',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('white', 70),
                   )}
                 >
                   {user?.email ?? ''}
                 </span>
                 <h2
                   data-mol-id="profile-name"
-                  className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tighter')}
+                  className={cm.cn(
+                    cm.textSize('4xl'),
+                    cm.when({ from: 'md' }).textSize('5xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tighter'),
+                  )}
                 >
                   {displayName}
                 </h2>
@@ -162,25 +194,32 @@ export function Profile() {
             </div>
           </section>
 
-          <aside className={cm.cn('col-span-4', cm.stack(4))}>
+          <aside className={cm.cn(cm.columnSpan(4), cm.stack(4))}>
             <div
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.stack(3),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('profile.cursorEyebrow', {}, { defaultValue: 'Your cursor color' })}
               </span>
               <div
                 data-mol-id="profile-cursor-palette"
-                className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}
+                className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
               >
                 {CURSOR_PALETTE.map((color) => (
                   <button
@@ -193,7 +232,9 @@ export function Profile() {
                       cm.w(10),
                       cm.h(10),
                       cm.roundedFull,
-                      'border-4 transition-transform hover:scale-110',
+                      cm.borderWidth(4),
+                      cm.transition('transform'),
+                      cm.when({ on: 'hover' }).scale(110),
                     )}
                     style={{
                       backgroundColor: color,
@@ -202,7 +243,7 @@ export function Profile() {
                   ></button>
                 ))}
               </div>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'profile.cursorBody',
                   {},
@@ -218,13 +259,20 @@ export function Profile() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.stack(3),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.shadow('sm'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('profile.statsEyebrow', {}, { defaultValue: 'Your activity' })}
@@ -238,7 +286,8 @@ export function Profile() {
                       cm.flex({ align: 'center', justify: 'between' }),
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'rounded-xl bg-surface-container-low',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
                     )}
                   >
                     <span
@@ -248,7 +297,13 @@ export function Profile() {
                         cm.fontWeight('semibold'),
                       )}
                     >
-                      <span className={cm.cn('material-symbols-outlined text-[18px] text-primary')}>
+                      <span
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 18 }),
+                          cm.textColor('primary'),
+                        )}
+                      >
                         {s.icon}
                       </span>
                       {t(
@@ -264,7 +319,13 @@ export function Profile() {
                         },
                       )}
                     </span>
-                    <span className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {s.value}
                     </span>
                   </div>
@@ -273,9 +334,14 @@ export function Profile() {
             </div>
           </aside>
 
-          <section className={cm.cn('col-span-12', cm.stack(5))}>
+          <section className={cm.cn(cm.columnSpan(12), cm.stack(5))}>
             <h3
-              className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t(
                 'profile.recentBoards',
@@ -289,7 +355,12 @@ export function Profile() {
                 className={cm.cn(
                   cm.sp('p', 8),
                   cm.textCenter,
-                  'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/40 text-on-surface-variant',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderStyle('dashed'),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -310,7 +381,13 @@ export function Profile() {
                     data-mol-id={`profile-board-${b.id}`}
                     className={cm.cn(
                       cm.stack(0),
-                      'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 hover:-translate-y-1 transition-transform overflow-hidden',
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.when({ on: 'hover' }).translateY(-1),
+                      cm.transition('transform'),
+                      cm.overflow('hidden'),
                     )}
                   >
                     <div
@@ -322,10 +399,14 @@ export function Profile() {
                       }}
                     ></div>
                     <div className={cm.cn(cm.sp('p', 4), cm.stack(1))}>
-                      <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'truncate')}>
+                      <span
+                        className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textTruncate)}
+                      >
                         {b.title || 'Untitled Board'}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {relativeTime(b.updated_at)}
                       </span>
                     </div>

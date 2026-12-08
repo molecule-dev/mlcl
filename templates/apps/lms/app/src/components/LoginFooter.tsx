@@ -18,11 +18,12 @@ function LoginFooter() {
         cm.mxAuto,
         cm.maxW('screen-2xl'),
         cm.w('full'),
-        'bg-surface-secondary md:flex-row',
+        cm.bgColor('surface-secondary'),
+        cm.when({ from: 'md' }).flexDirection('row'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 6 }))}>
-        <span className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+        <span className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
           {t(
             'loginFooter.copyright',
             { year: new Date().getFullYear(), appName: APP_NAME },
@@ -33,7 +34,10 @@ function LoginFooter() {
             href="https://molecule.dev"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:underline font-medium"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.fontWeight('medium'),
+            )}
           >
             Molecule.dev
           </a>
@@ -42,7 +46,11 @@ function LoginFooter() {
       <div className={cm.cn(cm.flex({ align: 'center', gap: 8 }))}>
         <LegalModalLinks
           linkClassName={cm.cn(
-            'text-foreground-secondary text-sm hover:text-foreground dark:hover:text-white transition-all',
+            cm.textColor('foreground-secondary'),
+            cm.textSize('sm'),
+            cm.when({ on: 'hover' }).textColor('foreground'),
+            cm.when({ dark: true, on: 'hover' }).textColor('white'),
+            cm.transition('all'),
           )}
           appName={APP_NAME}
           loadContent={loadContent}
@@ -51,7 +59,11 @@ function LoginFooter() {
         />
         <Link
           className={cm.cn(
-            'text-foreground-secondary text-sm hover:text-foreground dark:hover:text-white transition-all',
+            cm.textColor('foreground-secondary'),
+            cm.textSize('sm'),
+            cm.when({ on: 'hover' }).textColor('foreground'),
+            cm.when({ dark: true, on: 'hover' }).textColor('white'),
+            cm.transition('all'),
           )}
           to="/help"
         >

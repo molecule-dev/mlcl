@@ -8,23 +8,35 @@ export function KpiCard({ value }: { value?: string } = {}) {
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-sm',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.shadow('sm'),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('kpiCard.label', {}, { defaultValue: 'Avg Resolution Time' })}
         </span>
         <span className={cm.cn(cm.textPrimary, 'material-symbols-outlined')}>timer</span>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'baseline' }), 'gap-2')}>
+      <div className={cm.cn(cm.flex({ align: 'baseline' }), cm.gap(2))}>
         <span
-          className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tighter text-on-surface')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('on-surface'),
+          )}
         >
           {value ?? t('kpiCard.placeholder', { hours: 4.2 }, { defaultValue: '{{hours}}h' })}
         </span>

@@ -30,50 +30,51 @@ function toneStyles(tone: EnvelopeKpiTone): {
   iconBg: string
   iconText: string
 } {
+  const cm = getClassMap()
   switch (tone) {
     case 'income':
       return {
         tone: 'success',
-        valueText: 'text-success',
-        iconBg: 'bg-success/10',
-        iconText: 'text-success',
+        valueText: cm.textColor('success'),
+        iconBg: cm.bgColor('success', 10),
+        iconText: cm.textColor('success'),
       }
     case 'assigned':
       return {
         tone: 'primary',
-        valueText: 'text-primary',
-        iconBg: 'bg-primary/10',
-        iconText: 'text-primary',
+        valueText: cm.textColor('primary'),
+        iconBg: cm.bgColor('primary', 10),
+        iconText: cm.textColor('primary'),
       }
     case 'spent':
       return {
         tone: 'default',
-        valueText: 'text-on-surface',
-        iconBg: 'bg-on-surface/10',
-        iconText: 'text-on-surface',
+        valueText: cm.textColor('on-surface'),
+        iconBg: cm.bgColor('on-surface', 10),
+        iconText: cm.textColor('on-surface'),
       }
     case 'available':
       return {
         tone: 'custom',
         accent: 'var(--color-secondary)',
-        valueText: 'text-secondary',
-        iconBg: 'bg-secondary/10',
-        iconText: 'text-secondary',
+        valueText: cm.textColor('secondary'),
+        iconBg: cm.bgColor('secondary', 10),
+        iconText: cm.textColor('secondary'),
       }
     case 'overspent':
       return {
         tone: 'error',
-        valueText: 'text-error',
-        iconBg: 'bg-error/10',
-        iconText: 'text-error',
+        valueText: cm.textColor('error'),
+        iconBg: cm.bgColor('error', 10),
+        iconText: cm.textColor('error'),
       }
     default:
       return {
         tone: 'custom',
         accent: 'var(--color-outline)',
-        valueText: 'text-on-surface',
-        iconBg: 'bg-surface-container',
-        iconText: 'text-on-surface-variant',
+        valueText: cm.textColor('on-surface'),
+        iconBg: cm.bgColor('surface-container'),
+        iconText: cm.textColor('on-surface-variant'),
       }
   }
 }
@@ -93,7 +94,12 @@ export function EnvelopeKpiCard({
       className={cm.cn(
         cm.sp('p', 5),
         cm.accentCard({ tone: styles.tone }),
-        'bg-surface-container-lowest rounded-xl shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
       )}
       style={styles.accent ? { ['--mol-accent' as string]: styles.accent } : undefined}
       data-mol-id={`kpi-${tone}`}
@@ -121,19 +127,25 @@ export function EnvelopeKpiCard({
           cm.textSize('3xl'),
           cm.fontWeight('extrabold'),
           cm.sp('mt', 2),
-          'tabular-nums tracking-tight',
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
           styles.valueText,
         )}
       >
         {value}
       </p>
       {caption ? (
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {caption}
         </p>
       ) : (
         <p
-          className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant/60 italic')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.sp('mt', 1),
+            cm.textColor('on-surface-variant', 60),
+            cm.italic,
+          )}
         >
           {t('envelopeKpiCard.captionPlaceholder', {}, { defaultValue: 'this month' })}
         </p>

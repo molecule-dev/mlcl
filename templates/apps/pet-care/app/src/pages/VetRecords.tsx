@@ -107,12 +107,20 @@ export function VetRecords() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-primary-dark dark:text-primary mb-1',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.sp('mb', 1),
             )}
           >
             {t('vetRecords.eyebrow', {}, { defaultValue: 'Clinical history' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('vetRecords.title', {}, { defaultValue: 'Vet records' })}
           </h1>
         </div>
@@ -126,7 +134,12 @@ export function VetRecords() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-xl text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-50',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           style={{
             background:
@@ -134,7 +147,7 @@ export function VetRecords() {
           }}
           data-mol-id="cta-add-vet-record"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
           {t('vetRecords.uploadCta', {}, { defaultValue: 'Add record' })}
         </button>
       </div>
@@ -156,12 +169,22 @@ export function VetRecords() {
         </p>
       ) : data.length === 0 ? (
         <div
-          className={cm.cn(cm.textCenter, cm.sp('py', 12), 'rounded-xl bg-surface-container-low')}
+          className={cm.cn(
+            cm.textCenter,
+            cm.sp('py', 12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+          )}
           data-mol-id="vet-records-empty"
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-6xl text-primary mb-2 block opacity-50',
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+              cm.display('block'),
+              cm.opacity(50),
             )}
           >
             medical_information
@@ -169,7 +192,7 @@ export function VetRecords() {
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {t('vetRecords.empty.title', {}, { defaultValue: 'No records yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {pets.length === 0
               ? t(
                   'vetRecords.empty.noPet',
@@ -194,7 +217,9 @@ export function VetRecords() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-xl text-white inline-flex',
+                cm.cornerRadius('xl'),
+                cm.textColor('white'),
+                cm.display('inline-flex'),
               )}
               style={{
                 background:
@@ -206,17 +231,27 @@ export function VetRecords() {
           )}
         </div>
       ) : (
-        <div className={cm.cn('rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden')}>
+        <div
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
+          )}
+        >
           <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
             <thead>
-              <tr className={cm.cn('bg-primary text-on-primary')}>
+              <tr className={cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))}>
                 <th
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.textCenter,
                     cm.w(0),
-                    'uppercase tracking-widest text-[10px] font-bold',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t('form.type', {}, { defaultValue: 'Type' })}
@@ -225,7 +260,11 @@ export function VetRecords() {
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 3),
-                    'text-left uppercase tracking-widest text-[10px] font-bold',
+                    cm.textAlign('left'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t('vetRecords.columns.record', {}, { defaultValue: 'Record' })}
@@ -234,7 +273,11 @@ export function VetRecords() {
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 3),
-                    'text-left uppercase tracking-widest text-[10px] font-bold',
+                    cm.textAlign('left'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t('vetRecords.columns.pet', {}, { defaultValue: 'Pet' })}
@@ -243,7 +286,11 @@ export function VetRecords() {
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 3),
-                    'text-left uppercase tracking-widest text-[10px] font-bold',
+                    cm.textAlign('left'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t('vetRecords.columns.vet', {}, { defaultValue: 'Vet' })}
@@ -252,18 +299,25 @@ export function VetRecords() {
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 3),
-                    'text-left uppercase tracking-widest text-[10px] font-bold',
+                    cm.textAlign('left'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('bold'),
                   )}
                 >
                   {t('form.date', {}, { defaultValue: 'Date' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/30')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
               {data.map((r) => (
                 <tr
                   key={r.id}
-                  className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                  )}
                   data-mol-id={`vet-record-${r.id}`}
                 >
                   <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), cm.w(0))}>
@@ -271,7 +325,10 @@ export function VetRecords() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.roundedFull,
-                        'shrink-0 w-9 h-9 mx-auto',
+                        cm.flexShrink(0),
+                        cm.w(9),
+                        cm.h(9),
+                        cm.sp('mx', 'auto'),
                       )}
                       style={{
                         backgroundColor:
@@ -280,7 +337,7 @@ export function VetRecords() {
                       }}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         style={{ fontVariationSettings: "'FILL' 1" }}
                       >
                         {CATEGORY_ICON[r.category]}
@@ -290,7 +347,11 @@ export function VetRecords() {
                   <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4))}>
                     <Link
                       to={`/vet-records/${r.id}`}
-                      className={cm.cn(cm.fontWeight('semibold'), 'block hover:text-primary')}
+                      className={cm.cn(
+                        cm.fontWeight('semibold'),
+                        cm.display('block'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                      )}
                       data-mol-id={`vet-record-link-${r.id}`}
                     >
                       {r.title || '—'}
@@ -300,7 +361,9 @@ export function VetRecords() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.sp('mt', 1),
-                          'text-on-surface-variant truncate max-w-md',
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                          cm.maxW('md'),
                         )}
                       >
                         {r.summary}
@@ -311,7 +374,11 @@ export function VetRecords() {
                     {r.pet_id ? (
                       <Link
                         to={`/pets/${r.pet_id}`}
-                        className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+                        className={cm.cn(
+                          cm.fontWeight('semibold'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                        )}
                       >
                         {r.pet_name}
                       </Link>
@@ -319,14 +386,21 @@ export function VetRecords() {
                       <span className={cm.fontWeight('semibold')}>{r.pet_name}</span>
                     )}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 5),
+                      cm.sp('py', 4),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {r.vet_name || '—'}
                   </td>
                   <td
                     className={cm.cn(
                       cm.sp('px', 5),
                       cm.sp('py', 4),
-                      'tabular-nums text-on-surface-variant',
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface-variant'),
                     )}
                     style={{ fontFamily: 'var(--mol-font-mono)' }}
                   >

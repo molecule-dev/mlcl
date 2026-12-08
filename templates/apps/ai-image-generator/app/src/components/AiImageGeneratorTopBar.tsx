@@ -38,18 +38,32 @@ export function AiImageGeneratorTopBar({
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
         cm.sp('px', 4),
-        'md:px-8',
+        cm.when({ from: 'md' }).sp('px', 8),
         cm.sp('py', 4),
-        'sticky top-14 md:top-0 z-30 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/10 min-w-0',
+        cm.position('sticky'),
+        cm.offset('top', 14),
+        cm.when({ from: 'md' }).offset('top', 0),
+        cm.zIndex(30),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.minW(0),
       )}
     >
-      <div className={cm.flex({ align: 'center', gap: 'sm' }) + ' min-w-0 flex-1'}>
-        <div className={cm.flex({ direction: 'col' }) + ' min-w-0'}>
+      <div
+        className={
+          cm.flex({ align: 'center', gap: 'sm' }) + ' ' + cm.cn(cm.minW(0), cm.flexFactor(1))
+        }
+      >
+        <div className={cm.flex({ direction: 'col' }) + ' ' + cm.minW(0)}>
           <h1
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface truncate',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
             )}
           >
             {title}
@@ -58,7 +72,10 @@ export function AiImageGeneratorTopBar({
             <p
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-on-surface-variant mt-0.5 truncate max-w-[60ch]',
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 0.5),
+                cm.textTruncate,
+                cm.maxW('[60ch]'),
               )}
             >
               {subtitle}
@@ -66,7 +83,7 @@ export function AiImageGeneratorTopBar({
           )}
         </div>
       </div>
-      <div className={cm.flex({ align: 'center', gap: 'sm' }) + ' shrink-0'}>
+      <div className={cm.flex({ align: 'center', gap: 'sm' }) + ' ' + cm.flexShrink(0)}>
         {actions}
         {typeof credits === 'number' && (
           <span
@@ -76,22 +93,40 @@ export function AiImageGeneratorTopBar({
               cm.sp('py', 1),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full bg-primary-container/40 text-primary border border-primary/20',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container', 40),
+              cm.textColor('primary'),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 20),
             )}
             title={t('topBar.creditsTooltip', {}, { defaultValue: 'Generation credits' })}
           >
             <span className="material-symbols-outlined" aria-hidden="true" style={{ fontSize: 16 }}>
               token
             </span>
-            <span className={cm.cn('font-mono')}>{credits.toLocaleString()}</span>
+            <span className={cm.cn(cm.fontFamily('mono'))}>{credits.toLocaleString()}</span>
           </span>
         )}
         {/* Styled hosts for the shared controls — bare, they read as
             unstyled browser widgets bolted onto the styled bar. */}
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+          )}
+        >
           <ThemeToggle />
         </div>
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu />
         </div>
       </div>

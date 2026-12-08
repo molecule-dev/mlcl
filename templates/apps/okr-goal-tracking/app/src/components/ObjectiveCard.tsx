@@ -33,11 +33,33 @@ const STATUS_LABEL: Record<RingStatus, string> = {
 }
 
 const STATUS_PILL: Record<RingStatus, string> = {
-  'on-track': 'bg-success-light text-success-text',
-  'at-risk': 'bg-warning-light text-warning',
-  behind: 'bg-error-light text-error',
-  'not-started': 'bg-surface-secondary text-foreground-secondary',
-  completed: 'bg-violet-100 text-violet-700',
+  get 'on-track'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success-text'),
+    )
+  },
+  get 'at-risk'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get behind() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
+  get 'not-started'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-secondary'),
+      getClassMap().textColor('foreground-secondary'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-100'),
+      getClassMap().textColor('violet-700'),
+    )
+  },
 }
 
 /** The status accent color: the inset bar and the period label (DESIGN.md → "Accent bars"). */
@@ -72,13 +94,19 @@ export function ObjectiveCard({ objective, href, className }: ObjectiveCardProps
         cm.sp('p', 5),
         cm.flex({ direction: 'col' }),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface-container-lowest rounded-xl shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.duration(200),
         className,
       )}
       style={{ ['--mol-accent' as string]: STATUS_ACCENT[objective.status] }}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start', gap: 'md' }))}>
-        <div className={cm.cn(cm.stack(2), cm.flex1, 'min-w-0')}>
+        <div className={cm.cn(cm.stack(2), cm.flex1, cm.minW(0))}>
           <span className={cm.accentCardLabel({ tone: 'custom' })}>
             {t(
               'objectiveCard.period',
@@ -90,7 +118,10 @@ export function ObjectiveCard({ objective, href, className }: ObjectiveCardProps
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'tracking-tight text-on-surface leading-snug line-clamp-2',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.lineHeight('snug'),
+              cm.lineClamp(2),
             )}
           >
             {objective.title}
@@ -98,7 +129,13 @@ export function ObjectiveCard({ objective, href, className }: ObjectiveCardProps
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full self-start',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('px', 2.5),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.alignSelf('start'),
               STATUS_PILL[objective.status],
             )}
           >
@@ -116,7 +153,9 @@ export function ObjectiveCard({ objective, href, className }: ObjectiveCardProps
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 3),
-            'text-on-surface-variant line-clamp-2 leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineClamp(2),
+            cm.lineHeight('relaxed'),
           )}
         >
           {objective.description}
@@ -127,7 +166,8 @@ export function ObjectiveCard({ objective, href, className }: ObjectiveCardProps
           cm.flex({ justify: 'between', align: 'center', gap: 'sm' }),
           cm.sp('mt', 4),
           cm.sp('pt', 4),
-          'border-t border-outline-variant/40',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -135,20 +175,37 @@ export function ObjectiveCard({ objective, href, className }: ObjectiveCardProps
             <img
               src={objective.ownerAvatarUrl}
               alt=""
-              className={cm.cn('w-7 h-7 rounded-full ring-2 ring-surface-container-lowest')}
+              className={cm.cn(
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('full'),
+                cm.ring(2),
+                cm.ringColor('surface-container-lowest'),
+              )}
             />
           ) : (
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
-                'w-7 h-7 rounded-full bg-primary-fixed text-primary text-[11px]',
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-fixed'),
+                cm.textColor('primary'),
+                cm.textSize({ px: 11 }),
               )}
             >
               {objective.ownerName.slice(0, 1).toUpperCase()}
             </div>
           )}
-          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {objective.ownerName}
           </span>
         </div>
@@ -156,7 +213,8 @@ export function ObjectiveCard({ objective, href, className }: ObjectiveCardProps
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant tabular-nums',
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
           )}
         >
           {t(

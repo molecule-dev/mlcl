@@ -102,13 +102,28 @@ export function Settings() {
   return (
     <div className={cm.stack(8)} data-testid="settings-page">
       <header className={cm.stack(1)}>
-        <p className={cm.cn('text-[11px] font-bold uppercase tracking-[0.22em] text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.22 }),
+            cm.textColor('primary'),
+          )}
+        >
           {t('settings.eyebrow', {}, { defaultValue: 'Configuration' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('settings.title', {}, { defaultValue: 'Warehouse settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subtitle',
             {},
@@ -121,7 +136,10 @@ export function Settings() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(5),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
         )}
         data-testid="settings-form"
       >
@@ -135,7 +153,11 @@ export function Settings() {
               <label
                 htmlFor="set-low-stock"
                 className={cm.cn(
-                  'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -157,7 +179,12 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-32 rounded-lg border border-outline-variant bg-surface text-on-surface',
+                  cm.w(32),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </div>
@@ -166,7 +193,11 @@ export function Settings() {
               <label
                 htmlFor="set-carrier"
                 className={cm.cn(
-                  'text-[11px] font-bold uppercase tracking-wider text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('settings.defaultCarrier', {}, { defaultValue: 'Default carrier' })}
@@ -184,7 +215,12 @@ export function Settings() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg border border-outline-variant bg-surface text-on-surface w-40',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.w(40),
                 )}
               >
                 <option value="usps">USPS</option>
@@ -201,7 +237,7 @@ export function Settings() {
                 onChange={(e) => setPrefs((p) => ({ ...p, autoAllocateRush: e.target.checked }))}
                 data-testid="settings-auto-allocate"
               />
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                 {t(
                   'settings.autoAllocate',
                   {},
@@ -216,7 +252,7 @@ export function Settings() {
                 onChange={(e) => setPrefs((p) => ({ ...p, notifyShipments: e.target.checked }))}
                 data-testid="settings-notify-shipments"
               />
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                 {t(
                   'settings.notifyShipments',
                   {},
@@ -231,12 +267,12 @@ export function Settings() {
                 onChange={(e) => setPrefs((p) => ({ ...p, notifyLowStock: e.target.checked }))}
                 data-testid="settings-notify-low-stock"
               />
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                 {t('settings.notifyLowStock', {}, { defaultValue: 'Notify me on low-stock SKUs' })}
               </span>
             </label>
 
-            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
               <button
                 type="button"
                 onClick={save}
@@ -247,7 +283,11 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-lg bg-primary text-on-primary hover:opacity-95 disabled:opacity-50',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).opacity(95),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {saving
@@ -256,7 +296,7 @@ export function Settings() {
               </button>
               {savedAt && (
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'text-stock-in')}
+                  className={cm.cn(cm.textSize('xs'), cm.textColor('stock-in'))}
                   data-testid="settings-saved"
                 >
                   {t(
@@ -268,7 +308,7 @@ export function Settings() {
               )}
               {error && (
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'text-error')}
+                  className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
                   data-testid="settings-error"
                 >
                   {error}
@@ -283,7 +323,10 @@ export function Settings() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(3),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
         )}
         data-testid="settings-language"
       >
@@ -292,12 +335,12 @@ export function Settings() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('footer.language', {}, { defaultValue: 'Language' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t(
             'common.chooseTheLanguage',
             {},
@@ -310,7 +353,10 @@ export function Settings() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(3),
-          'rounded-2xl border border-outline-variant/60 bg-surface-container-lowest',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.bgColor('surface-container-lowest'),
         )}
         data-testid="settings-appearance"
       >
@@ -319,12 +365,12 @@ export function Settings() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 4), cm.textColor('on-surface-variant'))}>
           {t('common.toggleLightDark', {}, { defaultValue: 'Toggle between light and dark mode.' })}
         </p>
         <ThemeToggle />

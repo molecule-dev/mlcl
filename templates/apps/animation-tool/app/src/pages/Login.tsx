@@ -66,7 +66,7 @@ export function Login() {
           {t('login.noAccount', { appName: APP_NAME }, { defaultValue: 'New to {{appName}}?' })}{' '}
           <Link
             to="/signup"
-            className={'font-medium transition-colors'}
+            className={cm.cn(cm.fontWeight('medium'), cm.transition('colors'))}
             style={{ color: 'var(--anim-primary)' }}
           >
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
@@ -81,7 +81,11 @@ export function Login() {
               htmlFor="email"
               className={cm.cn(
                 cm.textSize('xs'),
-                'block font-mono uppercase tracking-widest mb-1.5',
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 1.5),
               )}
               style={{ color: 'var(--anim-text-secondary)' }}
             >
@@ -99,30 +103,45 @@ export function Login() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-lg focus:outline-none transition-colors',
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
               style={INPUT_STYLE}
             />
           </div>
 
           <div>
-            <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-1.5')}>
+            <div
+              className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 1.5))}
+            >
               <label
                 htmlFor="password"
-                className={cm.cn(cm.textSize('xs'), 'font-mono uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
                 style={{ color: 'var(--anim-text-secondary)' }}
               >
                 {t('auth.login.password', {}, { defaultValue: 'Password' })}
               </label>
               <Link
                 to="/forgot-password"
-                className={'font-mono text-[10px] uppercase tracking-widest transition-colors'}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
+                )}
                 style={{ color: 'var(--anim-primary)' }}
               >
                 {t('auth.login.forgotShort', {}, { defaultValue: 'Forgot?' })}
               </Link>
             </div>
-            <div className={cm.cn('relative')}>
+            <div className={cm.cn(cm.position('relative'))}>
               <input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
@@ -136,14 +155,23 @@ export function Login() {
                   cm.sp('py', 3),
                   cm.sp('pr', 10),
                   cm.textSize('sm'),
-                  'rounded-lg focus:outline-none transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
                 )}
                 style={INPUT_STYLE}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className={'absolute inset-y-0 right-3 flex items-center transition-colors'}
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0, 'y'),
+                  cm.offset('right', 3),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.transition('colors'),
+                )}
                 style={{ color: 'var(--anim-text-secondary)' }}
                 aria-label={t(
                   'login.togglePassword',
@@ -151,7 +179,7 @@ export function Login() {
                   { defaultValue: 'Toggle password visibility' },
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[20px]')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                   {showPassword ? 'visibility_off' : 'visibility'}
                 </span>
               </button>
@@ -163,7 +191,7 @@ export function Login() {
           <p
             role="alert"
             data-mol-id="login-error"
-            className={cm.cn(cm.textSize('xs'), 'font-mono')}
+            className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'))}
             style={{ color: 'var(--anim-danger)' }}
           >
             {error}
@@ -180,7 +208,10 @@ export function Login() {
             cm.sp('px', 4),
             cm.fontWeight('semibold'),
             cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-            'rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+            cm.cornerRadius('lg'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
           style={{
             background:
@@ -193,7 +224,7 @@ export function Login() {
               ? t('common.signingInEllipsis', {}, { defaultValue: 'Signing in…' })
               : t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </span>
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_forward</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_forward</span>
         </button>
 
         <OAuthButtons />

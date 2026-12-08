@@ -159,19 +159,35 @@ export function SharedWithMe() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 8),
-            'rounded-2xl bg-gradient-to-br from-secondary-container/30 to-tertiary-container/30 border border-outline-variant/20 relative overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('secondary-container', 30),
+            cm.gradientTo('tertiary-container', 30),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-tertiary',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('tertiary'),
             )}
           >
             {t('status.shared', {}, { defaultValue: 'Shared' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t(
               'shared.hero.title',
@@ -179,7 +195,13 @@ export function SharedWithMe() {
               { defaultValue: '{{count}} files with active links' },
             )}
           </h1>
-          <p className={cm.cn(cm.textSize('base'), cm.maxW('lg'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.maxW('lg'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'shared.hero.body',
               {},
@@ -191,7 +213,14 @@ export function SharedWithMe() {
           </p>
           <div
             className={cm.cn(
-              'absolute -right-12 -top-12 w-48 h-48 rounded-full bg-tertiary/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -12),
+              cm.offset('top', -12),
+              cm.w(48),
+              cm.h(48),
+              cm.cornerRadius('full'),
+              cm.bgColor('tertiary', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -203,7 +232,9 @@ export function SharedWithMe() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -225,10 +256,22 @@ export function SharedWithMe() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full transition-all',
+                  cm.cornerRadius('full'),
+                  cm.transition('all'),
                   active
-                    ? 'bg-gradient-to-br from-primary to-tertiary-container text-on-primary shadow-md shadow-primary/20'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('tertiary-container'),
+                        cm.textColor('on-primary'),
+                        cm.shadow('md'),
+                        cm.shadowColor('primary', 20),
+                      )
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {t(c.key, {}, { defaultValue: c.defaultLabel })}
@@ -240,7 +283,11 @@ export function SharedWithMe() {
         <section
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.overflow('hidden'),
           )}
         >
           <header
@@ -248,16 +295,26 @@ export function SharedWithMe() {
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 6),
               cm.sp('py', 4),
-              'border-b border-outline-variant/15',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 15),
             )}
           >
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('shared.list.title', {}, { defaultValue: 'Recently shared' })}
             </h2>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -268,7 +325,13 @@ export function SharedWithMe() {
             </span>
           </header>
           {filteredFiles === null ? (
-            <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : filteredFiles.length === 0 ? (
@@ -276,13 +339,15 @@ export function SharedWithMe() {
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
                 cm.sp('p', 12),
-                'text-center',
+                cm.textAlign('center'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-4xl text-outline')}>
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('outline'))}
+              >
                 group_off
               </span>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'shared.empty',
                   {},
@@ -295,7 +360,11 @@ export function SharedWithMe() {
             </div>
           ) : (
             <ul
-              className={cm.cn(cm.flex({ direction: 'col' }), 'divide-y divide-outline-variant/15')}
+              className={cm.cn(
+                cm.flex({ direction: 'col' }),
+                cm.divider('y'),
+                cm.dividerColor('outline-variant', 15),
+              )}
             >
               {filteredFiles.map((f) => (
                 <NimbusFileRow

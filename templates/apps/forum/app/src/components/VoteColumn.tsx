@@ -57,7 +57,11 @@ export function VoteColumn({ score, state = null, onVote, compact = false }: Vot
           onClick={() => handle('up')}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'min-w-[32px] min-h-[32px] rounded-md transition-colors hover:bg-primary-container/30',
+            cm.minW({ px: 32 }),
+            cm.minH({ px: 32 }),
+            cm.cornerRadius('md'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('primary-container', 30),
           )}
           style={{
             color:
@@ -81,7 +85,11 @@ export function VoteColumn({ score, state = null, onVote, compact = false }: Vot
           onClick={() => handle('down')}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'min-w-[32px] min-h-[32px] rounded-md transition-colors hover:bg-secondary-container/30',
+            cm.minW({ px: 32 }),
+            cm.minH({ px: 32 }),
+            cm.cornerRadius('md'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('secondary-container', 30),
           )}
           style={{
             color:
@@ -101,7 +109,9 @@ export function VoteColumn({ score, state = null, onVote, compact = false }: Vot
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'xs' }),
         cm.sp('py', 3),
-        'w-10 shrink-0 border-r',
+        cm.w(10),
+        cm.flexShrink(0),
+        cm.borderWidth(undefined, 'right'),
       )}
       style={{
         borderColor: 'var(--color-vote-divider, var(--color-border))',
@@ -117,7 +127,9 @@ export function VoteColumn({ score, state = null, onVote, compact = false }: Vot
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(9),
           cm.h(8),
-          'rounded-md transition-colors hover:bg-primary-container/30',
+          cm.cornerRadius('md'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).bgColor('primary-container', 30),
         )}
         style={{
           color: active === 'up' ? 'var(--color-upvote-active)' : 'var(--mol-color-text-tertiary)',
@@ -145,7 +157,9 @@ export function VoteColumn({ score, state = null, onVote, compact = false }: Vot
           cm.flex({ align: 'center', justify: 'center' }),
           cm.w(9),
           cm.h(8),
-          'rounded-md transition-colors hover:bg-secondary-container/30',
+          cm.cornerRadius('md'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).bgColor('secondary-container', 30),
         )}
         style={{
           color:

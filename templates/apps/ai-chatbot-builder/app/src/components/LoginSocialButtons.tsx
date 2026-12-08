@@ -34,7 +34,12 @@ function LoginSocialButtons() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('py', 3),
             cm.sp('px', 4),
-            'gap-2 rounded-DEFAULT bg-surface-container-low hover:bg-surface-container-high transition-colors group',
+            cm.gap(2),
+            'rounded-DEFAULT',
+            cm.bgColor('surface-container-low'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
+            'group',
           )}
           onClick={handleUnavailable}
         >
@@ -65,7 +70,8 @@ function LoginSocialButtons() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant group-hover:text-on-surface',
+              cm.textColor('on-surface-variant'),
+              cm.when({ group: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('oauth.google', {}, { defaultValue: 'Google' })}
@@ -77,7 +83,12 @@ function LoginSocialButtons() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('py', 3),
             cm.sp('px', 4),
-            'gap-2 rounded-DEFAULT bg-surface-container-low hover:bg-surface-container-high transition-colors group',
+            cm.gap(2),
+            'rounded-DEFAULT',
+            cm.bgColor('surface-container-low'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
+            'group',
           )}
           onClick={handleUnavailable}
         >
@@ -94,7 +105,8 @@ function LoginSocialButtons() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant group-hover:text-on-surface',
+              cm.textColor('on-surface-variant'),
+              cm.when({ group: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('oauth.github', {}, { defaultValue: 'GitHub' })}
@@ -107,7 +119,7 @@ function LoginSocialButtons() {
             cm.sp('mt', 3),
             cm.textSize('xs'),
             cm.textCenter,
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
           data-mol-id="login-oauth-message"
         >

@@ -65,17 +65,30 @@ export function ForgotPassword() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-success/10 border border-success/20 text-on-surface flex items-start gap-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('success', 10),
+            cm.borderWidth(),
+            cm.borderColor('success', undefined, 20),
+            cm.textColor('on-surface'),
+            cm.display('flex'),
+            cm.alignItems('start'),
+            cm.gap(3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-success')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))} aria-hidden="true">
             mark_email_read
           </span>
           <div>
             <p className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 1))}>
               {t('forgotPassword.successTitle', {}, { defaultValue: 'Reset email on its way' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'forgotPassword.successBody',
                 {},
@@ -94,7 +107,11 @@ export function ForgotPassword() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full border border-outline hover:bg-surface-container transition-colors',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
               {t('forgotPassword.gotLinkCta', {}, { defaultValue: 'I have a reset link →' })}
@@ -120,7 +137,17 @@ export function ForgotPassword() {
               cm.sp('px', 5),
               cm.sp('py', 4),
               cm.fontWeight('bold'),
-              'bg-primary text-on-primary rounded-full hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.gap(2),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -137,7 +164,11 @@ export function ForgotPassword() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-xl bg-error/10 text-error border border-error/20',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 20),
               )}
             >
               {requestError.message}

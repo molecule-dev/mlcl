@@ -112,7 +112,10 @@ export function Library() {
   const totalViews = useMemo(() => cards.reduce((sum, r) => sum + (r.view_count ?? 0), 0), [cards])
 
   return (
-    <div data-mol-id="library-page" className={cm.cn(cm.stack(8), cm.maxW('2xl'), 'mx-auto')}>
+    <div
+      data-mol-id="library-page"
+      className={cm.cn(cm.stack(8), cm.maxW('2xl'), cm.sp('mx', 'auto'))}
+    >
       <LibraryStatsHero
         totalRecordings={cards.length}
         totalViews={totalViews}
@@ -122,9 +125,12 @@ export function Library() {
       />
 
       <section
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 4 }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 4 }),
+          cm.flexWrap('wrap'),
+        )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -136,10 +142,26 @@ export function Library() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest rounded-full transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 filter === f.id
-                  ? 'text-white bg-gradient-to-r from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] shadow-md shadow-[var(--color-brand-gradient-from)]/20'
-                  : 'border border-outline-variant text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                  ? cm.cn(
+                      cm.textColor('white'),
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+                      cm.gradientTo({ var: '--color-brand-gradient-to' }),
+                      cm.shadow('md'),
+                      cm.shadowColor({ var: '--color-brand-gradient-from' }, 20),
+                    )
+                  : cm.cn(
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               {t(`library.filter.${f.id}`, {}, { defaultValue: f.label })}
@@ -151,10 +173,18 @@ export function Library() {
             cm.flex({ align: 'center', gap: 2 }),
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'rounded-full border border-outline-variant bg-surface-container-lowest min-w-[280px] focus-within:ring-2 focus-within:ring-[var(--color-brand-gradient-from)]/40',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.minW({ px: 280 }),
+            cm.when({ on: 'focus-within' }).ring(2),
+            cm.when({ on: 'focus-within' }).ringColor({ var: '--color-brand-gradient-from' }, 40),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-on-surface-variant')}>search</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}>
+            search
+          </span>
           <input
             type="search"
             data-mol-id="library-search"
@@ -165,7 +195,10 @@ export function Library() {
             className={cm.cn(
               cm.flex1,
               cm.textSize('sm'),
-              'bg-transparent outline-none text-on-surface placeholder:text-on-surface-variant',
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
             )}
           />
           <Link
@@ -177,10 +210,15 @@ export function Library() {
               cm.sp('py', 1),
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'rounded-full text-white bg-gradient-to-r from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] hover:opacity-90',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+              cm.gradientTo({ var: '--color-brand-gradient-to' }),
+              cm.when({ on: 'hover' }).opacity(90),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>add</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
             {t('status.new', {}, { defaultValue: 'New' })}
           </Link>
         </div>
@@ -193,7 +231,11 @@ export function Library() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.textCenter,
-            'rounded-2xl border border-error/30 bg-error/5 text-error',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 5),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -201,13 +243,22 @@ export function Library() {
       ) : loading ? (
         <div
           data-mol-id="library-loading"
-          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
         >
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
               aria-hidden="true"
-              className={cm.cn('h-64 rounded-2xl bg-surface-container-lowest animate-pulse')}
+              className={cm.cn(
+                cm.h(64),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.animation('pulse'),
+              )}
             />
           ))}
         </div>
@@ -218,15 +269,26 @@ export function Library() {
             cm.sp('p', 12),
             cm.textCenter,
             cm.stack(3),
-            'rounded-2xl border border-dashed border-outline-variant bg-surface-container-lowest',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant mx-auto')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mx', 'auto'),
+            )}
           >
             videocam_off
           </span>
-          <h3 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('on-surface'))}
+          >
             {cards.length === 0
               ? t('library.empty.title', {}, { defaultValue: 'No recordings yet' })
               : t(
@@ -235,7 +297,7 @@ export function Library() {
                   { defaultValue: 'No recordings match this filter' },
                 )}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'max-w-sm mx-auto')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.maxW('sm'), cm.sp('mx', 'auto'))}>
             {t(
               'library.empty.body',
               {},
@@ -252,7 +314,13 @@ export function Library() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'inline-block mx-auto rounded-full text-white bg-gradient-to-r from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)]',
+              cm.display('inline-block'),
+              cm.sp('mx', 'auto'),
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+              cm.gradientTo({ var: '--color-brand-gradient-to' }),
             )}
           >
             {t('library.empty.cta', {}, { defaultValue: 'Record your first clip' })}
@@ -261,7 +329,11 @@ export function Library() {
       ) : (
         <div
           data-mol-id="library-grid"
-          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
         >
           {filtered.map((rec) => (
             <RecordingCard key={rec.id} recording={rec} />

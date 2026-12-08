@@ -58,28 +58,38 @@ function BrandBlock() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), cm.flex({ align: 'center' }), 'shrink-0 gap-3')}
+      className={cm.cn(cm.sp('p', 6), cm.flex({ align: 'center' }), cm.flexShrink(0), cm.gap(3))}
       data-mol-id="side-nav-brand"
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primary-container shadow-lg shadow-primary/20',
+          cm.w(8),
+          cm.h(8),
+          cm.cornerRadius('lg'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
         )}
       >
         <span
-          className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined text-on-primary')}
+          className={cm.cn(cm.textSize('xl'), cm.iconGlyphFont, cm.textColor('on-primary'))}
           data-icon="pulse"
         >
           pulse_alert
         </span>
       </div>
-      <div className="min-w-0">
+      <div className={cm.minW(0)}>
         <h1
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'text-foreground tracking-tight leading-none truncate',
+            cm.textColor('foreground'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight('none'),
+            cm.textTruncate,
           )}
         >
           {t('nav.appTitle', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -89,7 +99,11 @@ function BrandBlock() {
           className={cm.cn(
             cm.fontWeight('medium'),
             cm.sp('mt', 1),
-            'text-[10px] text-foreground-secondary uppercase tracking-widest truncate',
+            cm.textSize({ px: 10 }),
+            cm.textColor('foreground-secondary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textTruncate,
           )}
         >
           {orgLabel}
@@ -104,7 +118,7 @@ function NewMessageLink() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.sp('px', 4), cm.sp('mb', 4), 'shrink-0')}>
+    <div className={cm.cn(cm.sp('px', 4), cm.sp('mb', 4), cm.flexShrink(0))}>
       <Link
         data-mol-id="side-nav-new-message"
         to="/compose"
@@ -113,7 +127,19 @@ function NewMessageLink() {
           cm.fontWeight('semibold'),
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('px', 4),
-          'w-full py-2.5 bg-surface border border-border rounded-lg text-foreground gap-2 hover:bg-surface-secondary transition-colors shadow-sm active:scale-95 transition-transform',
+          cm.w('full'),
+          cm.sp('py', 2.5),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.cornerRadius('lg'),
+          cm.textColor('foreground'),
+          cm.gap(2),
+          cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+          cm.transition('colors'),
+          cm.shadow('sm'),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('transform'),
         )}
       >
         <span
@@ -187,14 +213,20 @@ function SideNavContent() {
           cm.textSize('sm'),
           cm.sp('px', 3),
           cm.stack(1),
-          "overflow-y-auto no-scrollbar font-['Inter'] tracking-tight",
+          cm.overflow('auto', 'y'),
+          'no-scrollbar',
+          cm.fontFamily('Inter'),
+          cm.letterSpacing('tight'),
         )}
       >
         <div className={cm.cn(cm.sp('px', 3), cm.sp('py', 2))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] text-foreground-secondary uppercase tracking-widest',
+              cm.textSize({ px: 11 }),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('nav.channels', {}, { defaultValue: 'Channels' })}
@@ -202,7 +234,12 @@ function SideNavContent() {
         </div>
         {channels === null ? (
           <div
-            className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'text-foreground-secondary text-xs')}
+            className={cm.cn(
+              cm.sp('px', 3),
+              cm.sp('py', 2),
+              cm.textColor('foreground-secondary'),
+              cm.textSize('xs'),
+            )}
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </div>
@@ -211,7 +248,9 @@ function SideNavContent() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'text-foreground-secondary text-xs leading-snug',
+              cm.textColor('foreground-secondary'),
+              cm.textSize('xs'),
+              cm.lineHeight('snug'),
             )}
           >
             {t(
@@ -233,13 +272,22 @@ function SideNavContent() {
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg transition-colors duration-200',
+                  cm.cornerRadius('lg'),
+                  cm.transition('colors'),
+                  cm.duration(200),
                   isActive
-                    ? 'bg-secondary-container text-on-secondary-container font-semibold'
-                    : 'text-foreground-secondary hover:bg-surface-secondary',
+                    ? cm.cn(
+                        cm.bgColor('secondary-container'),
+                        cm.textColor('on-secondary-container'),
+                        cm.fontWeight('semibold'),
+                      )
+                    : cm.cn(
+                        cm.textColor('foreground-secondary'),
+                        cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                      ),
                 )}
               >
-                <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+                <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
                   <span
                     className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}
                     data-icon="tag"
@@ -258,7 +306,10 @@ function SideNavContent() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] text-foreground-secondary uppercase tracking-widest',
+              cm.textSize({ px: 11 }),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('nav.directMessages', {}, { defaultValue: 'Direct Messages' })}
@@ -269,7 +320,9 @@ function SideNavContent() {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'text-foreground-secondary text-xs leading-snug',
+            cm.textColor('foreground-secondary'),
+            cm.textSize('xs'),
+            cm.lineHeight('snug'),
           )}
         >
           {t('directMessagesSection.empty', {}, { defaultValue: 'No direct messages yet.' })}
@@ -289,7 +342,16 @@ function SideNavFooterLinks() {
   const { t } = useTranslation()
   const cm = getClassMap()
   const linkClass = cm.cn(
-    'flex items-center gap-3 px-3 py-2 rounded-lg text-foreground-secondary hover:bg-surface-secondary transition-colors duration-200',
+    cm.display('flex'),
+    cm.alignItems('center'),
+    cm.gap(3),
+    cm.sp('px', 3),
+    cm.sp('py', 2),
+    cm.cornerRadius('lg'),
+    cm.textColor('foreground-secondary'),
+    cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+    cm.transition('colors'),
+    cm.duration(200),
   )
   return (
     <>
@@ -347,7 +409,10 @@ export function ChatShell({
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'truncate text-[15px] tracking-tight text-foreground',
+              cm.textTruncate,
+              cm.textSize({ px: 15 }),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
             )}
           >
             {t('nav.appTitle', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}

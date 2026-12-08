@@ -19,7 +19,10 @@ function AnnotationPin3() {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center' }),
         cm.cursorPointer,
-        'absolute top-[65%] left-[40%] group',
+        cm.position('absolute'),
+        cm.offset('top', { percent: 65 }),
+        cm.offset('left', { percent: 40 }),
+        'group',
       )}
       onClick={() => setSelected((s) => !s)}
     >
@@ -31,8 +34,17 @@ function AnnotationPin3() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'bg-tertiary border-2 text-on-tertiary font-label shadow-[0_0_15px_rgba(245,158,11,0.5)] z-10 group-hover:scale-110 transition-transform',
-          selected ? 'border-tertiary ring-2 ring-tertiary/60' : 'border-surface',
+          cm.bgColor('tertiary'),
+          cm.borderWidth(2),
+          cm.textColor('on-tertiary'),
+          cm.fontFamily('label'),
+          cm.shadow({ x: 0, y: 0, blur: 15, color: { rgb: [245, 158, 11], alpha: 0.5 } }),
+          cm.zIndex(10),
+          cm.when({ group: 'hover' }).scale(110),
+          cm.transition('transform'),
+          selected
+            ? cm.cn(cm.borderColor('tertiary'), cm.ring(2), cm.ringColor('tertiary', 60))
+            : cm.borderColor('surface'),
         )}
       >
         3
@@ -40,7 +52,14 @@ function AnnotationPin3() {
       <div
         className={cm.cn(
           cm.h(12),
-          'w-[1px] border-l border-dashed border-tertiary/50 mb-7 z-0 absolute bottom-0',
+          cm.w({ px: 1 }),
+          cm.borderWidth(undefined, 'left'),
+          cm.borderStyle('dashed'),
+          cm.borderColor('tertiary', undefined, 50),
+          cm.sp('mb', 7),
+          cm.zIndex(0),
+          cm.position('absolute'),
+          cm.offset('bottom', 0),
         )}
       ></div>
     </button>

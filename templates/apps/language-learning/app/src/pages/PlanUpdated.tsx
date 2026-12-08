@@ -46,7 +46,7 @@ export function PlanUpdated() {
         )}
       >
         <div className={cm.cn(cm.textCenter, cm.stack(4))} data-mol-id="plan-updated-error">
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'planUpdated.verifyFailedBody',
               {},
@@ -74,7 +74,12 @@ export function PlanUpdated() {
         <span
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'mx-auto h-16 w-16 rounded-full bg-primary/10 text-primary',
+            cm.sp('mx', 'auto'),
+            cm.h(16),
+            cm.w(16),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
           )}
           aria-hidden="true"
         >
@@ -82,7 +87,7 @@ export function PlanUpdated() {
             check_circle
           </span>
         </span>
-        <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {t(
             'planUpdated.body',
             {},
@@ -92,14 +97,24 @@ export function PlanUpdated() {
             },
           )}
         </p>
-        <Link to="/" data-mol-id="plan-updated-back" className={cm.cn('mx-auto inline-flex')}>
+        <Link
+          to="/"
+          data-mol-id="plan-updated-back"
+          className={cm.cn(cm.sp('mx', 'auto'), cm.display('inline-flex'))}
+        >
           <Button
             color="primary"
             className={cm.cn(
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 rounded-xl shadow-md hover:shadow-lg transition-shadow',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('shadow'),
             )}
           >
             {t('planUpdated.returnHome', {}, { defaultValue: 'Return home' })}

@@ -128,8 +128,8 @@ export function SEOAnalysis() {
   const suggestions = parseList<SeoSuggestion>(latest?.suggestions)
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'bg-background min-h-screen')}>
-      <div className={cm.cn('max-w-7xl', cm.mxAuto, cm.stack(8))}>
+    <div className={cm.cn(cm.sp('p', 8), cm.bgColor('background'), cm.minH('screen'))}>
+      <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
         <div
           className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
         >
@@ -138,7 +138,9 @@ export function SEOAnalysis() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('seoAnalysis.eyebrow', {}, { defaultValue: 'SEO analysis' })}
@@ -146,7 +148,11 @@ export function SEOAnalysis() {
             <h1
               className={cm.cn(
                 cm.sp('mt', 1),
-                'text-3xl font-extrabold tracking-tight font-serif text-on-background',
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
+                cm.textColor('on-background'),
               )}
             >
               {t('seoAnalysis.title', {}, { defaultValue: 'How this draft will travel' })}
@@ -158,10 +164,17 @@ export function SEOAnalysis() {
                   cm.sp('mt', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className="material-symbols-outlined align-[-3px] text-[16px] text-primary">
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.verticalAlign({ px: -3 }),
+                    cm.textSize({ px: 16 }),
+                    cm.textColor('primary'),
+                  )}
+                >
                   description
                 </span>{' '}
                 {docTitle}
@@ -178,7 +191,12 @@ export function SEOAnalysis() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-white hover:bg-primary-dark transition-colors disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {running
@@ -193,10 +211,15 @@ export function SEOAnalysis() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_back
               </span>
               {t('seoAnalysis.backToEditor', {}, { defaultValue: 'Back to editor' })}
@@ -210,7 +233,9 @@ export function SEOAnalysis() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -221,7 +246,13 @@ export function SEOAnalysis() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.flex({ align: 'center', gap: 'xl', wrap: 'wrap' }),
-            'rounded-2xl bg-gradient-to-br from-primary-container/40 via-surface to-surface border border-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary-container', 40),
+            cm.gradientVia('surface'),
+            cm.gradientTo('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
           )}
         >
           <SeoScoreRing
@@ -230,9 +261,15 @@ export function SEOAnalysis() {
             captionKey="seoAnalysis.scoreCaption"
             captionDefault="Overall"
           />
-          <div className={cm.cn(cm.stack(2), 'flex-1 min-w-[260px]')}>
+          <div className={cm.cn(cm.stack(2), cm.flexFactor(1), cm.minW({ px: 260 }))}>
             <h2
-              className={cm.cn('text-2xl font-extrabold tracking-tight font-serif text-on-surface')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
+                cm.textColor('on-surface'),
+              )}
             >
               {analyses === null
                 ? t('seoAnalysis.loading', {}, { defaultValue: 'Loading analysis…' })
@@ -256,7 +293,14 @@ export function SEOAnalysis() {
                         { defaultValue: 'Some structural lifts will boost reach.' },
                       )}
             </h2>
-            <p className={cm.cn(cm.textMuted, 'leading-relaxed font-serif italic')}>
+            <p
+              className={cm.cn(
+                cm.textMuted,
+                cm.lineHeight('relaxed'),
+                cm.fontFamily('serif'),
+                cm.italic,
+              )}
+            >
               {analyses && analyses.length > 0
                 ? t(
                     'seoAnalysis.heroBody',
@@ -278,24 +322,46 @@ export function SEOAnalysis() {
           </div>
         </section>
 
-        <div className={cm.cn(cm.grid({ gap: 'xl' }), 'grid-cols-1 lg:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'xl' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(2),
+          )}
+        >
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface border border-outline-variant')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+            )}
           >
             <h3
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('mb', 4),
-                'text-lg font-extrabold tracking-tight font-serif',
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
               )}
             >
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 vpn_key
               </span>
               {t('seoAnalysis.keywordTitle', {}, { defaultValue: 'Target keywords' })}
             </h3>
             {targetKeywords.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textMuted,
+                  cm.fontFamily('serif'),
+                  cm.italic,
+                )}
+              >
                 {t(
                   'seoAnalysis.keywordEmpty',
                   {},
@@ -316,7 +382,12 @@ export function SEOAnalysis() {
                       cm.roundedFull,
                       cm.fontWeight('semibold'),
                       cm.textSize('xs'),
-                      'uppercase tracking-widest bg-primary-container text-on-primary-container border border-primary/20',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                      cm.borderWidth(),
+                      cm.borderColor('primary', undefined, 20),
                     )}
                   >
                     {kw}
@@ -327,16 +398,25 @@ export function SEOAnalysis() {
           </section>
 
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface border border-outline-variant')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+            )}
           >
             <h3
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('mb', 4),
-                'text-lg font-extrabold tracking-tight font-serif',
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('serif'),
               )}
             >
-              <span className="material-symbols-outlined text-info" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('info'))} aria-hidden="true">
                 history
               </span>
               {t('seoAnalysis.historyTitle', {}, { defaultValue: 'Analysis history' })}
@@ -346,7 +426,14 @@ export function SEOAnalysis() {
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : analyses.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textMuted,
+                  cm.fontFamily('serif'),
+                  cm.italic,
+                )}
+              >
                 {t(
                   'seoAnalysis.historyEmpty',
                   {},
@@ -354,7 +441,7 @@ export function SEOAnalysis() {
                 )}
               </p>
             ) : (
-              <ul className="divide-y divide-outline-variant">
+              <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {analyses.slice(0, 10).map((a) => (
                   <li
                     key={a.id}
@@ -363,13 +450,15 @@ export function SEOAnalysis() {
                       cm.sp('py', 3),
                     )}
                   >
-                    <span className={cm.cn(cm.textSize('sm'), 'font-mono')}>
+                    <span className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}>
                       {new Date(a.analyzed_at).toLocaleString()}
                     </span>
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'font-mono tabular-nums text-on-surface-variant',
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {Number(a.score)}/100
@@ -385,16 +474,21 @@ export function SEOAnalysis() {
           <h3
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
-              'text-lg font-extrabold tracking-tight font-serif',
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('serif'),
             )}
           >
-            <span className="material-symbols-outlined text-secondary" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))} aria-hidden="true">
               tips_and_updates
             </span>
             {t('seoAnalysis.suggestionsTitle', {}, { defaultValue: 'Suggested edits' })}
           </h3>
           {suggestions.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'font-serif italic')}>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.fontFamily('serif'), cm.italic)}
+            >
               {t(
                 'seoAnalysis.suggestionsEmpty',
                 {},
@@ -414,7 +508,10 @@ export function SEOAnalysis() {
                     className={cm.cn(
                       cm.sp('p', 5),
                       cm.accentCard({ tone: sev.tone }),
-                      'rounded-xl bg-surface border border-outline-variant',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
                     )}
                     style={
                       sev.tone === 'custom'
@@ -426,12 +523,18 @@ export function SEOAnalysis() {
                       className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 2))}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         aria-hidden="true"
                       >
                         {sev.icon}
                       </span>
-                      <h4 className={cm.cn(cm.fontWeight('bold'), 'font-serif text-base')}>
+                      <h4
+                        className={cm.cn(
+                          cm.fontWeight('bold'),
+                          cm.fontFamily('serif'),
+                          cm.textSize('base'),
+                        )}
+                      >
                         {t(`seoAnalysis.kind.${s.kind}`, {}, { defaultValue: s.kind })}
                       </h4>
                       <span
@@ -439,12 +542,25 @@ export function SEOAnalysis() {
                           cm.fontWeight('bold'),
                           cm.sp('px', 2),
                           cm.roundedFull,
-                          'text-[10px] uppercase tracking-widest ml-auto py-0.5',
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.sp('ml', 'auto'),
+                          cm.sp('py', 0.5),
                           sev.severity === 'high'
-                            ? 'bg-error-container text-on-error-container'
+                            ? cm.cn(
+                                cm.bgColor('error-container'),
+                                cm.textColor('on-error-container'),
+                              )
                             : sev.severity === 'medium'
-                              ? 'bg-secondary-container text-on-secondary-container'
-                              : 'bg-info-container text-on-info-container',
+                              ? cm.cn(
+                                  cm.bgColor('secondary-container'),
+                                  cm.textColor('on-secondary-container'),
+                                )
+                              : cm.cn(
+                                  cm.bgColor('info-container'),
+                                  cm.textColor('on-info-container'),
+                                ),
                         )}
                       >
                         {t(
@@ -454,7 +570,7 @@ export function SEOAnalysis() {
                         )}
                       </span>
                     </header>
-                    <p className={cm.cn(cm.textSize('sm'), cm.textMuted, 'leading-relaxed')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.lineHeight('relaxed'))}>
                       {s.message}
                     </p>
                   </article>

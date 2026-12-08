@@ -189,7 +189,15 @@ export function Dashboard() {
         className={cm.cn(cm.flex({ justify: 'between', align: 'center', wrap: 'wrap', gap: 'md' }))}
       >
         <div>
-          <p className={cm.cn('font-bold uppercase tracking-widest text-xs text-primary')}>
+          <p
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textSize('xs'),
+              cm.textColor('primary'),
+            )}
+          >
             {t(
               'dashboard.eyebrow',
               { day: new Date().toLocaleDateString(undefined, { weekday: 'long' }) },
@@ -197,7 +205,12 @@ export function Dashboard() {
             )}
           </p>
           <h1
-            className={cm.cn(cm.textSize('4xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.sp('mt', 1),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {t(
               'dashboard.heading',
@@ -206,7 +219,12 @@ export function Dashboard() {
             )}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant max-w-xl')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
           >
             {t(
               'dashboard.subheading',
@@ -223,10 +241,22 @@ export function Dashboard() {
           className={cm.cn(
             cm.sp('px', 6),
             cm.sp('py', 3),
-            'rounded-full bg-gradient-to-r from-primary to-primary-dark text-on-primary font-semibold text-sm hover:shadow-lg hover:shadow-primary/30 transition-all inline-flex items-center gap-2',
+            cm.cornerRadius('full'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 30),
+            cm.transition('all'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             mic
           </span>
           {t('dashboard.startPractice', {}, { defaultValue: 'Start speaking practice' })}
@@ -239,7 +269,9 @@ export function Dashboard() {
             cm.sp('p', 3),
             cm.textSize('xs'),
             cm.textCenter,
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {error}
@@ -248,7 +280,12 @@ export function Dashboard() {
 
       {/* Hero row: Streak hero (8 col) + Leaderboard panel (4 col) */}
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <StreakHeroCard
           streakDays={p.current_streak}
@@ -257,7 +294,7 @@ export function Dashboard() {
           totalXp={p.total_xp}
           history={p.history}
         />
-        <div className={cm.cn('lg:col-span-4')}>
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(4))}>
           <LeaderboardPanel entries={leaderboard ?? []} />
         </div>
       </section>
@@ -277,14 +314,24 @@ export function Dashboard() {
           </h2>
           <Link
             to="/lessons"
-            className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('dashboard.viewAllLessons', {}, { defaultValue: 'All lessons →' })}
           </Link>
         </div>
         {recommended.length > 0 ? (
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {recommended.map((lesson) => (
               <LessonRecommendationCard key={lesson.id} lesson={lesson} />
@@ -297,7 +344,7 @@ export function Dashboard() {
                 cm.textSize('sm'),
                 cm.textCenter,
                 cm.sp('py', 6),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -309,7 +356,9 @@ export function Dashboard() {
           )
         )}
         {loading && (
-          <p className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textCenter, cm.textColor('on-surface-variant'))}
+          >
             {t('dashboard.loading', {}, { defaultValue: 'Refreshing…' })}
           </p>
         )}

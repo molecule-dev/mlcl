@@ -126,7 +126,7 @@ export function Settings() {
   return (
     <div
       data-mol-id="page-settings"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('settings.eyebrow', {}, { defaultValue: 'Tune' })}
@@ -139,13 +139,20 @@ export function Settings() {
       />
 
       <PageBody>
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
         {statusMsg ? (
-          <p role="status" className={cm.cn(cm.textSize('sm'), 'text-success')}>
+          <p role="status" className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}>
             {statusMsg}
           </p>
         ) : null}
-        <div className={'grid gap-8 lg:grid-cols-[220px_1fr]'} style={{ alignItems: 'start' }}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(8),
+            cm.when({ from: 'lg' }).gridTemplate([{ px: 220 }, { fr: 1 }]),
+          )}
+          style={{ alignItems: 'start' }}
+        >
           <aside>
             <nav className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
               {SECTIONS.map((s) => (
@@ -159,10 +166,15 @@ export function Settings() {
                     cm.sp('py', 2.5),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-xl text-left',
+                    cm.cornerRadius('xl'),
+                    cm.textAlign('left'),
                     section === s
-                      ? 'bg-primary-container/15 text-primary'
-                      : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface',
+                      ? cm.cn(cm.bgColor('primary-container', 15), cm.textColor('primary'))
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                   style={{ height: 40, width: 220, display: 'inline-flex', alignItems: 'center' }}
                 >
@@ -185,12 +197,21 @@ export function Settings() {
               data-mol-id={`settings-section-${section}`}
               className={cm.cn(
                 cm.sp('p', 8),
-                'rounded-3xl bg-surface-container-lowest border border-outline-variant/15 shadow-ambient',
+                cm.cornerRadius('3xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                'shadow-ambient',
               )}
               style={{ minHeight: 360 }}
             >
               <h3
-                className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface mb-6')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.sp('mb', 6),
+                )}
               >
                 {t(
                   `settings.${section}.title`,
@@ -206,7 +227,12 @@ export function Settings() {
                 <LanguagePane />
               ) : (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    'serif-text',
+                    cm.italic,
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {t(
                     `settings.${section}.description`,
@@ -229,7 +255,10 @@ export function Settings() {
                   cm.sp('py', 2.5),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-xl text-on-surface-variant hover:bg-surface-container-high disabled:opacity-50',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -243,7 +272,14 @@ export function Settings() {
                   cm.sp('py', 2.5),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-ambient hover:opacity-90 disabled:opacity-50',
+                  cm.cornerRadius('xl'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('on-primary'),
+                  'shadow-ambient',
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {saving
@@ -254,12 +290,24 @@ export function Settings() {
           </div>
         </div>
 
-        <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+        <section
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('xl'),
+          )}
+        >
           <div className={cm.sp('mb', 6)}>
-            <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('lg'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
             </h3>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.appearance.description',
                 {},
@@ -285,7 +333,7 @@ function LanguagePane() {
   const { t } = useTranslation()
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'common.chooseTheLanguage',
           {},
@@ -306,14 +354,25 @@ function PreferencesPane({ pending, update, toggleMode }: PaneProps) {
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), cm.sp('mb', 3))}>
           <label
             htmlFor="goal"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('settings.preferences.goal', {}, { defaultValue: 'Daily study goal' })}
           </label>
           <span
-            className={
-              'rounded-md bg-primary-container/15 px-2 py-1 font-mono text-sm text-primary tabular-nums'
-            }
+            className={cm.cn(
+              cm.cornerRadius('md'),
+              cm.bgColor('primary-container', 15),
+              cm.sp('px', 2),
+              cm.sp('py', 1),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.textColor('primary'),
+              cm.tabularNumbers,
+            )}
           >
             {pending.goal} {t('settings.preferences.minutes', {}, { defaultValue: 'minutes/day' })}
           </span>
@@ -325,16 +384,22 @@ function PreferencesPane({ pending, update, toggleMode }: PaneProps) {
           max={120}
           value={pending.goal}
           onChange={(e) => update('goal', Number(e.target.value))}
-          className={
-            'w-full h-2 cursor-pointer rounded-lg accent-primary bg-surface-container-high'
-          }
+          className={cm.cn(
+            cm.w('full'),
+            cm.h(2),
+            cm.cursor('pointer'),
+            cm.cornerRadius('lg'),
+            cm.accentColor('primary'),
+            cm.bgColor('surface-container-high'),
+          )}
         />
         <div
           className={cm.cn(
             cm.flex({ justify: 'between' }),
             cm.textSize('xs'),
             cm.sp('mt', 2),
-            'tracking-wide text-on-surface-variant',
+            cm.letterSpacing('wide'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>15m</span>
@@ -344,11 +409,23 @@ function PreferencesPane({ pending, update, toggleMode }: PaneProps) {
 
       <fieldset>
         <legend
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface mb-3')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+            cm.sp('mb', 3),
+          )}
         >
           {t('settings.preferences.difficulty', {}, { defaultValue: 'Preferred difficulty' })}
         </legend>
-        <div className={'grid grid-cols-1 gap-3 md:grid-cols-3'}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.gap(3),
+            cm.when({ from: 'md' }).gridColumns(3),
+          )}
+        >
           {DIFFICULTIES.map((d) => {
             const selected = pending.difficulty === d
             return (
@@ -357,10 +434,15 @@ function PreferencesPane({ pending, update, toggleMode }: PaneProps) {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'cursor-pointer rounded-xl border-2',
+                  cm.cursor('pointer'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(2),
                   selected
-                    ? 'border-primary bg-primary-container/10'
-                    : 'border-outline-variant/30 hover:bg-surface-container-low',
+                    ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 10))
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 30),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      ),
                 )}
               >
                 <input
@@ -369,10 +451,13 @@ function PreferencesPane({ pending, update, toggleMode }: PaneProps) {
                   value={d}
                   checked={selected}
                   onChange={() => update('difficulty', d)}
-                  className={'h-4 w-4 accent-primary'}
+                  className={cm.cn(cm.h(4), cm.w(4), cm.accentColor('primary'))}
                 />
                 <span
-                  className={cm.cn(cm.textSize('sm'), selected && 'font-semibold text-primary')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    selected && cm.cn(cm.fontWeight('semibold'), cm.textColor('primary')),
+                  )}
                 >
                   {t(
                     `settings.preferences.difficulty.${d}`,
@@ -394,7 +479,14 @@ function PreferencesPane({ pending, update, toggleMode }: PaneProps) {
       </fieldset>
 
       <div>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface mb-3')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+            cm.sp('mb', 3),
+          )}
+        >
           {t('settings.preferences.modes', {}, { defaultValue: 'Study modes' })}
         </p>
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
@@ -403,14 +495,21 @@ function PreferencesPane({ pending, update, toggleMode }: PaneProps) {
               key={mode}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'cursor-pointer text-sm text-on-surface',
+                cm.cursor('pointer'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
               )}
             >
               <input
                 type="checkbox"
                 checked={pending.modes.includes(mode)}
                 onChange={() => toggleMode?.(mode)}
-                className={'h-5 w-5 rounded accent-primary'}
+                className={cm.cn(
+                  cm.h(5),
+                  cm.w(5),
+                  cm.cornerRadius('default'),
+                  cm.accentColor('primary'),
+                )}
               />
               {t(
                 `settings.preferences.mode.${mode}`,
@@ -441,10 +540,24 @@ function RemindersPane({ pending, update }: PaneProps) {
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'center', gap: 'md' }))}>
         <div>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('settings.reminders.time', {}, { defaultValue: 'Daily reminder time' })}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'serif-text italic text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              'serif-text',
+              cm.italic,
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+            )}
+          >
             {t('settings.reminders.timeHelp', {}, { defaultValue: 'When should we nudge you?' })}
           </p>
         </div>
@@ -452,9 +565,15 @@ function RemindersPane({ pending, update }: PaneProps) {
           type="time"
           value={pending.reminderTime}
           onChange={(e) => update('reminderTime', e.target.value)}
-          className={
-            'rounded-xl border border-outline-variant/30 bg-surface-container-low px-3 py-2 text-sm'
-          }
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.bgColor('surface-container-low'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.textSize('sm'),
+          )}
         />
       </div>
 
@@ -499,15 +618,30 @@ function Toggle({ label, help, checked, onChange, molId }: ToggleProps) {
       className={cm.cn(
         cm.flex({ justify: 'between', align: 'center', gap: 'md' }),
         cm.sp('pt', 4),
-        'border-t border-outline-variant/15',
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 15),
       )}
     >
       <div>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {label}
         </p>
         {help ? (
-          <p className={cm.cn(cm.textSize('xs'), 'serif-text italic text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              'serif-text',
+              cm.italic,
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+            )}
+          >
             {help}
           </p>
         ) : null}

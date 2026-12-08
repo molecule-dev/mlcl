@@ -104,7 +104,7 @@ export function OrderDetail() {
           cm.maxW('5xl'),
           cm.mxAuto,
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -126,11 +126,18 @@ export function OrderDetail() {
       >
         <p
           data-testid="orderdetail-error"
-          className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-error')}
+          className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textColor('error'))}
         >
           {error}
         </p>
-        <Link to="/dashboard" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <Link
+          to="/dashboard"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('orderDetail.backToBoard', {}, { defaultValue: 'Order board' })}
         </Link>
       </div>
@@ -152,11 +159,17 @@ export function OrderDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline inline-flex items-center gap-1',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-base align-middle')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.verticalAlign('middle'))}
             aria-hidden="true"
           >
             arrow_back
@@ -165,7 +178,14 @@ export function OrderDetail() {
         </Link>
         <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
           <div>
-            <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.fontFamily('display'),
+              )}
+            >
               {t(
                 'orderDetail.heading',
                 { number: order.id.slice(0, 8) },
@@ -174,7 +194,11 @@ export function OrderDetail() {
             </h1>
             <p
               data-testid="orderdetail-status"
-              className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               {t(
                 'orderDetail.statusLine',
@@ -195,7 +219,14 @@ export function OrderDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full border border-error text-error hover:bg-error-container hover:text-on-error-container transition-colors disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('error'),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).bgColor('error-container'),
+                  cm.when({ on: 'hover' }).textColor('on-error-container'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('orderDetail.cancel', {}, { defaultValue: 'Cancel order' })}
@@ -212,7 +243,12 @@ export function OrderDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t(next.label, {}, { defaultValue: next.defaultLabel })}
@@ -221,28 +257,45 @@ export function OrderDetail() {
           </div>
         </div>
         {error ? (
-          <p data-testid="orderdetail-error" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p
+            data-testid="orderdetail-error"
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          >
             {error}
           </p>
         ) : null}
         {status ? (
-          <p data-testid="orderdetail-success" className={cm.cn(cm.textSize('sm'), 'text-primary')}>
+          <p
+            data-testid="orderdetail-success"
+            className={cm.cn(cm.textSize('sm'), cm.textColor('primary'))}
+          >
             {status}
           </p>
         ) : null}
       </header>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <section className={cm.cn('lg:col-span-2', cm.stack(6))}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <section className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.stack(6))}>
           <div
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'font-display',
+                cm.fontFamily('display'),
               )}
             >
               {t('orderDetail.itemsHeading', {}, { defaultValue: 'Line items' })}
@@ -250,7 +303,7 @@ export function OrderDetail() {
             {(order.items ?? []).length === 0 ? (
               <p
                 data-testid="orderdetail-no-items"
-                className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
               >
                 {t(
                   'orderDetail.noItems',
@@ -266,7 +319,9 @@ export function OrderDetail() {
                     className={cm.cn(
                       cm.flex({ align: 'start', gap: 'md' }),
                       cm.sp('py', 3),
-                      'border-b border-outline-variant/40 last:border-0',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.when({ last: true }).borderWidth(0),
                     )}
                   >
                     <span
@@ -275,7 +330,10 @@ export function OrderDetail() {
                         cm.w(8),
                         cm.h(8),
                         cm.roundedFull,
-                        'bg-primary/10 text-primary font-extrabold tabular-nums',
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {Number(item.quantity ?? 1)}
@@ -285,18 +343,30 @@ export function OrderDetail() {
                         className={cm.cn(
                           cm.textSize('base'),
                           cm.fontWeight('semibold'),
-                          'font-display',
+                          cm.fontFamily('display'),
                         )}
                       >
                         {item.name}
                       </p>
                       {item.special_instructions ? (
-                        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+                        <p
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.textColor('on-surface-variant'),
+                            cm.italic,
+                          )}
+                        >
                           {item.special_instructions}
                         </p>
                       ) : null}
                     </div>
-                    <span className={cm.cn(cm.textSize('base'), 'font-extrabold tabular-nums')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('base'),
+                        cm.fontWeight('extrabold'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {fmtUsd(Number(item.quantity ?? 1) * Number(item.unit_price ?? 0))}
                     </span>
                   </li>
@@ -308,14 +378,21 @@ export function OrderDetail() {
 
         <aside className={cm.stack(6)}>
           <div
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 4),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('orderDetail.summary', {}, { defaultValue: 'Bill summary' })}
@@ -325,25 +402,37 @@ export function OrderDetail() {
                 <dt className={cm.textSize('sm')}>
                   {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
                 </dt>
-                <dd className={cm.cn(cm.textSize('sm'), 'tabular-nums')}>{fmtUsd(subtotal)}</dd>
+                <dd className={cm.cn(cm.textSize('sm'), cm.tabularNumbers)}>{fmtUsd(subtotal)}</dd>
               </div>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <dt className={cm.textSize('sm')}>{t('form.tax', {}, { defaultValue: 'Tax' })}</dt>
-                <dd className={cm.cn(cm.textSize('sm'), 'tabular-nums')}>{fmtUsd(tax)}</dd>
+                <dd className={cm.cn(cm.textSize('sm'), cm.tabularNumbers)}>{fmtUsd(tax)}</dd>
               </div>
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('pt', 3),
-                  'border-t border-outline-variant',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
-                <dt className={cm.cn(cm.textSize('lg'), 'font-extrabold font-display')}>
+                <dt
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.fontFamily('display'),
+                  )}
+                >
                   {t('nav.total', {}, { defaultValue: 'Total' })}
                 </dt>
                 <dd
                   data-testid="orderdetail-total"
-                  className={cm.cn(cm.textSize('2xl'), 'font-extrabold tabular-nums font-display')}
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.fontFamily('display'),
+                  )}
                 >
                   {fmtUsd(total)}
                 </dd>

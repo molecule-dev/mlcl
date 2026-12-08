@@ -156,22 +156,41 @@ export function Settings() {
   }
 
   return (
-    <div className={cm.cn(cm.maxW('5xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 8), 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('settings.eyebrow', {}, { defaultValue: 'Studio configuration' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight mt-1')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 1),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
       </header>
 
       {loading ? (
-        <p className={cm.cn('text-sm', cm.textMuted)}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
           {t('settings.loading', {}, { defaultValue: 'Loading preferences…' })}
         </p>
       ) : (
@@ -180,14 +199,19 @@ export function Settings() {
             <p
               role="alert"
               className={cm.cn(
-                'text-sm text-on-error-container bg-error-container px-3 py-2 rounded-lg',
+                cm.textSize('sm'),
+                cm.textColor('on-error-container'),
+                cm.bgColor('error-container'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('lg'),
               )}
             >
               {error}
             </p>
           )}
           {statusMsg && !error && (
-            <p role="status" className={cm.cn('text-xs text-primary')}>
+            <p role="status" className={cm.cn(cm.textSize('xs'), cm.textColor('primary'))}>
               {statusMsg}
             </p>
           )}
@@ -231,10 +255,20 @@ export function Settings() {
               onClick={saveProfile}
               disabled={saving}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-primary text-on-primary disabled:opacity-60',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 save
               </span>
               {saving
@@ -310,17 +344,29 @@ export function Settings() {
           >
             <ul
               className={cm.cn(
-                'rounded-xl border border-outline-variant divide-y divide-outline-variant/50 overflow-hidden',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.divider('y'),
+                cm.dividerColor('outline-variant', 50),
+                cm.overflow('hidden'),
               )}
             >
               {SHORTCUTS.map((shortcut) => (
                 <li
                   key={shortcut.id}
                   className={cm.cn(
-                    'flex items-center justify-between px-4 py-3 bg-surface-container-lowest hover:bg-surface-container transition-colors',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('between'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={cm.cn('text-sm text-on-surface')}>
+                  <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                     {t(
                       `settings.shortcut.${shortcut.id}`,
                       {},
@@ -329,7 +375,16 @@ export function Settings() {
                   </span>
                   <kbd
                     className={cm.cn(
-                      'px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-surface-container border border-outline-variant text-on-surface',
+                      cm.sp('px', 2.5),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('md'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('semibold'),
+                      cm.bgColor('surface-container'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {shortcut.binding}
@@ -388,14 +443,35 @@ export function Settings() {
 
           <section
             className={cm.cn(
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant p-6 flex items-center justify-between gap-4 flex-wrap',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.sp('p', 6),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+              cm.gap(4),
+              cm.flexWrap('wrap'),
             )}
           >
             <div>
-              <h2 className={cm.cn('text-sm font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('settings.billingLink', {}, { defaultValue: 'Subscription & billing' })}
               </h2>
-              <p className={cm.cn('text-xs text-on-surface-variant mt-1')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'settings.billingLinkBody',
                   {},
@@ -406,21 +482,44 @@ export function Settings() {
             <Link
               to="/settings/billing"
               className={cm.cn(
-                'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold bg-primary text-on-primary hover:bg-primary/90 transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
               )}
             >
               {t('settings.billingCta', {}, { defaultValue: 'Manage billing' })}
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
           </section>
-          <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+            )}
+          >
             <div className={cm.sp('mb', 6)}>
-              <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.toggleLightDark',
                   {},
@@ -449,23 +548,48 @@ function SettingsSection({
 }) {
   const cm = getClassMap()
   return (
-    <section className={cm.cn('space-y-4')}>
-      <header className={cm.cn('flex items-start gap-3')}>
+    <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+      <header className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(3))}>
         <span
           className={cm.cn(
-            'w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 mt-0.5',
+            cm.w(9),
+            cm.h(9),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.flexShrink(0),
+            cm.sp('mt', 0.5),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             {icon}
           </span>
         </span>
         <div>
-          <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>{title}</h2>
-          <p className={cm.cn('text-xs text-on-surface-variant mt-0.5')}>{description}</p>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
+            {title}
+          </h2>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 0.5),
+            )}
+          >
+            {description}
+          </p>
         </div>
       </header>
-      <div className={cm.cn('space-y-3 pl-12')}>{children}</div>
+      <div className={cm.cn(cm.spaceBetween(3, 'vertical'), cm.sp('pl', 12))}>{children}</div>
     </section>
   )
 }
@@ -485,15 +609,30 @@ function SelectRow({
   return (
     <label
       className={cm.cn(
-        'flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('between'),
+        cm.gap(4),
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
       )}
     >
-      <span className={cm.cn('text-sm text-on-surface')}>{label}</span>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={cm.cn(
-          'text-sm font-semibold bg-transparent border-0 outline-none text-on-surface cursor-pointer',
+          cm.textSize('sm'),
+          cm.fontWeight('semibold'),
+          cm.bgColor('transparent'),
+          cm.borderWidth(0),
+          cm.outline('none'),
+          cm.textColor('on-surface'),
+          cm.cursor('pointer'),
         )}
       >
         {options.map((opt) => (
@@ -524,10 +663,19 @@ function TextRow({
     <label
       htmlFor={id}
       className={cm.cn(
-        'flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('between'),
+        cm.gap(4),
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
       )}
     >
-      <span className={cm.cn('text-sm text-on-surface')}>{label}</span>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>{label}</span>
       <input
         id={id}
         type="text"
@@ -535,7 +683,15 @@ function TextRow({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={cm.cn(
-          'text-sm font-semibold bg-transparent border-0 outline-none text-on-surface placeholder:text-on-surface-variant text-right max-w-[220px]',
+          cm.textSize('sm'),
+          cm.fontWeight('semibold'),
+          cm.bgColor('transparent'),
+          cm.borderWidth(0),
+          cm.outline('none'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+          cm.textAlign('right'),
+          cm.maxW({ px: 220 }),
         )}
       />
     </label>
@@ -559,10 +715,18 @@ function TextAreaRow({
   return (
     <div
       className={cm.cn(
-        'flex flex-col gap-2 px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant',
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.gap(2),
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
       )}
     >
-      <label htmlFor={id} className={cm.cn('text-sm text-on-surface')}>
+      <label htmlFor={id} className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
         {label}
       </label>
       <textarea
@@ -572,7 +736,13 @@ function TextAreaRow({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={cm.cn(
-          'text-sm bg-transparent border-0 outline-none resize-none text-on-surface placeholder:text-on-surface-variant',
+          cm.textSize('sm'),
+          cm.bgColor('transparent'),
+          cm.borderWidth(0),
+          cm.outline('none'),
+          cm.resize('none'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
         )}
       />
     </div>
@@ -594,13 +764,30 @@ function ToggleRow({
   return (
     <div
       className={cm.cn(
-        'flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('between'),
+        cm.gap(4),
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
       )}
     >
       <div>
-        <p className={cm.cn('text-sm text-on-surface')}>{label}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>{label}</p>
         {description && (
-          <p className={cm.cn('text-xs text-on-surface-variant mt-0.5')}>{description}</p>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 0.5),
+            )}
+          >
+            {description}
+          </p>
         )}
       </div>
       <Switch

@@ -11,8 +11,11 @@ function VideoProgressBar({ progress = 0 }: VideoProgressBarProps) {
   const pct = Math.max(0, Math.min(100, Math.round(progress)))
   return (
     <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))} data-mol-id="course-progress-bar">
-      <div className={cm.cn(cm.flex1, cm.h(2), cm.roundedFull, cm.surface, 'overflow-hidden')}>
-        <div className={cm.cn(cm.h('full'), 'bg-primary')} style={{ width: `${pct}%` }}></div>
+      <div className={cm.cn(cm.flex1, cm.h(2), cm.roundedFull, cm.surface, cm.overflow('hidden'))}>
+        <div
+          className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
+          style={{ width: `${pct}%` }}
+        ></div>
       </div>
       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textPrimary)}>
         {t(

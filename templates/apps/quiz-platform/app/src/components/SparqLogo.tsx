@@ -17,15 +17,27 @@ export type SparqLogoProps = {
 }
 
 const SIZE_TO_TEXT = {
-  sm: 'text-xl',
-  md: 'text-2xl',
-  lg: 'text-[2rem]',
+  get sm() {
+    return getClassMap().textSize('xl')
+  },
+  get md() {
+    return getClassMap().textSize('2xl')
+  },
+  get lg() {
+    return getClassMap().textSize({ rem: 2 })
+  },
 } as const
 
 const SIZE_TO_MARK = {
-  sm: 'w-8 h-8',
-  md: 'w-10 h-10',
-  lg: 'w-12 h-12',
+  get sm() {
+    return getClassMap().cn(getClassMap().w(8), getClassMap().h(8))
+  },
+  get md() {
+    return getClassMap().cn(getClassMap().w(10), getClassMap().h(10))
+  },
+  get lg() {
+    return getClassMap().cn(getClassMap().w(12), getClassMap().h(12))
+  },
 } as const
 
 export function SparqLogo({ size = 'md', variant = 'onSurface' }: SparqLogoProps) {
@@ -39,9 +51,21 @@ export function SparqLogo({ size = 'md', variant = 'onSurface' }: SparqLogoProps
           SIZE_TO_MARK[size],
           cm.flex({ align: 'center', justify: 'center' }),
           onPrimary
-            ? 'bg-surface/20 backdrop-blur-md border border-surface/30'
-            : 'bg-gradient-to-br from-primary to-tertiary shadow-lg shadow-primary/30',
-          'rounded-2xl rotate-[-6deg]',
+            ? cm.cn(
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 30),
+              )
+            : cm.cn(
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('tertiary'),
+                cm.shadow('lg'),
+                cm.shadowColor('primary', 30),
+              ),
+          cm.cornerRadius('2xl'),
+          cm.rotate(-6),
         )}
         aria-hidden="true"
       >
@@ -49,7 +73,7 @@ export function SparqLogo({ size = 'md', variant = 'onSurface' }: SparqLogoProps
           viewBox="0 0 24 24"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className={cm.cn('w-1/2 h-1/2 rotate-[6deg]')}
+          className={cm.cn(cm.w('1/2'), cm.h('1/2'), cm.rotate(6))}
         >
           <path
             d="M13 2 L4 14 L11 14 L9 22 L20 9 L13 9 Z"
@@ -64,12 +88,12 @@ export function SparqLogo({ size = 'md', variant = 'onSurface' }: SparqLogoProps
         className={cm.cn(
           cm.fontWeight('bold'),
           SIZE_TO_TEXT[size],
-          'tracking-tight',
-          onPrimary ? 'text-white' : 'text-on-surface',
+          cm.letterSpacing('tight'),
+          onPrimary ? cm.textColor('white') : cm.textColor('on-surface'),
         )}
       >
         {APP_NAME.slice(0, -1)}
-        <span className={cm.cn('text-warning')}>{APP_NAME.slice(-1)}</span>
+        <span className={cm.cn(cm.textColor('warning'))}>{APP_NAME.slice(-1)}</span>
       </span>
     </span>
   )

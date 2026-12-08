@@ -48,22 +48,32 @@ export function Trips() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('trips.eyebrow', {}, { defaultValue: 'Trip log' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('trips.heading', {}, { defaultValue: 'Trips' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'trips.subheading',
             { count: list.length },
@@ -79,7 +89,11 @@ export function Trips() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider tabular-nums',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.tabularNumbers,
               )}
             >
               {t(
@@ -95,7 +109,11 @@ export function Trips() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-success-light text-success uppercase tracking-wider tabular-nums',
+                cm.bgColor('success-light'),
+                cm.textColor('success'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.tabularNumbers,
               )}
             >
               {t(
@@ -114,7 +132,10 @@ export function Trips() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'bg-warning-light text-warning uppercase tracking-wider',
+                    cm.bgColor('warning-light'),
+                    cm.textColor('warning'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(
@@ -130,20 +151,32 @@ export function Trips() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : list.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('trips.empty', {}, { defaultValue: 'No trips yet.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
+        <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <Th>{t('form.date', {}, { defaultValue: 'Date' })}</Th>
                 <Th>{t('trips.col.vehicle', {}, { defaultValue: 'Vehicle' })}</Th>
                 <Th>{t('trips.col.driver', {}, { defaultValue: 'Driver' })}</Th>
@@ -158,15 +191,19 @@ export function Trips() {
               {list.map((t) => (
                 <tr
                   key={t.id}
-                  className={'border-b border-outline-variant hover:bg-surface-container'}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )}
                 >
                   <td
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
-                      'font-mono',
+                      cm.textColor('on-surface-variant'),
+                      cm.fontFamily('mono'),
                     )}
                   >
                     {new Date(t.started_at).toLocaleDateString(undefined, {
@@ -178,7 +215,7 @@ export function Trips() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'font-mono',
+                      cm.fontFamily('mono'),
                       cm.textSize('xs'),
                     )}
                   >
@@ -190,17 +227,19 @@ export function Trips() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('xs'),
-                      'text-on-surface-variant',
-                      'truncate',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTruncate,
                     )}
                   >
                     {t.origin} → {t.destination}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-mono')}>{t.miles}</td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-mono')}>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontFamily('mono'))}>
+                    {t.miles}
+                  </td>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontFamily('mono'))}>
                     {Math.floor(t.duration_minutes / 60)}h {t.duration_minutes % 60}m
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-mono')}>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontFamily('mono'))}>
                     {t.fuel_used_gal} gal
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -210,7 +249,9 @@ export function Trips() {
                           cm.sp('px', 2),
                           cm.sp('py', 1),
                           cm.textSize('xs'),
-                          'rounded bg-warning-container text-on-warning-container',
+                          cm.cornerRadius('default'),
+                          cm.bgColor('warning-container'),
+                          cm.textColor('on-warning-container'),
                         )}
                       >
                         {t.events}
@@ -238,8 +279,9 @@ function Th({ children }: { children: React.ReactNode }) {
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant',
-        'uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}

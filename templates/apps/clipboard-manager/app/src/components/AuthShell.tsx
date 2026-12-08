@@ -36,7 +36,7 @@ export function AuthShell({
   return (
     <AuthShellContainer
       layout="column"
-      className={cm.cn('font-body')}
+      className={cm.cn(cm.fontFamily('body'))}
       style={{
         background:
           'linear-gradient(135deg, var(--color-background) 0%, var(--color-surface-active) 100%)',
@@ -45,14 +45,26 @@ export function AuthShell({
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -top-40 -right-32 w-[40rem] h-[40rem] rounded-full pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -40),
+          cm.offset('right', -32),
+          cm.w({ rem: 40 }),
+          cm.h({ rem: 40 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'var(--color-primary)', filter: 'blur(140px)', opacity: 0.18 }}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -bottom-40 -left-32 w-[36rem] h-[36rem] rounded-full pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -40),
+          cm.offset('left', -32),
+          cm.w({ rem: 36 }),
+          cm.h({ rem: 36 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'var(--color-primary-light)', filter: 'blur(140px)', opacity: 0.16 }}
       />
@@ -62,13 +74,19 @@ export function AuthShell({
           cm.flex({ align: 'center', justify: 'center' }),
           cm.flex1,
           cm.sp('p', 4),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
-        <div className={cm.cn(cm.w('full'), 'max-w-[420px]')}>
+        <div className={cm.cn(cm.w('full'), cm.maxW({ px: 420 }))}>
           <AuthShellCard
             outerClassName={cm.cn(cm.w('full'))}
-            surfaceClassName={cm.cn('rounded-xl bg-surface border border-outline-variant/40')}
+            surfaceClassName={cm.cn(
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+            )}
             className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.sp('p', 8))}
             style={{ boxShadow: '0 24px 48px -12px rgba(91,106,191,0.18)' }}
           >
@@ -82,14 +100,17 @@ export function AuthShell({
                       cm.textSize('2xl'),
                       cm.fontWeight('bold'),
                       cm.sp('mb', 2),
-                      'tracking-tight text-on-surface',
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {heading}
                   </h1>
                 )}
                 {body && (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{body}</p>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                    {body}
+                  </p>
                 )}
               </div>
             )}
@@ -104,7 +125,8 @@ export function AuthShell({
               cm.sp('mt', 4),
               cm.textCenter,
               cm.textSize('xs'),
-              'text-on-surface-variant font-mono',
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
             )}
           >
             {t('authShell.version', {}, { defaultValue: 'v2.1.0' })}
@@ -118,18 +140,27 @@ export function AuthShell({
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'fixed bottom-6 right-6 z-20 hidden md:flex bg-surface rounded-xl border border-outline-variant/40',
+            cm.position('fixed'),
+            cm.offset('bottom', 6),
+            cm.offset('right', 6),
+            cm.zIndex(20),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('flex'),
+            cm.bgColor('surface'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
           style={{ boxShadow: '0 12px 32px -8px rgba(91,106,191,0.18)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[20px]')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
             aria-hidden="true"
             style={{ color: 'var(--color-icon-success)' }}
           >
             lightbulb
           </span>
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('authShell.proTipPrefix', {}, { defaultValue: 'Pro tip:' })} <KbdBadge>⌘K</KbdBadge>{' '}
             {t('authShell.proTipSuffix', {}, { defaultValue: 'opens the command palette' })}
           </span>

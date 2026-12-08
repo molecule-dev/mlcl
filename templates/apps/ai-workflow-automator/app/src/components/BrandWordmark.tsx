@@ -36,28 +36,32 @@ export function BrandWordmark({
   const cm = getClassMap()
   const { t } = useTranslation()
   const glyphSize = size === 'sm' ? 18 : size === 'lg' ? 22 : 20
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
-          'material-symbols-outlined shrink-0',
-          invert ? 'text-surface' : 'text-violet-600',
+          cm.iconGlyphFont,
+          cm.flexShrink(0),
+          invert ? cm.textColor('surface') : cm.textColor('violet-600'),
         )}
         style={{ fontSize: glyphSize }}
       >
         hub
       </span>
-      <span className={cm.cn('flex flex-col min-w-0')}>
+      <span className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
         <span
           className={cm.cn(
-            'font-bold leading-none truncate',
+            cm.fontWeight('bold'),
+            cm.lineHeight('none'),
+            cm.textTruncate,
             textSize,
-            invert ? 'text-surface' : 'text-slate-900',
+            invert ? cm.textColor('surface') : cm.textColor('slate-900'),
           )}
         >
           {APP_NAME}
@@ -65,8 +69,12 @@ export function BrandWordmark({
         {withTagline ? (
           <span
             className={cm.cn(
-              'text-[10px] tracking-widest uppercase whitespace-nowrap mt-1',
-              'text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.whiteSpace('nowrap'),
+              cm.sp('mt', 1),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('brand.tagline', {}, { defaultValue: 'Workflow automation' })}
@@ -77,7 +85,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

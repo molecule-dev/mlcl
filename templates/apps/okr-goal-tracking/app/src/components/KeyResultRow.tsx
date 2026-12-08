@@ -23,19 +23,39 @@ interface KeyResultRowProps {
 }
 
 const STATUS_DOT: Record<RingStatus, string> = {
-  'on-track': 'bg-emerald-500',
-  'at-risk': 'bg-amber-500',
-  behind: 'bg-red-500',
-  'not-started': 'bg-slate-400',
-  completed: 'bg-violet-500',
+  get 'on-track'() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get 'at-risk'() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get behind() {
+    return getClassMap().bgColor('red-500')
+  },
+  get 'not-started'() {
+    return getClassMap().bgColor('slate-400')
+  },
+  get completed() {
+    return getClassMap().bgColor('violet-500')
+  },
 }
 
 const STATUS_BAR: Record<RingStatus, string> = {
-  'on-track': 'bg-emerald-500',
-  'at-risk': 'bg-amber-500',
-  behind: 'bg-red-500',
-  'not-started': 'bg-slate-400',
-  completed: 'bg-violet-500',
+  get 'on-track'() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get 'at-risk'() {
+    return getClassMap().bgColor('amber-500')
+  },
+  get behind() {
+    return getClassMap().bgColor('red-500')
+  },
+  get 'not-started'() {
+    return getClassMap().bgColor('slate-400')
+  },
+  get completed() {
+    return getClassMap().bgColor('violet-500')
+  },
 }
 
 function formatMetric(
@@ -70,18 +90,30 @@ export function KeyResultRow({ kr, className, confidence }: KeyResultRowProps) {
       className={cm.cn(
         cm.sp('p', 4),
         cm.flex({ align: 'center', gap: 'md' }),
-        'rounded-lg hover:bg-surface-container-low transition-colors',
+        cm.cornerRadius('lg'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
         className,
       )}
     >
-      <span aria-hidden className={cm.cn('w-2 h-2 rounded-full shrink-0', STATUS_DOT[kr.status])} />
-      <div className={cm.cn(cm.flex1, cm.stack(2), 'min-w-0')}>
+      <span
+        aria-hidden
+        className={cm.cn(
+          cm.w(2),
+          cm.h(2),
+          cm.cornerRadius('full'),
+          cm.flexShrink(0),
+          STATUS_DOT[kr.status],
+        )}
+      />
+      <div className={cm.cn(cm.flex1, cm.stack(2), cm.minW(0))}>
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'center', gap: 'sm' }))}>
           <p
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-on-surface truncate',
+              cm.textColor('on-surface'),
+              cm.textTruncate,
             )}
           >
             {kr.title}
@@ -90,11 +122,13 @@ export function KeyResultRow({ kr, className, confidence }: KeyResultRowProps) {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'tabular-nums text-on-surface shrink-0',
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
+              cm.flexShrink(0),
             )}
           >
             {formatMetric(kr.currentValue, kr.metricType, t)}
-            <span className="text-on-surface-variant font-medium">
+            <span className={cm.cn(cm.textColor('on-surface-variant'), cm.fontWeight('medium'))}>
               {' '}
               / {formatMetric(kr.targetValue, kr.metricType, t)}
             </span>
@@ -102,11 +136,22 @@ export function KeyResultRow({ kr, className, confidence }: KeyResultRowProps) {
         </div>
         <div
           className={cm.cn(
-            'relative w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden',
+            cm.position('relative'),
+            cm.w('full'),
+            cm.h(1.5),
+            cm.bgColor('surface-container-high'),
+            cm.cornerRadius('full'),
+            cm.overflow('hidden'),
           )}
         >
           <div
-            className={cm.cn('absolute inset-y-0 left-0 rounded-full', STATUS_BAR[kr.status])}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('left', 0),
+              cm.cornerRadius('full'),
+              STATUS_BAR[kr.status],
+            )}
             style={{ width: `${pct}%`, transition: 'width 600ms ease' }}
           />
         </div>
@@ -115,10 +160,17 @@ export function KeyResultRow({ kr, className, confidence }: KeyResultRowProps) {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full shrink-0',
-            confidence === 'on-track' && 'bg-success-light text-success-text',
-            confidence === 'at-risk' && 'bg-warning-light text-warning',
-            confidence === 'behind' && 'bg-error-light text-error',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1),
+            cm.cornerRadius('full'),
+            cm.flexShrink(0),
+            confidence === 'on-track' &&
+              cm.cn(cm.bgColor('success-light'), cm.textColor('success-text')),
+            confidence === 'at-risk' && cm.cn(cm.bgColor('warning-light'), cm.textColor('warning')),
+            confidence === 'behind' && cm.cn(cm.bgColor('error-light'), cm.textColor('error')),
           )}
         >
           {t(

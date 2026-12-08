@@ -32,11 +32,33 @@ const ACCENT_VAR: Record<KpiAccent, string> = {
 }
 
 const ACCENT_ICON: Record<KpiAccent, string> = {
-  primary: 'bg-primary/10 text-primary',
-  success: 'bg-emerald-500/10 text-success',
-  warning: 'bg-amber-500/10 text-warning',
-  critical: 'bg-error/10 text-error',
-  neutral: 'bg-surface-container-high text-on-surface-variant',
+  get primary() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('emerald-500', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get critical() {
+    return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+  },
+  get neutral() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 export function KpiTile({
@@ -52,10 +74,10 @@ export function KpiTile({
 
   const trendColor =
     deltaTrend === 'down'
-      ? 'text-error'
+      ? cm.textColor('error')
       : deltaTrend === 'flat'
-        ? 'text-on-surface-variant'
-        : 'text-success'
+        ? cm.textColor('on-surface-variant')
+        : cm.textColor('success')
   const trendIcon =
     deltaTrend === 'down' ? 'arrow_downward' : deltaTrend === 'flat' ? 'remove' : 'arrow_upward'
 
@@ -66,7 +88,11 @@ export function KpiTile({
         cm.flex({ direction: 'col' }),
         cm.stack(3),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-xl bg-surface-container-lowest shadow-sm transition-transform hover:-translate-y-0.5',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.transition('transform'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
       style={{ ['--mol-accent' as string]: ACCENT_VAR[accent] }}
     >
@@ -76,7 +102,7 @@ export function KpiTile({
             cm.w(10),
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-lg',
+            cm.cornerRadius('lg'),
             ACCENT_ICON[accent],
           )}
         >
@@ -88,7 +114,10 @@ export function KpiTile({
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'text-[11px] font-black tracking-widest uppercase',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
               trendColor,
             )}
           >
@@ -104,13 +133,17 @@ export function KpiTile({
         <p
           className={cm.cn(
             cm.sp('mt', 1),
-            'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {value}
         </p>
       </div>
-      <span className="sr-only">
+      <span className={cm.srOnly}>
         {t('kpiTile.context', { label }, { defaultValue: '{{label}} metric' })}
       </span>
     </div>

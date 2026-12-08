@@ -27,20 +27,46 @@ const STATUS_THEME: Record<
   Reservation['status'],
   { bg: string; text: string; label: string; icon: string }
 > = {
-  upcoming: { bg: 'bg-teal-100', text: 'text-teal-800', label: 'Upcoming', icon: 'event_upcoming' },
+  upcoming: {
+    get bg() {
+      return getClassMap().bgColor('teal-100')
+    },
+    get text() {
+      return getClassMap().textColor('teal-800')
+    },
+    label: 'Upcoming',
+    icon: 'event_upcoming',
+  },
   in_progress: {
-    bg: 'bg-success-light',
-    text: 'text-success',
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
     label: 'In progress',
     icon: 'event_available',
   },
   completed: {
-    bg: 'bg-surface-secondary',
-    text: 'text-foreground-secondary',
+    get bg() {
+      return getClassMap().bgColor('surface-secondary')
+    },
+    get text() {
+      return getClassMap().textColor('foreground-secondary')
+    },
     label: 'Completed',
     icon: 'check_circle',
   },
-  cancelled: { bg: 'bg-rose-100', text: 'text-error', label: 'Cancelled', icon: 'cancel' },
+  cancelled: {
+    get bg() {
+      return getClassMap().bgColor('rose-100')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    label: 'Cancelled',
+    icon: 'cancel',
+  },
 }
 
 export function ReservationDetail() {
@@ -104,7 +130,14 @@ export function ReservationDetail() {
   if (loading) {
     return (
       <div className={cm.cn(cm.maxW('5xl'), cm.sp('px', 6), cm.sp('py', 12), cm.mxAuto)}>
-        <div className={cm.cn('aspect-[3/1] rounded-2xl bg-surface-container animate-pulse')} />
+        <div
+          className={cm.cn(
+            cm.aspectRatio([3, 1]),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container'),
+            cm.animation('pulse'),
+          )}
+        />
       </div>
     )
   }
@@ -139,7 +172,12 @@ export function ReservationDetail() {
         </p>
         <Link
           to="/reservations"
-          className={cm.cn(cm.sp('mt', 4), 'inline-block text-primary font-bold')}
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
         >
           {t('reservationDetail.backToList', {}, { defaultValue: 'Back to reservations' })}
         </Link>
@@ -157,10 +195,14 @@ export function ReservationDetail() {
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
           cm.sp('mb', 4),
-          'inline-flex items-center gap-1 text-primary hover:underline',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('reservationDetail.backToList', {}, { defaultValue: 'Back to reservations' })}
@@ -171,7 +213,13 @@ export function ReservationDetail() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.sp('mb', 8),
-          'relative overflow-hidden bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-on-primary',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('on-primary'),
         )}
       >
         <div
@@ -179,7 +227,11 @@ export function ReservationDetail() {
             cm.w(80),
             cm.h(80),
             cm.roundedFull,
-            'absolute -right-24 -top-24 bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('top', -24),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
@@ -188,11 +240,15 @@ export function ReservationDetail() {
             cm.w(64),
             cm.h(64),
             cm.roundedFull,
-            'absolute -left-20 -bottom-20 bg-accent/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -20),
+            cm.offset('bottom', -20),
+            cm.bgColor('accent', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className="relative z-10">
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
             <span
               className={cm.cn(
@@ -201,12 +257,14 @@ export function ReservationDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'uppercase tracking-widest rounded-full',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
                 theme.bg,
                 theme.text,
               )}
             >
-              <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                 {theme.icon}
               </span>
               {t(
@@ -216,7 +274,13 @@ export function ReservationDetail() {
               )}
             </span>
             {reservation.confirmation_code ? (
-              <span className={cm.cn(cm.textSize('xs'), 'tracking-widest text-on-primary/80')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary', 80),
+                )}
+              >
                 {t(
                   'reservationDetail.code',
                   { code: reservation.confirmation_code },
@@ -230,27 +294,38 @@ export function ReservationDetail() {
               cm.sp('mt', 4),
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
-              'leading-tight',
+              cm.lineHeight('tight'),
             )}
             style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
           >
             {reservation.venue_name}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-on-primary/85')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), cm.textColor('on-primary', 85))}>
             {fmtDateTime(reservation.starts_at_iso)}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-primary/70')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-primary', 70))}>
             {reservation.city}
             {reservation.guest_count ? ` · ${reservation.guest_count} guests` : ''}
           </p>
         </div>
       </section>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-2 bg-surface rounded-2xl border border-outline-variant/40',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <h2
@@ -261,35 +336,39 @@ export function ReservationDetail() {
           </h2>
           <dl className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.textSize('sm'))}>
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <dt className="text-on-surface-variant">
+              <dt className={cm.textColor('on-surface-variant')}>
                 {t('common.start', {}, { defaultValue: 'Start' })}
               </dt>
-              <dd className="font-semibold tabular-nums">
+              <dd className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
                 {fmtDateTime(reservation.starts_at_iso)}
               </dd>
             </div>
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <dt className="text-on-surface-variant">
+              <dt className={cm.textColor('on-surface-variant')}>
                 {t('reservationDetail.end', {}, { defaultValue: 'End' })}
               </dt>
-              <dd className="font-semibold tabular-nums">{fmtDateTime(reservation.ends_at_iso)}</dd>
+              <dd className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
+                {fmtDateTime(reservation.ends_at_iso)}
+              </dd>
             </div>
             {typeof reservation.guest_count === 'number' ? (
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {t('nav.guests', {}, { defaultValue: 'Guests' })}
                 </dt>
-                <dd className="font-semibold tabular-nums">{reservation.guest_count}</dd>
+                <dd className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
+                  {reservation.guest_count}
+                </dd>
               </div>
             ) : null}
             {typeof reservation.rate_unit_cents === 'number' ? (
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                <dt className="text-on-surface-variant">
+                <dt className={cm.textColor('on-surface-variant')}>
                   {reservation.rate_kind === 'day'
                     ? t('reservationDetail.dailyRate', {}, { defaultValue: 'Daily rate' })
                     : t('reservationDetail.hourlyRate', {}, { defaultValue: 'Hourly rate' })}
                 </dt>
-                <dd className="font-semibold tabular-nums">
+                <dd className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
                   {fmtPrice(reservation.rate_unit_cents)}
                 </dd>
               </div>
@@ -299,24 +378,25 @@ export function ReservationDetail() {
             className={cm.cn(
               cm.sp('mt', 5),
               cm.sp('pt', 4),
-              'border-t border-outline-variant',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.textSize('sm'),
             )}
           >
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <span className="text-on-surface-variant">
+              <span className={cm.textColor('on-surface-variant')}>
                 {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
               </span>
-              <span className="tabular-nums">
+              <span className={cm.tabularNumbers}>
                 {fmtPrice(reservation.total_cents - Math.round(reservation.total_cents * 0.0909))}
               </span>
             </div>
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <span className="text-on-surface-variant">
+              <span className={cm.textColor('on-surface-variant')}>
                 {t('reservationDetail.serviceFee', {}, { defaultValue: 'Service fee' })}
               </span>
-              <span className="tabular-nums">
+              <span className={cm.tabularNumbers}>
                 {fmtPrice(Math.round(reservation.total_cents * 0.0909))}
               </span>
             </div>
@@ -325,11 +405,12 @@ export function ReservationDetail() {
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('pt', 3),
                 cm.fontWeight('bold'),
-                'border-t border-outline-variant',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant'),
               )}
             >
               <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
-              <span className="tabular-nums">{fmtPrice(reservation.total_cents)}</span>
+              <span className={cm.tabularNumbers}>{fmtPrice(reservation.total_cents)}</span>
             </div>
           </div>
           <div
@@ -354,7 +435,11 @@ export function ReservationDetail() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
               )}
             >
               {t('reservationDetail.messageHost', {}, { defaultValue: 'Message host' })}
@@ -374,7 +459,14 @@ export function ReservationDetail() {
               />
             ) : null}
             {cancelError ? (
-              <span role="alert" className={cm.cn(cm.textSize('xs'), 'text-error font-semibold')}>
+              <span
+                role="alert"
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('error'),
+                  cm.fontWeight('semibold'),
+                )}
+              >
                 {cancelError}
               </span>
             ) : null}
@@ -384,7 +476,10 @@ export function ReservationDetail() {
         <aside
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <h2
@@ -398,20 +493,34 @@ export function ReservationDetail() {
               <img
                 src={reservation.host_avatar_url}
                 alt=""
-                className={'w-14 h-14 rounded-full object-cover'}
+                className={cm.cn(
+                  cm.w(14),
+                  cm.h(14),
+                  cm.cornerRadius('full'),
+                  cm.objectFit('cover'),
+                )}
               />
             ) : (
               <div
-                className={
-                  'w-14 h-14 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-lg'
-                }
+                className={cm.cn(
+                  cm.w(14),
+                  cm.h(14),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary', 15),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('primary'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
+                )}
               >
                 {(reservation.host_name ?? 'H').charAt(0)}
               </div>
             )}
             <div>
               <p className={cm.fontWeight('bold')}>{reservation.host_name ?? 'Host'}</p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'reservationDetail.hostMeta',
                   {},
@@ -424,7 +533,11 @@ export function ReservationDetail() {
             to={`/venue/${reservation.venue_id}`}
             className={cm.cn(
               cm.sp('mt', 5),
-              'inline-block text-primary font-bold text-sm hover:underline',
+              cm.display('inline-block'),
+              cm.textColor('primary'),
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('reservationDetail.viewVenue', {}, { defaultValue: 'View venue page →' })}

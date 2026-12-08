@@ -85,14 +85,20 @@ export function DiscussionBoardsLayout() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.fontWeight(isActive ? 'bold' : 'medium'),
-              'rounded-lg text-sm transition-colors',
+              cm.cornerRadius('lg'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
               isActive
-                ? 'bg-primary/10 text-primary'
-                : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )
           }
         >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} aria-hidden>
             {item.icon}
           </span>
           {t(item.labelKey, {}, { defaultValue: item.defaultLabel })}
@@ -112,20 +118,33 @@ export function DiscussionBoardsLayout() {
             cm.fontWeight('bold'),
             cm.sp('px', 3),
             cm.sp('mb', 2),
-            'text-[10px] uppercase tracking-[0.25em] text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {browseLabel}
         </p>
         {renderNavItems(PRIMARY_NAV)}
       </div>
-      <div className={cm.cn(cm.stack(1), 'border-t border-outline-variant/30 pt-4')}>
+      <div
+        className={cm.cn(
+          cm.stack(1),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.sp('pt', 4),
+        )}
+      >
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.sp('px', 3),
             cm.sp('mb', 2),
-            'text-[10px] uppercase tracking-[0.25em] text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {manageLabel}
@@ -144,10 +163,24 @@ export function DiscussionBoardsLayout() {
       <div
         className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }), cm.w('full'))}
       >
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+          )}
+        >
           <ThemeToggle />
         </div>
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu />
         </div>
       </div>
@@ -155,13 +188,18 @@ export function DiscussionBoardsLayout() {
         className={cm.cn(
           cm.sp('p', 4),
           cm.stack(2),
-          'rounded-2xl bg-gradient-to-br from-primary/10 to-secondary/10 border border-primary/15',
+          cm.cornerRadius('2xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary', 10),
+          cm.gradientTo('secondary', 10),
+          cm.borderWidth(),
+          cm.borderColor('primary', undefined, 15),
         )}
       >
-        <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-primary')}>
+        <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textColor('primary'))}>
           {t('nav.communityGuidelinesTitle', {}, { defaultValue: 'Community guidelines' })}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'nav.communityGuidelinesBody',
             {},
@@ -186,10 +224,24 @@ export function DiscussionBoardsLayout() {
         brand={brand}
         actions={
           <>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu />
             </div>
           </>
@@ -198,7 +250,7 @@ export function DiscussionBoardsLayout() {
       <ResponsiveAppShell.Sidebar
         navLabel={navAriaLabel}
         footer={sidebarFooter}
-        className="p-4 gap-6"
+        className={cm.cn(cm.sp('p', 4), cm.gap(6))}
       >
         <div className={cm.cn(cm.sp('px', 3), cm.sp('py', 1))}>{brand}</div>
         {navSections}
@@ -210,17 +262,27 @@ export function DiscussionBoardsLayout() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('lg'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {drawerTitle}
           </span>
         }
-        className="p-4"
+        className={cm.sp('p', 4)}
       >
         {navSections}
       </ResponsiveAppShell.Drawer>
-      <ResponsiveAppShell.Content className="mx-auto w-full max-w-[1200px] px-4 py-8 md:px-8">
+      <ResponsiveAppShell.Content
+        className={cm.cn(
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.maxW({ px: 1200 }),
+          cm.sp('px', 4),
+          cm.sp('py', 8),
+          cm.when({ from: 'md' }).sp('px', 8),
+        )}
+      >
         <Outlet />
         <div className={cm.cn(cm.sp('mt', 12))}>
           <Footer />

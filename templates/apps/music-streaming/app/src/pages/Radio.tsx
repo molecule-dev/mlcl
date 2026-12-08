@@ -127,18 +127,45 @@ export function Radio() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-12')}>
-      <header className={cm.cn('space-y-2')}>
-        <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(12, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('radio.eyebrow', {}, { defaultValue: 'Always-on stations' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
           {t('radio.heading', {}, { defaultValue: 'Radio that keeps going' })}
         </h1>
-        <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+        >
           {t(
             'radio.subheading',
             {},
@@ -150,41 +177,115 @@ export function Radio() {
         </p>
       </header>
 
-      <section className={cm.cn('space-y-4')}>
-        <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+      <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('radio.genreHeading', {}, { defaultValue: 'Genre stations' })}
         </h2>
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
+        >
           {GENRE_STATIONS.map((g) => {
             const gradient = COVER_GRADIENTS[g.cover_index % COVER_GRADIENTS.length]
             return (
               <article
                 key={g.key}
                 className={cm.cn(
-                  'relative overflow-hidden rounded-2xl text-white p-5 shadow-md hover:shadow-2xl transition-all hover:-translate-y-0.5',
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('2xl'),
+                  cm.textColor('white'),
+                  cm.sp('p', 5),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).shadow('2xl'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
                 )}
                 style={{ background: gradient, minHeight: '180px' }}
               >
                 <div
                   className={cm.cn(
-                    'absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-surface/10 blur-2xl',
+                    cm.position('absolute'),
+                    cm.offset('right', -10),
+                    cm.offset('bottom', -10),
+                    cm.w(40),
+                    cm.h(40),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 10),
+                    cm.blur('2xl'),
                   )}
                   aria-hidden="true"
                 />
-                <div className={cm.cn('relative z-10 h-full flex flex-col justify-between gap-4')}>
+                <div
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.zIndex(10),
+                    cm.h('full'),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.justifyContent('between'),
+                    cm.gap(4),
+                  )}
+                >
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-white/70">
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('white', 70),
+                      )}
+                    >
                       {t('radio.station', {}, { defaultValue: 'Station' })}
                     </p>
-                    <h3 className={cm.cn('text-xl font-extrabold tracking-tight mt-1')}>
+                    <h3
+                      className={cm.cn(
+                        cm.textSize('xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.sp('mt', 1),
+                      )}
+                    >
                       {t(`radio.station.${g.key}.label`, {}, { defaultValue: g.label })}
                     </h3>
-                    <p className={cm.cn('text-xs text-white/80 leading-relaxed mt-1 line-clamp-2')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('white', 80),
+                        cm.lineHeight('relaxed'),
+                        cm.sp('mt', 1),
+                        cm.lineClamp(2),
+                      )}
+                    >
                       {t(`radio.station.${g.key}.description`, {}, { defaultValue: g.description })}
                     </p>
                   </div>
-                  <div className={cm.cn('flex items-center justify-between')}>
-                    <span className="text-[10px] font-mono tabular-nums text-white/70">
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                    )}
+                  >
+                    <span
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        cm.textColor('white', 70),
+                      )}
+                    >
                       {g.bpm}
                     </span>
                     <button
@@ -193,7 +294,17 @@ export function Radio() {
                         void handlePlayStation(g.key)
                       }}
                       className={cm.cn(
-                        'w-11 h-11 rounded-full bg-surface text-on-surface flex items-center justify-center shadow-lg hover:scale-105 transition-transform',
+                        cm.w(11),
+                        cm.h(11),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface'),
+                        cm.textColor('on-surface'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.shadow('lg'),
+                        cm.when({ on: 'hover' }).scale(105),
+                        cm.transition('transform'),
                       )}
                       aria-label={t(
                         'radio.playStationAria',
@@ -201,7 +312,9 @@ export function Radio() {
                         { defaultValue: 'Play {{station}} station' },
                       )}
                     >
-                      <span className="material-symbols-outlined text-[24px]">play_arrow</span>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}>
+                        play_arrow
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -211,17 +324,30 @@ export function Radio() {
         </div>
       </section>
 
-      <section className={cm.cn('space-y-4')}>
-        <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+      <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('radio.artistHeading', {}, { defaultValue: 'Artist radio' })}
         </h2>
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 8), 'text-on-surface-variant text-sm')}>
+          <p
+            className={cm.cn(cm.sp('py', 8), cm.textColor('on-surface-variant'), cm.textSize('sm'))}
+          >
             {t('radio.loading', {}, { defaultValue: 'Loading artists…' })}
           </p>
         ) : (
           <ul
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(2),
+              cm.when({ from: 'sm' }).gridColumns(3),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
           >
             {artists.map((a) => {
               const gradient = COVER_GRADIENTS[(a.cover_index ?? 1) % COVER_GRADIENTS.length]
@@ -230,37 +356,75 @@ export function Radio() {
                   <Link
                     to={`/artists/${a.id}`}
                     className={cm.cn(
-                      'flex items-center gap-3 p-3 rounded-2xl bg-surface-container-lowest hover:shadow-lg transition-all hover:-translate-y-0.5 group',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
+                      cm.sp('p', 3),
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.when({ on: 'hover' }).shadow('lg'),
+                      cm.transition('all'),
+                      cm.when({ on: 'hover' }).translateY(-0.5),
+                      'group',
                     )}
                   >
                     <div
                       className={cm.cn(
-                        'w-14 h-14 rounded-full shrink-0 flex items-center justify-center',
+                        cm.w(14),
+                        cm.h(14),
+                        cm.cornerRadius('full'),
+                        cm.flexShrink(0),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
                       )}
                       style={{ background: gradient }}
                       aria-hidden="true"
                     >
                       <span
                         className={cm.cn(
-                          'material-symbols-outlined text-[24px] text-white/70 group-hover:scale-110 transition-transform',
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 24 }),
+                          cm.textColor('white', 70),
+                          cm.when({ group: 'hover' }).scale(110),
+                          cm.transition('transform'),
                         )}
                       >
                         radio
                       </span>
                     </div>
-                    <div className={cm.cn('min-w-0 flex-1')}>
-                      <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {t('radio.artistRadioLabel', {}, { defaultValue: 'Artist radio' })}
                       </p>
                       <p
                         className={cm.cn(
-                          'text-sm font-extrabold tracking-tight truncate group-hover:text-primary transition-colors',
+                          cm.textSize('sm'),
+                          cm.fontWeight('extrabold'),
+                          cm.letterSpacing('tight'),
+                          cm.textTruncate,
+                          cm.when({ group: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         {a.name}
                       </p>
                       {a.genres && a.genres.length > 0 && (
-                        <p className="text-[11px] text-on-surface-variant truncate">
+                        <p
+                          className={cm.cn(
+                            cm.textSize({ px: 11 }),
+                            cm.textColor('on-surface-variant'),
+                            cm.textTruncate,
+                          )}
+                        >
                           {a.genres.slice(0, 2).join(' · ')}
                         </p>
                       )}

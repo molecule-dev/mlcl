@@ -15,7 +15,9 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'bg-background bg-quote-pattern text-on-background',
+        cm.bgColor('background'),
+        'bg-quote-pattern',
+        cm.textColor('on-background'),
       )}
     >
       <div
@@ -24,25 +26,54 @@ export function NotFound() {
           cm.textCenter,
           cm.stack(6),
           cm.sp('p', 10),
-          'rounded-2xl bg-surface border border-outline-variant shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.shadow('sm'),
         )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: 'A blank page' })}
         </p>
-        <h1 className={cm.cn('text-7xl font-extrabold tracking-tighter font-serif text-primary')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('7xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.fontFamily('serif'),
+            cm.textColor('primary'),
+          )}
+        >
           404
         </h1>
-        <h2 className={cm.cn('text-2xl font-extrabold tracking-tight font-serif text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('serif'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('notFound.title', {}, { defaultValue: 'This chapter has not been written yet.' })}
         </h2>
-        <p className={cm.cn(cm.textMuted, 'leading-relaxed font-serif italic')}>
+        <p
+          className={cm.cn(
+            cm.textMuted,
+            cm.lineHeight('relaxed'),
+            cm.fontFamily('serif'),
+            cm.italic,
+          )}
+        >
           {t(
             'notFound.body',
             { app: APP_NAME },
@@ -63,7 +94,12 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'rounded-full bg-primary text-white hover:bg-primary-dark transition-colors shadow-sm',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
+              cm.shadow('sm'),
             )}
           >
             {t('auth.backToHome', {}, { defaultValue: 'Back to home' })}
@@ -74,7 +110,12 @@ export function NotFound() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.goDashboard', {}, { defaultValue: 'Open dashboard' })}

@@ -41,21 +41,33 @@ export function SubBadge({ sub, variant = 'card', onJoin }: SubBadgeProps) {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('p', 2),
-          'rounded-lg hover:bg-primary/5 transition-colors group',
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('primary', 5),
+          cm.transition('colors'),
+          'group',
         )}
       >
         <Monogram letter={initial} accent={accent} size={32} />
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}>
           <span
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-on-surface group-hover:text-primary transition-colors truncate',
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.textTruncate,
             )}
           >
             c/{sub.name}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {t(
               'subBadge.memberCount',
               { count: formatCount(sub.member_count) },
@@ -72,18 +84,29 @@ export function SubBadge({ sub, variant = 'card', onJoin }: SubBadgeProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 5),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-md transition-all group',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        'group',
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
         <Monogram letter={initial} accent={accent} size={48} />
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}>
           <Link
             to={`/subs/${sub.slug}`}
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('lg'),
-              'text-on-surface group-hover:text-primary transition-colors truncate',
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.textTruncate,
             )}
           >
             c/{sub.name}
@@ -92,7 +115,10 @@ export function SubBadge({ sub, variant = 'card', onJoin }: SubBadgeProps) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-on-surface-variant uppercase tracking-widest tabular-nums',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.tabularNumbers,
             )}
           >
             {t(
@@ -107,7 +133,9 @@ export function SubBadge({ sub, variant = 'card', onJoin }: SubBadgeProps) {
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'text-on-surface-variant line-clamp-2 leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineClamp(2),
+            cm.lineHeight('relaxed'),
           )}
         >
           {sub.description}
@@ -123,10 +151,20 @@ export function SubBadge({ sub, variant = 'card', onJoin }: SubBadgeProps) {
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest transition-colors',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('colors'),
             sub.joined
-              ? 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
-              : 'bg-primary text-on-primary hover:bg-primary-hover',
+              ? cm.cn(
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                )
+              : cm.cn(
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                ),
           )}
           aria-pressed={!!sub.joined}
         >
@@ -147,7 +185,8 @@ function Monogram({ letter, accent, size }: { letter: string; accent: string; si
         cm.flex({ align: 'center', justify: 'center' }),
         cm.fontWeight('bold'),
         cm.roundedFull,
-        'text-white shrink-0',
+        cm.textColor('white'),
+        cm.flexShrink(0),
       )}
       style={{
         width: size,

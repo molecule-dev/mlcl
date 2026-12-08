@@ -118,19 +118,35 @@ export function Applications() {
         })}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('applications.eyebrow', {}, { defaultValue: 'Your pipeline' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('applications.heading', {}, { defaultValue: 'My applications' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'applications.subheading',
               {},
@@ -148,10 +164,18 @@ export function Applications() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl border border-outline-variant/30 text-on-surface hover:bg-surface-container-low transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             search
           </span>
           {t('applications.findMore', {}, { defaultValue: 'Find more roles' })}
@@ -164,16 +188,34 @@ export function Applications() {
             key={stage}
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
               <ApplicationStatusPill status={stage} size="xs" />
-              <span className={cm.cn('text-3xl font-extrabold tabular-nums text-on-surface')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {counts[stage]}
               </span>
             </div>
-            <p className={cm.cn('mt-2 text-xs font-medium text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize('xs'),
+                cm.fontWeight('medium'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 `applications.kpi.${stage}`,
                 {},
@@ -196,7 +238,11 @@ export function Applications() {
       <div className={cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' })}>
         <span
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('applications.filterLabel', {}, { defaultValue: 'Filter' })}
@@ -209,10 +255,17 @@ export function Applications() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.textSize('xs'),
-              'min-h-[40px] rounded-full font-bold transition-all',
+              cm.minH({ px: 40 }),
+              cm.cornerRadius('full'),
+              cm.fontWeight('bold'),
+              cm.transition('all'),
               filter === o.value
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {t(`applications.filter.${o.value || 'all'}`, {}, { defaultValue: o.defaultLabel })}
@@ -222,7 +275,12 @@ export function Applications() {
 
       <section
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         {loading ? (
@@ -231,7 +289,7 @@ export function Applications() {
               cm.sp('py', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('applications.loading', {}, { defaultValue: 'Loading\u2026' })}
@@ -249,7 +307,7 @@ export function Applications() {
           />
         ) : apps.length === 0 ? (
           <div className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textSize('sm'), cm.stack(3))}>
-            <p className={cm.cn('text-on-surface-variant')}>
+            <p className={cm.cn(cm.textColor('on-surface-variant'))}>
               {t(
                 'applications.empty',
                 {},
@@ -261,14 +319,19 @@ export function Applications() {
             <Link
               to="/jobs"
               className={cm.cn(
-                'inline-flex min-h-[32px] items-center text-primary font-bold hover:underline',
+                cm.display('inline-flex'),
+                cm.minH({ px: 32 }),
+                cm.alignItems('center'),
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('applications.emptyCta', {}, { defaultValue: 'Browse roles \u2192' })}
             </Link>
           </div>
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant/20')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {apps.map((a) => {
               const s = normalizeStatus(a.status)
               return (
@@ -278,14 +341,20 @@ export function Applications() {
                     cm.sp('px', 5),
                     cm.sp('py', 4),
                     cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
-                    'hover:bg-surface-container-low transition-colors',
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <div className={cm.cn('min-w-0 flex-1')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                     <Link
                       to={a.job?.id ? `/jobs/${a.job.id}` : `/jobs/${a.job_id}`}
                       className={cm.cn(
-                        'text-sm font-bold tracking-tight text-on-surface hover:text-primary transition-colors',
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {a.job?.title ||
@@ -297,7 +366,7 @@ export function Applications() {
                     </Link>
                     {a.job?.company_name ? (
                       <p
-                        className={cm.cn('text-xs font-semibold')}
+                        className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}
                         style={{ color: 'var(--color-company)' }}
                       >
                         {a.job.company_name}
@@ -307,7 +376,12 @@ export function Applications() {
                   <ApplicationStatusPill status={s} size="xs" />
                   <span
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant tabular-nums',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {relativeTime(t, a.created_at)}
@@ -318,11 +392,17 @@ export function Applications() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className={cm.cn(
-                        'inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[14px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                         aria-hidden="true"
                       >
                         description

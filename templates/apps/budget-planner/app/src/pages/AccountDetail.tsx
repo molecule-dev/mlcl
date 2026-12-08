@@ -180,33 +180,48 @@ export function AccountDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   }
   if (error || !account) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('accountDetail.notFound', {}, { defaultValue: 'Account not found.' })}
       </div>
     )
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
-      <Link to="/accounts" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
+      <Link
+        to="/accounts"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('accountDetail.back', {}, { defaultValue: 'All accounts' })}
       </Link>
 
       {editing ? (
-        <form onSubmit={save} className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-3')}>
+        <form
+          onSubmit={save}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(3, 'vertical'))}
+        >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('accountDetail.editHeading', {}, { defaultValue: 'Edit account' })}
           </h2>
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.display('block'),
+                cm.sp('mb', 1),
+              )}
             >
               {t('form.name', {}, { defaultValue: 'Name' })}
             </span>
@@ -216,17 +231,20 @@ export function AccountDetail() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             />
           </label>
           <div className={cm.grid({ cols: 2, gap: 'md' })}>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -238,16 +256,19 @@ export function AccountDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               />
             </label>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -260,14 +281,22 @@ export function AccountDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               />
             </label>
           </div>
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.display('block'),
+                cm.sp('mb', 1),
+              )}
             >
               {t('accountDetail.openingBalance', {}, { defaultValue: 'Opening balance' })}
             </span>
@@ -279,11 +308,19 @@ export function AccountDetail() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             />
             <span
-              className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'block text-on-surface-variant')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.display('block'),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               {t(
                 'accountDetail.openingBalanceHint',
@@ -316,7 +353,7 @@ export function AccountDetail() {
             </span>
           </label>
           {editError ? (
-            <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {editError}
             </p>
           ) : null}
@@ -332,7 +369,9 @@ export function AccountDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'text-error hover:bg-error/10 rounded-md',
+                cm.textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('error', 10),
+                cm.cornerRadius('md'),
               )}
               data-testid="account-delete"
             >
@@ -346,7 +385,10 @@ export function AccountDetail() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.fontWeight('medium'),
-                  'border border-outline rounded-md hover:bg-surface-container',
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -358,7 +400,10 @@ export function AccountDetail() {
                   cm.sp('px', 5),
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-testid="account-save"
               >
@@ -388,14 +433,24 @@ export function AccountDetail() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('extrabold'),
-                    'rounded-full bg-on-surface-variant/15 text-on-surface-variant uppercase tracking-widest',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('on-surface-variant', 15),
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('accountDetail.closedBadge', {}, { defaultValue: 'Closed' })}
                 </span>
               ) : null}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {[account.institution, account.mask ? `••${account.mask}` : null]
                 .filter(Boolean)
                 .join(' · ')}
@@ -406,8 +461,8 @@ export function AccountDetail() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'tabular-nums',
-                account.balance_cents < 0 ? 'text-error' : '',
+                cm.tabularNumbers,
+                account.balance_cents < 0 ? cm.textColor('error') : '',
               )}
               data-testid="account-balance"
             >
@@ -421,7 +476,10 @@ export function AccountDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
                 cm.textSize('sm'),
-                'border border-outline rounded-md hover:bg-surface-container',
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
               data-testid="account-edit"
             >
@@ -431,30 +489,33 @@ export function AccountDetail() {
         </header>
       )}
 
-      <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+      <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
         <header
           className={cm.cn(
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'bg-surface-container border-b border-outline-variant',
+            cm.bgColor('surface-container'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('nav.transactions', {}, { defaultValue: 'Transactions' })}
           </h2>
         </header>
         {txs.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('accountDetail.empty', {}, { defaultValue: 'No transactions yet.' })}
           </p>
         ) : (
-          <ul className="divide-y divide-outline-variant">
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
             {txs.map((tx) => (
               <li key={tx.id}>
                 <Link
@@ -463,13 +524,13 @@ export function AccountDetail() {
                     cm.sp('px', 5),
                     cm.sp('py', 3),
                     cm.flex({ align: 'center', justify: 'between' }),
-                    'hover:bg-surface-container',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                   data-testid={`tx-row-${tx.id}`}
                 >
-                  <div className={cm.cn('min-w-0 flex-1')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                     <p className={cm.fontWeight('medium')}>{tx.payee}</p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {fmtDate(tx.posted_at)} · {tx.category} ·{' '}
                       {tx.cleared
                         ? t('accountDetail.cleared', {}, { defaultValue: 'cleared' })
@@ -480,8 +541,8 @@ export function AccountDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'tabular-nums',
-                      tx.amount_cents >= 0 ? 'text-success' : '',
+                      cm.tabularNumbers,
+                      tx.amount_cents >= 0 ? cm.textColor('success') : '',
                     )}
                   >
                     {fmt(tx.amount_cents)}

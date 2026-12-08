@@ -70,7 +70,10 @@ export function AssetAllocationDonut({ slices, totalCents }: AssetAllocationDonu
     <div
       className={cm.cn(
         cm.sp('p', 8),
-        'bg-surface-container-lowest rounded-[2rem] border border-outline-variant/40',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <header className={cm.sp('mb', 6)}>
@@ -78,7 +81,9 @@ export function AssetAllocationDonut({ slices, totalCents }: AssetAllocationDonu
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('assetAllocationDonut.label', {}, { defaultValue: 'Asset Allocation' })}
@@ -88,18 +93,25 @@ export function AssetAllocationDonut({ slices, totalCents }: AssetAllocationDonu
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('assetAllocationDonut.heading', {}, { defaultValue: 'How your money is invested' })}
         </h3>
       </header>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'flex-wrap')}>
-        <div className={cm.cn('relative w-[160px] h-[160px] shrink-0')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), cm.flexWrap('wrap'))}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.w({ px: 160 }),
+            cm.h({ px: 160 }),
+            cm.flexShrink(0),
+          )}
+        >
           <svg
             viewBox="0 0 160 160"
-            className={cm.cn(cm.w('full'), cm.h('full'), '-rotate-90')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.rotate(-90))}
             aria-hidden="true"
           >
             <circle
@@ -126,14 +138,17 @@ export function AssetAllocationDonut({ slices, totalCents }: AssetAllocationDonu
           </svg>
           <div
             className={cm.cn(
-              'absolute inset-0',
+              cm.position('absolute'),
+              cm.inset(0),
               cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nav.total', {}, { defaultValue: 'Total' })}
@@ -142,7 +157,8 @@ export function AssetAllocationDonut({ slices, totalCents }: AssetAllocationDonu
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('bold'),
-                'tabular-nums text-on-surface',
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
               )}
             >
               {fmtUsd(totalCents)}
@@ -150,7 +166,7 @@ export function AssetAllocationDonut({ slices, totalCents }: AssetAllocationDonu
           </div>
         </div>
 
-        <ul className={cm.cn('flex-1 min-w-[220px]', cm.stack(2))}>
+        <ul className={cm.cn(cm.flexFactor(1), cm.minW({ px: 220 }), cm.stack(2))}>
           {safeSlices.map((s) => (
             <li
               key={s.label}
@@ -158,17 +174,29 @@ export function AssetAllocationDonut({ slices, totalCents }: AssetAllocationDonu
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-xl hover:bg-surface-container/60 transition-colors',
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'hover' }).bgColor('surface-container', 60),
+                cm.transition('colors'),
               )}
             >
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
-                  className={cm.cn('block w-3 h-3 rounded-full shrink-0')}
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.w(3),
+                    cm.h(3),
+                    cm.cornerRadius('full'),
+                    cm.flexShrink(0),
+                  )}
                   style={{ backgroundColor: s.color }}
                   aria-hidden="true"
                 />
                 <span
-                  className={cm.cn(cm.fontWeight('medium'), cm.textSize('sm'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.fontWeight('medium'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {s.label}
                 </span>
@@ -176,13 +204,17 @@ export function AssetAllocationDonut({ slices, totalCents }: AssetAllocationDonu
               <div
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant tabular-nums text-right',
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                  cm.textAlign('right'),
                 )}
               >
-                <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                   {s.pct.toFixed(1)}%
                 </span>
-                <span className={cm.cn('block', cm.textSize('xs'))}>{fmtUsd(s.value_cents)}</span>
+                <span className={cm.cn(cm.display('block'), cm.textSize('xs'))}>
+                  {fmtUsd(s.value_cents)}
+                </span>
               </div>
             </li>
           ))}

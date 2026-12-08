@@ -25,23 +25,51 @@ export interface MeetingCardProps {
 
 const STATUS_STYLES: Record<MeetingCardStatus, { dot: string; pill: string; label: string }> = {
   upcoming: {
-    dot: 'bg-secondary',
-    pill: 'bg-secondary/10 text-secondary',
+    get dot() {
+      return getClassMap().bgColor('secondary')
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary', 10),
+        getClassMap().textColor('secondary'),
+      )
+    },
     label: 'Upcoming',
   },
   live: {
-    dot: 'bg-success animate-pulse',
-    pill: 'bg-success/15 text-success',
+    get dot() {
+      return getClassMap().cn(getClassMap().bgColor('success'), getClassMap().animation('pulse'))
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success', 15),
+        getClassMap().textColor('success'),
+      )
+    },
     label: 'Live now',
   },
   ended: {
-    dot: 'bg-on-surface-variant/40',
-    pill: 'bg-on-surface-variant/10 text-on-surface-variant',
+    get dot() {
+      return getClassMap().bgColor('on-surface-variant', 40)
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('on-surface-variant', 10),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
     label: 'Ended',
   },
   recurring: {
-    dot: 'bg-tertiary',
-    pill: 'bg-tertiary/10 text-tertiary',
+    get dot() {
+      return getClassMap().bgColor('tertiary')
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('tertiary', 10),
+        getClassMap().textColor('tertiary'),
+      )
+    },
     label: 'Recurring',
   },
 }
@@ -73,32 +101,45 @@ export function MeetingCard({
         cm.sp('p', 5),
         // Stack vertically on phones (time above, actions below-right);
         // editorial row from sm up.
-        'flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6',
+        cm.flexDirection('col'),
+        cm.alignItems('start'),
+        cm.gap(3),
+        cm.when({ from: 'sm' }).flexDirection('row'),
+        cm.when({ from: 'sm' }).alignItems('center'),
+        cm.when({ from: 'sm' }).gap(6),
         cm.accentCard({ tone: 'primary' }),
-        'group bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+        'group',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
       )}
     >
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-[88px] shrink-0')}>
+      <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW({ px: 88 }), cm.flexShrink(0))}>
         <span className={cm.accentCardLabel({ tone: 'primary' })}>{timeLabel}</span>
         {durationLabel && (
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant mt-1',
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
             )}
           >
             {durationLabel}
           </span>
         )}
       </div>
-      <div className={cm.cn(cm.flex1, cm.stack(1), 'min-w-0')}>
+      <div className={cm.cn(cm.flex1, cm.stack(1), cm.minW(0))}>
         <div className={cm.flex({ align: 'center', gap: 3 })}>
           <h3
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'text-on-surface truncate',
+              cm.textColor('on-surface'),
+              cm.textTruncate,
             )}
           >
             {title}
@@ -107,35 +148,70 @@ export function MeetingCard({
             className={cm.cn(
               cm.flex({ align: 'center', gap: 1 }),
               cm.sp('px', 2),
-              'py-0.5 text-[10px] font-black uppercase tracking-widest rounded-full shrink-0',
+              cm.sp('py', 0.5),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.flexShrink(0),
               styles.pill,
             )}
           >
-            <span className={cm.cn('w-1.5 h-1.5 rounded-full', styles.dot)} />
+            <span className={cm.cn(cm.w(1.5), cm.h(1.5), cm.cornerRadius('full'), styles.dot)} />
             {styles.label}
           </span>
         </div>
         {subtitle && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate')}>{subtitle}</p>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
+            {subtitle}
+          </p>
         )}
       </div>
       <div
-        className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'self-end sm:self-auto shrink-0')}
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 4 }),
+          cm.alignSelf('end'),
+          cm.when({ from: 'sm' }).alignSelf('auto'),
+          cm.flexShrink(0),
+        )}
       >
-        <div className={'flex -space-x-2'}>
+        <div className={cm.cn(cm.display('flex'), cm.spaceBetween(-2, 'horizontal'))}>
           {visible.map((a) => (
             <div
               key={a.id}
-              className={
-                'w-7 h-7 rounded-full border-2 border-surface bg-primary-container flex items-center justify-center text-[10px] font-bold text-on-primary-container'
-              }
+              className={cm.cn(
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('surface'),
+                cm.bgColor('primary-container'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary-container'),
+              )}
               title={a.name}
             >
               {a.avatarUrl ? (
                 <img
                   src={a.avatarUrl}
                   alt=""
-                  className={'w-full h-full rounded-full object-cover'}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.h('full'),
+                    cm.cornerRadius('full'),
+                    cm.objectFit('cover'),
+                  )}
                 />
               ) : (
                 a.name.charAt(0)
@@ -144,9 +220,20 @@ export function MeetingCard({
           ))}
           {overflow > 0 && (
             <div
-              className={
-                'w-7 h-7 rounded-full border-2 border-surface bg-surface-container flex items-center justify-center text-[10px] font-bold text-on-surface-variant'
-              }
+              className={cm.cn(
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('surface'),
+                cm.bgColor('surface-container'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               +{overflow}
             </div>
@@ -161,7 +248,10 @@ export function MeetingCard({
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
             cm.roundedFull,
-            'bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
           )}
         >
           {primaryLabel}
@@ -173,10 +263,16 @@ export function MeetingCard({
             aria-label={t('nav.details', {}, { defaultValue: 'Details' })}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-9 h-9 rounded-full text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors',
+              cm.w(9),
+              cm.h(9),
+              cm.cornerRadius('full'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
-            <span className={'material-symbols-outlined text-lg'}>arrow_forward</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>arrow_forward</span>
           </button>
         )}
       </div>

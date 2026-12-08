@@ -209,12 +209,12 @@ export function Settings() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}>
       <header>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subheading',
             {},
@@ -227,12 +227,17 @@ export function Settings() {
 
       <AccountSettings />
 
-      <form onSubmit={saveCompany} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-6')}>
+      <form
+        onSubmit={saveCompany}
+        className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(6, 'vertical'))}
+      >
         <div>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('settings.company.heading', {}, { defaultValue: 'Company & tax' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'settings.company.subheading',
               {},
@@ -244,7 +249,7 @@ export function Settings() {
         </div>
 
         {/* Design section 1 — Business Identity */}
-        <div className={cm.cn('space-y-4')}>
+        <div className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <h3 className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.fontWeight('semibold'))}>
             <GlyphTile icon="domain" />{' '}
             <span>
@@ -266,7 +271,7 @@ export function Settings() {
         </div>
 
         {/* Design section 2 — Address & Contact */}
-        <div className={cm.cn('space-y-4')}>
+        <div className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <h3 className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.fontWeight('semibold'))}>
             <GlyphTile icon="location_on" />{' '}
             <span>
@@ -289,7 +294,7 @@ export function Settings() {
         </div>
 
         {/* Design section 3 — Currency & Locale */}
-        <div className={cm.cn('space-y-4')}>
+        <div className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <h3 className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.fontWeight('semibold'))}>
             <GlyphTile icon="language" />{' '}
             <span>
@@ -313,7 +318,7 @@ export function Settings() {
         </div>
 
         {/* Design section 4 — Invoice Defaults */}
-        <div className={cm.cn('space-y-4')}>
+        <div className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <h3 className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.fontWeight('semibold'))}>
             <GlyphTile icon="description" />{' '}
             <span>
@@ -348,7 +353,7 @@ export function Settings() {
               options={PAYMENT_TERMS.map((pt) => ({ value: pt.value, label: pt.label }))}
               onChange={(v) => setCompanyDraft((p) => ({ ...p, payment_terms: v }))}
             />
-            <div className={cm.cn('space-y-2', cm.sp('pt', 6))}>
+            <div className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.sp('pt', 6))}>
               <FieldCheckbox
                 label={t('settings.company.lateFee', {}, { defaultValue: 'Apply late fee' })}
                 checked={companyDraft.invoice_late_fee_enabled ?? false}
@@ -365,7 +370,7 @@ export function Settings() {
 
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', justify: 'between' }))}>
           {companySaved ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-success')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}>
               {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
             </p>
           ) : (
@@ -378,7 +383,10 @@ export function Settings() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {companySaving
@@ -392,7 +400,7 @@ export function Settings() {
         </div>
       </form>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('nav.integrations', {}, { defaultValue: 'Integrations' })}
@@ -406,18 +414,22 @@ export function Settings() {
               cm.sp('py', 1),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container disabled:opacity-50',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('settings.integrations.addCta', {}, { defaultValue: 'Add integration' })}
           </button>
         </div>
         {integrationsLoading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : integrations.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t(
               'settings.integrations.empty',
               {},
@@ -425,19 +437,21 @@ export function Settings() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {integrations.map((i) => (
               <li
                 key={i.id}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('py', 2),
-                  'border-b border-outline-variant last:border-b-0',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
                 )}
               >
                 <div>
                   <p className={cm.fontWeight('medium')}>{i.name}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {i.status === 'connected'
                       ? t(
                           'settings.integrations.connectedAt',
@@ -463,7 +477,8 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.textPrimary,
-                    'hover:underline disabled:opacity-50',
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {i.status === 'connected'
@@ -476,7 +491,7 @@ export function Settings() {
         )}
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {t('nav.team', {}, { defaultValue: 'Team' })}
@@ -490,7 +505,10 @@ export function Settings() {
               cm.sp('py', 1),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {showInvite
@@ -498,7 +516,7 @@ export function Settings() {
               : t('settings.team.inviteCta', {}, { defaultValue: 'Invite teammate' })}
           </button>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.team.body',
             { count: team.length },
@@ -508,7 +526,13 @@ export function Settings() {
         {showInvite ? (
           <form
             onSubmit={inviteMember}
-            className={cm.cn(cm.sp('p', 4), 'border border-outline-variant rounded-md space-y-2')}
+            className={cm.cn(
+              cm.sp('p', 4),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.spaceBetween(2, 'vertical'),
+            )}
           >
             <Field
               label={t('form.name', {}, { defaultValue: 'Name' })}
@@ -538,7 +562,10 @@ export function Settings() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {inviteSubmitting
@@ -549,27 +576,29 @@ export function Settings() {
           </form>
         ) : null}
         {teamLoading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : team.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('settings.team.empty', {}, { defaultValue: 'No teammates yet.' })}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {team.map((m) => (
               <li
                 key={m.id}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('py', 2),
-                  'border-b border-outline-variant last:border-b-0',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
                 )}
               >
                 <div>
                   <p className={cm.fontWeight('medium')}>{m.name}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {m.email} · {m.role}
                   </p>
                 </div>
@@ -588,7 +617,10 @@ export function Settings() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'min-h-[36px] rounded-md bg-error text-on-error',
+                        cm.minH({ px: 36 }),
+                        cm.cornerRadius('md'),
+                        cm.bgColor('error'),
+                        cm.textColor('on-error'),
                       )}
                     >
                       {t('settings.team.confirmRemove', {}, { defaultValue: 'Confirm' })}
@@ -598,7 +630,8 @@ export function Settings() {
                       onClick={() => setConfirmRemoveId(null)}
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant hover:underline',
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -608,7 +641,11 @@ export function Settings() {
                   <button
                     type="button"
                     onClick={() => setConfirmRemoveId(m.id)}
-                    className={cm.cn(cm.textSize('sm'), 'text-error hover:underline')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                    )}
                   >
                     {t('common.remove', {}, { defaultValue: 'Remove' })}
                   </button>
@@ -619,11 +656,11 @@ export function Settings() {
         )}
       </section>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('footer.language', {}, { defaultValue: 'Language' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'common.chooseTheLanguage',
             {},
@@ -632,12 +669,16 @@ export function Settings() {
         </p>
         <LanguagePicker />
       </section>
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},
@@ -661,8 +702,15 @@ interface FieldProps {
 function Field({ label, value, onChange, type = 'text' }: FieldProps) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -673,7 +721,10 @@ function Field({ label, value, onChange, type = 'text' }: FieldProps) {
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -693,8 +744,15 @@ function FieldSelect({ label, value, options, onChange }: FieldSelectProps) {
   // options (e.g. a fiscal-year start saved before the select existed).
   const known = options.some((o) => o.value === value)
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <select
@@ -703,7 +761,11 @@ function FieldSelect({ label, value, options, onChange }: FieldSelectProps) {
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md bg-surface',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.bgColor('surface'),
         )}
       >
         {!known && value ? <option value={value}>{value}</option> : null}
@@ -731,7 +793,7 @@ function FieldCheckbox({ label, checked, onChange }: FieldCheckboxProps) {
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className={cm.cn('h-4 w-4')}
+        className={cm.cn(cm.h(4), cm.w(4))}
       />
       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{label}</span>
     </label>
@@ -745,11 +807,17 @@ function GlyphTile({ icon }: { icon: string }) {
     <span
       className={cm.cn(
         cm.sp('p', 1),
-        'rounded-md bg-surface-container flex items-center justify-center',
+        cm.cornerRadius('md'),
+        cm.bgColor('surface-container'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
       )}
       aria-hidden="true"
     >
-      <span className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}>
+      <span
+        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('on-surface-variant'))}
+      >
         {icon}
       </span>
     </span>

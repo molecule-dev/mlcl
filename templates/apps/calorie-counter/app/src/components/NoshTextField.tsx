@@ -29,19 +29,35 @@ export const NoshTextField = forwardRef<HTMLInputElement, NoshTextFieldProps>(
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
         <label
           htmlFor={fieldId}
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
         >
           {label}
         </label>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <input
             ref={ref}
             id={fieldId}
             type={inputType}
             className={cm.cn(
               cm.sp('px', 4),
-              'w-full h-[44px] rounded-lg border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all text-on-surface bg-surface tabular-nums',
-              withPasswordToggle ? 'pr-12' : '',
+              cm.w('full'),
+              cm.h({ px: 44 }),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.outline('none'),
+              cm.transition('all'),
+              cm.textColor('on-surface'),
+              cm.bgColor('surface'),
+              cm.tabularNumbers,
+              withPasswordToggle ? cm.sp('pr', 12) : '',
               className,
             )}
             {...props}
@@ -56,10 +72,17 @@ export const NoshTextField = forwardRef<HTMLInputElement, NoshTextFieldProps>(
                   : t('auth.showPassword', {}, { defaultValue: 'Show password' })
               }
               className={cm.cn(
-                'absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface focus:outline-none p-1',
+                cm.position('absolute'),
+                cm.offset('right', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.sp('p', 1),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-xl')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
                 {revealed ? 'visibility' : 'visibility_off'}
               </span>
             </button>

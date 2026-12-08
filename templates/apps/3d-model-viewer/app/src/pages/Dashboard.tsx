@@ -64,7 +64,14 @@ function Dashboard() {
   const userName = user?.name ?? user?.email?.split('@')[0] ?? 'Alex'
 
   return (
-    <div className={cm.cn('bg-surface text-on-surface font-body antialiased')}>
+    <div
+      className={cm.cn(
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.antialiased,
+      )}
+    >
       {/* Page top bar — md+ chrome riding inside the shell's Content (the
           shell's mobile TopBar replaces it below the breakpoint). */}
       <DashboardTopBar />
@@ -74,7 +81,9 @@ function Dashboard() {
           cm.maxW('7xl'),
           cm.mxAuto,
           cm.stack(12),
-          'pt-6 pb-24 md:pb-24',
+          cm.sp('pt', 6),
+          cm.sp('pb', 24),
+          cm.when({ from: 'md' }).sp('pb', 24),
         )}
       >
         {/* Welcome Header */}
@@ -84,12 +93,22 @@ function Dashboard() {
         {/* Recent Models */}
         <section>
           <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
-            <h3 className={cm.cn(cm.textSize('xl'), 'font-headline text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('dashboard.recentModels', {}, { defaultValue: 'Recent Models' })}
             </h3>
             <Link
               className={cm.cn(
-                'text-sm font-medium text-primary hover:text-primary-container transition-colors',
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary-container'),
+                cm.transition('colors'),
               )}
               to="/models"
             >
@@ -100,7 +119,10 @@ function Dashboard() {
             className={cm.cn(
               cm.flex({ gap: 6 }),
               cm.sp('pb', 8),
-              'overflow-x-auto hide-scrollbar -mb-8 snap-x',
+              cm.overflow('auto', 'x'),
+              cm.hideScrollbar,
+              cm.sp('mb', -8),
+              cm.snapType('x'),
             )}
           >
             {modelsLoading
@@ -108,21 +130,31 @@ function Dashboard() {
                   <div
                     key={i}
                     className={cm.cn(
-                      'min-w-[320px] snap-start bg-surface-container-lowest rounded-xl animate-pulse',
+                      cm.minW({ px: 320 }),
+                      cm.snapAlign('start'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.cornerRadius('xl'),
+                      cm.animation('pulse'),
                     )}
                     style={{ minHeight: 200 }}
                     aria-hidden="true"
                   />
                 ))
               : recentModels.map((model) => (
-                  <Link key={model.id} to={`/models/${model.id}`} className="contents">
+                  <Link
+                    key={model.id}
+                    to={`/models/${model.id}`}
+                    className={cm.display('contents')}
+                  >
                     <ModelCard model={model} />
                   </Link>
                 ))}
           </div>
         </section>
         {/* Bottom Section: Activity & Storage */}
-        <section className={cm.cn(cm.grid({ cols: 1, gap: 8 }), 'lg:grid-cols-3')}>
+        <section
+          className={cm.cn(cm.grid({ cols: 1, gap: 8 }), cm.when({ from: 'lg' }).gridColumns(3))}
+        >
           {/* Activity Feed */}
           <ActivityFeed />
           {/* Storage Breakdown */}

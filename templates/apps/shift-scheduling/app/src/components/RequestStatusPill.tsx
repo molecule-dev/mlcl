@@ -11,9 +11,18 @@ export function RequestStatusPill({ status }: { status: RequestStatus }) {
   const cm = getClassMap()
   const { t } = useTranslation()
   const tone: Record<RequestStatus, string> = {
-    approved: 'bg-[color:var(--color-req-approved-bg)] text-[color:var(--color-req-approved)]',
-    pending: 'bg-[color:var(--color-req-pending-bg)] text-[color:var(--color-req-pending)]',
-    denied: 'bg-[color:var(--color-req-denied-bg)] text-[color:var(--color-req-denied)]',
+    approved: cm.cn(
+      cm.bgColor({ var: '--color-req-approved-bg' }),
+      cm.textColor({ var: '--color-req-approved' }),
+    ),
+    pending: cm.cn(
+      cm.bgColor({ var: '--color-req-pending-bg' }),
+      cm.textColor({ var: '--color-req-pending' }),
+    ),
+    denied: cm.cn(
+      cm.bgColor({ var: '--color-req-denied-bg' }),
+      cm.textColor({ var: '--color-req-denied' }),
+    ),
   }
   const icon: Record<RequestStatus, string> = {
     approved: 'check_circle',
@@ -33,11 +42,16 @@ export function RequestStatusPill({ status }: { status: RequestStatus }) {
         cm.sp('py', 1),
         cm.textSize('xs'),
         cm.fontWeight('bold'),
-        'inline-flex items-center gap-1 rounded-full uppercase tracking-wider',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        cm.cornerRadius('full'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
         tone[status],
       )}
     >
-      <span className={cm.cn('material-symbols-outlined text-[13px]')} aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 13 }))} aria-hidden="true">
         {icon[status]}
       </span>
       {label[status]}

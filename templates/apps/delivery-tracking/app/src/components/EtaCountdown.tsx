@@ -21,9 +21,24 @@ interface EtaCountdownProps {
 }
 
 const SEVERITY_PILL: Record<Alert['severity'], string> = {
-  low: 'bg-info-container text-on-info-container',
-  medium: 'bg-warning-container text-on-warning-container',
-  high: 'bg-error-container text-on-error-container',
+  get low() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get medium() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get high() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 /**
@@ -40,54 +55,105 @@ export function EtaCountdown({ alerts }: EtaCountdownProps) {
 
   return (
     <div
-      className={'relative overflow-hidden rounded-2xl p-6 text-white shadow-xl shadow-error/10'}
+      className={cm.cn(
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.sp('p', 6),
+        cm.textColor('white'),
+        cm.shadow('xl'),
+        cm.shadowColor('error', 10),
+      )}
       style={{
         background:
           'linear-gradient(135deg, var(--color-status-exception) 0%, var(--color-warning) 100%)',
       }}
     >
-      <div className="relative z-10">
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
-          <p className="text-[10px] font-bold uppercase tracking-widest opacity-90">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(90),
+            )}
+          >
             {t('etaCountdown.title', {}, { defaultValue: 'Active exceptions' })}
           </p>
           <span
-            className={
-              'px-2 py-0.5 rounded-full text-[10px] font-black bg-surface/20 backdrop-blur-md tabular-nums'
-            }
+            className={cm.cn(
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.tabularNumbers,
+            )}
           >
             {unresolved}
           </span>
         </div>
 
         {top.length === 0 ? (
-          <div className={'mt-4'}>
-            <p className={'text-lg font-bold'}>
+          <div className={cm.sp('mt', 4)}>
+            <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('etaCountdown.allClear', {}, { defaultValue: 'All clear · no active exceptions' })}
             </p>
           </div>
         ) : (
-          <ul className={'mt-4 space-y-2'}>
+          <ul className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(2, 'vertical'))}>
             {top.map((a) => (
               <li key={a.id}>
                 <Link
                   to={`/shipments/${a.shipment_id}`}
-                  className={
-                    'block bg-surface/15 backdrop-blur-md rounded-xl px-3 py-2 hover:bg-surface/25 transition-colors'
-                  }
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.bgColor('surface', 15),
+                    cm.backdropBlur('md'),
+                    cm.cornerRadius('xl'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.when({ on: 'hover' }).bgColor('surface', 25),
+                    cm.transition('colors'),
+                  )}
                 >
-                  <div className={'flex items-center gap-2 flex-wrap'}>
-                    <span className="text-[10px] font-mono opacity-80">{a.tracking_number}</span>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(2),
+                      cm.flexWrap('wrap'),
+                    )}
+                  >
                     <span
                       className={cm.cn(
-                        'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest',
+                        cm.textSize({ px: 10 }),
+                        cm.fontFamily('mono'),
+                        cm.opacity(80),
+                      )}
+                    >
+                      {a.tracking_number}
+                    </span>
+                    <span
+                      className={cm.cn(
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 9 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                         SEVERITY_PILL[a.severity],
                       )}
                     >
                       {a.severity}
                     </span>
                     {a.assigned_to && (
-                      <span className="text-[10px] opacity-80">
+                      <span className={cm.cn(cm.textSize({ px: 10 }), cm.opacity(80))}>
                         {t(
                           'etaCountdown.assignedTo',
                           { name: a.assigned_to },
@@ -96,7 +162,16 @@ export function EtaCountdown({ alerts }: EtaCountdownProps) {
                       </span>
                     )}
                   </div>
-                  <p className={'text-sm font-semibold mt-1 line-clamp-1'}>{a.message}</p>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.sp('mt', 1),
+                      cm.lineClamp(1),
+                    )}
+                  >
+                    {a.message}
+                  </p>
                 </Link>
               </li>
             ))}
@@ -105,23 +180,53 @@ export function EtaCountdown({ alerts }: EtaCountdownProps) {
 
         <Link
           to="/alerts"
-          className={
-            'mt-5 inline-flex items-center gap-1 px-4 py-2 rounded-full text-xs font-bold bg-surface/20 backdrop-blur-md hover:bg-surface/30 transition-colors'
-          }
+          className={cm.cn(
+            cm.sp('mt', 5),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('full'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.bgColor('surface', 20),
+            cm.backdropBlur('md'),
+            cm.when({ on: 'hover' }).bgColor('surface', 30),
+            cm.transition('colors'),
+          )}
         >
           {t('etaCountdown.viewAll', {}, { defaultValue: 'View all alerts' })}
-          <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             arrow_forward
           </span>
         </Link>
       </div>
 
       <div
-        className={'absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-surface/10 blur-3xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -12),
+          cm.offset('bottom', -12),
+          cm.w(48),
+          cm.h(48),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
-        className={'absolute right-8 top-8 w-12 h-12 rounded-full bg-surface/15 blur-xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 8),
+          cm.offset('top', 8),
+          cm.w(12),
+          cm.h(12),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('xl'),
+        )}
         aria-hidden="true"
       />
     </div>

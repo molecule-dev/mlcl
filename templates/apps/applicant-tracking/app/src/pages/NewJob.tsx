@@ -100,7 +100,13 @@ export function NewJob() {
     <form
       onSubmit={handleSubmit}
       data-mol-id="page-new-job"
-      className={cm.cn(cm.sp('py', 8), cm.stack(8), 'px-4 md:px-8 pb-24')}
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.stack(8),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('pb', 24),
+      )}
     >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
@@ -109,13 +115,22 @@ export function NewJob() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary hover:text-primary-container transition-colors',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             ← {t('newJob.back', {}, { defaultValue: 'Back to jobs' })}
           </Link>
           <p
-            className={cm.cn('mt-2 text-[10px] font-black uppercase tracking-widest text-primary')}
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
           >
             {t('newJob.eyebrow', {}, { defaultValue: 'New role' })}
           </p>
@@ -123,12 +138,16 @@ export function NewJob() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('newJob.heading', {}, { defaultValue: 'Post a job' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'newJob.subheading',
               {},
@@ -148,15 +167,20 @@ export function NewJob() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-error/10 text-error font-semibold',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.fontWeight('semibold'),
           )}
         >
           {error}
         </div>
       ) : null}
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <div className={cm.cn('lg:col-span-8', cm.stack(6))}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8), cm.stack(6))}>
           <Section title={t('newJob.basicsHeading', {}, { defaultValue: 'Role basics' })}>
             <Field
               id="title"
@@ -166,7 +190,13 @@ export function NewJob() {
               onChange={setTitle}
               required
             />
-            <div className={cm.cn('grid gap-4 md:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(4),
+                cm.when({ from: 'md' }).gridColumns(2),
+              )}
+            >
               <Field
                 id="department"
                 label={t('newJob.departmentLabel', {}, { defaultValue: 'Department' })}
@@ -228,7 +258,13 @@ export function NewJob() {
           </Section>
 
           <Section title={t('newJob.compHeading', {}, { defaultValue: 'Compensation' })}>
-            <div className={cm.cn('grid gap-4 md:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(4),
+                cm.when({ from: 'md' }).gridColumns(2),
+              )}
+            >
               <Field
                 id="salaryMin"
                 type="number"
@@ -249,7 +285,7 @@ export function NewJob() {
           </Section>
         </div>
 
-        <aside className={cm.cn('lg:col-span-4', cm.stack(6))}>
+        <aside className={cm.cn(cm.when({ from: 'lg' }).columnSpan(4), cm.stack(6))}>
           <Section title={t('newJob.stagesHeading', {}, { defaultValue: 'Pipeline stages' })}>
             <ul className={cm.stack(2)}>
               {STAGE_DEFAULTS.map((s, i) => (
@@ -258,11 +294,21 @@ export function NewJob() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'rounded-xl bg-surface-container-low text-sm font-semibold text-on-surface',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   <span>
-                    <span className={cm.cn('text-on-surface-variant tabular-nums mr-2')}>
+                    <span
+                      className={cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                        cm.sp('mr', 2),
+                      )}
+                    >
                       {i + 1}.
                     </span>
                     {t(`pipeline.stage.${s.key}`, {}, { defaultValue: s.defaultLabel })}
@@ -274,13 +320,13 @@ export function NewJob() {
 
           <Section title={t('newJob.teamHeading', {}, { defaultValue: 'Hiring team' })}>
             {teamError ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{teamError}</p>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{teamError}</p>
             ) : team === null ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('newJob.teamLoading', {}, { defaultValue: 'Loading hiring team…' })}
               </p>
             ) : team.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'newJob.teamEmpty',
                   {},
@@ -293,14 +339,31 @@ export function NewJob() {
                   <li key={m.id} className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <span
                       className={cm.cn(
-                        'h-9 w-9 grid place-items-center rounded-full bg-primary/10 text-primary font-bold',
+                        cm.h(9),
+                        cm.w(9),
+                        cm.display('grid'),
+                        cm.placeItems('center'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                        cm.fontWeight('bold'),
                       )}
                     >
                       {(m.name || ' ').charAt(0).toUpperCase()}
                     </span>
-                    <div className={cm.cn('min-w-0 flex-1')}>
-                      <p className={cm.cn('text-sm font-semibold text-on-surface')}>{m.name}</p>
-                      <p className={cm.cn('text-xs text-on-surface-variant')}>{m.role}</p>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
+                        {m.name}
+                      </p>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                        {m.role}
+                      </p>
                     </div>
                   </li>
                 ))}
@@ -311,14 +374,27 @@ export function NewJob() {
           <Section title={t('newJob.aiHeading', {}, { defaultValue: 'AI screening' })}>
             <label
               className={cm.cn(
-                'flex items-center justify-between gap-3 p-4 rounded-xl bg-surface-container-low cursor-pointer',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(3),
+                cm.sp('p', 4),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.cursor('pointer'),
               )}
             >
               <div>
-                <p className={cm.cn('text-sm font-semibold text-on-surface')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('newJob.aiToggle', {}, { defaultValue: 'Auto-score new applicants' })}
                 </p>
-                <p className={cm.cn('text-xs text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'newJob.aiHelp',
                     {},
@@ -333,7 +409,7 @@ export function NewJob() {
                 type="checkbox"
                 checked={aiScreening}
                 onChange={(e) => setAiScreening(e.target.checked)}
-                className={cm.cn('rounded accent-primary')}
+                className={cm.cn(cm.cornerRadius('default'), cm.accentColor('primary'))}
               />
             </label>
           </Section>
@@ -343,7 +419,22 @@ export function NewJob() {
       {/* Sticky save bar */}
       <div
         className={cm.cn(
-          'fixed bottom-0 inset-x-0 md:left-60 z-40 border-t border-outline-variant/30 bg-surface/90 backdrop-blur-md px-4 md:px-8 py-4 flex items-center justify-end gap-3',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.inset(0, 'x'),
+          cm.when({ from: 'md' }).offset('left', 60),
+          cm.zIndex(40),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface', 90),
+          cm.backdropBlur('md'),
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('px', 8),
+          cm.sp('py', 4),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('end'),
+          cm.gap(3),
         )}
       >
         <Link
@@ -353,7 +444,12 @@ export function NewJob() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-xl border border-outline-variant/30 text-on-surface hover:bg-surface-container-low transition-colors',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -367,7 +463,14 @@ export function NewJob() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {saving
@@ -385,14 +488,21 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('sm'),
       )}
     >
       <h2
         className={cm.cn(
           cm.sp('mb', 4),
           cm.textSize('sm'),
-          'font-black uppercase tracking-widest text-on-surface',
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface'),
         )}
       >
         {title}
@@ -419,7 +529,11 @@ function Field({ id, type = 'text', label, placeholder, value, onChange, require
       <label
         htmlFor={id}
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -437,7 +551,17 @@ function Field({ id, type = 'text', label, placeholder, value, onChange, require
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'rounded-xl border border-outline-variant/30 bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
+          cm.transition('all'),
         )}
       />
     </div>
@@ -465,7 +589,11 @@ function TextArea({
       <label
         htmlFor={id}
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -481,7 +609,18 @@ function TextArea({
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'rounded-xl border border-outline-variant/30 bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all resize-y',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.textColor('on-surface'),
+          cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 20),
+          cm.outline('none'),
+          cm.transition('all'),
+          cm.resize('y'),
         )}
       />
     </div>
@@ -507,7 +646,11 @@ function SelectField({
       <label
         htmlFor={id}
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -521,7 +664,11 @@ function SelectField({
           cm.sp('py', 3),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'rounded-xl border border-outline-variant/30 bg-surface-container-lowest text-on-surface',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.textColor('on-surface'),
         )}
       >
         {options.map((o) => (

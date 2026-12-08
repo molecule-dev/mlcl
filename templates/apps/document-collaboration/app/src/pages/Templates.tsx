@@ -99,7 +99,7 @@ export function Templates() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
       data-testid="templates-root"
     >
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
@@ -108,7 +108,9 @@ export function Templates() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('templates.eyebrow', {}, { defaultValue: 'Start with structure' })}
@@ -118,13 +120,18 @@ export function Templates() {
               cm.sp('mt', 1),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('nav.templates', {}, { defaultValue: 'Templates' })}
           </h1>
           <p
-            className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), 'italic text-on-surface-variant')}
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('lg'),
+              cm.italic,
+              cm.textColor('on-surface-variant'),
+            )}
             style={{ fontFamily: 'Charter, Georgia, serif' }}
           >
             {t(
@@ -141,7 +148,10 @@ export function Templates() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-xl bg-error/5 text-sm text-error',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 5),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -153,16 +163,28 @@ export function Templates() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-          'group rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 transition-colors hover:bg-primary/10',
+          'group',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(2),
+          cm.borderStyle('dashed'),
+          cm.borderColor('primary', undefined, 40),
+          cm.bgColor('primary', 5),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).bgColor('primary', 10),
         )}
         data-testid="templates-blank"
       >
-        <div className={cm.cn('min-w-0 flex-1')}>
-          <p className={cm.cn(cm.fontWeight('extrabold'), 'text-on-surface')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+          <p className={cm.cn(cm.fontWeight('extrabold'), cm.textColor('on-surface'))}>
             {t('templates.blank.title', {}, { defaultValue: 'Blank document' })}
           </p>
           <p
-            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'italic text-on-surface-variant')}
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor('on-surface-variant'),
+            )}
             style={{ fontFamily: 'Charter, Georgia, serif' }}
           >
             {t(
@@ -174,7 +196,17 @@ export function Templates() {
         </div>
         <span
           className={cm.cn(
-            'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-white transition-transform group-hover:-translate-y-0.5',
+            cm.display('inline-flex'),
+            cm.h(12),
+            cm.w(12),
+            cm.flexShrink(0),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.transition('transform'),
+            cm.when({ group: 'hover' }).translateY(-0.5),
           )}
           aria-hidden="true"
         >
@@ -195,10 +227,15 @@ export function Templates() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                    ),
               )}
               data-testid={`templates-cat-${c.key}`}
             >
@@ -209,19 +246,35 @@ export function Templates() {
       </nav>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('templates.loading', {}, { defaultValue: 'Loading templates…' })}
         </p>
       ) : filtered.length === 0 ? (
         <p
-          className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
           data-testid="templates-empty"
         >
           {t('templates.empty', {}, { defaultValue: 'No templates in this category yet.' })}
         </p>
       ) : (
         <div
-          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2 xl:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
           data-testid="templates-grid"
         >
           {filtered.map((tpl) => (
@@ -229,19 +282,41 @@ export function Templates() {
               key={tpl.id}
               className={cm.cn(
                 cm.sp('p', 5),
-                'group flex flex-col rounded-2xl border border-outline-variant bg-surface-container-lowest transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md',
+                'group',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.transition('all'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                cm.when({ on: 'hover' }).shadow('md'),
               )}
               data-testid={`templates-item-${tpl.id}`}
             >
               <div
                 className={cm.cn(
-                  'relative h-32 w-full overflow-hidden rounded-xl bg-surface-container-low ring-1 ring-outline-variant/40',
+                  cm.position('relative'),
+                  cm.h(32),
+                  cm.w('full'),
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant', 40),
                 )}
                 aria-hidden="true"
               >
                 <div
                   className={cm.cn(
-                    'h-full w-full p-4 text-[10px] leading-tight text-on-surface-variant/80',
+                    cm.h('full'),
+                    cm.w('full'),
+                    cm.sp('p', 4),
+                    cm.textSize({ px: 10 }),
+                    cm.lineHeight('tight'),
+                    cm.textColor('on-surface-variant', 80),
                   )}
                   style={{ fontFamily: 'Charter, Georgia, serif' }}
                 >
@@ -250,7 +325,14 @@ export function Templates() {
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface-container-low to-transparent',
+                    cm.pointerEvents('none'),
+                    cm.position('absolute'),
+                    cm.inset(0, 'x'),
+                    cm.offset('bottom', 0),
+                    cm.h(12),
+                    cm.gradientDirection('t'),
+                    cm.gradientFrom('surface-container-low'),
+                    cm.gradientTo('transparent'),
                   )}
                 />
               </div>
@@ -260,7 +342,8 @@ export function Templates() {
                 <h3
                   className={cm.cn(
                     cm.fontWeight('extrabold'),
-                    'text-on-surface group-hover:text-primary',
+                    cm.textColor('on-surface'),
+                    cm.when({ group: 'hover' }).textColor('primary'),
                   )}
                 >
                   {tpl.name}
@@ -268,13 +351,26 @@ export function Templates() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('extrabold'),
-                    'rounded-full bg-secondary/10 px-2 py-0.5 text-[10px] uppercase tracking-widest text-secondary',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('secondary', 10),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('secondary'),
                   )}
                 >
                   {t(`templates.category.${tpl.category}`, {}, { defaultValue: tpl.category })}
                 </span>
               </div>
-              <p className={cm.cn(cm.sp('mt', 2), cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mt', 2),
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {tpl.description}
               </p>
               <button
@@ -286,7 +382,15 @@ export function Templates() {
                   cm.sp('py', 2),
                   cm.fontWeight('extrabold'),
                   cm.textSize('sm'),
-                  'block rounded-full bg-primary text-center text-white shadow-sm transition-transform hover:-translate-y-0.5 disabled:opacity-50',
+                  cm.display('block'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textAlign('center'),
+                  cm.textColor('white'),
+                  cm.shadow('sm'),
+                  cm.transition('transform'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 data-testid={`templates-use-${tpl.id}`}
               >

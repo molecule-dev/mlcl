@@ -168,7 +168,15 @@ export function VendorDashboard() {
     t('vendorDashboard.defaultShop', {}, { defaultValue: 'your shop' })
 
   return (
-    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1400px] space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.maxW('full'),
+        cm.mxAuto,
+        cm.sp('p', 8),
+        cm.maxW({ px: 1400 }),
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <div
         className={cm.cn(cm.flex({ justify: 'between', align: 'end', wrap: 'wrap', gap: 'md' }))}
       >
@@ -177,7 +185,10 @@ export function VendorDashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-sky-700 dark:text-info',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('sky-700'),
+              cm.when({ dark: true }).textColor('info'),
             )}
           >
             {t(
@@ -189,7 +200,11 @@ export function VendorDashboard() {
           <h1
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-4xl md:text-5xl tracking-tight font-extrabold text-on-surface',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.letterSpacing('tight'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(
@@ -198,7 +213,14 @@ export function VendorDashboard() {
               { defaultValue: 'Welcome back, {{name}}' },
             )}
           </h1>
-          <p className={cm.cn(cm.maxW('xl'), 'text-on-surface-variant text-lg leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.maxW('xl'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize('lg'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'vendorDashboard.subtitle',
               {},
@@ -215,7 +237,12 @@ export function VendorDashboard() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.roundedFull,
-              'bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm shadow-primary/10',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
+              cm.shadow('sm'),
+              cm.shadowColor('primary', 10),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden>
@@ -231,7 +258,11 @@ export function VendorDashboard() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.roundedFull,
-              'border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden>
@@ -246,15 +277,24 @@ export function VendorDashboard() {
       <section
         className={cm.cn(
           cm.sp('p', 10),
-          'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary-container to-info text-on-primary',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('primary-container'),
+          cm.gradientTo('info'),
+          cm.textColor('on-primary'),
         )}
       >
-        <div className="relative z-10">
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest opacity-80',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(80),
             )}
           >
             {t('vendorDashboard.heroLabel', {}, { defaultValue: 'Gross sales · last 30 days' })}
@@ -265,7 +305,14 @@ export function VendorDashboard() {
               cm.sp('mt', 3),
             )}
           >
-            <span className="text-6xl font-extrabold tracking-tighter tabular-nums">
+            <span
+              className={cm.cn(
+                cm.textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+              )}
+            >
               {formatCurrency(effectiveKpis.gross_sales_cents)}
             </span>
             <span
@@ -276,7 +323,8 @@ export function VendorDashboard() {
                 cm.roundedFull,
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'bg-surface/20 backdrop-blur-md',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
               )}
             >
               <span className="material-symbols-outlined" style={{ fontSize: '16px' }} aria-hidden>
@@ -286,7 +334,7 @@ export function VendorDashboard() {
               {effectiveKpis.gross_sales_change_pct.toFixed(1)}%
             </span>
           </div>
-          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'opacity-85')}>
+          <p className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.opacity(85))}>
             {t(
               'vendorDashboard.heroCaption',
               { payout: formatCurrency(effectiveKpis.net_payout_cents), appName: APP_NAME },
@@ -298,7 +346,13 @@ export function VendorDashboard() {
           </p>
         </div>
         <svg
-          className={cm.cn(cm.sp('mt', 8), cm.w('full'), 'h-24 relative z-10')}
+          className={cm.cn(
+            cm.sp('mt', 8),
+            cm.w('full'),
+            cm.h(24),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
           viewBox="0 0 400 100"
           preserveAspectRatio="none"
         >
@@ -315,19 +369,41 @@ export function VendorDashboard() {
           />
         </svg>
         <div
-          className={
-            'absolute -right-24 -bottom-24 w-[26rem] h-[26rem] rounded-full bg-surface/10 blur-3xl'
-          }
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.w({ rem: 26 }),
+            cm.h({ rem: 26 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
+          )}
           aria-hidden
         />
         <div
-          className={'absolute right-12 top-12 w-32 h-32 rounded-full bg-info/40 blur-2xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(32),
+            cm.h(32),
+            cm.cornerRadius('full'),
+            cm.bgColor('info', 40),
+            cm.blur('2xl'),
+          )}
           aria-hidden
         />
       </section>
 
       {/* KPI grid */}
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'md' }),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <VendryKpiCard
           icon="receipt_long"
           label={t('vendorDashboard.kpi.orders', {}, { defaultValue: 'Orders' })}
@@ -380,7 +456,10 @@ export function VendorDashboard() {
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-2xl tracking-tight font-extrabold text-on-surface',
+              cm.textSize('2xl'),
+              cm.letterSpacing('tight'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('vendorDashboard.recentOrders.title', {}, { defaultValue: 'Recent orders' })}
@@ -390,7 +469,9 @@ export function VendorDashboard() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-orange-700 dark:text-primary hover:underline',
+              cm.textColor('orange-700'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('vendorDashboard.recentOrders.cta', {}, { defaultValue: 'View all orders →' })}
@@ -403,12 +484,31 @@ export function VendorDashboard() {
                 key={i}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'animate-pulse rounded-2xl border border-outline-variant bg-surface-container-low',
+                  cm.animation('pulse'),
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-low'),
                 )}
                 aria-hidden
               >
-                <div className="h-4 w-40 rounded bg-outline-variant" />
-                <div className="mt-3 h-3 w-64 rounded bg-outline-variant" />
+                <div
+                  className={cm.cn(
+                    cm.h(4),
+                    cm.w(40),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('outline-variant'),
+                  )}
+                />
+                <div
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.h(3),
+                    cm.w(64),
+                    cm.cornerRadius('default'),
+                    cm.bgColor('outline-variant'),
+                  )}
+                />
               </div>
             ))
           ) : effectiveOrders.length === 0 ? (
@@ -416,20 +516,29 @@ export function VendorDashboard() {
               className={cm.cn(
                 cm.sp('p', 8),
                 cm.stack(3),
-                'items-center text-center rounded-2xl border border-dashed border-outline-variant bg-surface-container-low',
+                cm.alignItems('center'),
+                cm.textAlign('center'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-low'),
               )}
             >
-              <span className="material-symbols-outlined text-on-surface-variant" aria-hidden>
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+                aria-hidden
+              >
                 receipt_long
               </span>
-              <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+              <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                 {t(
                   'vendorDashboard.recentOrders.emptyTitle',
                   {},
                   { defaultValue: 'No orders yet' },
                 )}
               </p>
-              <p className={'text-on-surface-variant text-sm'}>
+              <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
                 {t(
                   'vendorDashboard.recentOrders.emptyBody',
                   {},
@@ -447,7 +556,10 @@ export function VendorDashboard() {
                   cm.sp('py', 2),
                   cm.roundedFull,
                   cm.textSize('sm'),
-                  'bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                  cm.transition('colors'),
                 )}
               >
                 {t(

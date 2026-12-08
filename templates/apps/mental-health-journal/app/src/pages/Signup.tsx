@@ -56,7 +56,7 @@ export function Signup() {
       heading={t('signup.heading', {}, { defaultValue: 'Create your journal' })}
       subheading={t('signup.subheading', {}, { defaultValue: 'A safe space for your thoughts.' })}
       footer={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
           <Link to="/login" className={cm.cn(cm.fontWeight('bold'), cm.textPrimary)}>
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -64,7 +64,7 @@ export function Signup() {
         </p>
       }
     >
-      <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
+      <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
         <div className={cm.grid({ cols: 2, gap: 'md' })}>
           <AuthInput
             type="text"
@@ -129,7 +129,9 @@ export function Signup() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {t('signup.mismatchError', {}, { defaultValue: 'Passwords don’t match.' })}
@@ -141,7 +143,9 @@ export function Signup() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error.message}
@@ -155,7 +159,14 @@ export function Signup() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('base'),
-            'w-full text-white rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.w('full'),
+            cm.textColor('white'),
+            cm.cornerRadius('xl'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
           style={{
             background:
@@ -168,17 +179,19 @@ export function Signup() {
         </button>
 
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('my', 4))}>
-          <div className={cm.cn('flex-1 h-px bg-outline-variant')} />
+          <div className={cm.cn(cm.flexFactor(1), cm.h('px'), cm.bgColor('outline-variant'))} />
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('common.or', {}, { defaultValue: 'or' })}
           </span>
-          <div className={cm.cn('flex-1 h-px bg-outline-variant')} />
+          <div className={cm.cn(cm.flexFactor(1), cm.h('px'), cm.bgColor('outline-variant'))} />
         </div>
 
         <OAuthButtons />

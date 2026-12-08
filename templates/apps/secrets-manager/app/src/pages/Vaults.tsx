@@ -121,30 +121,66 @@ export function Vaults() {
           onClick={() => setShowNew(true)}
           data-mol-id="vaults-new-button"
           className={cm.cn(
-            'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-[12px] font-bold text-on-primary',
-            'transition-colors hover:bg-primary/90',
+            cm.display('inline-flex'),
+            cm.h(8),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.cornerRadius('default'),
+            cm.bgColor('primary'),
+            cm.sp('px', 3),
+            cm.fontFamily('headline'),
+            cm.textSize({ px: 12 }),
+            cm.fontWeight('bold'),
+            cm.textColor('on-primary'),
+            cm.transition('colors'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
-          <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+          <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
             add
           </span>
           {t('vaults.newVault', {}, { defaultValue: 'New vault' })}
         </button>
       }
     >
-      <div className={cm.cn('flex flex-col gap-6 p-6 pb-12 md:p-8')}>
-        <header className={cm.cn('flex flex-col gap-2')}>
-          <span className={cm.cn('font-mono text-[11px] uppercase tracking-widest text-muted')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(6),
+          cm.sp('p', 6),
+          cm.sp('pb', 12),
+          cm.when({ from: 'md' }).sp('p', 8),
+        )}
+      >
+        <header className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
+          <span
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
+            )}
+          >
             {t(
               'vaults.kicker',
               { count: vaults.length },
               { defaultValue: `${vaults.length} vaults · across environments` },
             )}
           </span>
-          <h1 className={cm.cn('font-headline text-3xl font-extrabold text-text tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.fontFamily('headline'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              'text-text',
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('vaults.heading', {}, { defaultValue: 'Vaults' })}
           </h1>
-          <p className={cm.cn('font-body text-sm text-muted')}>
+          <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
             {t(
               'vaults.subheading',
               {},
@@ -156,7 +192,14 @@ export function Vaults() {
           </p>
         </header>
 
-        <div className={cm.cn('grid gap-3 sm:grid-cols-2 md:grid-cols-4')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(3),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+          )}
+        >
           {[
             {
               kicker: t('vaults.kpi.totalVaults', {}, { defaultValue: 'Total vaults' }),
@@ -186,24 +229,52 @@ export function Vaults() {
             <article
               key={kpi.kicker}
               className={cm.cn(
-                'flex flex-col gap-1 rounded-lg border border-border bg-surface p-4 transition-transform hover:-translate-y-0.5',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('p', 4),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
                 cm.accentCard({ tone: 'custom' }),
               )}
               style={{ ['--mol-accent' as string]: kpi.tone }}
             >
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                <span className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-mono')}>
+                <span
+                  className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.fontFamily('mono'))}
+                >
                   {kpi.kicker}
                 </span>
                 <span
                   aria-hidden="true"
-                  className={cm.cn('inline-flex h-7 w-7 items-center justify-center rounded-md')}
+                  className={cm.cn(
+                    cm.display('inline-flex'),
+                    cm.h(7),
+                    cm.w(7),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('md'),
+                  )}
                   style={{ backgroundColor: `${kpi.tone}1f`, color: kpi.tone }}
                 >
-                  <span className="material-symbols-outlined text-[18px]">{kpi.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                    {kpi.icon}
+                  </span>
                 </span>
               </div>
-              <span className={cm.cn('font-mono text-3xl font-extrabold tabular-nums text-text')}>
+              <span
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  'text-text',
+                )}
+              >
                 {kpi.value}
               </span>
             </article>
@@ -212,12 +283,26 @@ export function Vaults() {
 
         <div
           className={cm.cn(
-            'flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4',
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.gap(3),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('border'),
+            cm.sp('pb', 4),
           )}
         >
           <div
             className={cm.cn(
-              'flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-widest',
+              cm.display('flex'),
+              cm.flexWrap('wrap'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {(['all', 'production', 'staging', 'dev'] as const).map((key) => {
@@ -237,10 +322,23 @@ export function Vaults() {
                   onClick={() => setEnvFilter(key)}
                   data-mol-id={`vaults-filter-${key}`}
                   className={cm.cn(
-                    'rounded border px-3 py-1 transition-colors',
+                    cm.cornerRadius('default'),
+                    cm.borderWidth(),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.transition('colors'),
                     active
-                      ? 'border-primary/30 bg-primary/10 text-primary'
-                      : 'border-border text-muted hover:border-primary/30 hover:text-text',
+                      ? cm.cn(
+                          cm.borderColor('primary', undefined, 30),
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('border'),
+                          'text-muted',
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                          'hover:text-text',
+                        ),
                   )}
                   aria-pressed={active}
                 >
@@ -254,7 +352,15 @@ export function Vaults() {
         {loading ? (
           <div
             className={cm.cn(
-              'rounded-lg border border-border bg-surface p-8 text-center font-mono text-xs text-muted',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 8),
+              cm.textAlign('center'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              'text-muted',
             )}
             data-mol-id="vaults-loading"
           >
@@ -264,7 +370,14 @@ export function Vaults() {
           <div
             data-mol-id="vaults-error"
             className={cm.cn(
-              'rounded-lg border border-error/40 bg-error/10 p-4 font-mono text-xs text-error',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.bgColor('error', 10),
+              cm.sp('p', 4),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -273,13 +386,26 @@ export function Vaults() {
           <div
             data-mol-id="vaults-empty"
             className={cm.cn(
-              'flex flex-col items-center gap-3 rounded-lg border border-dashed border-border bg-surface p-10 text-center',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('border'),
+              cm.bgColor('surface'),
+              cm.sp('p', 10),
+              cm.textAlign('center'),
             )}
           >
-            <span aria-hidden="true" className="material-symbols-outlined text-[32px] text-muted">
+            <span
+              aria-hidden="true"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 32 }), 'text-muted')}
+            >
               lock_open
             </span>
-            <p className={cm.cn('font-body text-sm text-muted')}>
+            <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-muted')}>
               {query
                 ? t(
                     'vaults.emptyForQuery',
@@ -297,10 +423,22 @@ export function Vaults() {
               onClick={() => setShowNew(true)}
               data-mol-id="vaults-empty-create"
               className={cm.cn(
-                'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-[12px] font-bold text-on-primary transition-colors hover:bg-primary/90',
+                cm.display('inline-flex'),
+                cm.h(8),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('default'),
+                cm.bgColor('primary'),
+                cm.sp('px', 3),
+                cm.fontFamily('headline'),
+                cm.textSize({ px: 12 }),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
               )}
             >
-              <span aria-hidden="true" className="material-symbols-outlined text-[14px]">
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
                 add
               </span>
               {t('vaults.newVault', {}, { defaultValue: 'New vault' })}
@@ -308,7 +446,12 @@ export function Vaults() {
           </div>
         ) : (
           <div
-            className={cm.cn('grid gap-4 md:grid-cols-2 xl:grid-cols-3')}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+            )}
             data-mol-id="vaults-list"
           >
             {visible.map((vault) => (
@@ -319,18 +462,34 @@ export function Vaults() {
 
         <div
           className={cm.cn(
-            'mt-2 flex flex-col gap-2 rounded-lg border border-border bg-surface p-4 md:flex-row md:items-center md:justify-between',
+            cm.sp('mt', 2),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(2),
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 4),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.when({ from: 'md' }).justifyContent('between'),
           )}
         >
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <span
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest text-muted',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
             </span>
-            <p className={cm.cn('font-body text-sm text-text')}>
+            <p className={cm.cn(cm.fontFamily('body'), cm.textSize('sm'), 'text-text')}>
               {t(
                 'vaults.recentActivity.body',
                 {},
@@ -349,7 +508,15 @@ export function Vaults() {
             <Link
               to="/audit"
               className={cm.cn(
-                'inline-flex items-center gap-1 font-headline text-xs font-semibold text-primary transition-colors hover:text-primary/80',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.textColor('primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).textColor('primary', 80),
               )}
             >
               {t('vaults.recentActivity.cta', {}, { defaultValue: 'View audit log' })}

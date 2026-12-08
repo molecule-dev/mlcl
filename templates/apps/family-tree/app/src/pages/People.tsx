@@ -51,7 +51,10 @@ export function People() {
   const livingCount = useMemo(() => people.filter((p) => !p.death_date).length, [people])
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'lg:p-8')} data-mol-id="page-people">
+    <div
+      className={cm.cn(cm.sp('p', 6), cm.when({ from: 'lg' }).sp('p', 8))}
+      data-mol-id="page-people"
+    >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
@@ -59,10 +62,12 @@ export function People() {
         )}
       >
         <div>
-          <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('people.title', {}, { defaultValue: 'The Ancestral Directory' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'people.subtitle',
               { total: people.length, living: livingCount },
@@ -79,11 +84,14 @@ export function People() {
             cm.fontWeight('bold'),
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'text-white rounded-lg hover:shadow-lg transition-all',
+            cm.textColor('white'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
           )}
           style={{ background: 'linear-gradient(135deg, #15803d, #65a30d)' }}
         >
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             person_add
           </span>
           {t('people.addPerson', {}, { defaultValue: 'Add person' })}
@@ -91,13 +99,18 @@ export function People() {
       </div>
 
       <div className={cm.cn(cm.maxW('md'), cm.sp('mb', 6))}>
-        <label htmlFor="people-search" className="sr-only">
+        <label htmlFor="people-search" className={cm.srOnly}>
           {t('people.searchLabel', {}, { defaultValue: 'Search people' })}
         </label>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <span
             className={cm.cn(
-              'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('outline'),
             )}
             aria-hidden="true"
           >
@@ -116,7 +129,15 @@ export function People() {
               cm.sp('pl', 12),
               cm.sp('pr', 5),
               cm.textSize('sm'),
-              'bg-surface-container-lowest border border-outline-variant/40 rounded-xl text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 transition-all',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('outline'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
             )}
           />
         </div>
@@ -143,10 +164,15 @@ export function People() {
         <div
           className={cm.cn(
             cm.sp('p', 10),
-            'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/60 text-center',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.textAlign('center'),
           )}
         >
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
             {query
               ? t(
                   'people.noMatches',
@@ -165,7 +191,12 @@ export function People() {
         </div>
       ) : (
         <div
-          className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
           data-mol-id="people-list"
         >
           {people.map((p) => (

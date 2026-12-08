@@ -38,9 +38,16 @@ export function Services() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('mb-8')}>
+      <header className={cm.cn(cm.sp('mb', 8))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('services.eyebrow', {}, { defaultValue: '$ signalink services --health' })}
@@ -49,12 +56,13 @@ export function Services() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('services.heading', {}, { defaultValue: 'Service catalog' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'services.subheading',
             { appName: APP_NAME },
@@ -67,18 +75,25 @@ export function Services() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('services.loading', {}, { defaultValue: 'Loading services…' })}
         </p>
       ) : services.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('services.empty', {}, { defaultValue: 'No services discovered yet.' })}
         </p>
       ) : (
         <ul
-          className={cm.cn('grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4')}
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(5),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.when({ from: 'xl' }).gridColumns(4),
+          )}
         >
           {services.map((s) => (
             <li key={s.id}>

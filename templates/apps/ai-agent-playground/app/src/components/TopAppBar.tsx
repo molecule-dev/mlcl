@@ -52,13 +52,21 @@ export function TopBarActions({ ctaLabel, ctaTo, onCta }: TopBarActionsProps) {
 
   return (
     <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
-      <div className="relative">
+      <div className={cm.position('relative')}>
         <button
           aria-expanded={searchOpen}
           aria-label={t('common.search', {}, { defaultValue: 'Search' })}
-          className={
-            'text-foreground-tertiary hover:bg-surface/10 transition-all h-9 w-9 inline-flex items-center justify-center rounded'
-          }
+          className={cm.cn(
+            cm.textColor('foreground-tertiary'),
+            cm.when({ on: 'hover' }).bgColor('surface', 10),
+            cm.transition('all'),
+            cm.h(9),
+            cm.w(9),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('default'),
+          )}
           data-mol-id="top-app-bar-search-toggle"
           onClick={() => setSearchOpen((open) => !open)}
           type="button"
@@ -74,7 +82,16 @@ export function TopBarActions({ ctaLabel, ctaTo, onCta }: TopBarActionsProps) {
           <ul
             className={cm.cn(
               cm.sp('py', 2),
-              'absolute right-0 top-9 z-50 min-w-[220px] rounded border border-outline-variant/20 bg-surface-container-high shadow-xl',
+              cm.position('absolute'),
+              cm.offset('right', 0),
+              cm.offset('top', 9),
+              cm.zIndex(50),
+              cm.minW({ px: 220 }),
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.bgColor('surface-container-high'),
+              cm.shadow('xl'),
             )}
             data-mol-id="top-app-bar-search-popover"
           >
@@ -85,7 +102,10 @@ export function TopBarActions({ ctaLabel, ctaTo, onCta }: TopBarActionsProps) {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'block font-headline text-on-surface hover:bg-surface-container-highest',
+                    cm.display('block'),
+                    cm.fontFamily('headline'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-highest'),
                   )}
                   onClick={() => setSearchOpen(false)}
                   to={target.to}
@@ -99,14 +119,29 @@ export function TopBarActions({ ctaLabel, ctaTo, onCta }: TopBarActionsProps) {
       </div>
       {/* Styled hosts for the shared controls — bare, they read as
           unstyled browser widgets bolted onto the styled bar. */}
-      <div className="text-foreground-tertiary rounded transition-colors hover:bg-surface/10">
+      <div
+        className={cm.cn(
+          cm.textColor('foreground-tertiary'),
+          cm.cornerRadius('default'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).bgColor('surface', 10),
+        )}
+      >
         <ThemeToggle />
       </div>
       <button
         aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
-        className={
-          'text-foreground-tertiary hover:bg-surface/10 transition-all h-9 w-9 inline-flex items-center justify-center rounded'
-        }
+        className={cm.cn(
+          cm.textColor('foreground-tertiary'),
+          cm.when({ on: 'hover' }).bgColor('surface', 10),
+          cm.transition('all'),
+          cm.h(9),
+          cm.w(9),
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.cornerRadius('default'),
+        )}
         onClick={() => navigate('/notifications')}
         type="button"
       >
@@ -114,7 +149,14 @@ export function TopBarActions({ ctaLabel, ctaTo, onCta }: TopBarActionsProps) {
           notifications
         </span>
       </button>
-      <div className="text-foreground-tertiary rounded transition-colors hover:bg-surface/10">
+      <div
+        className={cm.cn(
+          cm.textColor('foreground-tertiary'),
+          cm.cornerRadius('default'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).bgColor('surface', 10),
+        )}
+      >
         <UserMenu />
       </div>
       {ctaLabel && (
@@ -124,7 +166,13 @@ export function TopBarActions({ ctaLabel, ctaTo, onCta }: TopBarActionsProps) {
             cm.sp('px', 3),
             cm.fontWeight('medium'),
             cm.textSize('xs'),
-            'btn-primary-gradient h-9 rounded text-on-primary-fixed font-mono uppercase tracking-wider',
+            'btn-primary-gradient',
+            cm.h(9),
+            cm.cornerRadius('default'),
+            cm.textColor('on-primary-fixed'),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
           data-mol-id="top-bar-cta"
           onClick={handleCta}

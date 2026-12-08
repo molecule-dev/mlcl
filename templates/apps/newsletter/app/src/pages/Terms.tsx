@@ -245,7 +245,8 @@ export function Terms() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            "font-['Newsreader'] text-on-background",
+            cm.fontFamily('Newsreader'),
+            cm.textColor('on-background'),
           )}
         >
           {t(
@@ -256,7 +257,7 @@ export function Terms() {
             },
           )}
         </h2>
-        <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
           {t(
             'terms.compact.body',
             { appName: APP_NAME },
@@ -266,7 +267,9 @@ export function Terms() {
             },
           )}
         </p>
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'sm' }).gridColumns(2))}
+        >
           {GUARANTEES.map((g) => (
             <div
               key={g.id}
@@ -274,13 +277,21 @@ export function Terms() {
               className={cm.cn(
                 cm.stack(2),
                 cm.sp('p', 5),
-                'rounded-xl bg-surface-container-lowest border border-surface-container-highest',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('surface-container-highest'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'w-9 h-9 rounded-sm bg-primary-fixed text-primary justify-center',
+                  cm.w(9),
+                  cm.h(9),
+                  cm.cornerRadius('sm'),
+                  cm.bgColor('primary-fixed'),
+                  cm.textColor('primary'),
+                  cm.justifyContent('center'),
                 )}
               >
                 <span className={cm.fv5b245ffa} aria-hidden>
@@ -288,11 +299,15 @@ export function Terms() {
                 </span>
               </div>
               <h3
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t(g.titleKey, {}, { defaultValue: g.titleDefault })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(g.bodyKey, { appName: APP_NAME }, { defaultValue: g.bodyDefault })}
               </p>
             </div>
@@ -302,17 +317,24 @@ export function Terms() {
 
       <p
         data-mol-id="terms-effective"
-        className={cm.cn(cm.textSize('sm'), cm.sp('mb', 8), 'font-body text-on-surface-variant')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.sp('mb', 8),
+          cm.fontFamily('body'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('terms.effective', {}, { defaultValue: 'Last updated: 1 May 2026' })}
       </p>
       <div data-mol-id="terms-sections" className={cm.cn(cm.stack(8))}>
         {SECTIONS.map((s) => (
           <section key={s.id} data-mol-id={`terms-${s.id}`} className={cm.cn(cm.stack(2))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t(s.titleKey, {}, { defaultValue: s.titleDefault })}
             </h2>
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(s.bodyKey, { appName: APP_NAME }, { defaultValue: s.bodyDefault })}
             </p>
             {/* The structural contrast table rides directly after the author
@@ -323,7 +345,11 @@ export function Terms() {
                 className={cm.cn(
                   cm.sp('mt', 4),
                   cm.sp('p', 5),
-                  'rounded-xl bg-surface-container-lowest border border-surface-container-highest overflow-x-auto',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface-container-highest'),
+                  cm.overflow('auto', 'x'),
                 )}
               >
                 <h3
@@ -335,9 +361,9 @@ export function Terms() {
                     { defaultValue: 'Architectural Structural Contrast' },
                   )}
                 </h3>
-                <table className={cm.cn('w-full', cm.textSize('sm'), 'text-left')}>
+                <table className={cm.cn(cm.w('full'), cm.textSize('sm'), cm.textAlign('left'))}>
                   <thead>
-                    <tr className="text-on-surface-variant">
+                    <tr className={cm.textColor('on-surface-variant')}>
                       <th
                         scope="col"
                         className={cm.cn(cm.sp('py', 2), cm.sp('pr', 4), cm.fontWeight('medium'))}
@@ -367,7 +393,11 @@ export function Terms() {
                     {CONTRAST_ROWS.map((row) => (
                       <tr
                         key={row.id}
-                        className="border-t border-surface-container-highest align-top"
+                        className={cm.cn(
+                          cm.borderWidth(undefined, 'top'),
+                          cm.borderColor('surface-container-highest'),
+                          cm.verticalAlign('top'),
+                        )}
                       >
                         <th
                           scope="row"
@@ -375,7 +405,7 @@ export function Terms() {
                             cm.sp('py', 3),
                             cm.sp('pr', 4),
                             cm.fontWeight('medium'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {t(row.dimensionKey, {}, { defaultValue: row.dimensionDefault })}
@@ -384,12 +414,12 @@ export function Terms() {
                           className={cm.cn(
                             cm.sp('py', 3),
                             cm.sp('pr', 4),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {t(row.legacyKey, {}, { defaultValue: row.legacyDefault })}
                         </td>
-                        <td className={cm.cn(cm.sp('py', 3), 'text-on-surface')}>
+                        <td className={cm.cn(cm.sp('py', 3), cm.textColor('on-surface'))}>
                           {t(row.oursKey, {}, { defaultValue: row.oursDefault })}
                         </td>
                       </tr>

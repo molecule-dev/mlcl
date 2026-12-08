@@ -122,15 +122,25 @@ export function Templates() {
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-black uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('templates.eyebrow', {}, { defaultValue: 'Stencils for the cairn' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.templates', {}, { defaultValue: 'Templates' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'templates.subtitle',
             {},
@@ -146,15 +156,22 @@ export function Templates() {
         <section key={cat.id} className={cm.stack(4)}>
           <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
             <h2
-              className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {cat.name}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.italic)}>
               {cat.blurb}
             </p>
           </div>
-          <div className={cm.cn('grid gap-4 md:grid-cols-3')}>
+          <div
+            className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'md' }).gridColumns(3))}
+          >
             {cat.templates.map((tpl) => (
               <Link
                 key={tpl.id}
@@ -162,22 +179,37 @@ export function Templates() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(3),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant/40 hover:-translate-y-0.5 hover:shadow-sm hover:border-primary/40 transition-all group',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('sm'),
+                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                  cm.transition('all'),
+                  'group',
                 )}
               >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-10 w-10 rounded-lg bg-primary/10 text-primary group-hover:bg-primary group-hover:text-on-primary transition-colors',
+                      cm.h(10),
+                      cm.w(10),
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.when({ group: 'hover' }).bgColor('primary'),
+                      cm.when({ group: 'hover' }).textColor('on-primary'),
+                      cm.transition('colors'),
                     )}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[22px]')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>
                       {tpl.icon}
                     </span>
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'templates.readingTime',
                       { min: tpl.estimatedReadMin },
@@ -188,12 +220,22 @@ export function Templates() {
                 <h3
                   className={cm.cn(
                     cm.textSize('lg'),
-                    'font-extrabold tracking-tight text-on-surface group-hover:text-primary transition-colors',
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {tpl.title}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {tpl.description}
                 </p>
                 <span
@@ -201,12 +243,12 @@ export function Templates() {
                     cm.flex({ align: 'center', gap: 'xs' }),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-primary',
+                    cm.textColor('primary'),
                   )}
                 >
                   {t('common.usename', {}, { defaultValue: 'Use template' })}
                   <span
-                    className={cm.cn('material-symbols-outlined text-[14px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                     aria-hidden="true"
                   >
                     arrow_forward

@@ -26,11 +26,16 @@ export default function ProductImageGallery({
     <div className={cm.stack(4)}>
       <div
         className={cm.cn(
-          'aspect-[4/3] rounded-xl bg-surface-secondary overflow-hidden group relative',
+          cm.aspectRatio([4, 3]),
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-secondary'),
+          cm.overflow('hidden'),
+          'group',
+          cm.position('relative'),
         )}
       >
         <img
-          className={cm.cn(cm.w('full'), cm.h('full'), cm.sp('p', 8), 'object-contain')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.sp('p', 8), cm.objectFit('contain'))}
           src={imgs[selectedImage] ?? imgs[0]}
           alt={t('productImageGallery.mainAlt', {}, { defaultValue: 'Product image' })}
         />
@@ -41,13 +46,25 @@ export default function ProductImageGallery({
             key={i}
             className={cm.cn(
               cm.sp('p', 2),
-              `aspect-square rounded-lg border-2 overflow-hidden bg-surface-secondary${selectedImage === i ? 'border-green-600' : 'border-transparent hover:border-slate-200'}`,
+              [
+                cm.aspectRatio('square'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(2),
+                cm.overflow('hidden'),
+                cm.bgColor('surface-secondary') +
+                  (selectedImage === i
+                    ? cm.borderColor('green-600')
+                    : cm.cn(
+                        cm.borderColor('transparent'),
+                        cm.when({ on: 'hover' }).borderColor('slate-200'),
+                      )),
+              ].join(' '),
             )}
             data-mol-id={`thumb-${i + 1}`}
             onClick={() => onImageSelect?.(i)}
           >
             <img
-              className={cm.cn(cm.w('full'), cm.h('full'), 'object-contain')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('contain'))}
               src={src}
               alt={t(
                 'productImageGallery.thumbnailAlt',

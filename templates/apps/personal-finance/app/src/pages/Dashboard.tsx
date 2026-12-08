@@ -188,7 +188,10 @@ function Dashboard() {
     <div
       data-mol-id="dashboard"
       className={cm.cn(
-        'bg-background text-on-background selection:bg-primary-fixed selection:text-on-primary-fixed',
+        cm.bgColor('background'),
+        cm.textColor('on-background'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('on-primary-fixed'),
       )}
       aria-label={t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
     >
@@ -202,7 +205,7 @@ function Dashboard() {
           className={cm.cn(cm.sp('p', 8))}
           aria-label={t('dashboard.mainRegion', {}, { defaultValue: 'Dashboard main content' })}
         >
-          <div className={cm.cn('max-w-7xl', cm.mxAuto, cm.stack(8))}>
+          <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
             {error && (
               <div role="alert" className={cm.alert({ variant: 'error' })}>
                 <div className={cm.alertDescription}>{error}</div>
@@ -211,35 +214,60 @@ function Dashboard() {
 
             {/* Net worth + Allocation */}
             <section
-              className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-12 items-stretch')}
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'lg' }),
+                cm.when({ from: 'lg' }).gridColumns(12),
+                cm.alignItems('stretch'),
+              )}
             >
               <div
                 data-mol-id="dashboard-net-worth"
                 className={cm.cn(
                   cm.flex({ direction: 'col', justify: 'between' }),
                   cm.sp('p', 10),
-                  'min-h-[320px] lg:col-span-8 bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+                  cm.minH({ px: 320 }),
+                  cm.when({ from: 'lg' }).columnSpan(8),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.cornerRadius({ rem: 2 }),
+                  cm.textColor('white'),
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
                 )}
               >
-                <div className={cm.cn('relative z-10')}>
+                <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
                   <h2
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
                       cm.sp('mb', 2),
-                      'font-headline uppercase tracking-widest text-primary-fixed/80',
+                      cm.fontFamily('headline'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary-fixed', 80),
                     )}
                   >
                     {t('netWorthCard.title', {}, { defaultValue: 'Total Net Worth' })}
                   </h2>
                   <span
                     data-mol-id="dashboard-net-worth-amount"
-                    className={cm.cn('text-6xl font-extrabold tracking-tighter')}
+                    className={cm.cn(
+                      cm.textSize('6xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tighter'),
+                    )}
                   >
                     {loading ? '—' : formatMoney(netWorth)}
                   </span>
                   {!loading && accounts.length === 0 && (
-                    <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), 'text-white/80')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.sp('mt', 4),
+                        cm.textColor('white', 80),
+                      )}
+                    >
                       {t(
                         'dashboard.noAccounts',
                         {},
@@ -248,16 +276,27 @@ function Dashboard() {
                             'Add your first account to start tracking your financial picture.',
                         },
                       )}{' '}
-                      <Link to="/accounts" className="underline">
+                      <Link to="/accounts" className={cm.textDecoration('underline')}>
                         {t('dashboard.addAccountLink', {}, { defaultValue: 'Add an account →' })}
                       </Link>
                     </p>
                   )}
                 </div>
                 {/* Mock trend chart + abstract background shapes, per design */}
-                <div className={cm.cn('relative z-10 mt-12 h-24 w-full flex items-end gap-2')}>
+                <div
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.zIndex(10),
+                    cm.sp('mt', 12),
+                    cm.h(24),
+                    cm.w('full'),
+                    cm.display('flex'),
+                    cm.alignItems('end'),
+                    cm.gap(2),
+                  )}
+                >
                   <svg
-                    className={cm.cn('w-full h-full opacity-30')}
+                    className={cm.cn(cm.w('full'), cm.h('full'), cm.opacity(30))}
                     viewBox="0 0 400 100"
                     preserveAspectRatio="none"
                     aria-hidden="true"
@@ -279,7 +318,11 @@ function Dashboard() {
                     cm.w(80),
                     cm.h(80),
                     cm.roundedFull,
-                    'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+                    cm.position('absolute'),
+                    cm.offset('right', -20),
+                    cm.offset('bottom', -20),
+                    cm.bgColor('surface', 10),
+                    cm.blur('3xl'),
                   )}
                 ></div>
                 <div
@@ -287,7 +330,11 @@ function Dashboard() {
                     cm.w(20),
                     cm.h(20),
                     cm.roundedFull,
-                    'absolute right-10 top-10 bg-primary-fixed/20 blur-xl',
+                    cm.position('absolute'),
+                    cm.offset('right', 10),
+                    cm.offset('top', 10),
+                    cm.bgColor('primary-fixed', 20),
+                    cm.blur('xl'),
                   )}
                   aria-hidden="true"
                 ></div>
@@ -298,7 +345,11 @@ function Dashboard() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', justify: 'center' }),
                   cm.sp('p', 8),
-                  'lg:col-span-4 bg-surface-container-lowest rounded-3xl border border-outline-variant/15',
+                  cm.when({ from: 'lg' }).columnSpan(4),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('3xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
                 )}
               >
                 <h3
@@ -306,7 +357,7 @@ function Dashboard() {
                     cm.fontWeight('bold'),
                     cm.textSize('lg'),
                     cm.sp('mb', 6),
-                    'font-headline',
+                    cm.fontFamily('headline'),
                   )}
                 >
                   {t('assetAllocationCard.title', {}, { defaultValue: 'Asset Allocation' })}
@@ -325,10 +376,10 @@ function Dashboard() {
                             cm.w(3),
                             cm.h(3),
                             kind === 'cash'
-                              ? 'bg-primary'
+                              ? cm.bgColor('primary')
                               : kind === 'investments'
-                                ? 'bg-secondary'
-                                : 'bg-tertiary',
+                                ? cm.bgColor('secondary')
+                                : cm.bgColor('tertiary'),
                           )}
                         ></div>
                         <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
@@ -355,13 +406,20 @@ function Dashboard() {
             {/* Account overview */}
             <section
               data-mol-id="dashboard-account-overview"
-              className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}
+              className={cm.cn(
+                cm.grid({ gap: 'lg' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+              )}
             >
               {featuredAccounts.length === 0 && !loading ? (
                 <div
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'md:col-span-3 bg-surface-container-low rounded-2xl text-center',
+                    cm.when({ from: 'md' }).columnSpan(3),
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('2xl'),
+                    cm.textAlign('center'),
                   )}
                 >
                   <p className={cm.textMuted}>
@@ -381,7 +439,12 @@ function Dashboard() {
                     className={cm.cn(
                       cm.sp('p', 6),
                       cm.cursorPointer,
-                      'bg-surface-container-low rounded-2xl hover:bg-surface-container-lowest transition-all group block',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('2xl'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+                      cm.transition('all'),
+                      'group',
+                      cm.display('block'),
                     )}
                   >
                     <div
@@ -394,7 +457,11 @@ function Dashboard() {
                         className={cm.cn(
                           cm.sp('p', 3),
                           cm.textPrimary,
-                          'bg-surface rounded-xl shadow-sm group-hover:scale-110 transition-transform',
+                          cm.bgColor('surface'),
+                          cm.cornerRadius('xl'),
+                          cm.shadow('sm'),
+                          cm.when({ group: 'hover' }).scale(110),
+                          cm.transition('transform'),
                         )}
                       >
                         <span className={cm.cn('material-symbols-outlined')}>
@@ -404,7 +471,10 @@ function Dashboard() {
                       <span
                         className={cm.cn(
                           cm.fontWeight('bold'),
-                          'text-[10px] uppercase tracking-widest text-foreground-tertiary',
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('foreground-tertiary'),
                         )}
                       >
                         {a.name}
@@ -415,7 +485,8 @@ function Dashboard() {
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
                         cm.sp('mb', 1),
-                        'text-foreground-secondary capitalize',
+                        cm.textColor('foreground-secondary'),
+                        cm.textTransform('capitalize'),
                       )}
                     >
                       {a.type.replace(/_/g, ' ')}
@@ -423,8 +494,9 @@ function Dashboard() {
                     <p
                       className={cm.cn(
                         cm.textSize('3xl'),
-                        'font-manrope font-extrabold',
-                        a.balance < 0 ? 'text-tertiary' : '',
+                        'font-manrope',
+                        cm.fontWeight('extrabold'),
+                        a.balance < 0 ? cm.textColor('tertiary') : '',
                       )}
                     >
                       {formatMoney(Number(a.balance || 0))}
@@ -435,13 +507,20 @@ function Dashboard() {
             </section>
 
             {/* Activity + Budgets/Goals */}
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 'xl' }), 'lg:grid-cols-12')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'xl' }),
+                cm.when({ from: 'lg' }).gridColumns(12),
+              )}
+            >
               {/* Recent Activity */}
               <div
                 data-mol-id="dashboard-recent-activity"
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'lg:col-span-8 bg-surface-container-lowest rounded-2xl',
+                  cm.when({ from: 'lg' }).columnSpan(8),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
                 )}
               >
                 <div
@@ -450,12 +529,22 @@ function Dashboard() {
                     cm.sp('mb', 4),
                   )}
                 >
-                  <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'font-headline')}>
+                  <h3
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.textSize('lg'),
+                      cm.fontFamily('headline'),
+                    )}
+                  >
                     {t('dashboard.recentActivity', {}, { defaultValue: 'Recent Activity' })}
                   </h3>
                   <Link
                     to="/transactions"
-                    className={cm.cn(cm.textSize('sm'), 'text-primary font-medium')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('primary'),
+                      cm.fontWeight('medium'),
+                    )}
                   >
                     {t('dashboard.viewAll', {}, { defaultValue: 'View All' })}
                   </Link>
@@ -465,7 +554,12 @@ function Dashboard() {
                     {Array.from({ length: 4 }).map((_, i) => (
                       <div
                         key={i}
-                        className={cm.cn('h-14 rounded-xl bg-surface-container-low animate-pulse')}
+                        className={cm.cn(
+                          cm.h(14),
+                          cm.cornerRadius('xl'),
+                          cm.bgColor('surface-container-low'),
+                          cm.animation('pulse'),
+                        )}
                       />
                     ))}
                   </div>
@@ -495,7 +589,8 @@ function Dashboard() {
                               cm.flex({ align: 'center', justify: 'between' }),
                               cm.sp('p', 3),
                               cm.cursorPointer,
-                              'rounded-xl hover:bg-surface-container-low',
+                              cm.cornerRadius('xl'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                             )}
                           >
                             <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -505,7 +600,9 @@ function Dashboard() {
                                   cm.w(10),
                                   cm.h(10),
                                   cm.roundedFull,
-                                  'material-symbols-outlined bg-surface-container text-on-surface-variant',
+                                  cm.iconGlyphFont,
+                                  cm.bgColor('surface-container'),
+                                  cm.textColor('on-surface-variant'),
                                 )}
                               >
                                 {iconForCategory(tx.category_name)}
@@ -518,7 +615,7 @@ function Dashboard() {
                                   className={cm.cn(
                                     cm.flex({ gap: 'sm' }),
                                     cm.textSize('xs'),
-                                    'text-foreground-secondary',
+                                    cm.textColor('foreground-secondary'),
                                   )}
                                 >
                                   {tx.category_name && <span>{tx.category_name}</span>}
@@ -529,7 +626,7 @@ function Dashboard() {
                             <span
                               className={cm.cn(
                                 cm.fontWeight('bold'),
-                                positive ? 'text-secondary' : 'text-on-surface',
+                                positive ? cm.textColor('secondary') : cm.textColor('on-surface'),
                               )}
                             >
                               {positive ? '+' : '-'}${Math.abs(Number(tx.amount || 0)).toFixed(2)}
@@ -545,24 +642,35 @@ function Dashboard() {
               {/* Budgets & Goals sidebar */}
               <aside
                 data-mol-id="dashboard-budget-goals"
-                className={cm.cn(cm.stack(6), 'lg:col-span-4')}
+                className={cm.cn(cm.stack(6), cm.when({ from: 'lg' }).columnSpan(4))}
               >
                 <div
                   data-mol-id="dashboard-budget-progress"
-                  className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl')}
+                  className={cm.cn(
+                    cm.sp('p', 6),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                  )}
                 >
                   <h3
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('lg'),
                       cm.sp('mb', 4),
-                      'font-headline',
+                      cm.fontFamily('headline'),
                     )}
                   >
                     {t('dashboard.budgetProgress', {}, { defaultValue: 'Budget Progress' })}
                   </h3>
                   {loading && (
-                    <div className="h-16 rounded-xl bg-surface-container-low animate-pulse" />
+                    <div
+                      className={cm.cn(
+                        cm.h(16),
+                        cm.cornerRadius('xl'),
+                        cm.bgColor('surface-container-low'),
+                        cm.animation('pulse'),
+                      )}
+                    />
                   )}
                   {!loading && budgets.length === 0 && (
                     <p className={cm.textMuted}>
@@ -573,7 +681,11 @@ function Dashboard() {
                       )}{' '}
                       <Link
                         to="/budgets"
-                        className={cm.cn('text-primary underline underline-offset-2')}
+                        className={cm.cn(
+                          cm.textColor('primary'),
+                          cm.textDecoration('underline'),
+                          cm.underlineOffset(2),
+                        )}
                       >
                         {t('dashboard.addBudgetLink', {}, { defaultValue: 'Add one' })}
                       </Link>
@@ -603,7 +715,10 @@ function Dashboard() {
                                 </span>
                               </div>
                               <span
-                                className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}
+                                className={cm.cn(
+                                  cm.textSize('xs'),
+                                  cm.textColor('foreground-secondary'),
+                                )}
                               >
                                 ${Number(b.spent || 0).toFixed(2)} / $
                                 {Number(b.amount || 0).toFixed(2)}
@@ -611,13 +726,17 @@ function Dashboard() {
                             </div>
                             <div
                               className={cm.cn(
-                                'h-1.5 w-full rounded-full bg-surface-container-highest',
+                                cm.h(1.5),
+                                cm.w('full'),
+                                cm.cornerRadius('full'),
+                                cm.bgColor('surface-container-highest'),
                               )}
                             >
                               <div
                                 className={cm.cn(
-                                  'h-1.5 rounded-full',
-                                  over ? 'bg-tertiary' : 'bg-primary',
+                                  cm.h(1.5),
+                                  cm.cornerRadius('full'),
+                                  over ? cm.bgColor('tertiary') : cm.bgColor('primary'),
                                 )}
                                 style={{ width: `${Math.min(pct, 100)}%` }}
                               />
@@ -627,7 +746,9 @@ function Dashboard() {
                                 className={cm.cn(
                                   cm.textSize('xs'),
                                   cm.fontWeight('bold'),
-                                  'italic tracking-wide text-tertiary',
+                                  cm.italic,
+                                  cm.letterSpacing('wide'),
+                                  cm.textColor('tertiary'),
                                 )}
                               >
                                 {t(
@@ -652,15 +773,23 @@ function Dashboard() {
                     data-mol-id="dashboard-goal"
                     className={cm.cn(
                       cm.sp('p', 8),
-                      'relative block overflow-hidden bg-secondary rounded-3xl text-white group',
+                      cm.position('relative'),
+                      cm.display('block'),
+                      cm.overflow('hidden'),
+                      cm.bgColor('secondary'),
+                      cm.cornerRadius('3xl'),
+                      cm.textColor('white'),
+                      'group',
                     )}
                   >
-                    <div className={cm.cn('relative z-10')}>
+                    <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
                       <p
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest text-white/60',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('white', 60),
                         )}
                       >
                         {t('dashboard.savingGoal', {}, { defaultValue: 'Saving Goal' })}
@@ -678,17 +807,31 @@ function Dashboard() {
                           cm.textSize('sm'),
                         )}
                       >
-                        <span className="text-3xl font-extrabold tabular-nums">
+                        <span
+                          className={cm.cn(
+                            cm.textSize('3xl'),
+                            cm.fontWeight('extrabold'),
+                            cm.tabularNumbers,
+                          )}
+                        >
                           ${Number(featuredGoal.current_amount || 0).toFixed(2)}
                         </span>
-                        <span className="font-medium text-white/80">
+                        <span className={cm.cn(cm.fontWeight('medium'), cm.textColor('white', 80))}>
                           {t('dashboard.goalTarget', {}, { defaultValue: 'Target' })}: $
                           {Number(featuredGoal.target_amount || 0).toFixed(2)}
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-white/20 overflow-hidden">
+                      <div
+                        className={cm.cn(
+                          cm.h(2),
+                          cm.w('full'),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('white', 20),
+                          cm.overflow('hidden'),
+                        )}
+                      >
                         <div
-                          className="h-2 rounded-full bg-white"
+                          className={cm.cn(cm.h(2), cm.cornerRadius('full'), cm.bgColor('white'))}
                           style={{
                             width: `${
                               featuredGoal.target_amount > 0
@@ -708,7 +851,14 @@ function Dashboard() {
                     </div>
                     <div
                       className={cm.cn(
-                        'absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-2xl',
+                        cm.position('absolute'),
+                        cm.offset('top', -10),
+                        cm.offset('right', -10),
+                        cm.w(40),
+                        cm.h(40),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('white', 10),
+                        cm.blur('2xl'),
                       )}
                       aria-hidden="true"
                     />

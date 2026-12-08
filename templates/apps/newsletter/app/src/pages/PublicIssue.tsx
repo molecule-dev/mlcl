@@ -88,7 +88,7 @@ function PublicIssue() {
   if (loading) {
     return (
       <main className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.minH('screen'))}>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading...' })}
         </p>
       </main>
@@ -104,14 +104,27 @@ function PublicIssue() {
           cm.stack(6),
         )}
       >
-        <p className={cm.cn(cm.textSize('xl'), "font-['Newsreader'] text-on-background")}>
+        <p
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontFamily('Newsreader'),
+            cm.textColor('on-background'),
+          )}
+        >
           {t(
             'publicIssue.notFound',
             {},
             { defaultValue: 'This issue does not exist (or is still a draft).' },
           )}
         </p>
-        <SafeLink to="/" className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}>
+        <SafeLink
+          to="/"
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+        >
           {t('publicIssue.backHome', {}, { defaultValue: 'Back to the publication' })}
         </SafeLink>
       </main>
@@ -119,10 +132,13 @@ function PublicIssue() {
   }
 
   return (
-    <main aria-label={issue.subject ?? APP_NAME} className={cm.cn('pt-24 pb-24 px-6')}>
+    <main
+      aria-label={issue.subject ?? APP_NAME}
+      className={cm.cn(cm.sp('pt', 24), cm.sp('pb', 24), cm.sp('px', 6))}
+    >
       <article
         data-mol-id="public-issue"
-        className={cm.cn('max-w-[680px] mx-auto', 'prose-editorial')}
+        className={cm.cn(cm.maxW({ px: 680 }), cm.sp('mx', 'auto'), 'prose-editorial')}
       >
         <header className={cm.cn(cm.sp('mb', 10))}>
           <SafeLink
@@ -130,7 +146,8 @@ function PublicIssue() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-[var(--color-status-published)] hover:underline',
+              cm.textColor({ var: '--color-status-published' }),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             <BrandWordmark as="span" size="sm" />
@@ -139,7 +156,9 @@ function PublicIssue() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.sp('mt', 4),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {issue.publish_at
@@ -153,15 +172,22 @@ function PublicIssue() {
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
-              'font-black',
-              "font-['Newsreader'] text-on-background mt-2",
+              cm.fontWeight('black'),
+              cm.fontFamily('Newsreader'),
+              cm.textColor('on-background'),
+              cm.sp('mt', 2),
             )}
           >
             {issue.subject}
           </h1>
           {issue.preview_text && (
             <p
-              className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'italic text-on-surface-variant')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.sp('mt', 2),
+                cm.italic,
+                cm.textColor('on-surface-variant'),
+              )}
             >
               {issue.preview_text}
             </p>
@@ -174,13 +200,16 @@ function PublicIssue() {
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
-                "font-['Newsreader'] text-on-surface mt-8 mb-4",
+                cm.fontFamily('Newsreader'),
+                cm.textColor('on-surface'),
+                cm.sp('mt', 8),
+                cm.sp('mb', 4),
               )}
             >
               {p.slice(3)}
             </h2>
           ) : p.startsWith('- ') ? (
-            <ul key={i} className="list-disc pl-6">
+            <ul key={i} className={cm.cn(cm.listStyle('disc'), cm.sp('pl', 6))}>
               {p.split('\n').map((li, j) => (
                 <li key={j} className={cm.textSize('base')}>
                   {li.replace(/^- /, '')}
@@ -196,13 +225,22 @@ function PublicIssue() {
         {/* The unsubscribe footer a real newsletter carries. The token makes
             it subscriber-specific; the issue id lets the API record the click
             on this issue's send before flipping the status. */}
-        <footer className={cm.cn(cm.sp('mt', 12), 'pt-6 border-t border-outline-variant')}>
+        <footer
+          className={cm.cn(
+            cm.sp('mt', 12),
+            cm.sp('pt', 6),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant'),
+          )}
+        >
           {token ? (
             <SafeLink
               to={`/unsubscribe/${encodeURIComponent(token)}?issue=${encodeURIComponent(issue.id)}`}
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant hover:text-error underline',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('error'),
+                cm.textDecoration('underline'),
               )}
             >
               {t(
@@ -216,7 +254,9 @@ function PublicIssue() {
               to="/"
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant hover:text-primary underline',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.textDecoration('underline'),
               )}
             >
               {t('publicIssue.subscribe', {}, { defaultValue: 'Subscribe to this newsletter' })}

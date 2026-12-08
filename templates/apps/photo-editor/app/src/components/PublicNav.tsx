@@ -24,7 +24,14 @@ export function PublicNav() {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 6),
-        'h-16 border-b border-[var(--photo-border)] backdrop-blur-md bg-[var(--photo-toolbar-bg)]/80 sticky top-0 z-30',
+        cm.h(16),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor({ var: '--photo-border' }),
+        cm.backdropBlur('md'),
+        cm.bgColor({ var: '--photo-toolbar-bg' }, 80),
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(30),
       )}
     >
       <BrandWordmark size="md" to="/" />
@@ -38,7 +45,14 @@ export function PublicNav() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-lg bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] text-white hover:opacity-90 transition-opacity shadow-[0_0_15px_var(--photo-glow)]',
+              cm.cornerRadius('lg'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom({ var: '--photo-accent' }),
+              cm.gradientTo({ var: '--photo-danger' }),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.shadow({ x: 0, y: 0, blur: 15, color: { var: '--photo-glow' } }),
             )}
           >
             {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -49,7 +63,16 @@ export function PublicNav() {
               to="/login"
               data-mol-id="public-nav-login"
               className={cm.cn(
-                'inline-block px-1 py-2 font-mono text-[11px] uppercase tracking-widest text-[var(--photo-text-muted)] hover:text-[var(--photo-panel-text-highlight)] transition-colors',
+                cm.display('inline-block'),
+                cm.sp('px', 1),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-text-muted' }),
+                cm.when({ on: 'hover' }).textColor({ var: '--photo-panel-text-highlight' }),
+                cm.transition('colors'),
               )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -62,7 +85,14 @@ export function PublicNav() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg bg-gradient-to-r from-[var(--photo-accent)] to-[var(--photo-danger)] text-white hover:opacity-90 transition-opacity shadow-[0_0_15px_var(--photo-glow)]',
+                cm.cornerRadius('lg'),
+                cm.gradientDirection('r'),
+                cm.gradientFrom({ var: '--photo-accent' }),
+                cm.gradientTo({ var: '--photo-danger' }),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.shadow({ x: 0, y: 0, blur: 15, color: { var: '--photo-glow' } }),
               )}
             >
               {t('landing.cta', { appName: APP_NAME }, { defaultValue: 'Open {{appName}}' })}

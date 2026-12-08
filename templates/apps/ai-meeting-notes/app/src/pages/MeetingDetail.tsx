@@ -48,9 +48,21 @@ const SPEAKER_BORDER: Record<number, string> = {
 }
 
 const STATUS_COLOR: Record<ActionItem['status'], string> = {
-  open: 'bg-surface-container',
-  in_progress: 'bg-warning/15 text-warning',
-  done: 'bg-success/15 text-success',
+  get open() {
+    return getClassMap().bgColor('surface-container')
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get done() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
 }
 
 const STATUS_DEFAULT_LABEL: Record<ActionItem['status'], string> = {
@@ -99,56 +111,80 @@ export function MeetingDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error || !meeting)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('meetingDetail.notFound', {}, { defaultValue: 'Meeting not found.' })}
       </div>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
-      <Link to="/meetings" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
+      <Link
+        to="/meetings"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('meetingDetail.back', {}, { defaultValue: 'All meetings' })}
       </Link>
 
       <header className={cm.cn(cm.card(), cm.sp('p', 6))}>
         <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>{meeting.title}</h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {fmtDate(meeting.recorded_at)} · {meeting.duration_minutes}m ·{' '}
           {meeting.attendees.join(', ')}
         </p>
       </header>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('meetingDetail.transcriptHeading', {}, { defaultValue: 'Transcript' })}
           </h2>
-          <ol className={'space-y-4'} style={{ fontFamily: 'var(--mol-font-serif)' }}>
+          <ol
+            className={cm.spaceBetween(4, 'vertical')}
+            style={{ fontFamily: 'var(--mol-font-serif)' }}
+          >
             {meeting.transcript.map((line, i) => {
               const speaker = meeting.speakers.find((s) => s.id === line.speaker_id)
               const color = SPEAKER_BORDER[line.speaker_id] ?? 'var(--color-speaker-1)'
               return (
                 <li
                   key={i}
-                  className={cm.cn('flex gap-3', cm.accentCard({ tone: 'custom' }))}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.gap(3),
+                    cm.accentCard({ tone: 'custom' }),
+                  )}
                   style={{ ['--mol-accent' as string]: color }}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-mono tabular-nums w-12 shrink-0',
-                      'text-on-surface-variant',
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
+                      cm.w(12),
+                      cm.flexShrink(0),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {line.ts}
                   </span>
-                  <div className={'min-w-0 flex-1'}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                     <p
                       className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'))}
                       style={{ color }}
@@ -168,12 +204,20 @@ export function MeetingDetail() {
           </ol>
         </section>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4 space-y-4 sticky top-24')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(4, 'vertical'),
+            cm.position('sticky'),
+            cm.offset('top', 24),
+          )}
+        >
           <section
             className={cm.cn(
               cm.card(),
               cm.sp('p', 5),
-              'space-y-3',
+              cm.spaceBetween(3, 'vertical'),
               cm.accentCard({ tone: 'custom' }),
             )}
             style={{ ['--mol-accent' as string]: 'var(--color-secondary)' }}
@@ -186,16 +230,25 @@ export function MeetingDetail() {
               <h3
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
-                  'text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mt', 3),
                 )}
               >
                 {t('meetingDetail.decisionsHeading', {}, { defaultValue: 'Decisions' })}
               </h3>
-              <ul className={'space-y-1 text-sm list-disc pl-4 mt-1'}>
+              <ul
+                className={cm.cn(
+                  cm.spaceBetween(1, 'vertical'),
+                  cm.textSize('sm'),
+                  cm.listStyle('disc'),
+                  cm.sp('pl', 4),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {meeting.ai_decisions.length === 0 ? (
-                  <li className={'text-on-surface-variant list-none'}>
+                  <li className={cm.cn(cm.textColor('on-surface-variant'), cm.listStyle('none'))}>
                     {t('meetingDetail.none', {}, { defaultValue: 'None.' })}
                   </li>
                 ) : (
@@ -207,16 +260,25 @@ export function MeetingDetail() {
               <h3
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
-                  'text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mt', 3),
                 )}
               >
                 {t('meetingDetail.followupsHeading', {}, { defaultValue: 'Follow-ups' })}
               </h3>
-              <ul className={'space-y-1 text-sm list-disc pl-4 mt-1'}>
+              <ul
+                className={cm.cn(
+                  cm.spaceBetween(1, 'vertical'),
+                  cm.textSize('sm'),
+                  cm.listStyle('disc'),
+                  cm.sp('pl', 4),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {meeting.ai_followups.length === 0 ? (
-                  <li className={'text-on-surface-variant list-none'}>
+                  <li className={cm.cn(cm.textColor('on-surface-variant'), cm.listStyle('none'))}>
                     {t('meetingDetail.none', {}, { defaultValue: 'None.' })}
                   </li>
                 ) : (
@@ -226,20 +288,25 @@ export function MeetingDetail() {
             </div>
           </section>
 
-          <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+          <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
             <h2 className={cm.sectionHeading}>
               {t('meetingDetail.actionsHeading', {}, { defaultValue: 'Action items' })}
             </h2>
             {meeting.action_items.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('meetingDetail.noActions', {}, { defaultValue: 'No action items detected.' })}
               </p>
             ) : (
-              <ul className={'space-y-2'}>
+              <ul className={cm.spaceBetween(2, 'vertical')}>
                 {meeting.action_items.map((a) => (
                   <li
                     key={a.id}
-                    className={cm.cn(cm.sp('p', 3), 'border border-outline-variant rounded-md')}
+                    className={cm.cn(
+                      cm.sp('p', 3),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.cornerRadius('md'),
+                    )}
                   >
                     <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{a.text}</p>
                     <div
@@ -249,7 +316,7 @@ export function MeetingDetail() {
                         cm.textSize('xs'),
                       )}
                     >
-                      <span className={'text-on-surface-variant'}>
+                      <span className={cm.textColor('on-surface-variant')}>
                         {a.owner}
                         {a.due_date
                           ? ` · ${t(

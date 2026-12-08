@@ -19,14 +19,49 @@ interface ScoreboardTickerProps {
 }
 
 const STATUS_STYLE: Record<TickerGame['status'], { dot: string; label: string }> = {
-  live: { dot: 'bg-live animate-pulse', label: 'text-live' },
-  in_progress: { dot: 'bg-live animate-pulse', label: 'text-live' },
+  live: {
+    get dot() {
+      return getClassMap().cn(getClassMap().bgColor('live'), getClassMap().animation('pulse'))
+    },
+    get label() {
+      return getClassMap().textColor('live')
+    },
+  },
+  in_progress: {
+    get dot() {
+      return getClassMap().cn(getClassMap().bgColor('live'), getClassMap().animation('pulse'))
+    },
+    get label() {
+      return getClassMap().textColor('live')
+    },
+  },
   // The bar is scoreboard-navy in BOTH themes, so the raw upcoming token
   // (light teal in light mode) fails contrast here — use the dedicated
   // on-scoreboard token (bright cyan, 9.8:1 on navy).
-  scheduled: { dot: 'bg-upcoming', label: 'text-on-scoreboard' },
-  final: { dot: 'bg-final', label: 'text-white/60' },
-  postponed: { dot: 'bg-draw', label: 'text-white/60' },
+  scheduled: {
+    get dot() {
+      return getClassMap().bgColor('upcoming')
+    },
+    get label() {
+      return getClassMap().textColor('on-scoreboard')
+    },
+  },
+  final: {
+    get dot() {
+      return getClassMap().bgColor('final')
+    },
+    get label() {
+      return getClassMap().textColor('white', 60)
+    },
+  },
+  postponed: {
+    get dot() {
+      return getClassMap().bgColor('draw')
+    },
+    get label() {
+      return getClassMap().textColor('white', 60)
+    },
+  },
 }
 
 const STATUS_LABEL: Record<TickerGame['status'], { key: string; def: string }> = {
@@ -57,7 +92,10 @@ export function ScoreboardTicker({ games }: ScoreboardTickerProps) {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('px', 6),
           cm.textSize('sm'),
-          'h-16 bg-scoreboard text-white/70 rounded-2xl',
+          cm.h(16),
+          cm.bgColor('scoreboard'),
+          cm.textColor('white', 70),
+          cm.cornerRadius('2xl'),
         )}
       >
         {t(
@@ -71,12 +109,22 @@ export function ScoreboardTicker({ games }: ScoreboardTickerProps) {
 
   return (
     <div
-      className={cm.cn('relative overflow-hidden rounded-2xl bg-scoreboard text-white shadow-lg')}
+      className={cm.cn(
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('scoreboard'),
+        cm.textColor('white'),
+        cm.shadow('lg'),
+      )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'overflow-x-auto px-4 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          cm.overflow('auto', 'x'),
+          cm.sp('px', 4),
+          cm.sp('py', 3),
+          cm.hideScrollbar,
         )}
       >
         {games.map((g) => {
@@ -93,7 +141,14 @@ export function ScoreboardTicker({ games }: ScoreboardTickerProps) {
                 cm.flex({ direction: 'col', justify: 'center', gap: 'xs' }),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'shrink-0 w-[220px] rounded-lg bg-surface/5 border border-surface/10 hover:bg-surface/10 transition-colors',
+                cm.flexShrink(0),
+                cm.w({ px: 220 }),
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface', 5),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 10),
+                cm.when({ on: 'hover' }).bgColor('surface', 10),
+                cm.transition('colors'),
               )}
             >
               <div
@@ -105,32 +160,52 @@ export function ScoreboardTicker({ games }: ScoreboardTickerProps) {
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'font-bold uppercase tracking-widest',
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                     style.label,
                   )}
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'block', style.dot)}
+                    className={cm.cn(
+                      cm.w(2),
+                      cm.h(2),
+                      cm.roundedFull,
+                      cm.display('block'),
+                      style.dot,
+                    )}
                   />
                   {t(STATUS_LABEL[g.status].key, {}, { defaultValue: STATUS_LABEL[g.status].def })}
                 </span>
-                <span className={cm.cn('text-white/60 tabular-nums')}>{g.clock ?? ''}</span>
+                <span className={cm.cn(cm.textColor('white', 60), cm.tabularNumbers)}>
+                  {g.clock ?? ''}
+                </span>
               </div>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    homeWon ? 'text-white' : awayWon ? 'text-white/60' : 'text-white',
+                    homeWon
+                      ? cm.textColor('white')
+                      : awayWon
+                        ? cm.textColor('white', 60)
+                        : cm.textColor('white'),
                   )}
                 >
                   {g.home_abbr}
                 </span>
                 <span
                   className={cm.cn(
-                    'text-2xl font-extrabold tabular-nums',
-                    isLive ? 'text-primary' : homeWon ? 'text-white' : 'text-white/70',
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    isLive
+                      ? cm.textColor('primary')
+                      : homeWon
+                        ? cm.textColor('white')
+                        : cm.textColor('white', 70),
                   )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
@@ -142,15 +217,25 @@ export function ScoreboardTicker({ games }: ScoreboardTickerProps) {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    awayWon ? 'text-white' : homeWon ? 'text-white/60' : 'text-white',
+                    awayWon
+                      ? cm.textColor('white')
+                      : homeWon
+                        ? cm.textColor('white', 60)
+                        : cm.textColor('white'),
                   )}
                 >
                   {g.away_abbr}
                 </span>
                 <span
                   className={cm.cn(
-                    'text-2xl font-extrabold tabular-nums',
-                    isLive ? 'text-primary' : awayWon ? 'text-white' : 'text-white/70',
+                    cm.textSize('2xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    isLive
+                      ? cm.textColor('primary')
+                      : awayWon
+                        ? cm.textColor('white')
+                        : cm.textColor('white', 70),
                   )}
                   style={{ fontFamily: "'JetBrains Mono', monospace" }}
                 >
@@ -162,7 +247,13 @@ export function ScoreboardTicker({ games }: ScoreboardTickerProps) {
         })}
       </div>
       <div
-        className={cm.cn('pointer-events-none absolute inset-y-0 right-0 w-12')}
+        className={cm.cn(
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.inset(0, 'y'),
+          cm.offset('right', 0),
+          cm.w(12),
+        )}
         style={{
           background:
             'linear-gradient(to right, color-mix(in srgb, var(--color-scoreboard) 0%, transparent), var(--color-scoreboard))',

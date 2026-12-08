@@ -118,7 +118,7 @@ export function DeckDetail() {
   return (
     <div
       data-mol-id="page-deck"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('deckDetail.eyebrow', {}, { defaultValue: 'Deck' })}
@@ -138,7 +138,13 @@ export function DeckDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-lg bg-surface-container-lowest border border-outline-variant/30 text-primary hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               {showAdd
@@ -150,7 +156,8 @@ export function DeckDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('deckDetail.allDecks', {}, { defaultValue: '← All decks' })}
@@ -166,7 +173,10 @@ export function DeckDetail() {
             className={cm.cn(
               cm.sp('p', 5),
               cm.flex({ direction: 'col', gap: 'sm' }),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <label
@@ -174,7 +184,9 @@ export function DeckDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('deckDetail.frontLabel', {}, { defaultValue: 'Front (question)' })}
@@ -188,7 +200,13 @@ export function DeckDetail() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl border border-outline-variant/30 bg-surface-container-low text-on-surface focus:border-primary focus:outline-none',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
             <label
@@ -196,7 +214,9 @@ export function DeckDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('deckDetail.backLabel', {}, { defaultValue: 'Back (answer)' })}
@@ -210,10 +230,18 @@ export function DeckDetail() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl border border-outline-variant/30 bg-surface-container-low text-on-surface focus:border-primary focus:outline-none',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
-            {addError ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{addError}</p> : null}
+            {addError ? (
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{addError}</p>
+            ) : null}
             <div className={cm.cn(cm.flex({ justify: 'end' }))}>
               <button
                 type="submit"
@@ -223,7 +251,14 @@ export function DeckDetail() {
                   cm.sp('py', 2.5),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 disabled:opacity-50 transition-opacity',
+                  cm.cornerRadius('xl'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.transition('opacity'),
                 )}
               >
                 {adding
@@ -234,11 +269,11 @@ export function DeckDetail() {
           </form>
         ) : null}
 
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
 
         {!card ? (
           deck === null && !error ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('deckDetail.loading', {}, { defaultValue: 'Loading deck…' })}
             </p>
           ) : (
@@ -246,13 +281,20 @@ export function DeckDetail() {
               className={cm.cn(
                 cm.sp('p', 12),
                 cm.textCenter,
-                'rounded-3xl border border-dashed border-outline-variant/30',
+                cm.cornerRadius('3xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 30),
               )}
             >
               <span
-                className={
-                  'material-symbols-outlined text-5xl mb-3 opacity-50 text-on-surface-variant'
-                }
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.sp('mb', 3),
+                  cm.opacity(50),
+                  cm.textColor('on-surface-variant'),
+                )}
                 aria-hidden="true"
               >
                 add_card
@@ -261,12 +303,20 @@ export function DeckDetail() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'mb-1 text-on-surface',
+                  cm.sp('mb', 1),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('deckDetail.empty.title', {}, { defaultValue: 'No cards yet' })}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  'serif-text',
+                  cm.italic,
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'deckDetail.empty.body',
                   {},
@@ -286,20 +336,38 @@ export function DeckDetail() {
                   cm.sp('mb', 2),
                 )}
               >
-                <span className="uppercase tracking-widest text-on-surface-variant">
+                <span
+                  className={cm.cn(
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('nav.progress', {}, { defaultValue: 'Progress' })}
                 </span>
-                <span className="tabular-nums text-primary">
+                <span className={cm.cn(cm.tabularNumbers, cm.textColor('primary'))}>
                   {Math.min((index % cards.length) + 1, cards.length)} / {cards.length}
                 </span>
               </div>
               <div
-                className={'h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest'}
+                className={cm.cn(
+                  cm.h(1.5),
+                  cm.w('full'),
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface-container-highest'),
+                )}
               >
                 <div
-                  className={
-                    'h-full rounded-full bg-gradient-to-r from-primary to-inverse-primary transition-all duration-500'
-                  }
+                  className={cm.cn(
+                    cm.h('full'),
+                    cm.cornerRadius('full'),
+                    cm.gradientDirection('r'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('inverse-primary'),
+                    cm.transition('all'),
+                    cm.duration(500),
+                  )}
                   style={{ width: `${(((index % cards.length) + 1) / cards.length) * 100}%` }}
                 />
               </div>
@@ -320,14 +388,24 @@ export function DeckDetail() {
                   cm.maxW('2xl'),
                   cm.w('full'),
                   cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-                  'min-h-[320px] rounded-[2rem] bg-surface-container-lowest text-center shadow-ambient transition-transform hover:-translate-y-1 active:scale-95',
+                  cm.minH({ px: 320 }),
+                  cm.cornerRadius({ rem: 2 }),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.textAlign('center'),
+                  'shadow-ambient',
+                  cm.transition('transform'),
+                  cm.when({ on: 'hover' }).translateY(-1),
+                  cm.when({ on: 'active' }).scale(95),
                 )}
               >
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-primary mb-6',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
+                    cm.sp('mb', 6),
                   )}
                 >
                   {flipped
@@ -337,14 +415,24 @@ export function DeckDetail() {
                 {flipped ? (
                   <p
                     data-mol-id="deck-card-back"
-                    className={cm.cn(cm.textSize('2xl'), 'serif-text leading-snug text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      'serif-text',
+                      cm.lineHeight('snug'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {card.back_md}
                   </p>
                 ) : (
                   <p
                     data-mol-id="deck-card-front"
-                    className={cm.cn(cm.textSize('2xl'), 'serif-text leading-snug text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      'serif-text',
+                      cm.lineHeight('snug'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {card.front_md}
                   </p>
@@ -354,7 +442,8 @@ export function DeckDetail() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.sp('mt', 6),
-                      'italic text-on-surface-variant/70',
+                      cm.italic,
+                      cm.textColor('on-surface-variant', 70),
                     )}
                   >
                     {t('deckDetail.tap', {}, { defaultValue: 'Tap to reveal' })}
@@ -364,7 +453,7 @@ export function DeckDetail() {
             </div>
 
             {flipped ? (
-              <div className={'grid grid-cols-3 gap-3'}>
+              <div className={cm.cn(cm.display('grid'), cm.gridColumns(3), cm.gap(3))}>
                 {(['again', 'good', 'easy'] as const).map((tone, i) => (
                   <button
                     key={tone}
@@ -376,8 +465,17 @@ export function DeckDetail() {
                       cm.sp('py', 4),
                       cm.fontWeight('semibold'),
                       cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
-                      'rounded-2xl border border-outline-variant/20 transition-colors hover:bg-surface-container-low disabled:opacity-50',
-                      i === 0 ? 'text-error' : i === 1 ? 'text-primary' : 'text-success',
+                      cm.cornerRadius('2xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 20),
+                      cm.transition('colors'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      i === 0
+                        ? cm.textColor('error')
+                        : i === 1
+                          ? cm.textColor('primary')
+                          : cm.textColor('success'),
                     )}
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">
@@ -403,10 +501,12 @@ export function DeckDetail() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.textCenter,
-                  'serif-text italic text-on-surface-variant/80',
+                  'serif-text',
+                  cm.italic,
+                  cm.textColor('on-surface-variant', 80),
                 )}
               >
-                <span className="text-primary font-bold">
+                <span className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
                   {t('deckDetail.hint', {}, { defaultValue: 'Hint:' })}
                 </span>{' '}
                 {card.hint}

@@ -93,12 +93,42 @@ const ICON_FOR: Record<ActivityType, string> = {
 }
 
 const TONE_FOR: Record<ActivityType, string> = {
-  submitted: 'bg-[var(--color-status-pending-bg)] text-[var(--color-status-pending)]',
-  approved: 'bg-[var(--color-status-approved-bg)] text-[var(--color-status-approved)]',
-  rejected: 'bg-[var(--color-status-rejected-bg)] text-[var(--color-status-rejected)]',
-  reimbursed: 'bg-[var(--color-secondary-light)] text-[var(--color-status-reimbursed)]',
-  policy: 'bg-[var(--color-status-rejected-bg)] text-[var(--color-status-rejected)]',
-  reminder: 'bg-primary-container text-on-primary-container',
+  get submitted() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-pending-bg' }),
+      getClassMap().textColor({ var: '--color-status-pending' }),
+    )
+  },
+  get approved() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-approved-bg' }),
+      getClassMap().textColor({ var: '--color-status-approved' }),
+    )
+  },
+  get rejected() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-rejected-bg' }),
+      getClassMap().textColor({ var: '--color-status-rejected' }),
+    )
+  },
+  get reimbursed() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-secondary-light' }),
+      getClassMap().textColor({ var: '--color-status-reimbursed' }),
+    )
+  },
+  get policy() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-rejected-bg' }),
+      getClassMap().textColor({ var: '--color-status-rejected' }),
+    )
+  },
+  get reminder() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
 }
 
 const formatUsd = (cents: number | null): string => {
@@ -161,12 +191,21 @@ export function Notifications() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('notifications.eyebrow', {}, { defaultValue: 'Workspace activity' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.sp('mt', 1),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('settings.notifications.title', {}, { defaultValue: 'Notifications' })}
         </h1>
       </header>
@@ -177,7 +216,9 @@ export function Notifications() {
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'rounded-xl bg-warning-container/40 text-on-warning-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('warning-container', 40),
+            cm.textColor('on-warning-container'),
           )}
         >
           {t(
@@ -191,7 +232,13 @@ export function Notifications() {
       <section
         data-mol-id="activity-feed"
         className={cm.cn(
-          'rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden divide-y divide-outline-variant/40',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.overflow('hidden'),
+          cm.divider('y'),
+          cm.dividerColor('outline-variant', 40),
         )}
       >
         {events === null ? (
@@ -204,32 +251,42 @@ export function Notifications() {
                 cm.flex({ align: 'start', gap: 'md' }),
                 cm.sp('px', 5),
                 cm.sp('py', 4),
-                'hover:bg-surface-container-low transition-colors',
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-10 w-10 shrink-0 rounded-xl',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.flexShrink(0),
+                  cm.cornerRadius('xl'),
                   TONE_FOR[event.type],
                 )}
                 aria-hidden="true"
               >
-                <span className={cm.cn('material-symbols-outlined text-base')}>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                   {ICON_FOR[event.type]}
                 </span>
               </div>
-              <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+              <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
                 <div className={cm.flex({ align: 'baseline', justify: 'between', gap: 'sm' })}>
                   <span
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {event.title}
                   </span>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant tabular-nums shrink-0',
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                      cm.flexShrink(0),
                     )}
                   >
                     {formatRelative(event.occurred_at)}
@@ -239,7 +296,7 @@ export function Notifications() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {event.description}
@@ -254,13 +311,22 @@ export function Notifications() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {event.actor}
                   </span>
                   {event.amount_cents !== null ? (
-                    <span className={cm.cn('text-xs font-bold tabular-nums tracking-tight')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.tabularNumbers,
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {formatUsd(event.amount_cents)}
                     </span>
                   ) : null}
@@ -270,7 +336,8 @@ export function Notifications() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'text-primary-dark hover:underline',
+                        cm.textColor('primary-dark'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       {t('notifications.openReport', {}, { defaultValue: 'Open report ›' })}
@@ -287,7 +354,7 @@ export function Notifications() {
               cm.sp('p', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(

@@ -17,9 +17,17 @@ function AdminNotificationsSettingsCard({
   const { t } = useTranslation()
   const cm = getClassMap()
   return (
-    <section className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>
           notifications_active
         </span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>

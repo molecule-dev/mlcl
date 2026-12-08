@@ -81,7 +81,7 @@ export function ForgotPassword() {
         <Link
           to="/login"
           data-mol-id="forgot-back-link"
-          className="font-bold transition-colors"
+          className={cm.cn(cm.fontWeight('bold'), cm.transition('colors'))}
           style={{ color: 'var(--color-accent-violet)' }}
         >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
@@ -91,7 +91,7 @@ export function ForgotPassword() {
       {submitted && (
         <div
           data-mol-id="forgot-sent"
-          className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-success-bg)',
             color: 'var(--color-status-success-fg)',
@@ -110,7 +110,7 @@ export function ForgotPassword() {
             <div
               role="alert"
               data-mol-id="forgot-error"
-              className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-xl')}
+              className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), cm.cornerRadius('xl'))}
               style={{
                 background: 'var(--color-status-error-bg)',
                 color: 'var(--color-status-error-fg)',
@@ -125,7 +125,9 @@ export function ForgotPassword() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest block',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.display('block'),
                 cm.sp('mb', 1),
               )}
               style={{ color: 'var(--color-status-muted-fg)' }}
@@ -137,12 +139,12 @@ export function ForgotPassword() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl',
+                cm.cornerRadius('xl'),
               )}
               style={{ background: 'var(--mol-color-background)' }}
             >
               <span
-                className={'material-symbols-outlined text-xl'}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
                 style={{ color: 'var(--color-accent-violet-light)' }}
               >
                 mail
@@ -156,9 +158,15 @@ export function ForgotPassword() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 autoComplete="email"
-                className={
-                  'flex-1 bg-transparent border-0 focus:ring-0 focus:outline-none text-foreground placeholder:text-foreground-tertiary'
-                }
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.bgColor('transparent'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(0),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.textColor('foreground'),
+                  cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+                )}
               />
             </div>
           </div>
@@ -172,7 +180,11 @@ export function ForgotPassword() {
               cm.textSize('base'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'rounded-xl text-white shadow-md transition-all active:scale-[0.98]',
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.transition('all'),
+              cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
             )}
             style={{
               background:

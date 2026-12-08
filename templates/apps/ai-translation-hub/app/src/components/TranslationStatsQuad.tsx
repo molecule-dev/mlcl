@@ -46,21 +46,21 @@ export function TranslationStatsQuad({
       defaultLabel: 'Active projects',
       value: String(activeProjects),
       icon: 'folder_copy',
-      tone: 'text-primary',
+      tone: cm.textColor('primary'),
     },
     {
       key: 'words',
       defaultLabel: 'Words translated',
       value: fmtCompactNumber(wordsTranslated),
       icon: 'translate',
-      tone: 'text-secondary',
+      tone: cm.textColor('secondary'),
     },
     {
       key: 'quality',
       defaultLabel: 'Avg quality score',
       value: `${qualityScore}%`,
       icon: 'verified',
-      tone: 'text-tertiary',
+      tone: cm.textColor('tertiary'),
       trend: t('translationStatsQuad.qualityTrend', {}, { defaultValue: '+2.4 vs last month' }),
     },
     {
@@ -68,44 +68,72 @@ export function TranslationStatsQuad({
       defaultLabel: 'Team members',
       value: String(teamMembers),
       icon: 'group',
-      tone: 'text-on-secondary-container',
+      tone: cm.textColor('on-secondary-container'),
     },
   ]
 
   return (
-    <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'md' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
+      )}
+    >
       {stats.map((s) => (
         <div
           key={s.key}
           className={cm.cn(
             cm.sp('p', 5),
-            'relative overflow-hidden bg-surface-container-lowest rounded-xl shadow-sm border border-surface-container/50 hover:-translate-y-0.5 transition-transform',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('transform'),
           )}
         >
           <div
             aria-hidden="true"
             className={cm.cn(
-              'absolute right-0 top-0 w-24 h-24 bg-gradient-to-br from-primary/5 to-transparent rounded-full -mr-8 -mt-8',
+              cm.position('absolute'),
+              cm.offset('right', 0),
+              cm.offset('top', 0),
+              cm.w(24),
+              cm.h(24),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary', 5),
+              cm.gradientTo('transparent'),
+              cm.cornerRadius('full'),
+              cm.sp('mr', -8),
+              cm.sp('mt', -8),
             )}
           />
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('mb', 3),
-              'relative z-10',
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
           >
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(`translationStatsQuad.${s.key}`, {}, { defaultValue: s.defaultLabel })}
             </span>
             <span
-              className={cm.cn('material-symbols-outlined text-[20px]', s.tone)}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }), s.tone)}
               aria-hidden="true"
             >
               {s.icon}
@@ -114,7 +142,11 @@ export function TranslationStatsQuad({
           <p
             className={cm.cn(
               cm.textSize('3xl'),
-              'font-extrabold tabular-nums text-on-background relative z-10',
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.textColor('on-background'),
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
           >
             {s.value}
@@ -124,7 +156,10 @@ export function TranslationStatsQuad({
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mt', 1),
-                'text-on-surface-variant relative z-10 font-mono',
+                cm.textColor('on-surface-variant'),
+                cm.position('relative'),
+                cm.zIndex(10),
+                cm.fontFamily('mono'),
               )}
             >
               {s.trend}

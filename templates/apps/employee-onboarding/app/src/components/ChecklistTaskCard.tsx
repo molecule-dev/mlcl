@@ -107,7 +107,11 @@ export function ChecklistTaskCard({
       className={cm.cn(
         cm.flex({ gap: 'md', align: 'start' }),
         cm.accentCard({ tone: 'custom' }),
-        'group transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md',
+        'group',
+        cm.transition('all'),
+        cm.duration(200),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
       )}
       style={{
         background: 'var(--color-surface, var(--mol-color-surface))',
@@ -173,7 +177,12 @@ export function ChecklistTaskCard({
       <div className={cm.flex1} style={{ minWidth: 0 }}>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <span
-            className="text-[10px] font-black uppercase tracking-[0.18em]"
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+            )}
             style={{
               color: cat.color,
               background: cat.bg,
@@ -184,14 +193,19 @@ export function ChecklistTaskCard({
             {t(`checklistTaskCard.category.${category}`, {}, { defaultValue: cat.label })}
           </span>
           <span
-            className="text-[10px] font-black uppercase tracking-[0.18em]"
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+            )}
             style={{ color: st.fg, background: st.bg, padding: '2px 10px', borderRadius: '999px' }}
           >
             {t(`checklistTaskCard.status.${status}`, {}, { defaultValue: st.label })}
           </span>
         </div>
 
-        <Link to={href ?? `/checklist/${id}`} className="block group">
+        <Link to={href ?? `/checklist/${id}`} className={cm.cn(cm.display('block'), 'group')}>
           <h3
             className={cm.cn(cm.fontWeight('semibold'), cm.sp('mt', 2))}
             style={{
@@ -204,7 +218,7 @@ export function ChecklistTaskCard({
             {title}
           </h3>
           {description && (
-            <p className={cm.cn(cm.textMuted, cm.sp('mt', 1), 'text-sm')}>{description}</p>
+            <p className={cm.cn(cm.textMuted, cm.sp('mt', 1), cm.textSize('sm'))}>{description}</p>
           )}
         </Link>
 
@@ -212,7 +226,8 @@ export function ChecklistTaskCard({
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.sp('mt', 3),
-            'text-xs flex-wrap',
+            cm.textSize('xs'),
+            cm.flexWrap('wrap'),
           )}
           style={{ color: 'var(--color-foreground-secondary, var(--mol-color-text-secondary))' }}
         >
@@ -260,7 +275,9 @@ export function ChecklistTaskCard({
         aria-label={t('checklistTaskCard.openLabel', {}, { defaultValue: 'Open task' })}
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'self-center text-on-surface-variant transition-colors',
+          cm.alignSelf('center'),
+          cm.textColor('on-surface-variant'),
+          cm.transition('colors'),
         )}
         style={{ width: '40px', height: '40px', flexShrink: 0 }}
       >

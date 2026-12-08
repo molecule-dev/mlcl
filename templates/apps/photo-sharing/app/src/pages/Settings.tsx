@@ -142,13 +142,34 @@ export function Settings() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-8')}>
-      <header className={'space-y-2'}>
-        <p className="text-[11px] font-black uppercase tracking-widest text-primary">
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
+      <header className={cm.spaceBetween(2, 'vertical')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('settings.eyebrow', {}, { defaultValue: 'Account & preferences' })}
         </p>
         <h1
-          className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight leading-[1.05]')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
           style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -156,13 +177,17 @@ export function Settings() {
       </header>
 
       {error && (
-        <p className={'text-sm text-error'} role="alert" data-testid="settings-error">
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+          role="alert"
+          data-testid="settings-error"
+        >
           {error}
         </p>
       )}
       {savedAt && (
         <p
-          className={'text-sm text-success-text'}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('success-text'))}
           role="status"
           data-testid="settings-saved-banner"
         >
@@ -171,9 +196,9 @@ export function Settings() {
       )}
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
-        <aside className={'col-span-12 md:col-span-3'}>
+        <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
           <nav
-            className={'space-y-1'}
+            className={cm.spaceBetween(1, 'vertical')}
             aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
           >
             {SECTIONS.map((s) => {
@@ -189,10 +214,24 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block w-full text-left rounded-md transition-colors',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.cornerRadius('md'),
+                    cm.transition('colors'),
                     isActive
-                      ? 'bg-primary/10 text-primary border-l-4 border-primary pl-2'
-                      : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                      ? cm.cn(
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary'),
+                          cm.borderWidth(4, 'left'),
+                          cm.borderColor('primary'),
+                          cm.sp('pl', 2),
+                        )
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                   aria-current={isActive ? 'page' : undefined}
                 >
@@ -207,10 +246,22 @@ export function Settings() {
           </nav>
         </aside>
 
-        <main className={'col-span-12 md:col-span-9 space-y-4'}>
+        <main
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(9),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           {!user ? (
             <p
-              className={'text-sm text-on-surface-variant italic py-12 text-center'}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.italic,
+                cm.sp('py', 12),
+                cm.textAlign('center'),
+              )}
               data-testid="settings-loading"
             >
               {t('common.loading', {}, { defaultValue: 'Loading…' })}
@@ -221,11 +272,18 @@ export function Settings() {
                 <section
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'bg-surface-container-lowest rounded-2xl shadow-sm space-y-4',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
+                    cm.spaceBetween(4, 'vertical'),
                   )}
                 >
                   <h2
-                    className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                    )}
                     style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
                   >
                     {t('settings.profile.heading', {}, { defaultValue: 'Photographer profile' })}
@@ -255,11 +313,15 @@ export function Settings() {
                     onChange={(v) => setPref('location', v)}
                     testid="settings-location"
                   />
-                  <label className="block">
+                  <label className={cm.display('block')}>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'block font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.display('block'),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                         cm.sp('mb', 1),
                       )}
                     >
@@ -273,7 +335,17 @@ export function Settings() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 2),
-                        'w-full border border-outline-variant rounded-md bg-surface focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-colors resize-none',
+                        cm.w('full'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.cornerRadius('md'),
+                        cm.bgColor('surface'),
+                        cm.when({ on: 'focus' }).borderColor('primary'),
+                        cm.when({ on: 'focus' }).ring(1),
+                        cm.when({ on: 'focus' }).ringColor('primary', 30),
+                        cm.outline('none'),
+                        cm.transition('colors'),
+                        cm.resize('none'),
                       )}
                     />
                   </label>
@@ -282,7 +354,11 @@ export function Settings() {
                     data-mol-id="settings-language"
                   >
                     <h3
-                      className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}
+                      className={cm.cn(
+                        cm.textSize('lg'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                      )}
                       style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
                     >
                       {t('footer.language', {}, { defaultValue: 'Language' })}
@@ -291,7 +367,7 @@ export function Settings() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mb', 2),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(
@@ -302,18 +378,24 @@ export function Settings() {
                     </p>
                     <LanguagePicker />
                   </div>
-                  <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+                  <section
+                    className={cm.cn(
+                      cm.sp('p', 8),
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('xl'),
+                    )}
+                  >
                     <div className={cm.sp('mb', 6)}>
                       <h3
                         className={cm.cn(
                           cm.fontWeight('bold'),
                           cm.textSize('lg'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
                       </h3>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {t(
                           'common.toggleLightDark',
                           {},
@@ -330,11 +412,18 @@ export function Settings() {
                 <section
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'bg-surface-container-lowest rounded-2xl shadow-sm space-y-3',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
+                    cm.spaceBetween(3, 'vertical'),
                   )}
                 >
                   <h2
-                    className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                    )}
                     style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
                   >
                     {t('settings.gallery.heading', {}, { defaultValue: 'Gallery preferences' })}
@@ -386,11 +475,18 @@ export function Settings() {
                 <section
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'bg-surface-container-lowest rounded-2xl shadow-sm space-y-3',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
+                    cm.spaceBetween(3, 'vertical'),
                   )}
                 >
                   <h2
-                    className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                    )}
                     style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
                   >
                     {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
@@ -432,11 +528,18 @@ export function Settings() {
                 <section
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'bg-surface-container-lowest rounded-2xl shadow-sm space-y-3',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.shadow('sm'),
+                    cm.spaceBetween(3, 'vertical'),
                   )}
                 >
                   <h2
-                    className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight')}
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                    )}
                     style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
                   >
                     {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
@@ -484,7 +587,7 @@ export function Settings() {
                 </section>
               )}
 
-              <div className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), 'pt-2')}>
+              <div className={cm.cn(cm.flex({ justify: 'end', gap: 'sm' }), cm.sp('pt', 2))}>
                 <button
                   type="button"
                   onClick={save}
@@ -492,7 +595,17 @@ export function Settings() {
                   data-testid="settings-save"
                   className={cm.cn(
                     cm.sp('px', 6),
-                    'py-2.5 rounded-full text-sm font-bold bg-primary text-on-primary hover:bg-primary/90 transition-colors shadow disabled:opacity-50 disabled:cursor-not-allowed',
+                    cm.sp('py', 2.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    cm.transition('colors'),
+                    cm.shadow(),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.when({ on: 'disabled' }).cursor('not-allowed'),
                   )}
                 >
                   {saving
@@ -525,11 +638,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
+    <label className={cm.display('block')}>
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'block font-black uppercase tracking-widest text-on-surface-variant',
+          cm.display('block'),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
           cm.sp('mb', 1),
         )}
       >
@@ -544,8 +661,17 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md bg-surface focus:border-primary focus:ring-1 focus:ring-primary/30 outline-none transition-colors',
-          readOnly && 'opacity-70 cursor-not-allowed',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.bgColor('surface'),
+          cm.when({ on: 'focus' }).borderColor('primary'),
+          cm.when({ on: 'focus' }).ring(1),
+          cm.when({ on: 'focus' }).ringColor('primary', 30),
+          cm.outline('none'),
+          cm.transition('colors'),
+          readOnly && cm.cn(cm.opacity(70), cm.cursor('not-allowed')),
         )}
       />
     </label>
@@ -565,7 +691,7 @@ function Toggle({
 }) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}>
       <input
         type="checkbox"
         checked={checked}

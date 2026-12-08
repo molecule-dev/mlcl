@@ -7,15 +7,23 @@ function SettingsPageHeader() {
     <header className={cm.cn(cm.sp('mb', 16))}>
       <h1
         className={cm.cn(
-          'text-5xl',
+          cm.textSize('5xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 2),
-          'font-headline tracking-tight text-on-background',
+          cm.fontFamily('headline'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-background'),
         )}
       >
         {t('settingsPageHeader.title', {}, { defaultValue: 'Account Settings' })}
       </h1>
-      <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant font-body')}>
+      <p
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.textColor('on-surface-variant'),
+          cm.fontFamily('body'),
+        )}
+      >
         {t(
           'settingsPageHeader.subtitle',
           {},

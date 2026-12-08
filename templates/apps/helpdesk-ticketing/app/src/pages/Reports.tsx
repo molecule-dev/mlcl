@@ -115,7 +115,7 @@ function Reports() {
     <AppShell topBar={<TopAppBar />}>
       {/* Content Canvas — the top bar is in flow (sticky), so the page
           scrolls naturally with no fixed-bar clearance offsets. */}
-      <div className={cm.cn(cm.stack(10), 'px-4 md:p-8')}>
+      <div className={cm.cn(cm.stack(10), cm.sp('px', 4), cm.when({ from: 'md' }).sp('p', 8))}>
         {/* KPI Section (Editorial Typography & Tonal Depth) */}
         <ReportsKpiSection
           loading={loading}
@@ -124,11 +124,11 @@ function Reports() {
           ticketsThisWeek={ticketsThisWeek > 0 ? ticketsThisWeek : tickets.length}
         />
         {/* Main Analytics Section (Asymmetric Layout) */}
-        <div className={cm.cn(cm.grid({ cols: 12 }), 'gap-4 md:gap-10')}>
-          <div className={cm.cn('col-span-12 lg:col-span-8')}>
+        <div className={cm.cn(cm.grid({ cols: 12 }), cm.gap(4), cm.when({ from: 'md' }).gap(10))}>
+          <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}>
             <ReportsTicketVolumeChart volumeData={loading ? [] : volumeData} loading={loading} />
           </div>
-          <div className={cm.cn('col-span-12 lg:col-span-4')}>
+          <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4))}>
             <PriorityBreakdownCard priorityData={loading ? [] : priorityData} loading={loading} />
           </div>
         </div>

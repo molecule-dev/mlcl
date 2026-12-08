@@ -145,22 +145,35 @@ export function TeamMembers() {
 
   return (
     <div className={cm.stack(8)}>
-      <div className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'md' }), 'flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <div className={cm.stack(2)}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('teamMembers.eyebrow', {}, { defaultValue: 'Workspace · Admin' })}
           </span>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('teamMembers.heading', {}, { defaultValue: 'Members & roles' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'teamMembers.subtitle',
               {},
@@ -179,34 +192,48 @@ export function TeamMembers() {
             cm.sp('px', 5),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'h-10 rounded-full bg-primary text-on-primary hover:bg-primary-hover transition-colors',
+            cm.h(10),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('colors'),
           )}
         >
           {/* TODO: open invite-member dialog */}
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             person_add
           </span>
           {t('teamMembers.invite', {}, { defaultValue: 'Invite member' })}
         </button>
       </div>
 
-      <div className={cm.cn('grid gap-4 md:grid-cols-3')}>
+      <div className={cm.cn(cm.display('grid'), cm.gap(4), cm.when({ from: 'md' }).gridColumns(3))}>
         {ROLES.map((role) => (
           <div
             key={role}
             className={cm.cn(
               cm.sp('p', 5),
               cm.accentCard({ tone: 'primary' }),
-              'rounded-xl bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
           >
             <p className={cm.accentCardLabel({ tone: 'primary' })}>
               {t(`teamMembers.role.${role}`, {}, { defaultValue: role })}
             </p>
-            <p className={cm.cn('text-3xl font-extrabold text-on-surface tracking-tight')}>
+            <p
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {counts[role]}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 `teamMembers.roleHint.${role}`,
                 {},
@@ -224,7 +251,7 @@ export function TeamMembers() {
         ))}
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
         <input
           type="search"
           value={search}
@@ -237,14 +264,26 @@ export function TeamMembers() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.textSize('sm'),
-            'h-10 flex-1 min-w-[16rem] rounded-md border border-outline-variant/60 bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary/40',
+            cm.h(10),
+            cm.flexFactor(1),
+            cm.minW({ rem: 16 }),
+            cm.cornerRadius('md'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 40),
           )}
         />
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('p', 1),
-            'rounded-full bg-surface-container-low',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-low'),
           )}
         >
           {(['all', ...ROLES] as const).map((r) => (
@@ -255,10 +294,18 @@ export function TeamMembers() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.textSize('xs'),
-                'h-8 rounded-full font-black uppercase tracking-widest transition-colors',
+                cm.h(8),
+                cm.cornerRadius('full'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 roleFilter === r
-                  ? 'bg-primary text-on-primary'
-                  : 'text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               {t(
@@ -273,11 +320,15 @@ export function TeamMembers() {
 
       <div
         className={cm.cn(
-          'overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-container-lowest',
+          cm.overflow('hidden'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
-        <table className={cm.cn('w-full')}>
-          <thead className={cm.cn('bg-surface-container-low/60')}>
+        <table className={cm.cn(cm.w('full'))}>
+          <thead className={cm.cn(cm.bgColor('surface-container-low', 60))}>
             <tr>
               {['member', 'role', 'pages', 'lastActive', 'actions'].map((col) => (
                 <th
@@ -286,8 +337,12 @@ export function TeamMembers() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('xs'),
-                    'text-left font-black uppercase tracking-widest text-on-surface-variant',
-                    col === 'actions' ? 'text-right' : '',
+                    cm.textAlign('left'),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    col === 'actions' ? cm.textAlign('right') : '',
                   )}
                 >
                   {t(
@@ -299,11 +354,14 @@ export function TeamMembers() {
               ))}
             </tr>
           </thead>
-          <tbody className={cm.cn('divide-y divide-outline-variant/30')}>
+          <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 30))}>
             {filtered.map((m) => (
               <tr
                 key={m.id}
-                className={cm.cn('hover:bg-surface-container-low/50 transition-colors')}
+                className={cm.cn(
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                  cm.transition('colors'),
+                )}
               >
                 <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -312,7 +370,11 @@ export function TeamMembers() {
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'h-9 w-9 rounded-full bg-secondary/15 text-secondary',
+                        cm.h(9),
+                        cm.w(9),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('secondary', 15),
+                        cm.textColor('secondary'),
                       )}
                       aria-hidden="true"
                     >
@@ -323,12 +385,12 @@ export function TeamMembers() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {m.name}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                         {m.email}
                       </p>
                     </div>
@@ -344,7 +406,7 @@ export function TeamMembers() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'text-on-surface',
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {m.pages.toLocaleString()}
@@ -354,12 +416,12 @@ export function TeamMembers() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {m.lastActive}
                 </td>
-                <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   <button
                     type="button"
                     onClick={() => {}}
@@ -367,7 +429,12 @@ export function TeamMembers() {
                       cm.sp('px', 3),
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'h-8 rounded-md text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-colors',
+                      cm.h(8),
+                      cm.cornerRadius('md'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
                     {/* TODO: open member management menu */}
@@ -384,10 +451,20 @@ export function TeamMembers() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(4),
-          'rounded-xl border border-outline-variant/40 bg-surface-container-lowest',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('nav.auditLog', {}, { defaultValue: 'Audit log' })}
         </h2>
         <ul className={cm.stack(3)}>
@@ -398,18 +475,32 @@ export function TeamMembers() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'h-7 w-7 shrink-0 rounded-full bg-secondary/15 text-secondary',
+                  cm.h(7),
+                  cm.w(7),
+                  cm.flexShrink(0),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('secondary', 15),
+                  cm.textColor('secondary'),
                 )}
                 aria-hidden="true"
               >
                 {a.whoInitials}
               </span>
-              <p className={cm.cn(cm.textSize('sm'), 'flex-1 text-on-surface leading-snug')}>
-                <span className={cm.cn('font-semibold')}>{a.who}</span>
-                <span className={cm.cn('text-on-surface-variant')}> {a.action} </span>
-                <span className={cm.cn('font-medium')}>{a.target}</span>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.flexFactor(1),
+                  cm.textColor('on-surface'),
+                  cm.lineHeight('snug'),
+                )}
+              >
+                <span className={cm.cn(cm.fontWeight('semibold'))}>{a.who}</span>
+                <span className={cm.cn(cm.textColor('on-surface-variant'))}> {a.action} </span>
+                <span className={cm.cn(cm.fontWeight('medium'))}>{a.target}</span>
               </p>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{a.when}</span>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                {a.when}
+              </span>
             </li>
           ))}
         </ul>

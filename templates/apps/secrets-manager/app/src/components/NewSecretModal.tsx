@@ -80,25 +80,55 @@ export function NewSecretModal({
         if (e.target === e.currentTarget) onClose()
       }}
       className={cm.cn(
-        'fixed inset-0 z-50 flex items-center justify-center bg-bg/70 p-6 backdrop-blur-sm',
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(50),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        'bg-bg/70',
+        cm.sp('p', 6),
+        cm.backdropBlur('sm'),
       )}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="new-secret-title"
-        className={cm.cn('w-full max-w-lg')}
+        className={cm.cn(cm.w('full'), cm.maxW('lg'))}
       >
         <form
           onSubmit={submit}
           className={cm.cn(
-            'flex max-h-[calc(100vh-3rem)] w-full flex-col gap-3 overflow-y-auto rounded-xl border border-border bg-surface p-6 shadow-xl',
+            cm.display('flex'),
+            cm.maxH('[calc(100vh-3rem)]'),
+            cm.w('full'),
+            cm.flexDirection('col'),
+            cm.gap(3),
+            cm.overflow('auto', 'y'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 6),
+            cm.shadow('xl'),
           )}
         >
-          <div className={cm.cn('flex items-center justify-between')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+            )}
+          >
             <h2
               id="new-secret-title"
-              className={cm.cn('font-headline text-lg font-semibold text-text')}
+              className={cm.cn(
+                cm.fontFamily('headline'),
+                cm.textSize('lg'),
+                cm.fontWeight('semibold'),
+                'text-text',
+              )}
             >
               {t('secrets.new.title', {}, { defaultValue: 'New secret' })}
             </h2>
@@ -116,7 +146,14 @@ export function NewSecretModal({
 
           <label
             className={cm.cn(
-              'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(1),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
             )}
           >
             {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -128,14 +165,34 @@ export function NewSecretModal({
               required
               maxLength={120}
               className={cm.cn(
-                'h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                cm.h(9),
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('background'),
+                cm.sp('px', 3),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                'text-text',
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
             />
           </label>
 
           <label
             className={cm.cn(
-              'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(1),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
             )}
           >
             {t('secrets.new.key', {}, { defaultValue: 'Key' })}
@@ -148,14 +205,34 @@ export function NewSecretModal({
               maxLength={120}
               placeholder="STRIPE_SECRET_KEY"
               className={cm.cn(
-                'h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                cm.h(9),
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('background'),
+                cm.sp('px', 3),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                'text-text',
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
             />
           </label>
 
           <label
             className={cm.cn(
-              'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(1),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              'text-muted',
             )}
           >
             {t('secrets.new.value', {}, { defaultValue: 'Value (encrypted at rest)' })}
@@ -166,15 +243,42 @@ export function NewSecretModal({
               required
               rows={3}
               className={cm.cn(
-                'w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('background'),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                'text-text',
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(1),
+                cm.when({ on: 'focus' }).ringColor('primary'),
               )}
             />
           </label>
 
-          <div className={cm.cn('grid grid-cols-1 gap-3 sm:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.gap(3),
+              cm.when({ from: 'sm' }).gridColumns(3),
+            )}
+          >
             <label
               className={cm.cn(
-                'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('form.kind', {}, { defaultValue: 'Kind' })}
@@ -183,7 +287,20 @@ export function NewSecretModal({
                 onChange={(e) => setKind(e.target.value as (typeof KINDS)[number])}
                 data-mol-id="new-secret-kind"
                 className={cm.cn(
-                  'h-9 w-full rounded-md border border-border bg-background px-2 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                  cm.h(9),
+                  cm.w('full'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('background'),
+                  cm.sp('px', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  'text-text',
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               >
                 {KINDS.map((k) => (
@@ -195,7 +312,14 @@ export function NewSecretModal({
             </label>
             <label
               className={cm.cn(
-                'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('secrets.new.environment', {}, { defaultValue: 'Env' })}
@@ -204,7 +328,20 @@ export function NewSecretModal({
                 onChange={(e) => setEnvironment(e.target.value as (typeof ENVIRONMENTS)[number])}
                 data-mol-id="new-secret-environment"
                 className={cm.cn(
-                  'h-9 w-full rounded-md border border-border bg-background px-2 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                  cm.h(9),
+                  cm.w('full'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('background'),
+                  cm.sp('px', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  'text-text',
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               >
                 {ENVIRONMENTS.map((e) => (
@@ -216,7 +353,14 @@ export function NewSecretModal({
             </label>
             <label
               className={cm.cn(
-                'flex flex-col gap-1 font-mono text-xs uppercase tracking-widest text-muted',
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(1),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                'text-muted',
               )}
             >
               {t('secrets.new.rotationDays', {}, { defaultValue: 'Rotate (d)' })}
@@ -228,7 +372,20 @@ export function NewSecretModal({
                 onChange={(e) => setRotationDays(e.target.value)}
                 data-mol-id="new-secret-rotation-days"
                 className={cm.cn(
-                  'h-9 w-full rounded-md border border-border bg-background px-3 font-mono text-sm text-text focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary',
+                  cm.h(9),
+                  cm.w('full'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.bgColor('background'),
+                  cm.sp('px', 3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                  'text-text',
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary'),
                 )}
               />
             </label>
@@ -238,19 +395,49 @@ export function NewSecretModal({
             <p
               data-mol-id="new-secret-error"
               className={cm.cn(
-                'rounded border border-error/40 bg-error/10 px-3 py-2 font-mono text-xs text-error',
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 40),
+                cm.bgColor('error', 10),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textColor('error'),
               )}
             >
               {error}
             </p>
           ) : null}
 
-          <div className={cm.cn('mt-2 flex items-center justify-end gap-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(2),
+            )}
+          >
             <button
               type="button"
               onClick={onClose}
               className={cm.cn(
-                'inline-flex h-8 items-center rounded border border-border bg-surface px-3 font-headline text-xs font-semibold text-text transition-colors hover:border-primary hover:text-primary',
+                cm.display('inline-flex'),
+                cm.h(8),
+                cm.alignItems('center'),
+                cm.cornerRadius('default'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.bgColor('surface'),
+                cm.sp('px', 3),
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                'text-text',
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.when({ on: 'hover' }).textColor('primary'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -260,7 +447,21 @@ export function NewSecretModal({
               disabled={submitting || !name.trim() || !key.trim() || !value}
               data-mol-id="new-secret-submit"
               className={cm.cn(
-                'inline-flex h-8 items-center gap-1 rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60',
+                cm.display('inline-flex'),
+                cm.h(8),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('default'),
+                cm.bgColor('primary'),
+                cm.sp('px', 3),
+                cm.fontFamily('headline'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {submitting

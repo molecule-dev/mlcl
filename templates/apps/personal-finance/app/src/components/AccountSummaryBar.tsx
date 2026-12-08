@@ -29,7 +29,10 @@ function AccountSummaryBar({
     <div
       className={cm.cn(
         cm.grid({ cols: 1, gap: 'xs' }),
-        'md:grid-cols-3 bg-surface-container-low rounded-2xl overflow-hidden',
+        cm.when({ from: 'md' }).gridColumns(3),
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('2xl'),
+        cm.overflow('hidden'),
       )}
       data-mol-id="summary-bar"
     >
@@ -37,14 +40,17 @@ function AccountSummaryBar({
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between' }),
           cm.sp('p', 8),
-          'bg-surface-container-lowest',
+          cm.bgColor('surface-container-lowest'),
         )}
         data-mol-id="stat-assets"
       >
         <span
           className={cm.cn(
             cm.textSize('sm'),
-            'font-label uppercase tracking-widest text-foreground-tertiary',
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('foreground-tertiary'),
           )}
           data-mol-id="stat-label-1"
         >
@@ -54,7 +60,10 @@ function AccountSummaryBar({
           <span
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-headline font-extrabold tracking-tight text-on-surface',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
             data-mol-id="stat-val-1"
           >
@@ -66,14 +75,17 @@ function AccountSummaryBar({
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between' }),
           cm.sp('p', 8),
-          'bg-surface-container-lowest',
+          cm.bgColor('surface-container-lowest'),
         )}
         data-mol-id="stat-liabilities"
       >
         <span
           className={cm.cn(
             cm.textSize('sm'),
-            'font-label uppercase tracking-widest text-foreground-tertiary',
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('foreground-tertiary'),
           )}
           data-mol-id="stat-label-2"
         >
@@ -83,7 +95,10 @@ function AccountSummaryBar({
           <span
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-headline font-extrabold tracking-tight text-tertiary',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('tertiary'),
             )}
             data-mol-id="stat-val-2"
           >
@@ -95,7 +110,7 @@ function AccountSummaryBar({
               cm.textSize('sm'),
               cm.sp('mt', 2),
               cm.fontWeight('medium'),
-              'text-foreground-tertiary',
+              cm.textColor('foreground-tertiary'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>remove</span>
@@ -109,14 +124,17 @@ function AccountSummaryBar({
         className={cm.cn(
           cm.flex({ direction: 'col', justify: 'between' }),
           cm.sp('p', 8),
-          'bg-surface-container-lowest',
+          cm.bgColor('surface-container-lowest'),
         )}
         data-mol-id="stat-networth"
       >
         <span
           className={cm.cn(
             cm.textSize('sm'),
-            'font-label uppercase tracking-widest text-foreground-tertiary',
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('foreground-tertiary'),
           )}
           data-mol-id="stat-label-3"
         >
@@ -126,7 +144,10 @@ function AccountSummaryBar({
           <span
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-headline font-extrabold tracking-tight text-success',
+              cm.fontFamily('headline'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('success'),
             )}
             data-mol-id="stat-val-3"
           >

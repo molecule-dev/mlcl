@@ -41,21 +41,28 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const tileSize = size === 'sm' ? 'w-9 h-9' : 'w-10 h-10'
-  const glyphSize = size === 'sm' ? 'text-[20px]' : 'text-[22px]'
-  const textSize = size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-2xl' : 'text-xl'
+  const tileSize = size === 'sm' ? cm.cn(cm.w(9), cm.h(9)) : cm.cn(cm.w(10), cm.h(10))
+  const glyphSize = size === 'sm' ? cm.textSize({ px: 20 }) : cm.textSize({ px: 22 })
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('2xl') : cm.textSize('xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           tileSize,
-          'rounded-xl shrink-0 bg-gradient-to-br from-primary to-secondary text-white',
-          'shadow-lg shadow-primary/30',
+          cm.cornerRadius('xl'),
+          cm.flexShrink(0),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 30),
         )}
       >
         <span
@@ -69,14 +76,26 @@ export function BrandWordmark({
         <span
           className={cm.cn(
             textSize,
-            'font-black tracking-tighter leading-none truncate min-w-0',
-            invert ? 'text-white' : 'text-on-surface',
+            cm.fontWeight('black'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight('none'),
+            cm.textTruncate,
+            cm.minW(0),
+            invert ? cm.textColor('white') : cm.textColor('on-surface'),
           )}
         >
           {APP_NAME}
         </span>
         {withTagline ? (
-          <span className="text-[10px] uppercase tracking-[0.18em] text-indigo-300/70 font-bold">
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.18 }),
+              cm.textColor('indigo-300', 70),
+              cm.fontWeight('bold'),
+            )}
+          >
             {APP_TAGLINE}
           </span>
         ) : null}
@@ -85,7 +104,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" aria-label={APP_NAME} className={cm.cn('shrink-0')}>
+    <Link to="/" aria-label={APP_NAME} className={cm.cn(cm.flexShrink(0))}>
       {mark}
     </Link>
   )

@@ -84,7 +84,7 @@ export function ResetPassword() {
         },
       )}
       footer={
-        <Link to="/login" className="font-bold text-primary">
+        <Link to="/login" className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}>
           ← {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
         </Link>
       }
@@ -98,7 +98,7 @@ export function ResetPassword() {
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               required
-              className="bg-surface-container-lowest transition-all"
+              className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
               style={{ padding: '14px 16px' }}
             />
           </FormField>
@@ -114,7 +114,7 @@ export function ResetPassword() {
               onChange={(e) => setManualToken(e.target.value)}
               autoComplete="one-time-code"
               required
-              className="bg-surface-container-lowest transition-all"
+              className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
               style={{ padding: '14px 16px' }}
             />
           </FormField>
@@ -135,7 +135,7 @@ export function ResetPassword() {
               {},
               { defaultValue: 'At least 8 characters' },
             )}
-            className="bg-surface-container-lowest transition-all"
+            className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
             style={{ padding: '14px 16px' }}
           />
         </FormField>
@@ -149,14 +149,19 @@ export function ResetPassword() {
             onChange={(e) => setConfirm(e.target.value)}
             autoComplete="new-password"
             required
-            className="bg-surface-container-lowest transition-all"
+            className={cm.cn(cm.bgColor('surface-container-lowest'), cm.transition('all'))}
             style={{ padding: '14px 16px' }}
           />
         </FormField>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="font-bold text-white transition-all duration-200"
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.transition('all'),
+            cm.duration(200),
+          )}
           style={{
             marginTop: '8px',
             padding: '14px',
@@ -189,7 +194,12 @@ function FormField({
     <div>
       <label
         className={cm.cn(
-          'block text-[10px] font-black uppercase tracking-[0.18em] text-on-surface-variant',
+          cm.display('block'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.18 }),
+          cm.textColor('on-surface-variant'),
         )}
         style={{ marginBottom: '8px' }}
       >

@@ -98,7 +98,7 @@ export function Saved() {
         )}
       />
 
-      <nav className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap')}>
+      <nav className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'))}>
         {collections.map((c) => (
           <button
             key={c.slug}
@@ -111,14 +111,19 @@ export function Saved() {
               cm.roundedFull,
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'transition-colors',
+              cm.transition('colors'),
               active === c.slug
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-primary/10 hover:text-primary',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 10),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
             aria-pressed={active === c.slug}
           >
-            <span className={'material-symbols-outlined text-base'}>folder</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>folder</span>
             {c.slug === 'all'
               ? t('saved.allCollection', {}, { defaultValue: 'All saved' })
               : c.name}
@@ -128,7 +133,9 @@ export function Saved() {
                   cm.sp('px', 2),
                   cm.roundedFull,
                   cm.textSize('xs'),
-                  'tabular-nums bg-surface/30 text-current',
+                  cm.tabularNumbers,
+                  cm.bgColor('surface', 30),
+                  cm.textColor('current'),
                 )}
               >
                 {c.count}
@@ -140,15 +147,15 @@ export function Saved() {
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
         {loading ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
             {t('saved.loading', {}, { defaultValue: 'Opening your library\u2026' })}
           </p>
         ) : error ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-error')} role="alert">
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('error'))} role="alert">
             {error}
           </p>
         ) : posts.length === 0 ? (
-          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}>
             {t(
               'saved.empty',
               {},

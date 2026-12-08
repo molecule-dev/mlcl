@@ -30,16 +30,32 @@ export interface MindMapCardProps {
 }
 
 const PALETTES = [
-  'from-primary to-primary-container',
-  'from-tertiary to-tertiary-container',
-  'from-secondary to-secondary-container',
-  'from-primary-container to-tertiary',
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('primary'),
+      getClassMap().gradientTo('primary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('tertiary'),
+      getClassMap().gradientTo('tertiary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('secondary'),
+      getClassMap().gradientTo('secondary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('primary-container'),
+      getClassMap().gradientTo('tertiary'),
+    ),
 ] as const
 
 export function MindMapCard({ map, paletteIndex = 0 }: MindMapCardProps) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const palette = PALETTES[paletteIndex % PALETTES.length]
+  const palette = PALETTES[paletteIndex % PALETTES.length]()
   const updated = new Date(map.updated_at)
   const updatedLabel = isNaN(updated.getTime())
     ? t('mindMapCard.justUpdated', {}, { defaultValue: 'Just now' })
@@ -50,19 +66,44 @@ export function MindMapCard({ map, paletteIndex = 0 }: MindMapCardProps) {
       to={`/maps/${map.id}`}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'rounded-2xl overflow-hidden bg-surface-container-lowest shadow-sm border border-outline-variant/30 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200',
+        cm.cornerRadius('2xl'),
+        cm.overflow('hidden'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
+        cm.duration(200),
       )}
     >
-      <div className={cm.cn(cm.h(40), 'relative bg-gradient-to-br', palette)}>
+      <div
+        className={cm.cn(cm.h(40), cm.position('relative'), cm.gradientDirection('br'), palette)}
+      >
         <div
           className={cm.cn(
-            'absolute -right-10 -top-10 w-32 h-32 rounded-full bg-surface/15 blur-2xl',
+            cm.position('absolute'),
+            cm.offset('right', -10),
+            cm.offset('top', -10),
+            cm.w(32),
+            cm.h(32),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('2xl'),
           )}
           aria-hidden
         />
         <div
           className={cm.cn(
-            'absolute -left-8 -bottom-8 w-24 h-24 rounded-full bg-surface/10 blur-2xl',
+            cm.position('absolute'),
+            cm.offset('left', -8),
+            cm.offset('bottom', -8),
+            cm.w(24),
+            cm.h(24),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('2xl'),
           )}
           aria-hidden
         />
@@ -70,12 +111,12 @@ export function MindMapCard({ map, paletteIndex = 0 }: MindMapCardProps) {
           <img
             src={map.thumbnail_url}
             alt=""
-            className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover opacity-90')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'), cm.opacity(90))}
           />
         ) : (
           <svg
             viewBox="0 0 200 140"
-            className={cm.cn(cm.w('full'), cm.h('full'), 'absolute inset-0')}
+            className={cm.cn(cm.w('full'), cm.h('full'), cm.position('absolute'), cm.inset(0))}
             aria-hidden
           >
             <g stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" fill="none">
@@ -100,7 +141,16 @@ export function MindMapCard({ map, paletteIndex = 0 }: MindMapCardProps) {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.fontWeight('bold'),
-              'absolute top-3 right-3 bg-surface/25 backdrop-blur-md text-on-primary text-[10px] uppercase tracking-widest rounded-full',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('right', 3),
+              cm.bgColor('surface', 25),
+              cm.backdropBlur('md'),
+              cm.textColor('on-primary'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>hub</span>
@@ -113,7 +163,10 @@ export function MindMapCard({ map, paletteIndex = 0 }: MindMapCardProps) {
           <h3
             className={cm.cn(
               cm.textSize('lg'),
-              'font-extrabold tracking-tight text-on-surface truncate',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
             )}
           >
             {map.name}
@@ -124,7 +177,12 @@ export function MindMapCard({ map, paletteIndex = 0 }: MindMapCardProps) {
                 cm.sp('px', 2),
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest rounded-full bg-tertiary-container/40 text-on-tertiary-container',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.bgColor('tertiary-container', 40),
+                cm.textColor('on-tertiary-container'),
               )}
             >
               {t('status.shared', {}, { defaultValue: 'Shared' })}
@@ -132,11 +190,22 @@ export function MindMapCard({ map, paletteIndex = 0 }: MindMapCardProps) {
           )}
         </div>
         {map.description && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
             {map.description}
           </p>
         )}
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'text-on-surface-variant')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'xs' }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <span className={cm.cn(cm.textSize('base'), 'material-symbols-outlined')}>schedule</span>
           <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'))}>
             {t('mindMapCard.updated', { date: updatedLabel }, { defaultValue: 'Updated {{date}}' })}

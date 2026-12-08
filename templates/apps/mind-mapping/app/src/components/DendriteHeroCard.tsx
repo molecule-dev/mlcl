@@ -54,34 +54,66 @@ export function DendriteHeroCard({
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-xl',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.textColor('on-primary'),
+        cm.shadow('xl'),
       )}
     >
       <div
         className={cm.cn(
-          'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
         aria-hidden
       />
       <div
-        className={cm.cn('absolute -left-24 -top-24 w-72 h-72 rounded-full bg-surface/10 blur-3xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('left', -24),
+          cm.offset('top', -24),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+        )}
         aria-hidden
       />
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'xl' }),
           cm.sp('p', 10),
-          'relative md:flex-row md:items-end md:justify-between',
+          cm.position('relative'),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('end'),
+          cm.when({ from: 'md' }).justifyContent('between'),
         )}
       >
-        <div className={cm.cn(cm.stack(4), 'max-w-xl')}>
+        <div className={cm.cn(cm.stack(4), cm.maxW('xl'))}>
           <span
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.fontWeight('bold'),
-              'self-start bg-surface/20 backdrop-blur-md text-[10px] uppercase tracking-widest rounded-full',
+              cm.alignSelf('start'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
             )}
           >
             <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -97,7 +129,12 @@ export function DendriteHeroCard({
           </span>
           <h2
             className={cm.cn(
-              'text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95]',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.when({ from: 'lg' }).textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.lineHeight({ ratio: 0.95 }),
             )}
           >
             {greetingName
@@ -108,7 +145,7 @@ export function DendriteHeroCard({
                 )
               : t('dendriteHero.greetingAnon', {}, { defaultValue: 'Branch new ideas' })}
           </h2>
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-primary/85')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-primary', 85))}>
             {t(
               'dendriteHero.subtitle',
               {},
@@ -123,12 +160,23 @@ export function DendriteHeroCard({
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-primary/70',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary', 70),
                 )}
               >
                 {t('dendriteHero.activeMaps', {}, { defaultValue: 'Active maps' })}
               </span>
-              <span className={cm.cn('text-6xl font-extrabold tracking-tighter')}>{totalMaps}</span>
+              <span
+                className={cm.cn(
+                  cm.textSize('6xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                )}
+              >
+                {totalMaps}
+              </span>
             </div>
             <span
               className={cm.cn(
@@ -136,7 +184,12 @@ export function DendriteHeroCard({
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
-                'bg-surface/20 backdrop-blur-md text-[10px] uppercase tracking-widest rounded-full',
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
               )}
             >
               <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -156,7 +209,13 @@ export function DendriteHeroCard({
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-xl bg-on-primary text-primary shadow-md hover:scale-[1.02] active:scale-[0.98] transition-transform',
+                cm.cornerRadius('xl'),
+                cm.bgColor('on-primary'),
+                cm.textColor('primary'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                cm.transition('transform'),
               )}
             >
               {t('dendriteHero.openMaps', {}, { defaultValue: 'Open my maps' })}
@@ -167,7 +226,14 @@ export function DendriteHeroCard({
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
-                'rounded-xl bg-surface/15 backdrop-blur-md text-on-primary border border-surface/30 hover:bg-surface/25 transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.textColor('on-primary'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 30),
+                cm.when({ on: 'hover' }).bgColor('surface', 25),
+                cm.transition('colors'),
               )}
             >
               {t('common.browseTemplates', {}, { defaultValue: 'Browse templates' })}
@@ -176,7 +242,12 @@ export function DendriteHeroCard({
         </div>
         <svg
           viewBox="0 0 320 220"
-          className={cm.cn('relative w-full max-w-[360px] md:w-80')}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.w('full'),
+            cm.maxW({ px: 360 }),
+            cm.when({ from: 'md' }).w(80),
+          )}
           aria-hidden
         >
           <g stroke="rgba(255,255,255,0.45)" strokeWidth="2" fill="none">

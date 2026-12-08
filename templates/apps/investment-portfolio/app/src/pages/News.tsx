@@ -53,23 +53,23 @@ export function News() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('news.heading', {}, { defaultValue: 'News' })}
       </h1>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('news.empty', {}, { defaultValue: 'No news.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3 max-w-4xl')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'), cm.maxW('4xl'))}>
           {items.map((n) => (
             <li key={n.id} className={cm.cn(cm.card(), cm.sp('p', 5))}>
               <header
@@ -77,10 +77,16 @@ export function News() {
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('mb', 2),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={cm.cn(cm.fontWeight('semibold'), 'uppercase tracking-wide')}>
+                <span
+                  className={cm.cn(
+                    cm.fontWeight('semibold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                  )}
+                >
                   {n.source}
                 </span>
                 <span>{fmtAgo(n.published_at, t)}</span>
@@ -92,12 +98,19 @@ export function News() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'hover:underline block',
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.display('block'),
                 )}
               >
                 {n.title}
               </a>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {n.summary}
               </p>
               {n.related_symbols.length > 0 ? (
@@ -109,8 +122,9 @@ export function News() {
                         cm.sp('px', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'rounded-full font-mono',
-                        'bg-primary-container',
+                        cm.cornerRadius('full'),
+                        cm.fontFamily('mono'),
+                        cm.bgColor('primary-container'),
                         cm.textPrimary,
                       )}
                     >

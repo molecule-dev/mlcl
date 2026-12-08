@@ -68,7 +68,10 @@ export function ResetPassword() {
           to="/login"
           className={cm.cn(
             cm.fontWeight('semibold'),
-            'text-primary hover:underline decoration-2 underline-offset-4',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.decorationThickness(2),
+            cm.underlineOffset(4),
           )}
         >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
@@ -86,7 +89,15 @@ export function ResetPassword() {
             className={cm.cn(
               cm.w('full'),
               cm.textSize('sm'),
-              'px-4 py-3 rounded-xl bg-surface-container-low border border-outline-variant/30 focus:outline-none focus:ring-2 focus:ring-primary/30',
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
             )}
             placeholder={`you@${APP_NAME.toLowerCase()}.app`}
           />
@@ -100,17 +111,32 @@ export function ResetPassword() {
             className={cm.cn(
               cm.w('full'),
               cm.textSize('sm'),
-              'px-4 py-3 rounded-xl bg-surface-container-low border border-outline-variant/30 focus:outline-none focus:ring-2 focus:ring-primary/30 font-mono tracking-wider',
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.fontFamily('mono'),
+              cm.letterSpacing('wider'),
             )}
             placeholder="ABC-123-XYZ"
           />
         </Field>
         <Field label={t('resetPassword.newPassword', {}, { defaultValue: 'New password' })}>
-          <span className={cm.cn('relative block')}>
+          <span className={cm.cn(cm.position('relative'), cm.display('block'))}>
             <span
               aria-hidden="true"
               className={cm.cn(
-                'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               lock
@@ -125,7 +151,16 @@ export function ResetPassword() {
               className={cm.cn(
                 cm.w('full'),
                 cm.textSize('sm'),
-                'pl-11 pr-12 py-3 rounded-xl bg-surface-container-low border border-outline-variant/30 focus:outline-none focus:ring-2 focus:ring-primary/30',
+                cm.sp('pl', 11),
+                cm.sp('pr', 12),
+                cm.sp('py', 3),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
               )}
               placeholder="At least 8 characters"
             />
@@ -133,7 +168,14 @@ export function ResetPassword() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               className={cm.cn(
-                'absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors p-1',
+                cm.position('absolute'),
+                cm.offset('right', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+                cm.sp('p', 1),
               )}
               aria-label={
                 showPassword
@@ -157,7 +199,15 @@ export function ResetPassword() {
             className={cm.cn(
               cm.w('full'),
               cm.textSize('sm'),
-              'px-4 py-3 rounded-xl bg-surface-container-low border border-outline-variant/30 focus:outline-none focus:ring-2 focus:ring-primary/30',
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
             )}
           />
         </Field>
@@ -168,7 +218,9 @@ export function ResetPassword() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 3),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {mismatch
@@ -188,7 +240,13 @@ export function ResetPassword() {
             cm.fontWeight('bold'),
             cm.textSize('sm'),
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-            'rounded-xl py-3.5 text-on-primary shadow-lg transition-transform hover:scale-[1.02] disabled:opacity-60',
+            cm.cornerRadius('xl'),
+            cm.sp('py', 3.5),
+            cm.textColor('on-primary'),
+            cm.shadow('lg'),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             background:
@@ -212,7 +270,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}

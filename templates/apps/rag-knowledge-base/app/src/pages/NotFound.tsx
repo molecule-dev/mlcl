@@ -17,19 +17,41 @@ export function NotFound() {
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'relative overflow-hidden bg-surface-container-low text-on-surface flex items-center justify-center',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.bgColor('surface-container-low'),
+        cm.textColor('on-surface'),
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
       )}
     >
       <div
         className={cm.cn(
-          'absolute -top-32 -left-32 w-[480px] h-[480px] rounded-full opacity-25 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('left', -32),
+          cm.w({ px: 480 }),
+          cm.h({ px: 480 }),
+          cm.cornerRadius('full'),
+          cm.opacity(25),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: BRAND_GRADIENT }}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -bottom-40 -right-40 w-[520px] h-[520px] rounded-full opacity-20 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -40),
+          cm.offset('right', -40),
+          cm.w({ px: 520 }),
+          cm.h({ px: 520 }),
+          cm.cornerRadius('full'),
+          cm.opacity(20),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: 'radial-gradient(circle, var(--color-accent) 0%, transparent 70%)' }}
         aria-hidden="true"
@@ -41,7 +63,8 @@ export function NotFound() {
           cm.maxW('lg'),
           cm.sp('p', 8),
           cm.textCenter,
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <span
@@ -49,7 +72,10 @@ export function NotFound() {
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(16),
             cm.h(16),
-            'rounded-full text-white shadow-lg shadow-primary/30',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
           )}
           style={{ background: BRAND_GRADIENT }}
         >
@@ -62,19 +88,38 @@ export function NotFound() {
           </span>
         </span>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest font-bold text-primary')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+          )}
           style={{ fontSize: 11 }}
         >
           {t('notFound.eyebrow', {}, { defaultValue: 'Cannot retrieve' })}
         </p>
-        <h1 className={cm.cn('text-7xl font-extrabold tracking-tighter text-primary tabular-nums')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('7xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('primary'),
+            cm.tabularNumbers,
+          )}
+        >
           404
         </h1>
-        <h2 className={cm.cn(cm.textSize('2xl'), 'font-bold tracking-tight')}>
+        <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('notFound.title', {}, { defaultValue: 'No such chunk in the index' })}
         </h2>
         <p
-          className={cm.cn(cm.textSize('base'), 'text-on-surface-variant max-w-md leading-relaxed')}
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('md'),
+            cm.lineHeight('relaxed'),
+          )}
         >
           {t(
             'notFound.body',
@@ -93,7 +138,15 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full text-white inline-flex items-center gap-2 hover:opacity-90 transition-opacity shadow-md shadow-primary/20',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
             )}
             style={{ background: BRAND_GRADIENT }}
           >
@@ -113,7 +166,15 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors inline-flex items-center gap-2',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
           >
             <span

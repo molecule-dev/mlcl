@@ -159,21 +159,45 @@ export function OpenShifts() {
   }, [sorted])
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.stack(6))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.stack(6),
+      )}
+    >
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
+          )}
+        >
           {t('openShifts.eyebrow', {}, { defaultValue: 'Claim board' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('openShifts.heading', {}, { defaultValue: 'Open shifts' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'openShifts.subheading',
             {},
@@ -186,13 +210,13 @@ export function OpenShifts() {
       </header>
 
       {loading ? (
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error ? (
         <LoadErrorBanner message={error} onRetry={refresh} />
       ) : sorted.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'openShifts.empty',
             {},
@@ -209,14 +233,20 @@ export function OpenShifts() {
                   cm.sp('mb', 3),
                 )}
               >
-                <h2 className={cm.cn(cm.textSize('lg'), 'font-bold text-on-surface')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {group.label}{' '}
                   {group.weekend ? (
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       (
@@ -235,7 +265,10 @@ export function OpenShifts() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'rounded-md bg-surface-container text-on-surface-variant tabular-nums',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {t(
@@ -254,7 +287,12 @@ export function OpenShifts() {
                       data-mol-id={`open-shift-${s.id}`}
                       className={cm.cn(
                         cm.sp('p', 5),
-                        'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/50 shadow-sm',
+                        cm.cornerRadius('2xl'),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.borderWidth(),
+                        cm.borderStyle('dashed'),
+                        cm.borderColor('outline-variant', undefined, 50),
+                        cm.shadow('sm'),
                         cm.stack(3),
                       )}
                     >
@@ -265,7 +303,11 @@ export function OpenShifts() {
                             cm.sp('py', 1),
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'rounded-full uppercase tracking-wider bg-primary/10 text-primary-dark',
+                            cm.cornerRadius('full'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('wider'),
+                            cm.bgColor('primary', 10),
+                            cm.textColor('primary-dark'),
                           )}
                         >
                           {s.role}
@@ -273,7 +315,8 @@ export function OpenShifts() {
                         <span
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant tabular-nums',
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {s.duration_hours}
@@ -288,7 +331,9 @@ export function OpenShifts() {
                         <p
                           className={cm.cn(
                             cm.textSize('lg'),
-                            'font-extrabold tabular-nums text-on-surface',
+                            cm.fontWeight('extrabold'),
+                            cm.tabularNumbers,
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {s.time_label}
@@ -296,7 +341,8 @@ export function OpenShifts() {
                         <p
                           className={cm.cn(
                             cm.textSize('sm'),
-                            'font-semibold text-on-surface-variant',
+                            cm.fontWeight('semibold'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {group.label}
@@ -306,7 +352,8 @@ export function OpenShifts() {
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'leading-relaxed text-on-surface-variant',
+                            cm.lineHeight('relaxed'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {s.notes}
@@ -316,7 +363,8 @@ export function OpenShifts() {
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'font-semibold text-[color:var(--color-req-pending)]',
+                            cm.fontWeight('semibold'),
+                            cm.textColor({ var: '--color-req-pending' }),
                           )}
                         >
                           {t(
@@ -338,7 +386,12 @@ export function OpenShifts() {
                             cm.sp('py', 2),
                             cm.textSize('sm'),
                             cm.fontWeight('bold'),
-                            'rounded-xl bg-primary text-on-primary hover:opacity-90 transition-opacity w-full',
+                            cm.cornerRadius('xl'),
+                            cm.bgColor('primary'),
+                            cm.textColor('on-primary'),
+                            cm.when({ on: 'hover' }).opacity(90),
+                            cm.transition('opacity'),
+                            cm.w('full'),
                           )}
                         >
                           {t('openShifts.claim', {}, { defaultValue: 'Claim shift' })}
@@ -358,28 +411,52 @@ export function OpenShifts() {
           role="dialog"
           aria-modal="true"
           aria-label={t('openShifts.dialogLabel', {}, { defaultValue: 'Claim this shift' })}
-          className={cm.cn('fixed inset-0 z-50 grid place-items-center bg-black/40 p-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('grid'),
+            cm.placeItems('center'),
+            cm.bgColor('black', 40),
+            cm.sp('p', 4),
+          )}
         >
           <div
             data-mol-id="open-shift-claim-dialog"
             className={cm.cn(
               cm.sp('p', 6),
-              'w-full max-w-md rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-lg',
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.shadow('lg'),
               cm.stack(4),
             )}
           >
             <div>
-              <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('openShifts.dialogHeading', {}, { defaultValue: 'Claim shift' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {claimFor.role} · {claimFor.date} · {claimFor.time_label}
               </p>
             </div>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('openShifts.claimingAs', {}, { defaultValue: 'Claiming as' })}
@@ -390,7 +467,15 @@ export function OpenShifts() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 <option value="">
@@ -404,7 +489,15 @@ export function OpenShifts() {
               </select>
             </label>
             {claimError ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-error font-semibold')}>{claimError}</p>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('error'),
+                  cm.fontWeight('semibold'),
+                )}
+              >
+                {claimError}
+              </p>
             ) : null}
             <div className={cm.flex({ align: 'center', justify: 'end', gap: 'sm' })}>
               <button
@@ -415,7 +508,10 @@ export function OpenShifts() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-xl text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -430,7 +526,12 @@ export function OpenShifts() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-xl bg-primary text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {actingId === claimFor.id
@@ -442,7 +543,7 @@ export function OpenShifts() {
         </div>
       ) : null}
 
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
         {t(
           'openShifts.manageHint',
           {},
@@ -456,7 +557,11 @@ export function OpenShifts() {
             cm.sp('px', 1),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'inline-flex items-center rounded text-primary-dark hover:underline',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.cornerRadius('default'),
+            cm.textColor('primary-dark'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('openShifts.reviewLink', {}, { defaultValue: 'review pending approvals →' })}

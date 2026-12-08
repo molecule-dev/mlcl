@@ -125,7 +125,14 @@ export function Starred() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.sp('p', 8),
-            'rounded-2xl bg-gradient-to-br from-warning-container/40 to-tertiary-container/10 border border-outline-variant/15 relative overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('warning-container', 40),
+            cm.gradientTo('tertiary-container', 10),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           <span
@@ -134,29 +141,38 @@ export function Starred() {
               cm.w(16),
               cm.h(16),
               cm.roundedFull,
-              'bg-warning/15 text-warning shrink-0',
+              cm.bgColor('warning', 15),
+              cm.textColor('warning'),
+              cm.flexShrink(0),
             )}
           >
             <span
-              className="material-symbols-outlined text-3xl"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
               aria-hidden="true"
             >
               star
             </span>
           </span>
-          <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0')}>
+          <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('status.starred', {}, { defaultValue: 'Starred' })}
             </p>
             <h1
               className={cm.cn(
-                'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -165,7 +181,13 @@ export function Starred() {
                 { defaultValue: '{{count}} favourites, ready to go' },
               )}
             </h1>
-            <p className={cm.cn(cm.textSize('base'), cm.maxW('lg'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.maxW('lg'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'starred.hero.body',
                 {},
@@ -178,7 +200,14 @@ export function Starred() {
           </div>
           <div
             className={cm.cn(
-              'absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-warning/15 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -12),
+              cm.offset('bottom', -12),
+              cm.w(48),
+              cm.h(48),
+              cm.cornerRadius('full'),
+              cm.bgColor('warning', 15),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -190,7 +219,9 @@ export function Starred() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -198,7 +229,7 @@ export function Starred() {
         )}
 
         {files === null ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : files.length === 0 ? (
@@ -206,13 +237,18 @@ export function Starred() {
             className={cm.cn(
               cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
               cm.sp('p', 12),
-              'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/30 text-center',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.textAlign('center'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-4xl text-outline')}>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('outline'))}>
               star_border
             </span>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'starred.empty',
                 {},
@@ -224,7 +260,13 @@ export function Starred() {
             </p>
           </div>
         ) : (
-          <section className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-2 lg:grid-cols-4')}>
+          <section
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 4 }),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
+          >
             {files.map((f) => (
               <NimbusFileGridCard
                 key={f.id}

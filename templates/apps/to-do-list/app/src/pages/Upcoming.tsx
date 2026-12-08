@@ -86,22 +86,32 @@ export function Upcoming() {
   }, [tasks])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('upcoming.eyebrow', {}, { defaultValue: 'Week ahead' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('status.upcoming', {}, { defaultValue: 'Upcoming' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t('upcoming.subheading', {}, { defaultValue: 'Next 7 days, grouped by day.' })}
         </p>
         {!loading && !error && tasks.length > 0 ? (
@@ -113,7 +123,10 @@ export function Upcoming() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-primary uppercase tracking-wider',
+                cm.bgColor('primary-container'),
+                cm.textColor('primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -127,28 +140,39 @@ export function Upcoming() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
-        <div className={cm.cn('space-y-6')}>
+        <div className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           {days.filter((d) => d.tasks.length > 0).length === 0 ? (
             <div
               className={cm.cn(
                 cm.sp('py', 12),
                 cm.textCenter,
-                'rounded-2xl bg-surface-container-low',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-low'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant/40')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('5xl'),
+                  cm.textColor('on-surface-variant', 40),
+                )}
                 aria-hidden="true"
               >
                 event_available
               </span>
-              <p className={cm.cn('text-sm text-on-surface-variant mt-3')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 3),
+                )}
+              >
                 {t(
                   'upcoming.emptyWeek',
                   {},
@@ -165,8 +189,9 @@ export function Upcoming() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-wide',
-                      'text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.textColor('on-surface-variant'),
                       cm.sp('mb', 2),
                     )}
                   >

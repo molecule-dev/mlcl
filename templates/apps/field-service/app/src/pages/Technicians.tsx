@@ -101,17 +101,30 @@ export function Technicians() {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'border border-outline-variant rounded-md w-full',
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('md'),
+    cm.w('full'),
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('technicians.heading', {}, { defaultValue: 'Technicians' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'technicians.subheading',
               { count: visible.length },
@@ -127,7 +140,9 @@ export function Technicians() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('technicians.addLabel', {}, { defaultValue: 'Add technician' })}
@@ -136,7 +151,12 @@ export function Technicians() {
 
       {showAdd ? (
         <div
-          className={cm.cn('fixed inset-0 z-50', cm.flex({ align: 'center', justify: 'center' }))}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.flex({ align: 'center', justify: 'center' }),
+          )}
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-technician-heading"
@@ -144,11 +164,18 @@ export function Technicians() {
           <div
             aria-hidden="true"
             onClick={() => setShowAdd(false)}
-            className={cm.cn('absolute inset-0 bg-foreground/40')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('foreground', 40))}
           />
           <form
             onSubmit={submitNewTechnician}
-            className={cm.cn(cm.card(), cm.sp('p', 6), 'relative max-w-md w-full', cm.stack(4))}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.position('relative'),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.stack(4),
+            )}
           >
             <h2
               id="add-technician-heading"
@@ -223,7 +250,7 @@ export function Technicians() {
             </label>
 
             {submitError ? (
-              <p className={'text-error text-sm'} role="alert">
+              <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))} role="alert">
                 {submitError}
               </p>
             ) : null}
@@ -236,7 +263,9 @@ export function Technicians() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -249,7 +278,10 @@ export function Technicians() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -262,9 +294,9 @@ export function Technicians() {
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('technicians.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
@@ -281,10 +313,18 @@ export function Technicians() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded-full uppercase tracking-wider',
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
                       tech.active_jobs > 0
-                        ? 'bg-primary-container text-on-primary-container'
-                        : 'bg-surface-container text-on-surface-variant',
+                        ? cm.cn(
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
+                          )
+                        : cm.cn(
+                            cm.bgColor('surface-container'),
+                            cm.textColor('on-surface-variant'),
+                          ),
                     )}
                   >
                     {tech.active_jobs > 0
@@ -296,7 +336,7 @@ export function Technicians() {
                       : t('technicians.noOpenJobs', {}, { defaultValue: 'No open jobs' })}
                   </span>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     `technicians.trade.${tech.trade}`,
                     {},
@@ -315,7 +355,9 @@ export function Technicians() {
                           cm.sp('px', 2),
                           cm.sp('py', 1),
                           cm.textSize('xs'),
-                          'rounded bg-secondary-container text-on-secondary-container',
+                          cm.cornerRadius('default'),
+                          cm.bgColor('secondary-container'),
+                          cm.textColor('on-secondary-container'),
                         )}
                       >
                         {skill}
@@ -332,12 +374,12 @@ export function Technicians() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('technicians.inactive', {}, { defaultValue: 'Inactive' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {inactive.map((x) => x.name).join(', ')}
               </p>
             </section>

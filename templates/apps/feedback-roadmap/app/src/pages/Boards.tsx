@@ -82,21 +82,36 @@ export function Boards() {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
       <header
-        className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('boards.eyebrow', {}, { defaultValue: 'Feedback boards' })}
           </span>
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('boards.title', {}, { defaultValue: 'Public Feedback & Product Boards' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'boards.subtitle',
               {},
@@ -116,10 +131,14 @@ export function Boards() {
             cm.textSize('sm'),
             cm.sp('px', 5),
             cm.sp('py', 2),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-active transition-colors',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-active'),
+            cm.transition('colors'),
           )}
         >
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('boards.submit', {}, { defaultValue: 'Submit feedback' })}
@@ -133,7 +152,11 @@ export function Boards() {
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('p', 3),
-            'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
           )}
         >
           {error}
@@ -144,10 +167,10 @@ export function Boards() {
         aria-labelledby="boards-domains"
         className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <h2
             id="boards-domains"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t('boards.domainsTitle', {}, { defaultValue: 'Active Product Domains' })}
           </h2>
@@ -158,7 +181,9 @@ export function Boards() {
                 cm.sp('py', 0.5),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'rounded-full border text-on-surface-variant',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.textColor('on-surface-variant'),
               )}
               style={{ borderColor: 'var(--color-outline-variant)' }}
             >
@@ -171,11 +196,19 @@ export function Boards() {
           )}
         </div>
         {boards === null && !error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : (
-          <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {(boards ?? []).map((board) => (
               <BoardCard key={board.id} board={board} />
             ))}
@@ -185,7 +218,14 @@ export function Boards() {
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
                 cm.sp('p', 5),
-                'rounded-xl border-2 border-dashed border-outline-variant/50 hover:border-primary/50 text-on-surface-variant hover:text-primary transition-colors',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               <span
@@ -207,16 +247,26 @@ export function Boards() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 6),
-          'rounded-xl border border-outline-variant/40 bg-surface-container-low/40',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-low', 40),
         )}
       >
         <h2
           id="boards-how"
-          className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+          className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
         >
           {t('boards.howTitle', {}, { defaultValue: 'How Public Feedback Works' })}
         </h2>
-        <div className={cm.cn('grid gap-4 grid-cols-1 sm:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+          )}
+        >
           {HOW_STEPS.map((step) => (
             <div key={step.titleKey} className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
               <span
@@ -224,7 +274,7 @@ export function Boards() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(9),
                   cm.h(9),
-                  'rounded-lg',
+                  cm.cornerRadius('lg'),
                 )}
                 style={{
                   backgroundColor: 'var(--color-primary-container)',
@@ -237,11 +287,15 @@ export function Boards() {
                 </span>
               </span>
               <h3
-                className={cm.cn(cm.fontWeight('semibold'), cm.textSize('sm'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t(step.titleKey, {}, { defaultValue: step.titleDefault })}
               </h3>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(step.bodyKey, {}, { defaultValue: step.bodyDefault })}
               </p>
             </div>
@@ -256,7 +310,7 @@ export function Boards() {
         >
           <h2
             id="boards-pulse"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t('boards.pulseTitle', {}, { defaultValue: 'Recent Activity Pulse' })}
           </h2>
@@ -264,7 +318,12 @@ export function Boards() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xs' }),
               cm.sp('p', 2),
-              'rounded-xl border border-outline-variant/40 bg-surface divide-y divide-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 40),
             )}
           >
             {recent.map((post) => (
@@ -282,7 +341,7 @@ export function Boards() {
                     cm.w(6),
                     cm.h(6),
                     cm.roundedFull,
-                    'shrink-0',
+                    cm.flexShrink(0),
                   )}
                   style={{
                     backgroundColor: 'var(--color-primary-container)',
@@ -290,22 +349,37 @@ export function Boards() {
                   }}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-xs')}>arrow_drop_up</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'))}>arrow_drop_up</span>
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant min-w-0')}>
-                  <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.minW(0),
+                  )}
+                >
+                  <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                     {authorName(post.author)}
                   </span>{' '}
                   {t('boards.pulseActed', {}, { defaultValue: 'engaged with' })}{' '}
                   <Link
                     to={`/post/${post.id}`}
-                    className={cm.cn(cm.fontWeight('medium'), 'text-primary hover:underline')}
+                    className={cm.cn(
+                      cm.fontWeight('medium'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                    )}
                   >
                     {post.title}
                   </Link>
                 </span>
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant ml-auto shrink-0')}
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('ml', 'auto'),
+                    cm.flexShrink(0),
+                  )}
                 >
                   {timeAgo(post.created_at)}
                 </span>

@@ -38,12 +38,20 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const textClass = size === 'sm' ? 'text-base' : size === 'lg' ? 'text-3xl' : 'text-xl'
+  const textClass =
+    size === 'sm' ? cm.textSize('base') : size === 'lg' ? cm.textSize('3xl') : cm.textSize('xl')
   const flagPx = size === 'sm' ? 14 : size === 'lg' ? 26 : 18
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn('inline-flex items-center gap-2 font-extrabold tracking-tight', textClass)}
+      className={cm.cn(
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(2),
+        cm.fontWeight('extrabold'),
+        cm.letterSpacing('tight'),
+        textClass,
+      )}
       style={{ color: invert ? 'var(--color-surface)' : 'var(--color-text)' }}
       aria-label={APP_NAME}
     >
@@ -52,7 +60,7 @@ export function BrandWordmark({
         width={flagPx}
         height={flagPx}
         aria-hidden="true"
-        className={cm.cn('shrink-0')}
+        className={cm.cn(cm.flexShrink(0))}
       >
         <path
           d="M5 3 L5 21"
@@ -71,7 +79,14 @@ export function BrandWordmark({
       <span>{APP_NAME}</span>
       {pulse ? (
         <span
-          className={cm.cn('ml-1 inline-block h-2 w-2 rounded-full animate-pulse')}
+          className={cm.cn(
+            cm.sp('ml', 1),
+            cm.display('inline-block'),
+            cm.h(2),
+            cm.w(2),
+            cm.cornerRadius('full'),
+            cm.animation('pulse'),
+          )}
           style={{
             backgroundColor: 'var(--color-primary)',
             boxShadow: `0 0 0 3px color-mix(in srgb, var(--color-primary) 25%, transparent)`,
@@ -83,7 +98,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

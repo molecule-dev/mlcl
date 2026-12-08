@@ -61,21 +61,22 @@ function formatCurrency(value: number | null | undefined, currency = 'USD'): str
 }
 
 function stageTone(stage: string): string {
+  const cm = getClassMap()
   switch (stage) {
     case 'lead':
-      return 'bg-surface-container-high text-on-surface-variant'
+      return cm.cn(cm.bgColor('surface-container-high'), cm.textColor('on-surface-variant'))
     case 'qualified':
-      return 'bg-secondary-container text-on-secondary-container'
+      return cm.cn(cm.bgColor('secondary-container'), cm.textColor('on-secondary-container'))
     case 'proposal':
-      return 'bg-tertiary-container text-on-tertiary-container'
+      return cm.cn(cm.bgColor('tertiary-container'), cm.textColor('on-tertiary-container'))
     case 'negotiation':
-      return 'bg-primary-container text-on-primary-container'
+      return cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
     case 'closed_won':
-      return 'bg-success-light text-success'
+      return cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
     case 'closed_lost':
-      return 'bg-rose-100 text-error'
+      return cm.cn(cm.bgColor('rose-100'), cm.textColor('error'))
     default:
-      return 'bg-surface-container-high text-on-surface-variant'
+      return cm.cn(cm.bgColor('surface-container-high'), cm.textColor('on-surface-variant'))
   }
 }
 
@@ -222,18 +223,29 @@ export function DealsPage() {
   return (
     <div
       aria-label={t('deals.pageLabel', {}, { defaultValue: 'Deals' })}
-      className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}
     >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('deals.title', {}, { defaultValue: 'Deals Pipeline' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             <span data-mol-id="deals-open-value">{formatCurrency(stats.openValue)}</span>{' '}
             {t('deals.openAcrossLabel', {}, { defaultValue: 'open across' })}{' '}
             <span data-mol-id="deals-open-count">{stats.openCount}</span>{' '}
@@ -253,7 +265,10 @@ export function DealsPage() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-lg hover:bg-primary/90',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
           onClick={() => setDraftOpen((v) => !v)}
         >
@@ -270,7 +285,9 @@ export function DealsPage() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -284,10 +301,14 @@ export function DealsPage() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ direction: 'col' }),
-            'gap-3 rounded-xl border border-outline-variant/20 bg-surface-container-low',
+            cm.gap(3),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.bgColor('surface-container-low'),
           )}
         >
-          <div className={cm.cn(cm.flex(), 'gap-3 flex-wrap')}>
+          <div className={cm.cn(cm.flex(), cm.gap(3), cm.flexWrap('wrap'))}>
             <input
               required
               data-mol-id="deals-title"
@@ -298,7 +319,12 @@ export function DealsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'flex-1 min-w-[200px] rounded-lg border border-outline-variant/30 bg-surface',
+                cm.flexFactor(1),
+                cm.minW({ px: 200 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
             <input
@@ -313,7 +339,11 @@ export function DealsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-36 rounded-lg border border-outline-variant/30 bg-surface',
+                cm.w(36),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
             <select
@@ -324,7 +354,10 @@ export function DealsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant/30 bg-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             >
               {STAGES.map((s) => (
@@ -341,7 +374,11 @@ export function DealsPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant/30 bg-surface min-w-[160px]',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
+                cm.minW({ px: 160 }),
               )}
             >
               <option value="">
@@ -364,7 +401,10 @@ export function DealsPage() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-lg disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -375,7 +415,7 @@ export function DealsPage() {
         </form>
       )}
 
-      <div className={cm.cn(cm.flex(), 'gap-2 flex-wrap')}>
+      <div className={cm.cn(cm.flex(), cm.gap(2), cm.flexWrap('wrap'))}>
         <button
           type="button"
           onClick={() => setStageFilter('all')}
@@ -384,10 +424,10 @@ export function DealsPage() {
             cm.sp('py', 2),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'rounded-full',
+            cm.cornerRadius('full'),
             stageFilter === 'all'
-              ? 'bg-primary text-on-primary'
-              : 'bg-surface-container-low text-on-surface-variant',
+              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+              : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant')),
           )}
         >
           {t('status.all', {}, { defaultValue: 'All' })} ({stats.total})
@@ -404,10 +444,10 @@ export function DealsPage() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 stageFilter === s
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(cm.bgColor('surface-container-low'), cm.textColor('on-surface-variant')),
               )}
             >
               {stageLabel(s)} ({count})
@@ -417,7 +457,7 @@ export function DealsPage() {
       </div>
 
       {loading ? (
-        <div data-mol-id="deals-loading" className="text-on-surface-variant">
+        <div data-mol-id="deals-loading" className={cm.textColor('on-surface-variant')}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       ) : filtered.length === 0 ? (
@@ -425,7 +465,12 @@ export function DealsPage() {
           data-mol-id="deals-empty"
           className={cm.cn(
             cm.sp('p', 8),
-            'text-center text-on-surface-variant rounded-xl border border-dashed border-outline-variant/30',
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           {t('deals.empty', {}, { defaultValue: 'No deals yet. Create your first deal above.' })}
@@ -434,25 +479,37 @@ export function DealsPage() {
         <div
           data-mol-id="deals-table"
           className={cm.cn(
-            'rounded-xl border border-outline-variant/15 bg-surface-container-lowest overflow-hidden',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.bgColor('surface-container-lowest'),
+            cm.overflow('hidden'),
           )}
         >
-          <table className="w-full text-sm">
-            <thead className="bg-surface-container-low text-on-surface-variant text-xs uppercase tracking-wider">
+          <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
+            <thead
+              className={cm.cn(
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+              )}
+            >
               <tr>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('form.title', {}, { defaultValue: 'Title' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('deals.col.value', {}, { defaultValue: 'Value' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('deals.col.stage', {}, { defaultValue: 'Stage' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('form.company', {}, { defaultValue: 'Company' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('nav.actions', {}, { defaultValue: 'Actions' })}
                 </th>
               </tr>
@@ -463,12 +520,18 @@ export function DealsPage() {
                   key={deal.id}
                   data-mol-id="deals-row"
                   data-deal-id={deal.id}
-                  className="border-t border-outline-variant/10"
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 10),
+                  )}
                 >
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('semibold'))}>
                     <Link
                       to={`/deals/${deal.id}`}
-                      className="hover:text-primary hover:underline"
+                      className={cm.cn(
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                       data-mol-id="deals-row-title"
                     >
                       {deal.title}
@@ -490,7 +553,9 @@ export function DealsPage() {
                         cm.sp('py', 2),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'rounded-full border-0 cursor-pointer',
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(0),
+                        cm.cursor('pointer'),
                         stageTone(deal.stage),
                       )}
                     >
@@ -501,10 +566,16 @@ export function DealsPage() {
                       ))}
                     </select>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {deal.company_id ? (companyName.get(deal.company_id) ?? '—') : '—'}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     <ConfirmButton
                       data-mol-id="deals-delete"
                       label={t('common.delete', {}, { defaultValue: 'Delete' })}
@@ -528,7 +599,7 @@ export function DealsPage() {
 
       <section
         data-mol-id="deals-kanban"
-        className={cm.cn(cm.flex(), 'gap-4 overflow-x-auto pb-2')}
+        className={cm.cn(cm.flex(), cm.gap(4), cm.overflow('auto', 'x'), cm.sp('pb', 2))}
       >
         {stageBuckets.map((bucket) => (
           <div
@@ -536,14 +607,22 @@ export function DealsPage() {
             data-mol-id={`deals-stage-${bucket.stage}`}
             className={cm.cn(
               cm.flex({ direction: 'col' }),
-              'min-w-[240px] rounded-xl bg-surface-container-low p-3 gap-2',
+              cm.minW({ px: 240 }),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.sp('p', 3),
+              cm.gap(2),
             )}
           >
             <header
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('px', 1),
-                'text-xs uppercase tracking-wider text-on-surface-variant font-bold',
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('bold'),
               )}
             >
               <span>{stageLabel(bucket.stage)}</span>
@@ -554,7 +633,8 @@ export function DealsPage() {
                 className={cm.cn(
                   cm.sp('p', 3),
                   cm.textSize('xs'),
-                  'text-on-surface-variant/70 text-center',
+                  cm.textColor('on-surface-variant', 70),
+                  cm.textAlign('center'),
                 )}
               >
                 —
@@ -566,11 +646,16 @@ export function DealsPage() {
                   data-mol-id="deals-kanban-card"
                   className={cm.cn(
                     cm.sp('p', 3),
-                    'rounded-lg bg-surface-container-lowest border border-outline-variant/15',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
                   )}
                 >
-                  <div className={cm.cn(cm.fontWeight('semibold'), 'truncate')}>{deal.title}</div>
-                  <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <div className={cm.cn(cm.fontWeight('semibold'), cm.textTruncate)}>
+                    {deal.title}
+                  </div>
+                  <div className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {formatCurrency(deal.value, deal.currency || 'USD')}
                   </div>
                 </article>

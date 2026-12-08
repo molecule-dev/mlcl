@@ -73,10 +73,17 @@ export function OrderConfirmation() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 6),
-          'bg-success/10 rounded-full h-20 w-20 mx-auto',
+          cm.bgColor('success', 10),
+          cm.cornerRadius('full'),
+          cm.h(20),
+          cm.w(20),
+          cm.sp('mx', 'auto'),
         )}
       >
-        <span className="material-symbols-outlined text-4xl text-success" aria-hidden="true">
+        <span
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('success'))}
+          aria-hidden="true"
+        >
           check_circle
         </span>
       </div>
@@ -104,7 +111,12 @@ export function OrderConfirmation() {
           </p>
           <ul
             data-testid="confirm-items"
-            className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mb', 4), 'space-y-1')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textMuted,
+              cm.sp('mb', 4),
+              cm.spaceBetween(1, 'vertical'),
+            )}
           >
             {order.items.map((it, idx) => (
               <li key={idx}>
@@ -141,7 +153,10 @@ export function OrderConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
           )}
         >
           {t('orderConfirmation.trackCta', {}, { defaultValue: 'Track order' })}
@@ -152,7 +167,10 @@ export function OrderConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'border border-outline rounded-full hover:bg-surface-container',
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('orderConfirmation.continueCta', {}, { defaultValue: 'Continue browsing' })}

@@ -50,15 +50,27 @@ export function Webhooks() {
       <header>
         <p
           className={cm.cn(
-            'text-[11px] font-bold uppercase tracking-widest text-violet-400 font-mono mb-2',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('violet-400'),
+            cm.fontFamily('mono'),
+            cm.sp('mb', 2),
           )}
         >
           {t('webhooks.eyebrow', {}, { defaultValue: 'WEBHOOKS' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('webhooks.heading', {}, { defaultValue: 'Event subscriptions' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {loading
             ? t('webhooks.loading', {}, { defaultValue: 'Loading webhooks…' })
             : t(
@@ -70,23 +82,27 @@ export function Webhooks() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : events.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('webhooks.empty', {}, { defaultValue: 'No webhook events published yet.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {events.map((evt, i) => {
             const open = openIndex === i
             return (
               <li
                 key={evt.id ?? evt.name}
-                className={cm.cn('bg-surface-container-lowest rounded-2xl overflow-hidden')}
+                className={cm.cn(
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.overflow('hidden'),
+                )}
               >
                 <button
                   type="button"
@@ -95,38 +111,77 @@ export function Webhooks() {
                   className={cm.cn(
                     cm.sp('px', 6),
                     cm.sp('py', 5),
-                    'w-full text-left hover:bg-surface-container-low transition-colors',
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <div className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}>
-                    <code className={cm.cn('text-sm font-mono font-bold text-emerald-400')}>
+                    <code
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('emerald-400'),
+                      )}
+                    >
                       {evt.name}
                     </code>
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant font-mono">
+                    <span
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.fontFamily('mono'),
+                      )}
+                    >
                       {open
                         ? t('webhooks.collapse', {}, { defaultValue: 'COLLAPSE' })
                         : t('webhooks.expand', {}, { defaultValue: 'EXPAND' })}
                     </span>
                   </div>
                   <p
-                    className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.sp('mt', 2),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {evt.description}
                   </p>
                 </button>
                 {open && (
-                  <div className={cm.cn('border-t border-outline-variant/30')}>
+                  <div
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant', undefined, 30),
+                    )}
+                  >
                     <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 4))}>
                       <p
                         className={cm.cn(
-                          'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant font-mono mb-2',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
+                          cm.fontFamily('mono'),
+                          cm.sp('mb', 2),
                         )}
                       >
                         {t('webhooks.samplePayload', {}, { defaultValue: 'SAMPLE_PAYLOAD' })}
                       </p>
                       <pre
                         className={cm.cn(
-                          'text-xs leading-relaxed font-mono p-4 rounded-xl overflow-auto',
+                          cm.textSize('xs'),
+                          cm.lineHeight('relaxed'),
+                          cm.fontFamily('mono'),
+                          cm.sp('p', 4),
+                          cm.cornerRadius('xl'),
+                          cm.overflow('auto'),
                         )}
                         style={{
                           backgroundColor: 'var(--mol-color-secondary)',
@@ -139,12 +194,19 @@ export function Webhooks() {
                         <>
                           <p
                             className={cm.cn(
-                              'text-[10px] font-bold uppercase tracking-widest text-on-surface-variant font-mono mt-4 mb-1',
+                              cm.textSize({ px: 10 }),
+                              cm.fontWeight('bold'),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor('on-surface-variant'),
+                              cm.fontFamily('mono'),
+                              cm.sp('mt', 4),
+                              cm.sp('mb', 1),
                             )}
                           >
                             {t('webhooks.retryPolicy', {}, { defaultValue: 'RETRY_POLICY' })}
                           </p>
-                          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                             {evt.retry_policy}
                           </p>
                         </>

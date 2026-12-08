@@ -34,27 +34,51 @@ const STATUS_THEME: Record<
   }
 > = {
   available: {
-    border: 'border-success',
-    bg: 'bg-success/10',
-    dot: 'bg-success',
+    get border() {
+      return getClassMap().borderColor('success')
+    },
+    get bg() {
+      return getClassMap().bgColor('success', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('success')
+    },
     defaultLabel: 'Available',
   },
   occupied: {
-    border: 'border-primary',
-    bg: 'bg-primary/10',
-    dot: 'bg-primary',
+    get border() {
+      return getClassMap().borderColor('primary')
+    },
+    get bg() {
+      return getClassMap().bgColor('primary', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('primary')
+    },
     defaultLabel: 'Occupied',
   },
   reserved: {
-    border: 'border-tertiary',
-    bg: 'bg-tertiary/10',
-    dot: 'bg-tertiary',
+    get border() {
+      return getClassMap().borderColor('tertiary')
+    },
+    get bg() {
+      return getClassMap().bgColor('tertiary', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('tertiary')
+    },
     defaultLabel: 'Reserved',
   },
   cleaning: {
-    border: 'border-warning',
-    bg: 'bg-warning/10',
-    dot: 'bg-warning',
+    get border() {
+      return getClassMap().borderColor('warning')
+    },
+    get bg() {
+      return getClassMap().bgColor('warning', 10)
+    },
+    get dot() {
+      return getClassMap().bgColor('warning')
+    },
     defaultLabel: 'Cleaning',
   },
 }
@@ -80,7 +104,14 @@ export function TableTile({ table }: TableTileProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 4),
-        'relative aspect-square min-h-[112px] rounded-xl border-2 transition-all hover:-translate-y-0.5 hover:shadow-md',
+        cm.position('relative'),
+        cm.aspectRatio('square'),
+        cm.minH({ px: 112 }),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(2),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
         theme.border,
         theme.bg,
       )}
@@ -91,21 +122,26 @@ export function TableTile({ table }: TableTileProps) {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
-          <span className={cm.cn('w-2 h-2 rounded-full', theme.dot)} aria-hidden="true" />
+          <span
+            className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'), theme.dot)}
+            aria-hidden="true"
+          />
           {t(`tableTile.status.${table.status}`, {}, { defaultValue: theme.defaultLabel })}
         </span>
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'tabular-nums text-on-surface-variant',
+            cm.tabularNumbers,
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-xs align-middle')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'), cm.verticalAlign('middle'))}
             aria-hidden="true"
           >
             group
@@ -121,7 +157,10 @@ export function TableTile({ table }: TableTileProps) {
         <span
           className={cm.cn(
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight font-display tabular-nums',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
+            cm.tabularNumbers,
           )}
         >
           {table.label}
@@ -129,9 +168,15 @@ export function TableTile({ table }: TableTileProps) {
       </div>
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         {table.server ? (
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.textTruncate,
+            )}
+          >
             <span
-              className={cm.cn('material-symbols-outlined text-xs align-middle')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'), cm.verticalAlign('middle'))}
               aria-hidden="true"
             >
               badge
@@ -143,7 +188,13 @@ export function TableTile({ table }: TableTileProps) {
         )}
         {occupied && typeof table.ticketMinutes === 'number' && (
           <span
-            className={cm.cn(cm.textSize('xs'), 'font-mono font-bold tabular-nums text-primary')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.fontWeight('bold'),
+              cm.tabularNumbers,
+              cm.textColor('primary'),
+            )}
           >
             {t(
               'tableTile.ticketTime',

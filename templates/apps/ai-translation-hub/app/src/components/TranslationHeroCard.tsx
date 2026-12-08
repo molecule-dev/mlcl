@@ -66,22 +66,39 @@ export function TranslationHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('primary-container'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary-fixed/80',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-fixed', 80),
           )}
         >
           {t('translationHeroCard.label', {}, { defaultValue: 'Words translated · last 30 days' })}
         </p>
         <div className={cm.flex({ align: 'baseline', gap: 'md', wrap: 'wrap' })}>
-          <span className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {fmtCount(wordsTranslated)}
           </span>
           <span
@@ -89,10 +106,15 @@ export function TranslationHeroCard({
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'inline-flex px-3 py-1 rounded-full bg-surface/20 backdrop-blur-md',
+              cm.display('inline-flex'),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               {positive ? 'trending_up' : 'trending_down'}
             </span>
             {t(
@@ -109,7 +131,9 @@ export function TranslationHeroCard({
           cm.sp('mt', 8),
           cm.h(20),
           cm.w('full'),
-          'relative z-10 pointer-events-none',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       >
@@ -125,20 +149,39 @@ export function TranslationHeroCard({
 
       {/* Confidence chip */}
       <div
-        className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mt', 4), 'relative z-10')}
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'sm' }),
+          cm.sp('mt', 4),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
       >
         <span
-          className={cm.cn(cm.textSize('xs'), 'text-white/70 uppercase tracking-widest font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('white', 70),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.fontWeight('bold'),
+          )}
         >
           {t('translationHeroCard.confidenceLabel', {}, { defaultValue: 'AI confidence' })}
         </span>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface/15 backdrop-blur-md text-xs',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.backdropBlur('md'),
+            cm.textSize('xs'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             bolt
           </span>
           {confidence}%
@@ -149,13 +192,27 @@ export function TranslationHeroCard({
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.w(80),
+          cm.h(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute right-10 top-10 w-20 h-20 rounded-full bg-primary-fixed/20 blur-xl',
+          cm.position('absolute'),
+          cm.offset('right', 10),
+          cm.offset('top', 10),
+          cm.w(20),
+          cm.h(20),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary-fixed', 20),
+          cm.blur('xl'),
         )}
       />
     </div>

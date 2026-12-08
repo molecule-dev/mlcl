@@ -63,15 +63,15 @@ function unwrapList<T>(res: unknown): T[] {
 function statusBadge(status: Showing['status'], cm: ReturnType<typeof getClassMap>): string {
   switch (status) {
     case 'scheduled':
-      return cm.cn('bg-secondary-container text-on-secondary-container')
+      return cm.cn(cm.bgColor('secondary-container'), cm.textColor('on-secondary-container'))
     case 'completed':
-      return cm.cn('bg-success-light text-success')
+      return cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
     case 'canceled':
-      return cm.cn('bg-rose-100 text-error')
+      return cm.cn(cm.bgColor('rose-100'), cm.textColor('error'))
     case 'no_show':
-      return cm.cn('bg-warning-light text-warning')
+      return cm.cn(cm.bgColor('warning-light'), cm.textColor('warning'))
     default:
-      return cm.cn('bg-surface-secondary text-foreground')
+      return cm.cn(cm.bgColor('surface-secondary'), cm.textColor('foreground'))
   }
 }
 
@@ -181,7 +181,13 @@ function AgentShowingsPage() {
 
   return (
     <div
-      className={cm.cn('bg-background font-body text-on-surface antialiased min-h-screen')}
+      className={cm.cn(
+        cm.bgColor('background'),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.minH('screen'),
+      )}
       data-mol-id="page-agent-showings"
     >
       <header
@@ -189,7 +195,10 @@ function AgentShowingsPage() {
           cm.flex({ justify: 'between', align: 'center' }),
           cm.sp('px', 12),
           cm.sp('py', 6),
-          'border-b border-border bg-success-light/80 backdrop-blur-md',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
+          cm.bgColor('success-light', 80),
+          cm.backdropBlur('md'),
         )}
       >
         <div>
@@ -197,12 +206,13 @@ function AgentShowingsPage() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'text-success tracking-tight',
+              cm.textColor('success'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('showings.heading', {}, { defaultValue: 'Showings' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-success/60 mt-1')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('success', 60), cm.sp('mt', 1))}>
             {t('showings.subheading', {}, { defaultValue: 'Manage your property tour calendar.' })}
           </p>
         </div>
@@ -213,18 +223,30 @@ function AgentShowingsPage() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full text-success hover:bg-success-light',
+            cm.cornerRadius('full'),
+            cm.textColor('success'),
+            cm.when({ on: 'hover' }).bgColor('success-light'),
           )}
         >
           {t('common.backToDashboard', {}, { defaultValue: '← Dashboard' })}
         </Link>
       </header>
 
-      <main className={cm.cn('px-4 md:px-12', cm.sp('py', 8), cm.stack(8))}>
+      <main
+        className={cm.cn(
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('px', 12),
+          cm.sp('py', 8),
+          cm.stack(8),
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
-            'flex-wrap pb-2 overflow-x-auto scrollbar-hide',
+            cm.flexWrap('wrap'),
+            cm.sp('pb', 2),
+            cm.overflow('auto', 'x'),
+            'scrollbar-hide',
           )}
         >
           {STATUS_FILTERS.map((opt) => (
@@ -233,10 +255,20 @@ function AgentShowingsPage() {
               onClick={() => setFilter(opt)}
               data-mol-id={`showings-filter-${opt}`}
               className={cm.cn(
-                'px-5 py-2 rounded-full text-sm font-semibold transition-colors capitalize',
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.transition('colors'),
+                cm.textTransform('capitalize'),
                 filter === opt
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-highest text-on-surface-variant hover:bg-success-light',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-highest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('success-light'),
+                    ),
               )}
             >
               {opt === 'no_show' ? 'No Show' : opt}
@@ -251,7 +283,10 @@ function AgentShowingsPage() {
                 cm.w(8),
                 cm.h(8),
                 cm.roundedFull,
-                'border-4 border-emerald-600 border-t-transparent animate-spin',
+                cm.borderWidth(4),
+                cm.borderColor('emerald-600'),
+                cm.borderColor('transparent', 'top'),
+                cm.animation('spin'),
               )}
               aria-label={t('common.loading', {}, { defaultValue: 'Loading' })}
             />
@@ -263,14 +298,19 @@ function AgentShowingsPage() {
             className={cm.cn(
               cm.sp('p', 12),
               cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
-              'rounded-xl bg-surface-container-low text-on-surface-variant text-center',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
             )}
             data-mol-id="empty-showings"
           >
-            <span className={cm.cn('material-symbols-outlined text-5xl text-success/30')}>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('success', 30))}
+            >
               event_busy
             </span>
-            <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'text-success')}>
+            <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('success'))}>
               {showings.length === 0
                 ? t('showings.emptyTitle', {}, { defaultValue: 'No showings scheduled' })
                 : t('showings.emptyFilteredTitle', {}, { defaultValue: 'Nothing in this view' })}
@@ -299,22 +339,39 @@ function AgentShowingsPage() {
                   className={cm.cn(
                     cm.sp('p', 6),
                     cm.flex({ align: 'center', justify: 'between', gap: 'lg' }),
-                    'bg-surface-container-lowest rounded-xl shadow-sm border border-border hover:shadow-md transition-shadow',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('xl'),
+                    cm.shadow('sm'),
+                    cm.borderWidth(),
+                    cm.borderColor('border'),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('shadow'),
                   )}
                 >
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'min-w-0 flex-1')}>
+                  <div
+                    className={cm.cn(
+                      cm.flex({ align: 'center', gap: 'lg' }),
+                      cm.minW(0),
+                      cm.flexFactor(1),
+                    )}
+                  >
                     <div
                       className={cm.cn(
                         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
                         cm.h(16),
                         cm.w(16),
-                        'rounded-lg bg-success-light text-success shrink-0',
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('success-light'),
+                        cm.textColor('success'),
+                        cm.flexShrink(0),
                       )}
                     >
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'uppercase font-semibold tracking-wide',
+                          cm.textTransform('uppercase'),
+                          cm.fontWeight('semibold'),
+                          cm.letterSpacing('wide'),
                         )}
                       >
                         {new Date(showing.scheduled_at).toLocaleDateString(undefined, {
@@ -325,12 +382,13 @@ function AgentShowingsPage() {
                         {new Date(showing.scheduled_at).getDate()}
                       </span>
                     </div>
-                    <div className={cm.cn('min-w-0')}>
+                    <div className={cm.cn(cm.minW(0))}>
                       <h3
                         className={cm.cn(
                           cm.fontWeight('bold'),
                           cm.textSize('base'),
-                          'text-on-surface truncate',
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
                         )}
                       >
                         {property
@@ -342,10 +400,13 @@ function AgentShowingsPage() {
                       <p
                         className={cm.cn(
                           cm.textSize('sm'),
-                          'text-on-surface-variant flex items-center gap-2',
+                          cm.textColor('on-surface-variant'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.gap(2),
                         )}
                       >
-                        <span className={cm.cn('material-symbols-outlined text-base')}>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                           schedule
                         </span>
                         {fmtDateTime(showing.scheduled_at)}
@@ -358,7 +419,8 @@ function AgentShowingsPage() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.sp('mt', 1),
-                            'text-on-surface-variant line-clamp-2',
+                            cm.textColor('on-surface-variant'),
+                            cm.lineClamp(2),
                           )}
                         >
                           {showing.notes}
@@ -367,14 +429,16 @@ function AgentShowingsPage() {
                     </div>
                   </div>
 
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
                     <span
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 1),
                         cm.fontWeight('bold'),
                         cm.textSize('xs'),
-                        'rounded-md uppercase tracking-wider',
+                        cm.cornerRadius('md'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
                         statusBadge(showing.status, cm),
                       )}
                     >
@@ -392,7 +456,11 @@ function AgentShowingsPage() {
                         cm.sp('py', 1),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'bg-surface-container-low border border-border rounded-md text-on-surface',
+                        cm.bgColor('surface-container-low'),
+                        cm.borderWidth(),
+                        cm.borderColor('border'),
+                        cm.cornerRadius('md'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       <option value="scheduled">scheduled</option>

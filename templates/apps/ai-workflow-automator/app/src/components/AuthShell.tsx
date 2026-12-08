@@ -33,17 +33,25 @@ export function AuthShell({ heading, subhead, children, footer, pageId }: AuthSh
     <AuthShellContainer
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-        'font-body',
+        cm.fontFamily('body'),
       )}
       style={{ background: 'var(--mol-color-background)', color: 'var(--mol-color-on-background)' }}
     >
-      <div data-mol-id={pageId ? `page-${pageId}` : undefined} className={cm.cn('contents')} />
+      <div
+        data-mol-id={pageId ? `page-${pageId}` : undefined}
+        className={cm.cn(cm.display('contents'))}
+      />
 
       <AuthShellDecoration>
         {/* Dotted grid background */}
         <div
           aria-hidden="true"
-          className={cm.cn('absolute inset-0 z-0 pointer-events-none')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.zIndex(0),
+            cm.pointerEvents('none'),
+          )}
           style={{
             backgroundImage:
               'radial-gradient(color-mix(in srgb, var(--color-accent-violet) 8%, transparent) 1px, transparent 1px)',
@@ -55,7 +63,16 @@ export function AuthShell({ heading, subhead, children, footer, pageId }: AuthSh
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute top-0 left-0 w-64 h-64 opacity-50 z-0 pointer-events-none hidden md:block',
+            cm.position('absolute'),
+            cm.offset('top', 0),
+            cm.offset('left', 0),
+            cm.w(64),
+            cm.h(64),
+            cm.opacity(50),
+            cm.zIndex(0),
+            cm.pointerEvents('none'),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('block'),
           )}
         >
           <svg fill="none" viewBox="0 0 200 200">
@@ -75,7 +92,16 @@ export function AuthShell({ heading, subhead, children, footer, pageId }: AuthSh
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute bottom-0 right-0 w-64 h-64 opacity-50 z-0 pointer-events-none hidden md:block',
+            cm.position('absolute'),
+            cm.offset('bottom', 0),
+            cm.offset('right', 0),
+            cm.w(64),
+            cm.h(64),
+            cm.opacity(50),
+            cm.zIndex(0),
+            cm.pointerEvents('none'),
+            cm.display('hidden'),
+            cm.when({ from: 'md' }).display('block'),
           )}
         >
           <svg fill="none" viewBox="0 0 200 200">
@@ -95,22 +121,43 @@ export function AuthShell({ heading, subhead, children, footer, pageId }: AuthSh
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -top-32 -left-32 w-96 h-96 rounded-full blur-3xl pointer-events-none z-0',
+            cm.position('absolute'),
+            cm.offset('top', -32),
+            cm.offset('left', -32),
+            cm.w(96),
+            cm.h(96),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
+            cm.zIndex(0),
           )}
           style={{ background: 'color-mix(in srgb, var(--color-node-trigger) 18%, transparent)' }}
         />
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -bottom-32 -right-32 w-96 h-96 rounded-full blur-3xl pointer-events-none z-0',
+            cm.position('absolute'),
+            cm.offset('bottom', -32),
+            cm.offset('right', -32),
+            cm.w(96),
+            cm.h(96),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
+            cm.zIndex(0),
           )}
           style={{ background: 'color-mix(in srgb, var(--color-node-condition) 18%, transparent)' }}
         />
       </AuthShellDecoration>
 
       <AuthShellCard
-        outerClassName={cm.cn(cm.w('full'), 'max-w-[440px] relative z-10')}
-        surfaceClassName={cm.cn('rounded-2xl shadow-2xl')}
+        outerClassName={cm.cn(
+          cm.w('full'),
+          cm.maxW({ px: 440 }),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+        surfaceClassName={cm.cn(cm.cornerRadius('2xl'), cm.shadow('2xl'))}
         className={cm.cn(cm.sp('p', 8))}
         style={{
           background: 'var(--mol-color-surface)',
@@ -123,7 +170,8 @@ export function AuthShell({ heading, subhead, children, footer, pageId }: AuthSh
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-xl shadow-lg',
+                cm.cornerRadius('xl'),
+                cm.shadow('lg'),
               )}
               style={{
                 width: 40,
@@ -149,13 +197,18 @@ export function AuthShell({ heading, subhead, children, footer, pageId }: AuthSh
             </span>
           </Link>
           <h1
-            className={cm.cn(cm.fontWeight('bold'), 'text-[28px] tracking-tight text-center')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize({ px: 28 }),
+              cm.letterSpacing('tight'),
+              cm.textAlign('center'),
+            )}
             style={{ color: 'var(--color-text-dark-invert)' }}
           >
             {heading}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-center')}
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textAlign('center'))}
             style={{ color: 'var(--color-status-muted-fg)' }}
           >
             {subhead}
@@ -174,24 +227,34 @@ export function AuthShell({ heading, subhead, children, footer, pageId }: AuthSh
         )}
       </AuthShellCard>
 
-      <footer className={cm.cn(cm.sp('mt', 8), 'relative z-10')}>
+      <footer className={cm.cn(cm.sp('mt', 8), cm.position('relative'), cm.zIndex(10))}>
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 'lg' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-widest',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
           style={{ color: 'var(--color-status-muted-fg)' }}
         >
           <LegalModalLinks
-            linkClassName={cm.cn('hover:text-primary transition-colors')}
+            linkClassName={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
             appName={APP_NAME}
             loadContent={loadContent}
             privacyLabel={t('nav.privacy', {}, { defaultValue: 'Privacy' })}
             termsLabel={t('nav.terms', {}, { defaultValue: 'Terms' })}
           />
-          <Link to="/help" className={cm.cn('hover:text-primary transition-colors')}>
+          <Link
+            to="/help"
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+          >
             {t('authShell.support', {}, { defaultValue: 'Support' })}
           </Link>
         </div>

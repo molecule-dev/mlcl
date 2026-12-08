@@ -118,7 +118,7 @@ export function PersonalRecords() {
           <>
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-base text-pr')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('pr'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               local_fire_department
@@ -143,7 +143,15 @@ export function PersonalRecords() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full bg-surface text-on-surface border border-outline hover:bg-surface-variant transition-colors uppercase tracking-wide',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.when({ on: 'hover' }).bgColor('surface-variant'),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -160,7 +168,11 @@ export function PersonalRecords() {
           className={cm.cn(
             cm.flex({ gap: 'xs' }),
             cm.sp('p', 4),
-            'rounded-xl bg-surface border border-outline/40 flex-wrap',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 40),
+            cm.flexWrap('wrap'),
           )}
         >
           {KIND_FILTERS.map((f) => (
@@ -173,10 +185,19 @@ export function PersonalRecords() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full uppercase tracking-widest transition-colors',
+                cm.cornerRadius('full'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 kind === f.key
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface text-on-surface border border-outline hover:bg-surface-variant',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.textColor('on-surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                    ),
               )}
             >
               {f.label}
@@ -192,7 +213,9 @@ export function PersonalRecords() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {t(
@@ -210,7 +233,11 @@ export function PersonalRecords() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('p', 5),
-            'rounded-xl bg-surface border border-outline/40 text-on-surface-variant',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline', undefined, 40),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('forja.records.loading', {}, { defaultValue: 'Loading personal records…' })}
@@ -220,18 +247,25 @@ export function PersonalRecords() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.sp('p', 8),
-            'rounded-2xl border border-dashed border-outline text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline'),
+            cm.textAlign('center'),
           )}
         >
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant uppercase tracking-widest font-bold',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
             )}
           >
             {t('forja.records.empty.title', {}, { defaultValue: 'No PRs yet' })}
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'forja.records.empty.body',
               {},
@@ -244,7 +278,14 @@ export function PersonalRecords() {
         </div>
       ) : (
         <>
-          <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-4')}>
+          <section
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(4),
+            )}
+          >
             {top.map((pr) => {
               const ex = exercises.get(pr.exercise_id)
               return (
@@ -253,7 +294,11 @@ export function PersonalRecords() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', gap: 'sm' }),
                     cm.sp('p', 6),
-                    'rounded-2xl text-white shadow-lg relative overflow-hidden',
+                    cm.cornerRadius('2xl'),
+                    cm.textColor('white'),
+                    cm.shadow('lg'),
+                    cm.position('relative'),
+                    cm.overflow('hidden'),
                   )}
                   style={{
                     background:
@@ -266,27 +311,56 @@ export function PersonalRecords() {
                 >
                   <div
                     className={cm.cn(
-                      'absolute -right-12 -top-12 w-40 h-40 rounded-full bg-surface/15 blur-2xl pointer-events-none',
+                      cm.position('absolute'),
+                      cm.offset('right', -12),
+                      cm.offset('top', -12),
+                      cm.w(40),
+                      cm.h(40),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface', 15),
+                      cm.blur('2xl'),
+                      cm.pointerEvents('none'),
                     )}
                   />
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-black uppercase tracking-[0.32em] text-white/80',
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing({ em: 0.32 }),
+                      cm.textColor('white', 80),
                     )}
                   >
                     #{pr.rank} · {pr.kind.replace('_', ' ').toUpperCase()}
                   </span>
-                  <span className={cm.cn('text-2xl font-bold leading-tight tracking-tight')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('2xl'),
+                      cm.fontWeight('bold'),
+                      cm.lineHeight('tight'),
+                      cm.letterSpacing('tight'),
+                    )}
+                  >
                     {ex?.name ??
                       t('forja.records.unknownExercise', {}, { defaultValue: 'Unknown exercise' })}
                   </span>
-                  <span className={cm.cn('text-5xl font-extrabold tabular-nums leading-none mt-2')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('5xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.lineHeight('none'),
+                      cm.sp('mt', 2),
+                    )}
+                  >
                     {toDisplayWeight(Number(pr.value))}{' '}
                     <span
                       className={cm.cn(
                         cm.textSize('lg'),
-                        'text-white/80 font-semibold uppercase tracking-widest',
+                        cm.textColor('white', 80),
+                        cm.fontWeight('semibold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                     >
                       {getWeightUnit()}
@@ -295,7 +369,10 @@ export function PersonalRecords() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-white/80 uppercase tracking-widest font-bold',
+                      cm.textColor('white', 80),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {fmtDate(pr.achieved_at)}
@@ -306,20 +383,36 @@ export function PersonalRecords() {
           </section>
 
           <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-            <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('forja.records.list.title', {}, { defaultValue: 'All-time leaderboard' })}
             </h2>
             <div
-              className={cm.cn('overflow-hidden rounded-xl bg-surface border border-outline/40')}
+              className={cm.cn(
+                cm.overflow('hidden'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline', undefined, 40),
+              )}
             >
-              <table className={cm.cn('w-full text-sm')}>
+              <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
                 <thead>
-                  <tr className={cm.cn('text-on-surface-variant text-left')}>
+                  <tr className={cm.cn(cm.textColor('on-surface-variant'), cm.textAlign('left'))}>
                     <th
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 3),
-                        'text-[10px] font-black uppercase tracking-widest',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                     >
                       Exercise
@@ -328,7 +421,10 @@ export function PersonalRecords() {
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 3),
-                        'text-[10px] font-black uppercase tracking-widest',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                     >
                       Kind
@@ -337,7 +433,10 @@ export function PersonalRecords() {
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 3),
-                        'text-[10px] font-black uppercase tracking-widest',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                     >
                       Date
@@ -346,24 +445,33 @@ export function PersonalRecords() {
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 3),
-                        'text-[10px] font-black uppercase tracking-widest text-right',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textAlign('right'),
                       )}
                     >
                       Value
                     </th>
                   </tr>
                 </thead>
-                <tbody className={cm.cn('divide-y divide-outline/40')}>
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline', 40))}>
                   {filtered.map((row) => {
                     const ex = exercises.get(row.exercise_id)
                     return (
                       <tr
                         key={row.id}
-                        className={cm.cn('hover:bg-surface-variant/40 transition-colors')}
+                        className={cm.cn(
+                          cm.when({ on: 'hover' }).bgColor('surface-variant', 40),
+                          cm.transition('colors'),
+                        )}
                       >
                         <td className={cm.cn(cm.sp('px', 5), cm.sp('py', 3))}>
                           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                            <span className={cm.cn('font-bold text-on-surface')}>
+                            <span
+                              className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}
+                            >
                               {ex?.name ?? '—'}
                             </span>
                             {ex?.muscle_group ? (
@@ -378,7 +486,11 @@ export function PersonalRecords() {
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'text-on-surface uppercase font-bold tracking-widest text-xs',
+                            cm.textColor('on-surface'),
+                            cm.textTransform('uppercase'),
+                            cm.fontWeight('bold'),
+                            cm.letterSpacing('widest'),
+                            cm.textSize('xs'),
                           )}
                         >
                           {row.kind.replace('_', ' ')}
@@ -387,7 +499,8 @@ export function PersonalRecords() {
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'text-on-surface-variant tabular-nums',
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {fmtDate(row.achieved_at)}
@@ -396,7 +509,10 @@ export function PersonalRecords() {
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'text-right text-pr-text font-extrabold tabular-nums',
+                            cm.textAlign('right'),
+                            cm.textColor('pr-text'),
+                            cm.fontWeight('extrabold'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {toDisplayWeight(Number(row.value))} {getWeightUnit()}

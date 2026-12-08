@@ -184,10 +184,25 @@ export function Profile() {
       <section
         className={cm.cn(
           cm.sp('p', 10),
-          'rounded-[2rem] bg-gradient-to-br from-primary via-primary-dark to-primary-light text-white relative overflow-hidden shadow-xl shadow-primary/30',
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('primary-dark'),
+          cm.gradientTo('primary-light'),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.shadow('xl'),
+          cm.shadowColor('primary', 30),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'lg' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <img
             alt={t(
               'profile.avatarAlt',
@@ -199,13 +214,19 @@ export function Profile() {
               cm.w(24),
               cm.h(24),
               cm.roundedFull,
-              'object-cover ring-4 ring-white/40',
+              cm.objectFit('cover'),
+              cm.ring(4),
+              cm.ringColor('white', 40),
             )}
           />
           <div>
             <p
               className={cm.cn(
-                'font-black uppercase tracking-widest text-[10px] text-primary-fixed/90',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('primary-fixed', 90),
               )}
             >
               {memberSince
@@ -217,27 +238,50 @@ export function Profile() {
                 : t('profile.eyebrowNew', {}, { defaultValue: 'New learner' })}
             </p>
             <h1
-              className={cm.cn(cm.textSize('4xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.sp('mt', 1),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               data-testid="profile-name"
             >
               {user?.name || user?.email || t('profile.anonymous', {}, { defaultValue: 'Learner' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'opacity-90 max-w-md')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.opacity(90), cm.maxW('md'))}>
               {user?.email ?? ''}
             </p>
           </div>
         </div>
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), cm.sp('mt', 8), 'grid-cols-3 relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.sp('mt', 8),
+            cm.gridColumns(3),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <div>
             <p
               className={cm.cn(
-                'font-black uppercase tracking-widest text-[10px] text-primary-fixed/90',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('primary-fixed', 90),
               )}
             >
               {t('profile.totalXp', {}, { defaultValue: 'Total XP' })}
             </p>
             <p
-              className={cm.cn('text-3xl font-extrabold tracking-tighter tabular-nums mt-1')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+                cm.sp('mt', 1),
+              )}
               data-testid="profile-total-xp"
             >
               {totalXp.toLocaleString()}
@@ -246,13 +290,23 @@ export function Profile() {
           <div>
             <p
               className={cm.cn(
-                'font-black uppercase tracking-widest text-[10px] text-primary-fixed/90',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('primary-fixed', 90),
               )}
             >
               {t('profile.languages', {}, { defaultValue: 'Languages' })}
             </p>
             <p
-              className={cm.cn('text-3xl font-extrabold tracking-tighter tabular-nums mt-1')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+                cm.sp('mt', 1),
+              )}
               data-testid="profile-langs"
             >
               {visibleCourses.length}
@@ -261,13 +315,23 @@ export function Profile() {
           <div>
             <p
               className={cm.cn(
-                'font-black uppercase tracking-widest text-[10px] text-primary-fixed/90',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('primary-fixed', 90),
               )}
             >
               {t('profile.streak', {}, { defaultValue: 'Streak' })}
             </p>
             <p
-              className={cm.cn('text-3xl font-extrabold tracking-tighter tabular-nums mt-1')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+                cm.sp('mt', 1),
+              )}
               data-testid="profile-streak"
             >
               {streak}
@@ -276,12 +340,26 @@ export function Profile() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
         />
         <div
           className={cm.cn(
-            'absolute right-12 top-12 w-20 h-20 rounded-full bg-secondary/40 blur-2xl',
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(20),
+            cm.h(20),
+            cm.cornerRadius('full'),
+            cm.bgColor('secondary', 40),
+            cm.blur('2xl'),
           )}
         />
       </section>
@@ -293,7 +371,12 @@ export function Profile() {
             aria-hidden="true"
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-9 h-9 rounded-full bg-primary-container text-on-primary-container shrink-0',
+              cm.w(9),
+              cm.h(9),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.flexShrink(0),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -307,35 +390,41 @@ export function Profile() {
             {t('profile.statsHeading', {}, { defaultValue: 'Stats & insights' })}
           </h2>
         </div>
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-2 lg:grid-cols-4')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
+        >
           {[
             {
               key: 'lessons',
               icon: 'menu_book',
               label: t('profile.statLessons', {}, { defaultValue: 'Lessons completed' }),
               value: String(profile?.lessons_completed ?? 0),
-              tint: 'text-primary',
+              tint: cm.textColor('primary'),
             },
             {
               key: 'xp',
               icon: 'workspace_premium',
               label: t('profile.statXp', {}, { defaultValue: 'Total XP' }),
               value: totalXp.toLocaleString(),
-              tint: 'text-secondary',
+              tint: cm.textColor('secondary'),
             },
             {
               key: 'bestStreak',
               icon: 'local_fire_department',
               label: t('profile.statBestStreak', {}, { defaultValue: 'Best streak' }),
               value: `${profile?.longest_streak ?? 0}`,
-              tint: 'text-tertiary',
+              tint: cm.textColor('tertiary'),
             },
             {
               key: 'dailyGoal',
               icon: 'flag',
               label: t('profile.statDailyGoal', {}, { defaultValue: 'Daily XP goal' }),
               value: `${profile?.daily_goal_xp ?? 50}`,
-              tint: 'text-on-surface-variant',
+              tint: cm.textColor('on-surface-variant'),
             },
           ].map((tile) => (
             <div
@@ -344,25 +433,29 @@ export function Profile() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.stack(1),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/20',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
               )}
             >
               <p
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('sm'),
-                  'font-medium text-on-surface-variant',
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
                   aria-hidden="true"
-                  className={cm.cn('material-symbols-outlined text-base', tile.tint)}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), tile.tint)}
                 >
                   {tile.icon}
                 </span>
                 {tile.label}
               </p>
-              <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+              <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                 {tile.value}
               </p>
             </div>
@@ -376,11 +469,11 @@ export function Profile() {
           {t('profile.languagesHeading', {}, { defaultValue: 'Languages in progress' })}
         </h2>
         {loading && !loading && courses.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : visibleCourses.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'profile.noLanguages',
               {},
@@ -388,13 +481,23 @@ export function Profile() {
             )}
           </p>
         ) : (
-          <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             {visibleCourses.map((c) => (
               <div
                 key={c.id}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.shadow('sm'),
                 )}
               >
                 <div
@@ -404,7 +507,7 @@ export function Profile() {
                   )}
                 >
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
-                    <span className={cm.cn('text-3xl')} aria-hidden="true">
+                    <span className={cm.cn(cm.textSize('3xl'))} aria-hidden="true">
                       {c.flag}
                     </span>
                     <div>
@@ -427,7 +530,10 @@ export function Profile() {
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -440,12 +546,19 @@ export function Profile() {
                 <div
                   className={cm.cn(
                     cm.w('full'),
-                    'h-2 rounded-full bg-surface-container-high overflow-hidden',
+                    cm.h(2),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-high'),
+                    cm.overflow('hidden'),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'h-full rounded-full bg-gradient-to-r from-primary to-primary-light',
+                      cm.h('full'),
+                      cm.cornerRadius('full'),
+                      cm.gradientDirection('r'),
+                      cm.gradientFrom('primary'),
+                      cm.gradientTo('primary-light'),
                     )}
                     style={{ width: `${Number(c.progress_percent ?? 0)}%` }}
                   />
@@ -462,7 +575,7 @@ export function Profile() {
           {t('nav.achievements', {}, { defaultValue: 'Achievements' })}
         </h2>
         {achievements.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'profile.noAchievements',
               {},
@@ -471,7 +584,11 @@ export function Profile() {
           </p>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-2 md:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(4),
+            )}
             data-testid="profile-achievements"
           >
             {achievements.map((a) => (
@@ -481,7 +598,11 @@ export function Profile() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 text-center',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.textAlign('center'),
                 )}
               >
                 <div
@@ -490,7 +611,12 @@ export function Profile() {
                     cm.h(14),
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
-                    'bg-gradient-to-br from-secondary to-secondary-dark text-white shadow-md shadow-secondary/30',
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('secondary'),
+                    cm.gradientTo('secondary-dark'),
+                    cm.textColor('white'),
+                    cm.shadow('md'),
+                    cm.shadowColor('secondary', 30),
                   )}
                 >
                   <span

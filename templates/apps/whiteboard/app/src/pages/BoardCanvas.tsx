@@ -554,38 +554,74 @@ export function BoardCanvas() {
         className={cm.cn(
           cm.flex({ direction: 'col' }),
           cm.h('screen'),
-          'relative bg-[var(--color-canvas-bg)]',
+          cm.position('relative'),
+          cm.bgColor({ var: '--color-canvas-bg' }),
         )}
       >
         <header
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-            'px-3 sm:px-6',
+            cm.sp('px', 3),
+            cm.when({ from: 'sm' }).sp('px', 6),
             cm.sp('py', 3),
-            'sticky top-0 z-30 bg-surface/85 backdrop-blur-xl border-b border-outline-variant/30 flex-wrap',
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(30),
+            cm.bgColor('surface', 85),
+            cm.backdropBlur('xl'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.flexWrap('wrap'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-nowrap min-w-0')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'sm' }),
+              cm.flexWrap('nowrap'),
+              cm.minW(0),
+            )}
+          >
             <Link
               to="/boards"
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'text-on-surface-variant hover:text-on-surface transition-colors shrink-0 min-h-[36px] min-w-[36px] justify-center',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.flexShrink(0),
+                cm.minH({ px: 36 }),
+                cm.minW({ px: 36 }),
+                cm.justifyContent('center'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_back</span>
-              <span className="hidden sm:inline">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_back</span>
+              <span
+                className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}
+              >
                 {t('boardCanvas.backToBoards', {}, { defaultValue: 'All boards' })}
               </span>
             </Link>
-            <span className={cm.cn(cm.h(6), 'w-px bg-outline-variant/40 hidden sm:block')}></span>
+            <span
+              className={cm.cn(
+                cm.h(6),
+                cm.w('px'),
+                cm.bgColor('outline-variant', 40),
+                cm.display('hidden'),
+                cm.when({ from: 'sm' }).display('block'),
+              )}
+            ></span>
             <div className={cm.stack(0)}>
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant hidden sm:block',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.display('hidden'),
+                  cm.when({ from: 'sm' }).display('block'),
                 )}
               >
                 {t('boardCanvas.eyebrow', {}, { defaultValue: 'Board · Live' })}
@@ -594,7 +630,12 @@ export function BoardCanvas() {
                 data-mol-id="board-title"
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight text-on-surface truncate max-w-[45vw] sm:max-w-none',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                  cm.textTruncate,
+                  cm.maxW({ vw: 45 }),
+                  cm.when({ from: 'sm' }).maxW('none'),
                 )}
               >
                 {board?.title ??
@@ -604,7 +645,13 @@ export function BoardCanvas() {
               </h1>
             </div>
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap justify-end')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'xs' }),
+              cm.flexWrap('wrap'),
+              cm.justifyContent('end'),
+            )}
+          >
             <CollaboratorStack collaborators={collaboratorAvatars} max={4} />
             <button
               type="button"
@@ -617,11 +664,19 @@ export function BoardCanvas() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'bg-surface-container border border-outline-variant/40 rounded-lg hover:bg-surface-container-high transition-colors min-h-[36px]',
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
+                cm.minH({ px: 36 }),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>save</span>
-              <span className="hidden md:inline">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>save</span>
+              <span
+                className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('inline'))}
+              >
                 {t('boardCanvas.saveSnapshot', {}, { defaultValue: 'Save snapshot' })}
               </span>
             </button>
@@ -635,11 +690,19 @@ export function BoardCanvas() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'bg-surface-container border border-outline-variant/40 rounded-lg hover:bg-surface-container-high transition-colors min-h-[36px]',
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
+                cm.minH({ px: 36 }),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>history</span>
-              <span className="hidden md:inline">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>history</span>
+              <span
+                className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('inline'))}
+              >
                 {t('nav.history', {}, { defaultValue: 'History' })}
               </span>
             </button>
@@ -653,11 +716,19 @@ export function BoardCanvas() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'bg-surface-container border border-outline-variant/40 rounded-lg hover:bg-surface-container-high transition-colors min-h-[36px]',
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
+                cm.minH({ px: 36 }),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>slideshow</span>
-              <span className="hidden md:inline">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>slideshow</span>
+              <span
+                className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('inline'))}
+              >
                 {t('boardCanvas.present', {}, { defaultValue: 'Present' })}
               </span>
             </button>
@@ -672,11 +743,22 @@ export function BoardCanvas() {
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'bg-gradient-to-br from-primary to-primary-hover text-white rounded-lg shadow-md shadow-primary/30 hover:scale-[1.02] transition-transform min-h-[36px]',
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-hover'),
+                cm.textColor('white'),
+                cm.cornerRadius('lg'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                cm.transition('transform'),
+                cm.minH({ px: 36 }),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>ios_share</span>
-              <span className="hidden sm:inline">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>ios_share</span>
+              <span
+                className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}
+              >
                 {t('common.share', {}, { defaultValue: 'Share' })}
               </span>
             </button>
@@ -692,18 +774,21 @@ export function BoardCanvas() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'bg-success-light text-success border-b border-emerald-200',
+              cm.bgColor('success-light'),
+              cm.textColor('success'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('emerald-200'),
             )}
           >
             {snapshotStatus}
           </div>
         )}
 
-        <div className={cm.cn(cm.flex({}), cm.flex1, 'relative', 'min-h-0')}>
+        <div className={cm.cn(cm.flex({}), cm.flex1, cm.position('relative'), cm.minH(0))}>
           <div
             ref={canvasRef}
             data-mol-id="board-canvas-surface"
-            className={cm.cn(cm.flex1, 'relative overflow-hidden')}
+            className={cm.cn(cm.flex1, cm.position('relative'), cm.overflow('hidden'))}
             style={{
               backgroundColor: board?.background ?? 'var(--color-canvas-bg)',
               backgroundImage: 'radial-gradient(circle, rgba(91,91,247,0.18) 1px, transparent 1px)',
@@ -750,13 +835,22 @@ export function BoardCanvas() {
                         { defaultValue: 'Board canvas — place element' },
                       )
               }
-              className={cm.cn('absolute inset-0 h-full w-full')}
+              className={cm.cn(cm.position('absolute'), cm.inset(0), cm.h('full'), cm.w('full'))}
               style={{ cursor: 'inherit', touchAction: 'none' }}
             />
 
             {/* Live in-progress stroke (board coordinates, same space as elements). */}
             {strokeDraft && strokeDraft.length > 1 && (
-              <svg aria-hidden className="absolute inset-0 h-full w-full pointer-events-none">
+              <svg
+                aria-hidden
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.h('full'),
+                  cm.w('full'),
+                  cm.pointerEvents('none'),
+                )}
+              >
                 <polyline
                   points={strokeDraft.map((p) => `${p[0]},${p[1]}`).join(' ')}
                   fill="none"
@@ -776,7 +870,14 @@ export function BoardCanvas() {
                   cm.sp('p', 3),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'absolute top-4 left-1/2 -translate-x-1/2 rounded-xl bg-error-container/40 text-on-error-container shadow',
+                  cm.position('absolute'),
+                  cm.offset('top', 4),
+                  cm.offset('left', '1/2'),
+                  cm.translateX('-1/2'),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('error-container', 40),
+                  cm.textColor('on-error-container'),
+                  cm.shadow(),
                 )}
               >
                 {error}
@@ -788,10 +889,21 @@ export function BoardCanvas() {
                 data-mol-id="board-canvas-empty"
                 className={cm.cn(
                   cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
-                  'absolute inset-0 pointer-events-none text-on-surface-variant px-8 text-center',
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.pointerEvents('none'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('px', 8),
+                  cm.textAlign('center'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[48px] text-primary')}>
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 48 }),
+                    cm.textColor('primary'),
+                  )}
+                >
                   draw
                 </span>
                 <p className={cm.cn(cm.fontWeight('semibold'))}>
@@ -866,7 +978,7 @@ export function BoardCanvas() {
                       aria-hidden
                       width={Math.max(w, 1)}
                       height={Math.max(h, 1)}
-                      className="pointer-events-none overflow-visible"
+                      className={cm.cn(cm.pointerEvents('none'), cm.overflow('visible'))}
                     >
                       <polyline
                         points={strokePoints.map((p) => `${num(p[0])},${num(p[1])}`).join(' ')}
@@ -883,7 +995,9 @@ export function BoardCanvas() {
                         el.type === 'text'
                           ? cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))
                           : cm.cn(cm.textSize('sm'), cm.fontWeight('semibold')),
-                        'text-[var(--color-text)] whitespace-pre-wrap break-words',
+                        cm.textColor({ var: '--color-text' }),
+                        cm.whiteSpace('pre-wrap'),
+                        cm.wordBreak('words'),
                       )}
                     >
                       {text || '\u00A0'}
@@ -897,7 +1011,19 @@ export function BoardCanvas() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('p', 1),
-                'absolute bottom-16 sm:bottom-6 left-1/2 -translate-x-1/2 max-w-[calc(100vw-16px)] flex-wrap justify-center gap-y-1 bg-surface/95 backdrop-blur-md rounded-xl shadow-[0_4px_24px_rgba(0,0,0,0.12)]',
+                cm.position('absolute'),
+                cm.offset('bottom', 16),
+                cm.when({ from: 'sm' }).offset('bottom', 6),
+                cm.offset('left', '1/2'),
+                cm.translateX('-1/2'),
+                cm.maxW('[calc(100vw-16px)]'),
+                cm.flexWrap('wrap'),
+                cm.justifyContent('center'),
+                cm.rowGap(1),
+                cm.bgColor('surface', 95),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('xl'),
+                cm.shadow({ x: 0, y: 4, blur: 24, color: { rgb: [0, 0, 0], alpha: 0.12 } }),
               )}
             >
               {TOOLS.map((toolDef) => (
@@ -917,18 +1043,32 @@ export function BoardCanvas() {
                   )}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-11 w-11 rounded-lg transition-colors',
+                    cm.h(11),
+                    cm.w(11),
+                    cm.cornerRadius('lg'),
+                    cm.transition('colors'),
                     tool === toolDef.id
-                      ? 'bg-primary text-white shadow-md'
-                      : 'text-on-surface hover:bg-surface-container-high',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('white'), cm.shadow('md'))
+                      : cm.cn(
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                        ),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[20px]')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                     {toolDef.icon}
                   </span>
                 </button>
               ))}
-              <span className={cm.cn(cm.h(8), 'w-px bg-outline-variant/40 mx-1 sm:mx-2')}></span>
+              <span
+                className={cm.cn(
+                  cm.h(8),
+                  cm.w('px'),
+                  cm.bgColor('outline-variant', 40),
+                  cm.sp('mx', 1),
+                  cm.when({ from: 'sm' }).sp('mx', 2),
+                )}
+              ></span>
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.sp('px', 1))}>
                 {STICKY_COLORS.map((c) => (
                   <button
@@ -947,11 +1087,15 @@ export function BoardCanvas() {
                     aria-pressed={stickyColor === c}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-11 w-9 rounded transition-transform hover:scale-110',
+                      cm.h(11),
+                      cm.w(9),
+                      cm.cornerRadius('default'),
+                      cm.transition('transform'),
+                      cm.when({ on: 'hover' }).scale(110),
                     )}
                   >
                     <span
-                      className="h-6 w-6 rounded"
+                      className={cm.cn(cm.h(6), cm.w(6), cm.cornerRadius('default'))}
                       style={{
                         backgroundColor: c,
                         border:
@@ -969,7 +1113,15 @@ export function BoardCanvas() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('p', 1),
-                'absolute bottom-3 left-3 sm:bottom-6 sm:left-6 bg-surface/95 backdrop-blur-md rounded-lg shadow-md',
+                cm.position('absolute'),
+                cm.offset('bottom', 3),
+                cm.offset('left', 3),
+                cm.when({ from: 'sm' }).offset('bottom', 6),
+                cm.when({ from: 'sm' }).offset('left', 6),
+                cm.bgColor('surface', 95),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('lg'),
+                cm.shadow('md'),
               )}
             >
               <button
@@ -980,19 +1132,22 @@ export function BoardCanvas() {
                 }}
                 aria-label={t('boardCanvas.zoomOut', {}, { defaultValue: 'Zoom out' })}
                 className={cm.cn(
-                  'h-10 w-10',
+                  cm.h(10),
+                  cm.w(10),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'rounded hover:bg-surface-container-high',
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>remove</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>remove</span>
               </button>
               <span
                 data-mol-id="board-zoom"
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'min-w-[44px] text-center',
+                  cm.minW({ px: 44 }),
+                  cm.textAlign('center'),
                 )}
               >
                 {zoom}%
@@ -1005,12 +1160,14 @@ export function BoardCanvas() {
                 }}
                 aria-label={t('boardCanvas.zoomIn', {}, { defaultValue: 'Zoom in' })}
                 className={cm.cn(
-                  'h-10 w-10',
+                  cm.h(10),
+                  cm.w(10),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'rounded hover:bg-surface-container-high',
+                  cm.cornerRadius('default'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>add</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>add</span>
               </button>
             </div>
 
@@ -1021,7 +1178,16 @@ export function BoardCanvas() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'absolute bottom-3 right-3 sm:bottom-6 sm:right-6 bg-surface/95 backdrop-blur-md rounded-lg shadow-md text-on-surface-variant',
+                cm.position('absolute'),
+                cm.offset('bottom', 3),
+                cm.offset('right', 3),
+                cm.when({ from: 'sm' }).offset('bottom', 6),
+                cm.when({ from: 'sm' }).offset('right', 6),
+                cm.bgColor('surface', 95),
+                cm.backdropBlur('md'),
+                cm.cornerRadius('lg'),
+                cm.shadow('md'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -1040,15 +1206,36 @@ export function BoardCanvas() {
                 cm.sp('p', 5),
                 cm.stack(5),
                 isMobile
-                  ? 'fixed inset-y-0 right-0 z-40 w-[88vw] max-w-[340px] bg-surface border-l border-outline-variant/30 shadow-2xl overflow-y-auto'
-                  : 'w-[320px] bg-surface border-l border-outline-variant/30 overflow-y-auto',
+                  ? cm.cn(
+                      cm.position('fixed'),
+                      cm.inset(0, 'y'),
+                      cm.offset('right', 0),
+                      cm.zIndex(40),
+                      cm.w({ vw: 88 }),
+                      cm.maxW({ px: 340 }),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(undefined, 'left'),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.shadow('2xl'),
+                      cm.overflow('auto', 'y'),
+                    )
+                  : cm.cn(
+                      cm.w({ px: 320 }),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(undefined, 'left'),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.overflow('auto', 'y'),
+                    ),
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('boardCanvas.properties', {}, { defaultValue: 'Properties' })}
@@ -1060,11 +1247,12 @@ export function BoardCanvas() {
                     cm.w(6),
                     cm.h(6),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded hover:bg-surface-container-low',
+                    cm.cornerRadius('default'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                   )}
                   aria-label={t('boardCanvas.deselect', {}, { defaultValue: 'Deselect' })}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[16px]')}>close</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>close</span>
                 </button>
               </div>
 
@@ -1073,7 +1261,7 @@ export function BoardCanvas() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('boardCanvas.elementText', {}, { defaultValue: 'Text' })}
@@ -1087,7 +1275,15 @@ export function BoardCanvas() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'w-full rounded-lg border border-outline-variant/40 bg-surface-container-low focus:bg-surface focus:ring-2 focus:ring-primary/30 outline-none',
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.bgColor('surface-container-low'),
+                    cm.when({ on: 'focus' }).bgColor('surface'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
+                    cm.outline('none'),
                   )}
                 />
               </label>
@@ -1100,7 +1296,10 @@ export function BoardCanvas() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-lg bg-primary text-white hover:opacity-90',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).opacity(90),
                 )}
               >
                 {t('boardCanvas.saveText', {}, { defaultValue: 'Save text' })}
@@ -1111,7 +1310,7 @@ export function BoardCanvas() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('boardCanvas.fillColor', {}, { defaultValue: 'Fill' })}
@@ -1132,7 +1331,9 @@ export function BoardCanvas() {
                         cm.w(8),
                         cm.h(8),
                         cm.roundedFull,
-                        'border-2 transition-transform hover:scale-110',
+                        cm.borderWidth(2),
+                        cm.transition('transform'),
+                        cm.when({ on: 'hover' }).scale(110),
                       )}
                       style={{
                         backgroundColor: c,
@@ -1154,10 +1355,13 @@ export function BoardCanvas() {
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
                   cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-                  'rounded-lg bg-error-container/40 text-on-error-container hover:bg-error-container/60',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('error-container', 40),
+                  cm.textColor('on-error-container'),
+                  cm.when({ on: 'hover' }).bgColor('error-container', 60),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[16px]')}>delete</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>delete</span>
                 {t('boardCanvas.deleteElement', {}, { defaultValue: 'Delete element' })}
               </button>
 
@@ -1166,13 +1370,17 @@ export function BoardCanvas() {
                   cm.sp('p', 3),
                   cm.stack(1),
                   cm.textSize('xs'),
-                  'rounded-lg bg-surface-container-low text-on-surface-variant',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-widest text-[10px]',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textSize({ px: 10 }),
                   )}
                 >
                   {t('boardCanvas.metaTitle', {}, { defaultValue: 'Position' })}
@@ -1201,14 +1409,21 @@ export function BoardCanvas() {
                   cm.flex({ direction: 'col' }),
                   cm.sp('p', 5),
                   cm.stack(4),
-                  'w-[280px] bg-surface border-l border-outline-variant/30 overflow-y-auto',
+                  cm.w({ px: 280 }),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(undefined, 'left'),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.overflow('auto', 'y'),
                 )}
               >
                 <div className={cm.stack(2)}>
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('boardCanvas.summaryTitle', {}, { defaultValue: 'Board' })}
@@ -1217,12 +1432,12 @@ export function BoardCanvas() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {board?.title ?? '—'}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'boardCanvas.summaryCount',
                       { count: elements.length },
@@ -1235,13 +1450,16 @@ export function BoardCanvas() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('boardCanvas.collaboratorsTitle', {}, { defaultValue: 'Collaborators' })}
                   </span>
                   {collaborators.length === 0 ? (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'boardCanvas.noCollaborators',
                         {},
@@ -1259,16 +1477,20 @@ export function BoardCanvas() {
                             cm.sp('px', 2),
                             cm.sp('py', 1),
                             cm.textSize('xs'),
-                            'rounded bg-surface-container-low',
+                            cm.cornerRadius('default'),
+                            cm.bgColor('surface-container-low'),
                           )}
                         >
-                          <span className={cm.cn('truncate')}>
+                          <span className={cm.cn(cm.textTruncate)}>
                             {c.email ?? c.user_id ?? 'unknown'}
                           </span>
                           <span
                             className={cm.cn(
                               cm.fontWeight('bold'),
-                              'uppercase tracking-widest text-[10px] text-primary',
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textSize({ px: 10 }),
+                              cm.textColor('primary'),
                             )}
                           >
                             {c.role}
@@ -1283,7 +1505,10 @@ export function BoardCanvas() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('boardCanvas.visibilityTitle', {}, { defaultValue: 'Visibility' })}
@@ -1312,7 +1537,11 @@ export function BoardCanvas() {
             data-mol-id="board-share-modal"
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'fixed inset-0 z-50 bg-foreground/50 backdrop-blur-sm',
+              cm.position('fixed'),
+              cm.inset(0),
+              cm.zIndex(50),
+              cm.bgColor('foreground', 50),
+              cm.backdropBlur('sm'),
             )}
             onClick={(e) => {
               if (e.target === e.currentTarget) setShowShareModal(false)
@@ -1325,13 +1554,21 @@ export function BoardCanvas() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.stack(4),
-                'w-full max-w-md bg-surface rounded-2xl shadow-2xl',
+                cm.w('full'),
+                cm.maxW('md'),
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('2xl'),
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                 <h2
                   id="board-share-title"
-                  className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
                 >
                   {t('boardCanvas.shareTitle', {}, { defaultValue: 'Share this board' })}
                 </h2>
@@ -1343,7 +1580,8 @@ export function BoardCanvas() {
                     cm.w(8),
                     cm.h(8),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded hover:bg-surface-container-low',
+                    cm.cornerRadius('default'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                   )}
                 >
                   <span className={cm.cn('material-symbols-outlined')}>close</span>
@@ -1354,7 +1592,10 @@ export function BoardCanvas() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('boardCanvas.shareEmail', {}, { defaultValue: 'Collaborator email' })}
@@ -1370,7 +1611,14 @@ export function BoardCanvas() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'rounded-xl border border-outline-variant/40 bg-surface-container-low focus:bg-surface focus:ring-2 focus:ring-primary/30 outline-none',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.bgColor('surface-container-low'),
+                      cm.when({ on: 'focus' }).bgColor('surface'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
+                      cm.outline('none'),
                     )}
                   />
                 </label>
@@ -1378,7 +1626,10 @@ export function BoardCanvas() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('boardCanvas.shareRole', {}, { defaultValue: 'Permission' })}
@@ -1393,7 +1644,14 @@ export function BoardCanvas() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.textSize('sm'),
-                      'rounded-xl border border-outline-variant/40 bg-surface-container-low focus:bg-surface focus:ring-2 focus:ring-primary/30 outline-none',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.bgColor('surface-container-low'),
+                      cm.when({ on: 'focus' }).bgColor('surface'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
+                      cm.outline('none'),
                     )}
                   >
                     <option value="viewer">
@@ -1410,7 +1668,11 @@ export function BoardCanvas() {
                 {shareStatus && (
                   <p
                     data-mol-id="board-share-status"
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-success')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('success'),
+                    )}
                   >
                     {shareStatus}
                   </p>
@@ -1423,10 +1685,17 @@ export function BoardCanvas() {
                     cm.sp('py', 3),
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-                    'bg-gradient-to-br from-primary to-primary-hover text-white rounded-xl shadow-md',
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-hover'),
+                    cm.textColor('white'),
+                    cm.cornerRadius('xl'),
+                    cm.shadow('md'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[16px]')}>person_add</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
+                    person_add
+                  </span>
                   {t('nav.invite', {}, { defaultValue: 'Send invite' })}
                 </button>
               </form>

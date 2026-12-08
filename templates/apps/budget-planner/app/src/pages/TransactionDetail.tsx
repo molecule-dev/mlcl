@@ -210,20 +210,26 @@ export function TransactionDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 10), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 10), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('transactionDetail.loading', {}, { defaultValue: 'Loading transaction…' })}
       </div>
     )
   }
   if (error || !tx) {
     return (
-      <div className={cm.cn(cm.sp('p', 10), 'space-y-4 text-center')}>
-        <p className="text-on-surface-variant">
+      <div
+        className={cm.cn(cm.sp('p', 10), cm.spaceBetween(4, 'vertical'), cm.textAlign('center'))}
+      >
+        <p className={cm.textColor('on-surface-variant')}>
           {error ?? t('transactionDetail.notFound', {}, { defaultValue: 'Transaction not found.' })}
         </p>
         <Link
           to="/transactions"
-          className={cm.cn(cm.fontWeight('bold'), cm.textPrimary, 'hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textPrimary,
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('transactionDetail.back', {}, { defaultValue: 'Back to transactions' })}
         </Link>
@@ -234,7 +240,15 @@ export function TransactionDetail() {
   const isInflow = tx.amount_cents > 0
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8 max-w-4xl mx-auto')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.spaceBetween(8, 'vertical'),
+        cm.maxW('4xl'),
+        cm.sp('mx', 'auto'),
+      )}
+    >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <Link
           to="/transactions"
@@ -242,7 +256,9 @@ export function TransactionDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'text-on-surface-variant hover:text-primary transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn(cm.textSize('base'), 'material-symbols-outlined')}>
@@ -260,7 +276,10 @@ export function TransactionDetail() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'border border-outline rounded-md hover:bg-surface-container',
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
               data-testid="tx-edit"
             >
@@ -278,7 +297,9 @@ export function TransactionDetail() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-error hover:bg-error/10 rounded-md',
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error', 10),
+              cm.cornerRadius('md'),
             )}
             data-testid="tx-delete"
           >
@@ -292,19 +313,22 @@ export function TransactionDetail() {
           onSubmit={save}
           className={cm.cn(
             cm.sp('p', 6),
-            'bg-surface-container-lowest rounded-2xl shadow-sm space-y-3',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('transactionDetail.editHeading', {}, { defaultValue: 'Edit transaction' })}
           </h2>
           <div className={cm.grid({ cols: 2, gap: 'md' })}>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -316,16 +340,19 @@ export function TransactionDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               />
             </label>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -339,16 +366,19 @@ export function TransactionDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               />
             </label>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -361,16 +391,19 @@ export function TransactionDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               />
             </label>
-            <label className="block">
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
                 )}
               >
@@ -382,7 +415,10 @@ export function TransactionDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               >
                 <option value="">
@@ -396,9 +432,14 @@ export function TransactionDetail() {
               </select>
             </label>
           </div>
-          <label className="block">
+          <label className={cm.display('block')}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('medium'),
+                cm.display('block'),
+                cm.sp('mb', 1),
+              )}
             >
               {t('transactionDetail.memo', {}, { defaultValue: 'Memo' })}
             </span>
@@ -408,7 +449,10 @@ export function TransactionDetail() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
             />
           </label>
@@ -423,7 +467,7 @@ export function TransactionDetail() {
             </span>
           </label>
           {editError ? (
-            <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {editError}
             </p>
           ) : null}
@@ -435,7 +479,10 @@ export function TransactionDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
-                'border border-outline rounded-md hover:bg-surface-container',
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -447,7 +494,10 @@ export function TransactionDetail() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               data-testid="tx-save"
             >
@@ -461,30 +511,64 @@ export function TransactionDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 10),
-            'bg-gradient-to-br from-primary to-primary-container rounded-[2rem] text-white relative overflow-hidden',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.textColor('white'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
-          <div className={cm.cn('relative z-10 space-y-3')}>
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.spaceBetween(3, 'vertical'),
+            )}
+          >
             <p
               className={cm.cn(
                 cm.fontWeight('extrabold'),
-                'text-[10px] uppercase tracking-widest text-white/70',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
               )}
             >
               {tx.category} · {fmtDate(tx.posted_at)}
             </p>
-            <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {tx.payee}
             </h1>
             <p
               className={cm.cn(
-                'text-5xl md:text-6xl font-extrabold tracking-tighter tabular-nums text-white',
+                cm.textSize('5xl'),
+                cm.when({ from: 'md' }).textSize('6xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+                cm.textColor('white'),
               )}
             >
               {fmt(tx.amount_cents, { sign: true })}
             </p>
             {tx.memo ? (
-              <p className={cm.cn(cm.textSize('base'), 'text-white/85 italic max-w-2xl')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.textColor('white', 85),
+                  cm.italic,
+                  cm.maxW('2xl'),
+                )}
+              >
                 "{tx.memo}"
               </p>
             ) : null}
@@ -494,7 +578,12 @@ export function TransactionDetail() {
               cm.w(80),
               cm.h(80),
               cm.roundedFull,
-              'absolute -right-32 -bottom-32 bg-surface/10 blur-3xl pointer-events-none',
+              cm.position('absolute'),
+              cm.offset('right', -32),
+              cm.offset('bottom', -32),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
             )}
             aria-hidden="true"
           />
@@ -539,7 +628,12 @@ export function TransactionDetail() {
           local state without touching the layout. */}
       <section
         data-mol-id="tx-attachments"
-        className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
       >
         <h2 className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.sp('mb', 3))}>
           <span
@@ -547,11 +641,12 @@ export function TransactionDetail() {
               cm.sp('p', 1),
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
-              'bg-primary/10 text-primary',
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
             )}
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[14px]">attach_file</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>attach_file</span>
           </span>
           <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('transactionDetail.attachments', {}, { defaultValue: 'Attachments' })}
@@ -562,14 +657,28 @@ export function TransactionDetail() {
             cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'xs' }),
             cm.sp('p', 4),
             cm.sp('mb', 3),
-            'border-2 border-dashed border-outline-variant rounded-lg bg-surface-container hover:bg-surface-container-low transition-colors cursor-pointer',
+            cm.borderWidth(2),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
+            cm.cursor('pointer'),
           )}
         >
-          <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+            aria-hidden="true"
+          >
             cloud_upload
           </span>
           <span
-            className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t(
               'transactionDetail.attachments.dropzone',
@@ -580,7 +689,7 @@ export function TransactionDetail() {
           <input
             type="file"
             multiple
-            className="sr-only"
+            className={cm.srOnly}
             data-testid="tx-attachment-input"
             onChange={(e) => {
               const picked = Array.from(e.target.files ?? []).map((f) => ({
@@ -593,7 +702,7 @@ export function TransactionDetail() {
           />
         </label>
         {attachments.length === 0 ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'transactionDetail.attachments.empty',
               {},
@@ -608,30 +717,51 @@ export function TransactionDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('p', 2),
-                  'border border-outline-variant rounded-lg bg-surface',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.w(10),
                     cm.h(10),
-                    'rounded bg-primary/10 flex items-center justify-center shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.bgColor('primary', 10),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.flexShrink(0),
                   )}
                   aria-hidden="true"
                 >
                   <span
-                    className={cm.cn(cm.textSize('base'), 'material-symbols-outlined text-primary')}
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.iconGlyphFont,
+                      cm.textColor('primary'),
+                    )}
                   >
                     description
                   </span>
                 </span>
-                <span className={cm.cn(cm.flex1, 'min-w-0')}>
+                <span className={cm.cn(cm.flex1, cm.minW(0))}>
                   <span
-                    className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'block truncate')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('medium'),
+                      cm.display('block'),
+                      cm.textTruncate,
+                    )}
                   >
                     {a.name}
                   </span>
-                  <span className={'text-[10px] text-on-surface-variant'}>{a.size}</span>
+                  <span
+                    className={cm.cn(cm.textSize({ px: 10 }), cm.textColor('on-surface-variant'))}
+                  >
+                    {a.size}
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -642,7 +772,11 @@ export function TransactionDetail() {
                   )}
                   data-mol-id="tx-attachment-remove"
                   onClick={() => setAttachments((prev) => prev.filter((_, j) => j !== i))}
-                  className={cm.cn(cm.sp('p', 1), 'text-on-surface-variant hover:text-error')}
+                  className={cm.cn(
+                    cm.sp('p', 1),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('error'),
+                  )}
                 >
                   <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
                     delete
@@ -656,13 +790,21 @@ export function TransactionDetail() {
 
       {related.length > 0 ? (
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
         >
           <header className={cm.sp('mb', 4)}>
             <p
               className={cm.cn(
                 cm.fontWeight('extrabold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('transactionDetail.relatedEyebrow', {}, { defaultValue: 'Recent at this payee' })}
@@ -700,12 +842,19 @@ function DetailField({
   const cm = getClassMap()
   const toneClasses =
     tone === 'success'
-      ? 'bg-success/10 text-success'
+      ? cm.cn(cm.bgColor('success', 10), cm.textColor('success'))
       : tone === 'warning'
-        ? 'bg-warning-light text-warning'
-        : 'bg-primary/10 text-primary'
+        ? cm.cn(cm.bgColor('warning-light'), cm.textColor('warning'))
+        : cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
   return (
-    <div className={cm.cn(cm.sp('p', 5), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 5),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.flex({ align: 'center', gap: 'sm' })}>
         <span
           className={cm.cn(
@@ -722,7 +871,10 @@ function DetailField({
         <p
           className={cm.cn(
             cm.fontWeight('extrabold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {label}

@@ -272,7 +272,8 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 4 }),
           cm.minH('screen'),
-          'bg-surface text-on-surface',
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
         )}
       >
         <span
@@ -289,7 +290,8 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 4 }),
           cm.minH('screen'),
-          'bg-surface text-on-surface',
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
         )}
       >
         <p className={cm.cn(cm.textSize('lg'))}>{loadError}</p>
@@ -305,13 +307,20 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', align: 'center', gap: 4 }),
         cm.minH('screen'),
-        'bg-surface text-on-surface antialiased',
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
-          'w-full max-w-2xl px-4 py-3 border-b border-outline-variant/30',
+          cm.w('full'),
+          cm.maxW('2xl'),
+          cm.sp('px', 4),
+          cm.sp('py', 3),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <Link to="/" aria-label="Lexlet home">
@@ -320,13 +329,19 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
         <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }))}>
           {state.practice && (
             <span
-              className={cm.cn(cm.badge({ variant: 'warning' }), 'font-semibold')}
+              className={cm.cn(cm.badge({ variant: 'warning' }), cm.fontWeight('semibold'))}
               data-mol-id="practice-badge"
             >
               {t('play.practiceBadge', {}, { defaultValue: 'Practice — no streak effect' })}
             </span>
           )}
-          <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant font-semibold')}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('semibold'),
+            )}
+          >
             {t(
               'play.puzzleNumber',
               { number: state.puzzleNumber },
@@ -340,7 +355,12 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
               // p-2/-m-2 grows the ~20px text link to a ~36px touch target
               // with zero visual shift — this is the only tap control on the
               // game screen besides the keyboard.
-              'p-2 -m-2 font-semibold text-on-surface-variant hover:text-primary transition-colors',
+              cm.sp('p', 2),
+              cm.sp('m', -2),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
             data-mol-id="play-stats-link"
           >
@@ -352,10 +372,13 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
       <main
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', gap: 4 }),
-          'w-full max-w-2xl px-4 pb-8',
+          cm.w('full'),
+          cm.maxW('2xl'),
+          cm.sp('px', 4),
+          cm.sp('pb', 8),
         )}
       >
-        <h1 className={cm.cn('sr-only')}>
+        <h1 className={cm.cn(cm.srOnly)}>
           {state.practice
             ? t('play.titlePractice', {}, { defaultValue: 'Practice puzzle' })
             : t('play.title', {}, { defaultValue: "Today's puzzle" })}
@@ -365,7 +388,7 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
 
         {finished ? (
           <section
-            className={cm.cn(cm.card(), 'w-full max-w-md text-center')}
+            className={cm.cn(cm.card(), cm.w('full'), cm.maxW('md'), cm.textAlign('center'))}
             data-mol-id="game-result"
           >
             <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
@@ -373,9 +396,15 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
                 ? t('play.won', {}, { defaultValue: 'Solved it!' })
                 : t('play.lost', {}, { defaultValue: 'Out of guesses' })}
             </p>
-            <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
               {t('play.answerWas', {}, { defaultValue: 'The word was' })}{' '}
-              <span className={cm.cn(cm.fontWeight('bold'), 'text-primary tracking-widest')}>
+              <span
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.letterSpacing('widest'),
+                )}
+              >
                 {state.answer}
               </span>
             </p>
@@ -383,16 +412,18 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center', gap: 4 }),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span>
                   {t('stats.currentStreak', {}, { defaultValue: 'Streak' })}:{' '}
-                  <strong className="text-on-surface">🔥 {finalStats.currentStreak}</strong>
+                  <strong className={cm.textColor('on-surface')}>
+                    🔥 {finalStats.currentStreak}
+                  </strong>
                 </span>
                 <span>
                   {t('stats.winRate', {}, { defaultValue: 'Win rate' })}:{' '}
-                  <strong className="text-on-surface">{finalStats.winRate}%</strong>
+                  <strong className={cm.textColor('on-surface')}>{finalStats.winRate}%</strong>
                 </span>
               </div>
             )}
@@ -454,7 +485,19 @@ export function PuzzleGame({ date }: PuzzleGameProps) {
           role="status"
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'fixed bottom-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-inverse-surface text-inverse-on-surface text-sm font-semibold shadow-lg',
+            cm.position('fixed'),
+            cm.offset('bottom', 24),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.zIndex(40),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('inverse-surface'),
+            cm.textColor('inverse-on-surface'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.shadow('lg'),
           )}
           data-mol-id="game-toast"
         >

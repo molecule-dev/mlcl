@@ -65,10 +65,11 @@ export function Trash() {
   return (
     <div
       className={cm.cn(
-        'p-4 md:p-8',
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
         cm.flex({ direction: 'col', gap: 'xl' }),
         cm.maxW('4xl'),
-        'mx-auto',
+        cm.sp('mx', 'auto'),
       )}
     >
       <header className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
@@ -76,7 +77,9 @@ export function Trash() {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'uppercase tracking-widest text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('trash.eyebrow', {}, { defaultValue: 'Vault · Trash' })}
@@ -85,12 +88,13 @@ export function Trash() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('trash.heading', {}, { defaultValue: 'Recently deleted' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'trash.subhead',
             {},
@@ -103,7 +107,7 @@ export function Trash() {
       </header>
 
       {error && (
-        <p className={cm.cn(cm.textSize('xs'), 'text-error')} data-testid="trash-error">
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))} data-testid="trash-error">
           {error}
         </p>
       )}
@@ -112,7 +116,11 @@ export function Trash() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.flex({ direction: 'col', gap: 'sm' }),
-          'bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary-light', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
         {trashed.loading && (
@@ -121,7 +129,7 @@ export function Trash() {
               cm.textSize('sm'),
               cm.sp('p', 4),
               cm.textCenter,
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             data-testid="trash-loading"
           >
@@ -134,7 +142,7 @@ export function Trash() {
               cm.textSize('sm'),
               cm.sp('p', 6),
               cm.textCenter,
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             data-testid="trash-empty"
           >
@@ -152,42 +160,66 @@ export function Trash() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 4),
-                    'flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-3 rounded-xl border border-primary-light/20 bg-surface-container-low/40 hover:bg-surface-container-low transition-colors',
+                    cm.flexDirection('col'),
+                    cm.when({ from: 'sm' }).flexDirection('row'),
+                    cm.when({ from: 'sm' }).justifyContent('between'),
+                    cm.alignItems('start'),
+                    cm.when({ from: 'sm' }).alignItems('center'),
+                    cm.gap(3),
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('primary-light', undefined, 20),
+                    cm.bgColor('surface-container-low', 40),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'w-9 h-9 rounded-lg bg-error-light text-error',
+                        cm.w(9),
+                        cm.h(9),
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('error-light'),
+                        cm.textColor('error'),
                       )}
                       aria-hidden="true"
                     >
-                      <span className="material-symbols-outlined text-[18px]">delete</span>
+                      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                        delete
+                      </span>
                     </span>
                     <div className={cm.cn(cm.flex({ direction: 'col' }))}>
                       <span
                         className={cm.cn(
                           cm.fontWeight('semibold'),
                           cm.textSize('sm'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {it.name}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {itemTypeLabel(t, it.type)}
                       </span>
                     </div>
                   </div>
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+                  <div
+                    className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
+                  >
                     <span
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.fontWeight('semibold'),
                         cm.textSize('xs'),
-                        'rounded-md py-0.5',
-                        days <= 7 ? 'bg-error-light text-error' : 'bg-primary-light text-primary',
+                        cm.cornerRadius('md'),
+                        cm.sp('py', 0.5),
+                        days <= 7
+                          ? cm.cn(cm.bgColor('error-light'), cm.textColor('error'))
+                          : cm.cn(cm.bgColor('primary-light'), cm.textColor('primary')),
                       )}
                     >
                       {t(
@@ -205,7 +237,13 @@ export function Trash() {
                         cm.sp('px', 3),
                         cm.fontWeight('semibold'),
                         cm.textSize('xs'),
-                        'rounded-md py-1.5 bg-primary text-white hover:bg-primary-hover transition-colors disabled:opacity-60',
+                        cm.cornerRadius('md'),
+                        cm.sp('py', 1.5),
+                        cm.bgColor('primary'),
+                        cm.textColor('white'),
+                        cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(60),
                       )}
                     >
                       {busyId === it.id
@@ -221,7 +259,15 @@ export function Trash() {
                         cm.sp('px', 3),
                         cm.fontWeight('semibold'),
                         cm.textSize('xs'),
-                        'rounded-md py-1.5 bg-surface border border-red-200 text-error hover:bg-error-light transition-colors disabled:opacity-60',
+                        cm.cornerRadius('md'),
+                        cm.sp('py', 1.5),
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('red-200'),
+                        cm.textColor('error'),
+                        cm.when({ on: 'hover' }).bgColor('error-light'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(60),
                       )}
                     >
                       {t('trash.purge', {}, { defaultValue: 'Purge now' })}

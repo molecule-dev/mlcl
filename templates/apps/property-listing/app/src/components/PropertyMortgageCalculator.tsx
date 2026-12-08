@@ -40,9 +40,15 @@ export default function PropertyMortgageCalculator({
   const piPct = Math.round((pi / monthly) * 100)
   return (
     <div
-      className={cm.cn(cm.surface, cm.sp('p', 6), 'rounded-3xl border border-outline-variant/20')}
+      className={cm.cn(
+        cm.surface,
+        cm.sp('p', 6),
+        cm.cornerRadius('3xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+      )}
     >
-      <h3 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), 'text-on-surface')}>
+      <h3 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), cm.textColor('on-surface'))}>
         {t(
           'propertyMortgageCalculator.estimatedPayment',
           {},
@@ -54,19 +60,23 @@ export default function PropertyMortgageCalculator({
           cm.textSize('3xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 4),
-          'text-on-surface',
+          cm.textColor('on-surface'),
         )}
       >
         {fmtUSD(monthly)}
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('propertyMortgageCalculator.perMonth', {}, { defaultValue: ' /mo' })}
         </span>
       </div>
       <div className={cm.stack(3)}>
         <div className={cm.cn(cm.flex({ justify: 'between' }), cm.textSize('sm'))}>
-          <span className={cm.cn('text-on-surface-variant')}>
+          <span className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t(
               'propertyMortgageCalculator.principalAndInterest',
               {},
@@ -80,19 +90,23 @@ export default function PropertyMortgageCalculator({
             cm.w('full'),
             cm.h(1),
             cm.roundedFull,
-            'bg-surface-container-highest overflow-hidden',
+            cm.bgColor('surface-container-highest'),
+            cm.overflow('hidden'),
           )}
         >
-          <div className={cm.cn(cm.h('full'), 'bg-primary')} style={{ width: `${piPct}%` }}></div>
+          <div
+            className={cm.cn(cm.h('full'), cm.bgColor('primary'))}
+            style={{ width: `${piPct}%` }}
+          ></div>
         </div>
         <div className={cm.cn(cm.flex({ justify: 'between' }), cm.textSize('sm'))}>
-          <span className={cm.cn('text-on-surface-variant')}>
+          <span className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t('propertyMortgageCalculator.propertyTaxes', {}, { defaultValue: 'Property Taxes' })}
           </span>
           <span className={cm.fontWeight('semibold')}>{fmtUSD(tax)}</span>
         </div>
         <div className={cm.cn(cm.flex({ justify: 'between' }), cm.textSize('sm'))}>
-          <span className={cm.cn('text-on-surface-variant')}>
+          <span className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t('propertyMortgageCalculator.homeInsurance', {}, { defaultValue: 'Home Insurance' })}
           </span>
           <span className={cm.fontWeight('semibold')}>{fmtUSD(ins)}</span>
@@ -104,11 +118,12 @@ export default function PropertyMortgageCalculator({
             cm.sp('mt', 4),
             cm.stack(3),
             cm.sp('pt', 4),
-            'border-t border-outline-variant/20',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 20),
           )}
         >
           <div>
-            <label className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <label className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'propertyMortgageCalculator.downPaymentLabel',
                 { percent: mortgageInputs.down_payment_percent },
@@ -123,7 +138,7 @@ export default function PropertyMortgageCalculator({
               onChange={(e) =>
                 onInputChange({ ...mortgageInputs, down_payment_percent: Number(e.target.value) })
               }
-              className={cm.cn(cm.w('full'), 'accent-primary')}
+              className={cm.cn(cm.w('full'), cm.accentColor('primary'))}
               aria-label={t(
                 'propertyMortgageCalculator.downPaymentAriaLabel',
                 {},
@@ -132,7 +147,7 @@ export default function PropertyMortgageCalculator({
             />
           </div>
           <div>
-            <label className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <label className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'propertyMortgageCalculator.interestRateLabel',
                 { rate: mortgageInputs.interest_rate },
@@ -148,7 +163,7 @@ export default function PropertyMortgageCalculator({
               onChange={(e) =>
                 onInputChange({ ...mortgageInputs, interest_rate: Number(e.target.value) })
               }
-              className={cm.cn(cm.w('full'), 'accent-primary')}
+              className={cm.cn(cm.w('full'), cm.accentColor('primary'))}
               aria-label={t(
                 'propertyMortgageCalculator.interestRateAriaLabel',
                 {},
@@ -157,7 +172,7 @@ export default function PropertyMortgageCalculator({
             />
           </div>
           <div>
-            <label className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <label className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'propertyMortgageCalculator.loanTermLabel',
                 { years: mortgageInputs.loan_term_years },
@@ -173,7 +188,7 @@ export default function PropertyMortgageCalculator({
               onChange={(e) =>
                 onInputChange({ ...mortgageInputs, loan_term_years: Number(e.target.value) })
               }
-              className={cm.cn(cm.w('full'), 'accent-primary')}
+              className={cm.cn(cm.w('full'), cm.accentColor('primary'))}
               aria-label={t(
                 'propertyMortgageCalculator.loanTermAriaLabel',
                 {},
@@ -192,7 +207,7 @@ export default function PropertyMortgageCalculator({
           cm.textSize('sm'),
           cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
           cm.textPrimary,
-          'hover:underline',
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
         {showCustomize

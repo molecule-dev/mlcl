@@ -254,7 +254,11 @@ export function BookingConfirmation() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 6),
-        'bg-gradient-to-br from-surface-container-low via-surface to-surface-container text-on-surface',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('surface-container-low'),
+        cm.gradientVia('surface'),
+        cm.gradientTo('surface-container'),
+        cm.textColor('on-surface'),
       )}
     >
       <div className={cm.cn(cm.w('full'), cm.maxW('lg'))}>
@@ -263,7 +267,12 @@ export function BookingConfirmation() {
             cm.sp('p', 10),
             cm.stack(8),
             cm.textCenter,
-            'relative overflow-hidden bg-surface-container-lowest rounded-3xl shadow-2xl shadow-primary/10',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('3xl'),
+            cm.shadow('2xl'),
+            cm.shadowColor('primary', 10),
           )}
         >
           <div
@@ -273,7 +282,8 @@ export function BookingConfirmation() {
               cm.roundedFull,
               cm.flex({ align: 'center', justify: 'center' }),
               cm.mxAuto,
-              'shadow-md shadow-primary/20',
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
             )}
             style={{
               background: isCancelled
@@ -283,7 +293,7 @@ export function BookingConfirmation() {
             aria-hidden="true"
           >
             <span
-              className={cm.cn('material-symbols-outlined text-white text-4xl')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('white'), cm.textSize('4xl'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               {isCancelled ? 'cancel' : 'check'}
@@ -291,14 +301,18 @@ export function BookingConfirmation() {
           </div>
 
           {loading ? (
-            <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
               {t('bookingConfirmation.loading', {}, { defaultValue: 'Loading your booking…' })}
             </p>
           ) : loadError ? (
             <p
               role="alert"
               data-testid="booking-confirmation-error"
-              className={cm.cn(cm.textSize('base'), 'text-error font-semibold')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.textColor('error'),
+                cm.fontWeight('semibold'),
+              )}
             >
               {loadError}
             </p>
@@ -307,8 +321,11 @@ export function BookingConfirmation() {
               <div className={cm.stack(3)}>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest',
-                    isCancelled ? 'text-error' : 'text-success',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    isCancelled ? cm.textColor('error') : cm.textColor('success'),
                   )}
                   data-testid="booking-confirmation-status"
                 >
@@ -322,7 +339,13 @@ export function BookingConfirmation() {
                       )
                     : t('bookingConfirmation.eyebrow', {}, { defaultValue: 'You’re booked' })}
                 </p>
-                <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}>
+                <h1
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {isCancelled
                     ? t(
                         'bookingConfirmation.cancelledHeading',
@@ -333,7 +356,7 @@ export function BookingConfirmation() {
                       )
                     : t('bookingConfirmation.heading', {}, { defaultValue: 'See you soon' })}
                 </h1>
-                <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'bookingConfirmation.subheading',
                     {
@@ -353,12 +376,19 @@ export function BookingConfirmation() {
                   className={cm.cn(
                     cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
                     cm.sp('p', 6),
-                    'bg-primary/5 rounded-2xl border border-primary/20',
+                    cm.bgColor('primary', 5),
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('primary', undefined, 20),
                   )}
                 >
                   <p
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-primary',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('bookingConfirmation.scheduledFor', {}, { defaultValue: 'Scheduled for' })}
@@ -366,16 +396,28 @@ export function BookingConfirmation() {
                   <p
                     className={cm.cn(
                       cm.textSize('xl'),
-                      'font-extrabold tabular-nums text-on-surface',
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {startMeta.time}
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface-variant')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {startMeta.day}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t('bookingConfirmation.timezone', { tz }, { defaultValue: '{{tz}}' })}
                   </p>
@@ -386,7 +428,11 @@ export function BookingConfirmation() {
                 <div className={cm.stack(3)}>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -406,11 +452,18 @@ export function BookingConfirmation() {
                         cm.sp('py', 2),
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors',
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                       style={{ color: '#4285f4' }}
                     >
-                      <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                        aria-hidden="true"
+                      >
                         event_available
                       </span>
                       {t(
@@ -430,11 +483,18 @@ export function BookingConfirmation() {
                         cm.sp('py', 2),
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors',
+                        cm.cornerRadius('full'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.transition('colors'),
                       )}
                       style={{ color: 'var(--color-text-muted)' }}
                     >
-                      <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                        aria-hidden="true"
+                      >
                         download
                       </span>
                       {t(
@@ -456,7 +516,13 @@ export function BookingConfirmation() {
                       cm.sp('mt', 2),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'mx-auto uppercase tracking-widest text-on-surface-variant hover:text-error transition-colors disabled:opacity-50',
+                      cm.sp('mx', 'auto'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('error'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {cancelling
@@ -467,7 +533,7 @@ export function BookingConfirmation() {
                     <p
                       role="alert"
                       data-testid="booking-cancel-error"
-                      className={cm.cn(cm.textSize('xs'), 'text-error')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
                     >
                       {cancelError}
                     </p>
@@ -479,22 +545,31 @@ export function BookingConfirmation() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center', gap: 'md', wrap: 'wrap' }),
                   cm.sp('pt', 4),
-                  'border-t border-outline-variant/40',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <Link
                   to={`/book/${slug}`}
-                  className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                  )}
                 >
                   {t('bookingConfirmation.bookAnother', {}, { defaultValue: 'Book another time' })}
                 </Link>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>·</span>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                  ·
+                </span>
                 <Link
                   to="/"
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant hover:text-on-surface',
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
                   )}
                 >
                   {t(
@@ -508,14 +583,30 @@ export function BookingConfirmation() {
           ) : null}
 
           <div
-            className={
-              'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-primary/10 blur-3xl pointer-events-none'
-            }
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.w(72),
+              cm.h(72),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary', 10),
+              cm.blur('3xl'),
+              cm.pointerEvents('none'),
+            )}
           />
           <div
-            className={
-              'absolute -left-16 top-0 w-40 h-40 rounded-full bg-success/10 blur-2xl pointer-events-none'
-            }
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('left', -16),
+              cm.offset('top', 0),
+              cm.w(40),
+              cm.h(40),
+              cm.cornerRadius('full'),
+              cm.bgColor('success', 10),
+              cm.blur('2xl'),
+              cm.pointerEvents('none'),
+            )}
           />
         </div>
       </div>

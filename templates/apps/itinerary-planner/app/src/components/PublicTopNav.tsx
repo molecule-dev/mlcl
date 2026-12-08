@@ -21,7 +21,13 @@ export function PublicTopNav() {
     <nav
       data-mol-id="public-top-nav"
       className={cm.cn(
-        'sticky top-0 z-40 bg-surface/95 backdrop-blur-md border-b border-outline-variant/40',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 95),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <div
@@ -51,7 +57,11 @@ export function PublicTopNav() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-container'),
+                cm.transition('colors'),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -64,7 +74,10 @@ export function PublicTopNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'hidden md:inline text-on-surface hover:text-primary',
+                  cm.display('hidden'),
+                  cm.when({ from: 'md' }).display('inline'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -77,7 +90,11 @@ export function PublicTopNav() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('landing.nav.join', {}, { defaultValue: 'Start a free trip' })}

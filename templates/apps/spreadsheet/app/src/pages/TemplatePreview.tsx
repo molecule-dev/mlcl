@@ -76,19 +76,34 @@ export function TemplatePreview() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
-          'text-xs font-bold text-on-surface-variant',
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <Link
           to="/templates"
-          className={'hover:text-primary transition-colors uppercase tracking-widest'}
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
         >
           {t('nav.templates', {}, { defaultValue: 'Templates' })}
         </Link>
-        <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           chevron_right
         </span>
-        <span className="uppercase tracking-widest text-on-surface">{id || 'tpl_okrs'}</span>
+        <span
+          className={cm.cn(
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface'),
+          )}
+        >
+          {id || 'tpl_okrs'}
+        </span>
       </div>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'lg' }))}>
@@ -96,21 +111,54 @@ export function TemplatePreview() {
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 10),
-            'col-span-12 lg:col-span-8 min-h-[320px] bg-gradient-to-br from-primary to-primary-dark rounded-[2rem] text-on-primary relative overflow-hidden shadow-xl shadow-primary/20',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.minH({ px: 320 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.textColor('on-primary'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.shadow('xl'),
+            cm.shadowColor('primary', 20),
           )}
         >
-          <div className="relative z-10">
-            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-on-primary/80">
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.3 }),
+                cm.textColor('on-primary', 80),
+              )}
+            >
               {t('templatePreview.eyebrow', {}, { defaultValue: 'Template · Operating Cadence' })}
             </p>
-            <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight mt-3')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mt', 3),
+              )}
+            >
               {t(
                 'templatePreview.headline',
                 {},
                 { defaultValue: 'OKR Tracker — quarterly cadence' },
               )}
             </h1>
-            <p className={cm.cn(cm.sp('mt', 4), cm.textSize('lg'), 'max-w-xl text-on-primary/90')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.textSize('lg'),
+                cm.maxW('xl'),
+                cm.textColor('on-primary', 90),
+              )}
+            >
               {t(
                 'templatePreview.subhead',
                 {},
@@ -131,11 +179,23 @@ export function TemplatePreview() {
                 type="button"
                 disabled={busy || !id}
                 data-testid="use-template"
-                className={
-                  'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-primary bg-surface rounded-full hover:bg-surface/90 transition-colors disabled:opacity-50'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 90),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                )}
               >
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   content_copy
                 </span>
                 {busy
@@ -143,40 +203,71 @@ export function TemplatePreview() {
                   : t('templatePreview.useThis', {}, { defaultValue: 'Use this template' })}
               </button>
               {error && (
-                <p role="alert" className={'text-sm text-rose-200'}>
+                <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('rose-200'))}>
                   {error}
                 </p>
               )}
               <Link
                 to="/templates"
-                className={
-                  'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold rounded-full border border-surface/30 hover:bg-surface/10 transition-colors'
-                }
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 5),
+                  cm.sp('py', 2.5),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 30),
+                  cm.when({ on: 'hover' }).bgColor('surface', 10),
+                  cm.transition('colors'),
+                )}
               >
                 {t('templatePreview.browseMore', {}, { defaultValue: 'Browse more' })}
-                <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   arrow_forward
                 </span>
               </Link>
             </div>
           </div>
           <div
-            className={
-              'w-80 h-80 rounded-full absolute -right-20 -bottom-20 bg-surface/10 blur-3xl'
-            }
+            className={cm.cn(
+              cm.w(80),
+              cm.h(80),
+              cm.cornerRadius('full'),
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
+            )}
             aria-hidden="true"
           />
         </section>
 
         <aside
           className={cm.cn(
-            'col-span-12 lg:col-span-4 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/40 p-6 flex flex-col gap-4',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.sp('p', 6),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(4),
           )}
         >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
-              'font-extrabold uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('extrabold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('templatePreview.includes', {}, { defaultValue: 'What it includes' })}
@@ -189,17 +280,36 @@ export function TemplatePreview() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(9),
                     cm.h(9),
-                    'rounded-xl bg-primary-fixed text-primary',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary-fixed'),
+                    cm.textColor('primary'),
                   )}
                   aria-hidden="true"
                 >
-                  <span className="material-symbols-outlined text-[18px]">{h.icon}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>{h.icon}</span>
                 </span>
                 <span className={cm.cn(cm.flex1)}>
-                  <span className="block text-[10px] uppercase tracking-widest font-bold text-on-surface-variant">
+                  <span
+                    className={cm.cn(
+                      cm.display('block'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(`templatePreview.highlight.${h.icon}`, {}, { defaultValue: h.label })}
                   </span>
-                  <span className={'block text-2xl font-extrabold tabular-nums text-on-surface'}>
+                  <span
+                    className={cm.cn(
+                      cm.display('block'),
+                      cm.textSize('2xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {h.value}
                   </span>
                 </span>
@@ -208,7 +318,11 @@ export function TemplatePreview() {
           </ul>
           <div
             className={cm.cn(
-              'rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.sp('p', 4),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -224,7 +338,14 @@ export function TemplatePreview() {
       </div>
 
       <section className={cm.cn(cm.stack(3))}>
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('templatePreview.previewHeadline', {}, { defaultValue: 'Live preview' })}
         </h2>
         <GridPreview

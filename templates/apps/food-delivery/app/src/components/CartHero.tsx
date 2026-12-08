@@ -45,26 +45,58 @@ export function CartHero({
 
   return (
     <aside
-      className={
-        'rounded-2xl bg-surface-container-lowest shadow-lg overflow-hidden lg:sticky lg:top-24'
-      }
+      className={cm.cn(
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('lg'),
+        cm.overflow('hidden'),
+        cm.when({ from: 'lg' }).position('sticky'),
+        cm.when({ from: 'lg' }).offset('top', 24),
+      )}
     >
-      <div className={'bg-primary text-on-primary p-5'}>
+      <div className={cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.sp('p', 5))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
-          <span className="text-[11px] font-bold uppercase tracking-widest opacity-90">
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(90),
+            )}
+          >
             {t('cartHero.title', {}, { defaultValue: 'Your order' })}
           </span>
           <span
-            className={
-              'px-2 py-0.5 rounded-full text-[11px] font-extrabold tabular-nums bg-surface/20 backdrop-blur-md'
-            }
+            className={cm.cn(
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+            )}
           >
             {itemCount}
           </span>
         </div>
-        {fromName && <p className={'text-sm font-bold mt-2'}>{fromName}</p>}
+        {fromName && (
+          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.sp('mt', 2))}>
+            {fromName}
+          </p>
+        )}
         {!empty && (
-          <p className={'text-[11px] font-mono opacity-90 mt-1 tabular-nums'}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontFamily('mono'),
+              cm.opacity(90),
+              cm.sp('mt', 1),
+              cm.tabularNumbers,
+            )}
+          >
             {t(
               'cartHero.eta',
               { mins: estimatedMinutes },
@@ -75,19 +107,32 @@ export function CartHero({
       </div>
 
       {empty ? (
-        <div className={'p-6 text-center'}>
+        <div className={cm.cn(cm.sp('p', 6), cm.textAlign('center'))}>
           <span
-            className="material-symbols-outlined text-5xl text-on-surface-variant/40"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant', 40),
+            )}
             aria-hidden="true"
           >
             shopping_bag
           </span>
-          <p className={'text-sm text-on-surface-variant mt-3'}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 3))}
+          >
             {t('cartHero.empty', {}, { defaultValue: 'Your cart is empty.' })}
           </p>
           <Link
             to="/restaurants"
-            className={'inline-block mt-4 text-sm font-bold text-primary hover:underline'}
+            className={cm.cn(
+              cm.display('inline-block'),
+              cm.sp('mt', 4),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('cartHero.browseCta', {}, { defaultValue: 'Browse restaurants →' })}
           </Link>
@@ -95,18 +140,47 @@ export function CartHero({
       ) : (
         <>
           {preview && preview.length > 0 && (
-            <ul className={'px-5 pt-5 space-y-2'}>
+            <ul className={cm.cn(cm.sp('px', 5), cm.sp('pt', 5), cm.spaceBetween(2, 'vertical'))}>
               {preview.slice(0, 3).map((item, idx) => (
-                <li key={idx} className={'flex items-center gap-2 text-sm'}>
+                <li
+                  key={idx}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.textSize('sm'),
+                  )}
+                >
                   <span
-                    className={
-                      'inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary/10 text-primary text-[11px] font-bold tabular-nums'
-                    }
+                    className={cm.cn(
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.w(6),
+                      cm.h(6),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                    )}
                   >
                     {item.qty}
                   </span>
-                  <span className={'flex-1 truncate text-on-surface'}>{item.name}</span>
-                  <span className="text-on-surface-variant tabular-nums text-[12px] font-mono">
+                  <span
+                    className={cm.cn(cm.flexFactor(1), cm.textTruncate, cm.textColor('on-surface'))}
+                  >
+                    {item.name}
+                  </span>
+                  <span
+                    className={cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.tabularNumbers,
+                      cm.textSize({ px: 12 }),
+                      cm.fontFamily('mono'),
+                    )}
+                  >
                     {fmt(item.price_cents * item.qty)}
                   </span>
                 </li>
@@ -114,21 +188,36 @@ export function CartHero({
             </ul>
           )}
 
-          <div className={'p-5 space-y-2 text-sm'}>
-            <div className={'flex items-baseline justify-between'}>
-              <span className="text-on-surface-variant">
+          <div className={cm.cn(cm.sp('p', 5), cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('baseline'),
+                cm.justifyContent('between'),
+              )}
+            >
+              <span className={cm.textColor('on-surface-variant')}>
                 {t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}
               </span>
-              <span className="font-semibold tabular-nums">{fmt(subtotalCents)}</span>
+              <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
+                {fmt(subtotalCents)}
+              </span>
             </div>
-            <div className={'flex items-baseline justify-between'}>
-              <span className="text-on-surface-variant">
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('baseline'),
+                cm.justifyContent('between'),
+              )}
+            >
+              <span className={cm.textColor('on-surface-variant')}>
                 {t('cartHero.delivery', {}, { defaultValue: 'Delivery' })}
               </span>
               <span
                 className={cm.cn(
-                  'font-semibold tabular-nums',
-                  deliveryFeeCents === 0 ? 'text-success' : '',
+                  cm.fontWeight('semibold'),
+                  cm.tabularNumbers,
+                  deliveryFeeCents === 0 ? cm.textColor('success') : '',
                 )}
               >
                 {deliveryFeeCents === 0
@@ -137,25 +226,50 @@ export function CartHero({
               </span>
             </div>
             <div
-              className={
-                'border-t border-outline-variant/40 pt-2 mt-3 flex items-baseline justify-between'
-              }
+              className={cm.cn(
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.sp('pt', 2),
+                cm.sp('mt', 3),
+                cm.display('flex'),
+                cm.alignItems('baseline'),
+                cm.justifyContent('between'),
+              )}
             >
-              <span className={'text-base font-extrabold'}>
+              <span className={cm.cn(cm.textSize('base'), cm.fontWeight('extrabold'))}>
                 {t('nav.total', {}, { defaultValue: 'Total' })}
               </span>
-              <span className={'text-xl font-extrabold text-primary tabular-nums'}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('primary'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {fmt(total)}
               </span>
             </div>
           </div>
 
-          <div className={'px-5 pb-5'}>
+          <div className={cm.cn(cm.sp('px', 5), cm.sp('pb', 5))}>
             <Link
               to="/checkout"
-              className={
-                'block w-full text-center px-6 py-3 font-semibold bg-primary text-on-primary rounded-full hover:bg-primary/90 transition-colors shadow-md shadow-primary/20'
-              }
+              className={cm.cn(
+                cm.display('block'),
+                cm.w('full'),
+                cm.textAlign('center'),
+                cm.sp('px', 6),
+                cm.sp('py', 3),
+                cm.fontWeight('semibold'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.transition('colors'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+              )}
             >
               {t(
                 'cartHero.checkoutCta',

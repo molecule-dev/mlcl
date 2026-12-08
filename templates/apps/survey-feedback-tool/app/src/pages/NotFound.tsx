@@ -15,7 +15,13 @@ export function NotFound() {
         cm.flex({ align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('p', 6),
-        'bg-gradient-to-br from-[var(--color-bg-tertiary)] via-[var(--color-text)] to-[var(--color-bg-tertiary)] dark:from-[var(--color-bg)] dark:via-[var(--color-bg-secondary)] dark:to-[var(--color-bg)]',
+        cm.gradientDirection('br'),
+        cm.gradientFrom({ var: '--color-bg-tertiary' }),
+        cm.gradientVia({ var: '--color-text' }),
+        cm.gradientTo({ var: '--color-bg-tertiary' }),
+        cm.when({ dark: true }).gradientFrom({ var: '--color-bg' }),
+        cm.when({ dark: true }).gradientVia({ var: '--color-bg-secondary' }),
+        cm.when({ dark: true }).gradientTo({ var: '--color-bg' }),
       )}
     >
       <main
@@ -24,7 +30,12 @@ export function NotFound() {
           cm.sp('p', 10),
           cm.w('full'),
           cm.maxW('md'),
-          'rounded-3xl bg-surface shadow-lg border border-[color:var(--color-border)] text-center',
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface'),
+          cm.shadow('lg'),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--color-border' }),
+          cm.textAlign('center'),
         )}
       >
         <span
@@ -33,7 +44,8 @@ export function NotFound() {
             cm.w(16),
             cm.h(16),
             cm.roundedFull,
-            'bg-primary/15 text-primary',
+            cm.bgColor('primary', 15),
+            cm.textColor('primary'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontSize: 32 }} aria-hidden="true">
@@ -44,17 +56,25 @@ export function NotFound() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('notFound.eyebrow', {}, { defaultValue: '404' })}
           </span>
           <h1
-            className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('notFound.heading', {}, { defaultValue: 'This survey drifted off the queue.' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'notFound.body',
               { app: APP_NAME },
@@ -72,7 +92,13 @@ export function NotFound() {
               cm.flex({ align: 'center', gap: 2 }),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-white font-semibold shadow-md hover:opacity-90 transition-opacity',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.fontWeight('semibold'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
             <span className="material-symbols-outlined" style={{ fontSize: 18 }} aria-hidden="true">
@@ -86,7 +112,13 @@ export function NotFound() {
               cm.flex({ align: 'center', gap: 2 }),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full border border-[color:var(--color-border)] text-on-surface font-semibold hover:bg-surface-secondary transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--color-border' }),
+              cm.textColor('on-surface'),
+              cm.fontWeight('semibold'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.home', {}, { defaultValue: 'Visit homepage' })}

@@ -36,7 +36,11 @@ export function CalciteAuthHeader({ title, subtitle, tagline }: CalciteAuthHeade
       </div>
       <p
         className={cm.cn(
-          'text-[10px] font-bold uppercase tracking-[0.25em] text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.25 }),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {tagline ?? APP_TAGLINE}
@@ -45,12 +49,19 @@ export function CalciteAuthHeader({ title, subtitle, tagline }: CalciteAuthHeade
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'tracking-tight text-on-surface',
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
       >
         {heading}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {sub}
       </p>
     </div>

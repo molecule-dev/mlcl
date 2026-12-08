@@ -31,26 +31,48 @@ const SEVERITY_TONE: Record<
 > = {
   minor: {
     bar: 'info',
-    bg: 'bg-info/10',
-    pill: 'bg-info/20 text-info',
+    get bg() {
+      return getClassMap().bgColor('info', 10)
+    },
+    get pill() {
+      return getClassMap().cn(getClassMap().bgColor('info', 20), getClassMap().textColor('info'))
+    },
     icon: 'info',
   },
   moderate: {
     bar: 'warning',
-    bg: 'bg-warning/10',
-    pill: 'bg-warning/20 text-warning',
+    get bg() {
+      return getClassMap().bgColor('warning', 10)
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning', 20),
+        getClassMap().textColor('warning'),
+      )
+    },
     icon: 'notifications_active',
   },
   severe: {
     bar: 'error',
-    bg: 'bg-error/10',
-    pill: 'bg-error/20 text-error',
+    get bg() {
+      return getClassMap().bgColor('error', 10)
+    },
+    get pill() {
+      return getClassMap().cn(getClassMap().bgColor('error', 20), getClassMap().textColor('error'))
+    },
     icon: 'warning',
   },
   extreme: {
     bar: 'error',
-    bg: 'bg-error/15',
-    pill: 'bg-error/30 text-on-error-container',
+    get bg() {
+      return getClassMap().bgColor('error', 15)
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error', 30),
+        getClassMap().textColor('on-error-container'),
+      )
+    },
     icon: 'storm',
   },
 }
@@ -81,14 +103,16 @@ export function AlertBanner({ alert, onDismiss }: AlertBannerProps) {
     <div
       className={cm.cn(
         cm.sp('p', 4),
-        'rounded-xl',
+        cm.cornerRadius('xl'),
         severity.bg,
         cm.accentCard({ tone: severity.bar }),
-        'backdrop-blur-sm',
+        cm.backdropBlur('sm'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md' }))}>
-        <div className={cm.cn(cm.flex({ align: 'start', gap: 'md' }), 'flex-1 min-w-0')}>
+        <div
+          className={cm.cn(cm.flex({ align: 'start', gap: 'md' }), cm.flexFactor(1), cm.minW(0))}
+        >
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
@@ -111,7 +135,12 @@ export function AlertBanner({ alert, onDismiss }: AlertBannerProps) {
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
                   severity.pill,
                 )}
               >
@@ -122,7 +151,9 @@ export function AlertBanner({ alert, onDismiss }: AlertBannerProps) {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {alert.type}
@@ -132,7 +163,9 @@ export function AlertBanner({ alert, onDismiss }: AlertBannerProps) {
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'font-mono text-on-surface-variant tabular-nums',
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {fmtTime(alert.issued_at)}
@@ -147,7 +180,8 @@ export function AlertBanner({ alert, onDismiss }: AlertBannerProps) {
                 className={cm.cn(
                   cm.sp('mt', 1),
                   cm.textSize('sm'),
-                  'text-on-surface-variant leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {alert.description}
@@ -158,7 +192,10 @@ export function AlertBanner({ alert, onDismiss }: AlertBannerProps) {
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.textSize('xs'),
-                  'font-mono uppercase tracking-widest text-on-surface-variant',
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {alert.source ? `${alert.source}` : ''}
@@ -183,7 +220,11 @@ export function AlertBanner({ alert, onDismiss }: AlertBannerProps) {
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'bg-surface-container/60 hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.bgColor('surface-container', 60),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
             aria-label={t(
               'alertBanner.dismissAria',

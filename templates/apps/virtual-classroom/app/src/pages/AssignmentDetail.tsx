@@ -17,21 +17,29 @@ export function AssignmentDetail() {
           cm.flex({ align: 'center', gap: 1 }),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'self-start text-on-surface-variant hover:text-primary transition-colors',
+          cm.alignSelf('start'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[16px]')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>arrow_back</span>
         {t('assignmentDetail.back', {}, { defaultValue: 'All assignments' })}
       </Link>
 
       <header className={cm.cn(cm.stack(3))}>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
           <span
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest rounded-full bg-primary-container text-on-primary-container',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
             )}
           >
             {t('assignmentDetail.code', {}, { defaultValue: 'BIO 211' })}
@@ -41,7 +49,12 @@ export function AssignmentDetail() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest rounded-full bg-secondary/20 text-secondary-dark',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary', 20),
+              cm.textColor('secondary-dark'),
             )}
           >
             {t('assignmentDetail.status', {}, { defaultValue: 'In progress · 60%' })}
@@ -51,7 +64,9 @@ export function AssignmentDetail() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface max-w-3xl',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.maxW('3xl'),
           )}
         >
           {t(
@@ -60,7 +75,7 @@ export function AssignmentDetail() {
             { defaultValue: 'Lab report — Mitochondrial DNA inheritance patterns' },
           )}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'assignmentDetail.context',
             { instructor: 'Dr. Eun-ji Park', due: 'tomorrow · 11:59 PM' },
@@ -69,19 +84,36 @@ export function AssignmentDetail() {
         </p>
       </header>
 
-      <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), 'items-start')}>
-        <section className={cm.cn('col-span-12 lg:col-span-8', cm.stack(6))}>
+      <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }), cm.alignItems('start'))}>
+        <section
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8), cm.stack(6))}
+        >
           <article
             className={cm.cn(
               cm.sp('p', 8),
               cm.stack(4),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/10',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('assignmentDetail.instructionsTitle', {}, { defaultValue: 'Instructions' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'assignmentDetail.instructionsBody',
                 {},
@@ -91,7 +123,7 @@ export function AssignmentDetail() {
                 },
               )}
             </p>
-            <ul className={cm.cn(cm.stack(2), 'list-none')}>
+            <ul className={cm.cn(cm.stack(2), cm.listStyle('none'))}>
               {[
                 'Diagram comparing maternal vs. paternal inheritance routes',
                 'Three peer-reviewed sources, formatted in CSE style',
@@ -103,12 +135,22 @@ export function AssignmentDetail() {
                 >
                   <span
                     className={cm.cn(
-                      'h-6 w-6 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-[11px] font-bold shrink-0',
+                      cm.h(6),
+                      cm.w(6),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('bold'),
+                      cm.flexShrink(0),
                     )}
                   >
                     {i + 1}
                   </span>
-                  <span className={cm.cn('text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                     {t(`assignmentDetail.req_${i}`, {}, { defaultValue: line })}
                   </span>
                 </li>
@@ -120,13 +162,22 @@ export function AssignmentDetail() {
             className={cm.cn(
               cm.sp('p', 8),
               cm.stack(4),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/10',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('assignmentDetail.rubricTitle', {}, { defaultValue: 'Rubric' })}
             </h2>
-            <div className={cm.cn('divide-y divide-outline-variant/15')}>
+            <div className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 15))}>
               {[
                 { label: 'Scientific accuracy', weight: '40%' },
                 { label: 'Quality of analysis', weight: '30%' },
@@ -144,7 +195,7 @@ export function AssignmentDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {t(`assignmentDetail.rubric_${row.label}`, {}, { defaultValue: row.label })}
@@ -153,7 +204,8 @@ export function AssignmentDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('bold'),
-                      'tabular-nums text-primary',
+                      cm.tabularNumbers,
+                      cm.textColor('primary'),
                     )}
                   >
                     {row.weight}
@@ -164,33 +216,55 @@ export function AssignmentDetail() {
           </section>
         </section>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4', cm.stack(6))}>
+        <aside
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4), cm.stack(6))}
+        >
           <section
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(3),
-              'rounded-2xl bg-gradient-to-br from-primary via-primary-dark to-tertiary text-on-primary shadow-xl',
+              cm.cornerRadius('2xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientVia('primary-dark'),
+              cm.gradientTo('tertiary'),
+              cm.textColor('on-primary'),
+              cm.shadow('xl'),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest opacity-90',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(90),
               )}
             >
               {t('assignmentDetail.draftStatus', {}, { defaultValue: 'Your draft' })}
             </span>
-            <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'leading-tight')}>
+            <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.lineHeight('tight'))}>
               {t('assignmentDetail.draftLabel', {}, { defaultValue: '60% complete' })}
             </p>
-            <div className={cm.cn('h-2 rounded-full bg-surface/25 overflow-hidden')}>
+            <div
+              className={cm.cn(
+                cm.h(2),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 25),
+                cm.overflow('hidden'),
+              )}
+            >
               <div
-                className={cm.cn('h-full bg-gradient-to-r from-secondary to-white')}
+                className={cm.cn(
+                  cm.h('full'),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('secondary'),
+                  cm.gradientTo('white'),
+                )}
                 style={{ width: '60%' }}
               ></div>
             </div>
-            <p className={cm.cn(cm.textSize('sm'), 'opacity-90')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.opacity(90))}>
               {t(
                 'assignmentDetail.draftBody',
                 {},
@@ -206,10 +280,16 @@ export function AssignmentDetail() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-xl bg-surface text-primary hover:scale-[1.02] transition-transform',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                  cm.transition('transform'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>edit_square</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                  edit_square
+                </span>
                 {t('assignmentDetail.continueDraft', {}, { defaultValue: 'Continue draft' })}
               </Link>
               <button
@@ -222,10 +302,18 @@ export function AssignmentDetail() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-xl border border-surface/30 bg-surface/10 backdrop-blur-md hover:bg-surface/20 transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 30),
+                  cm.bgColor('surface', 10),
+                  cm.backdropBlur('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 20),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[18px]')}>upload_file</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                  upload_file
+                </span>
                 {t('common.upload', {}, { defaultValue: 'Upload' })}
               </button>
             </div>
@@ -235,10 +323,19 @@ export function AssignmentDetail() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(3),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/10',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
-            <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h3
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('assignmentDetail.attachmentsTitle', {}, { defaultValue: 'Attachments' })}
             </h3>
             <ul className={cm.stack(2)}>
@@ -252,15 +349,24 @@ export function AssignmentDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 3 }),
                     cm.sp('p', 3),
-                    'rounded-xl hover:bg-surface-container-low transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'h-9 w-9 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center',
+                      cm.h(9),
+                      cm.w(9),
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[20px]')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                       {item.icon}
                     </span>
                   </span>
@@ -269,18 +375,21 @@ export function AssignmentDetail() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface truncate',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {item.label}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {item.size}
                     </p>
                   </div>
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-[20px] text-on-surface-variant',
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 20 }),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     download

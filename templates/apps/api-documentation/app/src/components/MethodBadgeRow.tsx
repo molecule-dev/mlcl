@@ -12,11 +12,46 @@ interface MethodBadgeRowProps {
 }
 
 const METHOD_TINT: Record<Method, { bg: string; text: string }> = {
-  GET: { bg: 'bg-emerald-500/15', text: 'text-emerald-400' },
-  POST: { bg: 'bg-blue-500/15', text: 'text-blue-400' },
-  PUT: { bg: 'bg-amber-500/15', text: 'text-amber-400' },
-  DELETE: { bg: 'bg-red-500/15', text: 'text-red-400' },
-  PATCH: { bg: 'bg-violet-500/15', text: 'text-violet-400' },
+  GET: {
+    get bg() {
+      return getClassMap().bgColor('emerald-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('emerald-400')
+    },
+  },
+  POST: {
+    get bg() {
+      return getClassMap().bgColor('blue-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('blue-400')
+    },
+  },
+  PUT: {
+    get bg() {
+      return getClassMap().bgColor('amber-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('amber-400')
+    },
+  },
+  DELETE: {
+    get bg() {
+      return getClassMap().bgColor('red-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('red-400')
+    },
+  },
+  PATCH: {
+    get bg() {
+      return getClassMap().bgColor('violet-500', 15)
+    },
+    get text() {
+      return getClassMap().textColor('violet-400')
+    },
+  },
 }
 
 /**
@@ -31,7 +66,11 @@ export function MethodBadgeRow({ counts }: MethodBadgeRowProps) {
     <div
       className={cm.cn(
         cm.flex({ gap: 'sm', wrap: 'wrap' }),
-        'rounded-2xl bg-surface-container-lowest p-4 border border-outline-variant/40',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.sp('p', 4),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       {counts.map(({ method, count }) => {
@@ -40,19 +79,41 @@ export function MethodBadgeRow({ counts }: MethodBadgeRowProps) {
           <div
             key={method}
             className={cm.cn(
-              'px-4 py-2 rounded-xl flex items-center gap-3 flex-1 min-w-[120px]',
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('xl'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.flexFactor(1),
+              cm.minW({ px: 120 }),
               tint.bg,
             )}
           >
             <span
               className={cm.cn(
-                'px-2 py-0.5 rounded text-[10px] font-extrabold tracking-widest font-mono shrink-0',
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('default'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('widest'),
+                cm.fontFamily('mono'),
+                cm.flexShrink(0),
                 tint.text,
               )}
             >
               {method}
             </span>
-            <span className={cm.cn('text-2xl font-extrabold tabular-nums font-mono', tint.text)}>
+            <span
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.fontFamily('mono'),
+                tint.text,
+              )}
+            >
               {count}
             </span>
           </div>

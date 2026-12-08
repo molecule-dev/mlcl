@@ -88,14 +88,23 @@ function NavLink({
       className={cm.cn(
         cm.flex({ align: 'center', gap: 3 }),
         cm.sp('px', 4),
-        'min-h-[44px] transition-colors duration-200',
+        cm.minH({ px: 44 }),
+        cm.transition('colors'),
+        cm.duration(200),
         active
           ? cm.cn(
               cm.textPrimary,
               cm.fontWeight('bold'),
-              'border-r-2 border-primary hover:bg-border/50 scale-[0.98]',
+              cm.borderWidth(2, 'right'),
+              cm.borderColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('border', 50),
+              cm.scale({ ratio: 0.98 }),
             )
-          : 'text-foreground-secondary hover:text-foreground hover:bg-border/50',
+          : cm.cn(
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('border', 50),
+            ),
       )}
       to={to}
     >
@@ -106,7 +115,8 @@ function NavLink({
         className={cm.cn(
           cm.fontWeight('medium'),
           cm.textSize('sm'),
-          "font-['Inter'] tracking-tight",
+          cm.fontFamily('Inter'),
+          cm.letterSpacing('tight'),
         )}
       >
         {label}
@@ -121,8 +131,15 @@ function useReportCtaClass(): string {
     cm.flex({ align: 'center', justify: 'center', gap: 2 }),
     cm.sp('mb', 6),
     cm.sp('px', 4),
-    'min-h-[44px] rounded-lg py-3 font-semibold text-sm transition-colors',
-    'bg-[var(--color-nav-cta)] text-[var(--color-on-nav-cta)] hover:bg-[var(--color-nav-cta-hover)]',
+    cm.minH({ px: 44 }),
+    cm.cornerRadius('lg'),
+    cm.sp('py', 3),
+    cm.fontWeight('semibold'),
+    cm.textSize('sm'),
+    cm.transition('colors'),
+    cm.bgColor({ var: '--color-nav-cta' }),
+    cm.textColor({ var: '--color-on-nav-cta' }),
+    cm.when({ on: 'hover' }).bgColor({ var: '--color-nav-cta-hover' }),
   )
 }
 
@@ -130,15 +147,24 @@ function BrandBlock() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <Link to="/explore" className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), 'min-w-0')}>
-      <span className={cm.cn(cm.textSize('2xl'), cm.textPrimary, 'font-black tracking-tighter')}>
+    <Link to="/explore" className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.minW(0))}>
+      <span
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.textPrimary,
+          cm.fontWeight('black'),
+          cm.letterSpacing('tighter'),
+        )}
+      >
         {t('sideNavBar.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
       </span>
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'text-foreground-secondary tracking-tight uppercase',
+          cm.textColor('foreground-secondary'),
+          cm.letterSpacing('tight'),
+          cm.textTransform('uppercase'),
         )}
       >
         {t('sideNavBar.productTagline', {}, { defaultValue: 'Riverton 311' })}
@@ -187,7 +213,10 @@ export function SideNavBar({ children }: { children: ReactNode }) {
   )
 
   return (
-    <ResponsiveAppShell sidebarWidth={240} className="bg-surface-secondary text-on-surface">
+    <ResponsiveAppShell
+      sidebarWidth={240}
+      className={cm.cn(cm.bgColor('surface-secondary'), cm.textColor('on-surface'))}
+    >
       {/*
         Mobile top bar (<768px): the shell's menu trigger + brand + the
         compact Report CTA. Desktop returns null (mobileOnly): the Sidebar
@@ -196,7 +225,10 @@ export function SideNavBar({ children }: { children: ReactNode }) {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={<BrandBlock />}
-        className="bg-surface-secondary border-outline-variant/40"
+        className={cm.cn(
+          cm.bgColor('surface-secondary'),
+          cm.borderColor('outline-variant', undefined, 40),
+        )}
         actions={
           <Link
             data-mol-id="side-nav-report-cta"
@@ -204,8 +236,15 @@ export function SideNavBar({ children }: { children: ReactNode }) {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 1 }),
               cm.sp('px', 3),
-              'min-h-[36px] rounded-lg py-2 text-xs font-semibold transition-colors shrink-0',
-              'bg-[var(--color-nav-cta)] text-[var(--color-on-nav-cta)]',
+              cm.minH({ px: 36 }),
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2),
+              cm.textSize('xs'),
+              cm.fontWeight('semibold'),
+              cm.transition('colors'),
+              cm.flexShrink(0),
+              cm.bgColor({ var: '--color-nav-cta' }),
+              cm.textColor({ var: '--color-on-nav-cta' }),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden>
@@ -223,7 +262,7 @@ export function SideNavBar({ children }: { children: ReactNode }) {
       <ResponsiveAppShell.Sidebar
         navLabel={navAriaLabel}
         dataMolId="side-nav-bar"
-        className="bg-surface-secondary"
+        className={cm.bgColor('surface-secondary')}
         footer={userCard}
       >
         <div className={cm.sp('mb', 6)}>
@@ -241,7 +280,7 @@ export function SideNavBar({ children }: { children: ReactNode }) {
         navLabel={navAriaLabel}
         header={<BrandBlock />}
         footer={userCard}
-        className="h-full bg-surface-secondary"
+        className={cm.cn(cm.h('full'), cm.bgColor('surface-secondary'))}
       >
         {nav}
       </ResponsiveAppShell.Drawer>

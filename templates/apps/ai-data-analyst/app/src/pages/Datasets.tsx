@@ -46,7 +46,11 @@ export function Datasets() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] uppercase tracking-[0.22em] font-black text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.fontWeight('black'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -60,13 +64,19 @@ export function Datasets() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'font-headline tracking-tight',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('datasets.heading', {}, { defaultValue: 'Datasets' })}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-xl')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 1),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
           >
             {t(
               'datasets.subhead',
@@ -87,7 +97,13 @@ export function Datasets() {
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm hover:opacity-90 transition-opacity',
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.textColor('on-primary'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
           <span
@@ -103,17 +119,28 @@ export function Datasets() {
       {error ? (
         <LoadErrorBanner data-mol-id="datasets-load-error" message={error} onRetry={load} />
       ) : loading ? (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'sm:grid-cols-2 xl:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 4 }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
+        >
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
               aria-hidden="true"
-              className={'rounded-2xl bg-surface-container-low animate-pulse h-[280px]'}
+              className={cm.cn(
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-low'),
+                cm.animation('pulse'),
+                cm.h({ px: 280 }),
+              )}
             />
           ))}
         </div>
       ) : datasets.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'datasets.empty',
             {},
@@ -129,7 +156,11 @@ export function Datasets() {
             <h2
               id="datasets-repository-heading"
               className={cm.cn(
-                'text-[10px] uppercase tracking-[0.22em] font-black text-on-surface',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.22 }),
+                cm.fontWeight('black'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('datasets.repositoryHeading', {}, { defaultValue: 'Data Repository' })}
@@ -137,7 +168,10 @@ export function Datasets() {
             <ul
               className={cm.cn(
                 cm.grid({ cols: 1, gap: 4 }),
-                'sm:grid-cols-2 xl:grid-cols-3 list-none p-0',
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'xl' }).gridColumns(3),
+                cm.listStyle('none'),
+                cm.sp('p', 0),
               )}
             >
               {datasets.map((d) => (
@@ -160,7 +194,14 @@ export function Datasets() {
                 cm.sp('px', 10),
                 cm.sp('py', 6),
                 cm.textCenter,
-                'rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/50 hover:border-primary/40 hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-low', 50),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <span
@@ -169,7 +210,8 @@ export function Datasets() {
                   cm.w(10),
                   cm.h(10),
                   cm.roundedFull,
-                  'bg-primary/10 text-primary',
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
                 )}
                 aria-hidden="true"
               >
@@ -178,11 +220,15 @@ export function Datasets() {
                 </span>
               </span>
               <span
-                className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('datasets.uploadAnother', {}, { defaultValue: 'Upload another dataset' })}
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'datasets.uploadAnotherSub',
                   {},

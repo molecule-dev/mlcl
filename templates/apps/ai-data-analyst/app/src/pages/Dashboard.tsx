@@ -160,7 +160,11 @@ export function Dashboard() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] uppercase tracking-[0.22em] font-black text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.fontWeight('black'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -175,7 +179,8 @@ export function Dashboard() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'font-headline tracking-tight',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t(
@@ -185,7 +190,12 @@ export function Dashboard() {
             )}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-xl')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 1),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
           >
             {t(
               'dashboard.subhead',
@@ -207,7 +217,12 @@ export function Dashboard() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary/40 transition-colors',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+              cm.transition('colors'),
             )}
           >
             <span
@@ -227,7 +242,13 @@ export function Dashboard() {
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm hover:opacity-90 transition-opacity',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
             <span
@@ -254,12 +275,14 @@ export function Dashboard() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight text-on-surface',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('dashboard.overviewHeading', {}, { defaultValue: 'Overview' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'dashboard.overviewSubhead',
             {},
@@ -285,7 +308,9 @@ export function Dashboard() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 4 }),
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 2 })}>
@@ -293,12 +318,16 @@ export function Dashboard() {
             <h2
               id="dashboard-trend-heading"
               className={cm.cn(
-                'text-[10px] uppercase tracking-[0.22em] font-black text-on-surface',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.22 }),
+                cm.fontWeight('black'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('dashboard.trendHeading', {}, { defaultValue: 'Revenue Trend Analysis' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'dashboard.trendSubhead',
                 {},
@@ -310,7 +339,12 @@ export function Dashboard() {
             <span className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.textSize('xs'))}>
               <span
                 aria-hidden="true"
-                className={'inline-block h-0.5 w-6 rounded-full'}
+                className={cm.cn(
+                  cm.display('inline-block'),
+                  cm.h(0.5),
+                  cm.w(6),
+                  cm.cornerRadius('full'),
+                )}
                 style={{ background: 'var(--chart-color-1)' }}
               />
               {t('dashboard.trendActual', {}, { defaultValue: 'Actual' })}
@@ -318,7 +352,12 @@ export function Dashboard() {
             <span className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.textSize('xs'))}>
               <span
                 aria-hidden="true"
-                className={'inline-block w-6 border-t-2 border-dashed'}
+                className={cm.cn(
+                  cm.display('inline-block'),
+                  cm.w(6),
+                  cm.borderWidth(2, 'top'),
+                  cm.borderStyle('dashed'),
+                )}
                 style={{ borderColor: 'var(--chart-color-2)' }}
               />
               {t('dashboard.trendPredicted', {}, { defaultValue: 'Predicted' })}
@@ -332,7 +371,9 @@ export function Dashboard() {
           className={cm.cn(
             cm.flex({ justify: 'between' }),
             cm.textSize('xs'),
-            'text-on-surface-variant uppercase tracking-widest',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {trendMonths.map((m) => (
@@ -348,13 +389,21 @@ export function Dashboard() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 3 }),
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
           <h2
             id="dashboard-nlq-heading"
-            className={cm.cn('text-[10px] uppercase tracking-[0.22em] font-black text-on-surface')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.22 }),
+              cm.fontWeight('black'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('dashboard.nlqHeading', {}, { defaultValue: 'Recent Natural Language Queries' })}
           </h2>
@@ -365,7 +414,11 @@ export function Dashboard() {
               cm.flex({ align: 'center', gap: 1 }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-primary hover:text-primary-container uppercase tracking-widest transition-colors',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
             )}
           >
             {t('common.viewAll', {}, { defaultValue: 'View All' })}
@@ -377,17 +430,23 @@ export function Dashboard() {
             </span>
           </Link>
         </div>
-        <div className={'overflow-x-auto'}>
-          <table className={cm.cn('w-full', cm.textSize('sm'))}>
+        <div className={cm.overflow('auto', 'x')}>
+          <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant/50 text-left'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 50),
+                  cm.textAlign('left'),
+                )}
+              >
                 <th
                   scope="col"
                   className={cm.cn(
                     cm.sp('py', 2),
                     cm.sp('pr', 4),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('dashboard.nlq.col.intention', {}, { defaultValue: 'Query Intention' })}
@@ -398,7 +457,7 @@ export function Dashboard() {
                     cm.sp('py', 2),
                     cm.sp('px', 4),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('dashboard.nlq.col.output', {}, { defaultValue: 'Output' })}
@@ -409,23 +468,32 @@ export function Dashboard() {
                     cm.sp('py', 2),
                     cm.sp('pl', 4),
                     cm.fontWeight('semibold'),
-                    'text-on-surface-variant text-right',
+                    cm.textColor('on-surface-variant'),
+                    cm.textAlign('right'),
                   )}
                 >
                   {t('dashboard.nlq.col.executed', {}, { defaultValue: 'Executed' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={'divide-y divide-outline-variant/40'}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {EXAMPLE_QUERIES.map((q) => (
-                <tr key={q.id} className={'hover:bg-surface-container/50 transition-colors'}>
+                <tr
+                  key={q.id}
+                  className={cm.cn(
+                    cm.when({ on: 'hover' }).bgColor('surface-container', 50),
+                    cm.transition('colors'),
+                  )}
+                >
                   <td className={cm.cn(cm.sp('py', 3), cm.sp('pr', 4))}>
                     <Link
                       to={`/query?q=${encodeURIComponent(q.prompt)}`}
                       data-mol-id={`dashboard-nlq-${q.id}`}
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 2 }),
-                        'text-on-surface hover:text-primary transition-colors',
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       <span
@@ -434,7 +502,9 @@ export function Dashboard() {
                           cm.w(7),
                           cm.h(7),
                           cm.roundedFull,
-                          'bg-primary/10 text-primary flex-shrink-0',
+                          cm.bgColor('primary', 10),
+                          cm.textColor('primary'),
+                          cm.flexShrink(0),
                         )}
                         aria-hidden="true"
                       >
@@ -442,7 +512,7 @@ export function Dashboard() {
                           chat
                         </span>
                       </span>
-                      <span className={'truncate'}>“{q.prompt}”</span>
+                      <span className={cm.textTruncate}>“{q.prompt}”</span>
                     </Link>
                   </td>
                   <td className={cm.cn(cm.sp('py', 3), cm.sp('px', 4))}>
@@ -452,7 +522,8 @@ export function Dashboard() {
                         cm.w(7),
                         cm.h(7),
                         cm.roundedFull,
-                        'bg-secondary/10 text-secondary',
+                        cm.bgColor('secondary', 10),
+                        cm.textColor('secondary'),
                       )}
                       aria-hidden="true"
                     >
@@ -471,7 +542,10 @@ export function Dashboard() {
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'bg-surface-container text-on-surface-variant hover:text-primary transition-colors',
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {t('dashboard.nlq.tryCta', {}, { defaultValue: 'Run' })}
@@ -487,7 +561,15 @@ export function Dashboard() {
       <section className={cm.flex({ direction: 'col', gap: 4 })}>
         <div className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), cm.sp('mt', 2))}>
           <div>
-            <p className={cm.cn('text-[10px] uppercase tracking-[0.22em] font-black text-primary')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.22 }),
+                cm.fontWeight('black'),
+                cm.textColor('primary'),
+              )}
+            >
               {t('dashboard.insightsEyebrow', {}, { defaultValue: 'AI-noticed' })}
             </p>
             <h2
@@ -495,7 +577,8 @@ export function Dashboard() {
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'font-headline tracking-tight',
+                cm.fontFamily('headline'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('dashboard.insightsHeading', {}, { defaultValue: 'AI Generated Insights' })}
@@ -507,7 +590,12 @@ export function Dashboard() {
               cm.flex({ align: 'center', gap: 1 }),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-primary hover:text-primary-container uppercase tracking-widest transition-colors group',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
+              'group',
             )}
           >
             {t('common.viewAll', {}, { defaultValue: 'View all' })}
@@ -515,7 +603,8 @@ export function Dashboard() {
               className={cm.cn(
                 'material-symbols-outlined',
                 cm.textSize('sm'),
-                'group-hover:translate-x-0.5 transition-transform',
+                cm.when({ group: 'hover' }).translateX(0.5),
+                cm.transition('transform'),
               )}
               aria-hidden="true"
             >
@@ -525,17 +614,28 @@ export function Dashboard() {
         </div>
 
         {loading ? (
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'md:grid-cols-2 xl:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 4 }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+            )}
+          >
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}
                 aria-hidden="true"
-                className={'rounded-xl bg-surface-container-low animate-pulse h-[160px]'}
+                className={cm.cn(
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-low'),
+                  cm.animation('pulse'),
+                  cm.h({ px: 160 }),
+                )}
               />
             ))}
           </div>
         ) : insights.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t(
               'dashboard.noInsights',
               {},
@@ -546,11 +646,14 @@ export function Dashboard() {
           <ul
             className={cm.cn(
               cm.grid({ cols: 1, gap: 4 }),
-              'md:grid-cols-2 xl:grid-cols-3 list-none p-0',
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'xl' }).gridColumns(3),
+              cm.listStyle('none'),
+              cm.sp('p', 0),
             )}
           >
             {insights.map((ix) => (
-              <li key={ix.id} className="min-w-0">
+              <li key={ix.id} className={cm.minW(0)}>
                 <InsightFeedCard insight={ix} />
               </li>
             ))}
@@ -565,12 +668,22 @@ export function Dashboard() {
       >
         <h2
           id="dashboard-saved-heading"
-          className={cm.cn('text-[10px] uppercase tracking-[0.22em] font-black text-on-surface')}
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.22 }),
+            cm.fontWeight('black'),
+            cm.textColor('on-surface'),
+          )}
         >
           {t('dashboard.savedHeading', {}, { defaultValue: 'Saved Queries' })}
         </h2>
         <div
-          className={cm.cn(cm.grid({ cols: 1, gap: 3 }), 'sm:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 3 }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
           data-mol-id="dashboard-saved-queries"
         >
           {SAVED_QUERIES.map((q) => (
@@ -581,7 +694,14 @@ export function Dashboard() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 3 }),
                 cm.sp('p', 4),
-                'rounded-xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 group',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('all'),
+                cm.duration(200),
+                'group',
               )}
             >
               <span
@@ -590,7 +710,9 @@ export function Dashboard() {
                   cm.w(9),
                   cm.h(9),
                   cm.roundedFull,
-                  'bg-primary/10 text-primary flex-shrink-0',
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.flexShrink(0),
                 )}
                 aria-hidden="true"
               >
@@ -602,7 +724,8 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface truncate',
+                  cm.textColor('on-surface'),
+                  cm.textTruncate,
                 )}
               >
                 {q.name}
@@ -611,7 +734,11 @@ export function Dashboard() {
                 className={cm.cn(
                   'material-symbols-outlined',
                   cm.textSize('sm'),
-                  'ml-auto text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all',
+                  cm.sp('ml', 'auto'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ group: 'hover' }).textColor('primary'),
+                  cm.when({ group: 'hover' }).translateX(0.5),
+                  cm.transition('all'),
                 )}
                 aria-hidden="true"
               >
@@ -632,6 +759,7 @@ export function Dashboard() {
  * min/max so the forecast visually continues the actual line.
  */
 function TrendChart({ actual, predicted }: { actual: number[]; predicted: number[] }) {
+  const cm = getClassMap()
   const combined = [...actual, ...predicted]
   const max = Math.max(...combined, 1)
   const min = Math.min(...combined, 0)
@@ -650,7 +778,7 @@ function TrendChart({ actual, predicted }: { actual: number[]; predicted: number
     <svg
       viewBox="0 0 200 80"
       preserveAspectRatio="none"
-      className={'w-full h-44'}
+      className={cm.cn(cm.w('full'), cm.h(44))}
       aria-hidden="true"
     >
       <line x1="0" y1="78" x2="200" y2="78" className={'chart-grid'} />

@@ -409,7 +409,11 @@ function Conversation() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-foreground antialiased relative overflow-hidden',
+        cm.bgColor('background'),
+        cm.textColor('foreground'),
+        cm.antialiased,
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <AmbientOrbs />
@@ -418,7 +422,12 @@ function Conversation() {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'relative z-10 border-b border-border bg-background/70 backdrop-blur-md',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
+          cm.bgColor('background', 70),
+          cm.backdropBlur('md'),
         )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col' }))}>
@@ -426,7 +435,9 @@ function Conversation() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.textMuted,
-              'uppercase tracking-widest font-semibold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('semibold'),
             )}
           >
             {t('conversation.eyebrow', {}, { defaultValue: 'Live session' })}
@@ -468,10 +479,25 @@ function Conversation() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'px-3 py-1 uppercase tracking-widest bg-success/15 text-success border border-success/30',
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('success', 15),
+              cm.textColor('success'),
+              cm.borderWidth(),
+              cm.borderColor('success', undefined, 30),
             )}
           >
-            <span className={cm.cn(cm.roundedFull, 'h-1.5 w-1.5 bg-success animate-pulse')} />
+            <span
+              className={cm.cn(
+                cm.roundedFull,
+                cm.h(1.5),
+                cm.w(1.5),
+                cm.bgColor('success'),
+                cm.animation('pulse'),
+              )}
+            />
             {t('status.live', {}, { defaultValue: 'Live' })}
           </span>
         </div>
@@ -482,7 +508,7 @@ function Conversation() {
           fired even in headless contexts where audio playback is silent. */}
       {lastAudioAt ? (
         <span
-          className="sr-only"
+          className={cm.srOnly}
           data-mol-id="conversation-tts-played-at"
           data-at={String(lastAudioAt)}
         >
@@ -494,7 +520,10 @@ function Conversation() {
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center' }),
           cm.flex1,
-          'relative z-10 w-full overflow-y-auto',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.w('full'),
+          cm.overflow('auto', 'y'),
         )}
       >
         <div
@@ -505,7 +534,8 @@ function Conversation() {
             cm.sp('py', 8),
             cm.w('full'),
             cm.mxAuto,
-            'max-w-[680px] pb-40',
+            cm.maxW({ px: 680 }),
+            cm.sp('pb', 40),
           )}
         >
           {turns === null ? (
@@ -539,7 +569,11 @@ function Conversation() {
                 cm.textCenter,
                 cm.textSize('xs'),
                 cm.sp('p', 3),
-                'rounded-xl bg-error/15 text-error border border-error/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error', 15),
+                cm.textColor('error'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
               )}
             >
               {error}
@@ -554,7 +588,12 @@ function Conversation() {
           cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
           cm.sp('px', 6),
           cm.sp('py', 6),
-          'bottom-0 z-20 border-t border-border bg-background/85 backdrop-blur-xl',
+          cm.offset('bottom', 0),
+          cm.zIndex(20),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('border'),
+          cm.bgColor('background', 85),
+          cm.backdropBlur('xl'),
         )}
       >
         <button
@@ -564,7 +603,10 @@ function Conversation() {
           aria-label={t('conversation.toggleMic', {}, { defaultValue: 'Toggle microphone' })}
           aria-pressed={voiceState === 'listening'}
           className={cm.cn(
-            'rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/50',
+            cm.cornerRadius('full'),
+            cm.when({ on: 'focus-visible' }).outline('none'),
+            cm.when({ on: 'focus-visible' }).ring(4),
+            cm.when({ on: 'focus-visible' }).ringColor('primary', 50),
           )}
         >
           <VoiceOrb state={voiceState} size="md" />
@@ -577,7 +619,13 @@ function Conversation() {
             cm.sp('py', 2),
             cm.w('full'),
             cm.mxAuto,
-            'max-w-[680px] rounded-full bg-surface border border-border shadow-lg shadow-primary/10',
+            cm.maxW({ px: 680 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 10),
           )}
           onSubmit={handleSend}
         >
@@ -594,7 +642,10 @@ function Conversation() {
               cm.flex1,
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'bg-transparent text-foreground placeholder-foreground-tertiary outline-none',
+              cm.bgColor('transparent'),
+              cm.textColor('foreground'),
+              cm.when({ part: 'placeholder' }).textColor('foreground-tertiary'),
+              cm.outline('none'),
             )}
           />
           <button
@@ -606,11 +657,20 @@ function Conversation() {
               cm.fontWeight('bold'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'bg-gradient-to-r from-primary to-secondary text-white shadow shadow-primary/30 hover:opacity-90 active:scale-95 disabled:opacity-40 transition-all',
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow(),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'active' }).scale(95),
+              cm.when({ on: 'disabled' }).opacity(40),
+              cm.transition('all'),
             )}
             aria-label={t('common.send', {}, { defaultValue: 'Send' })}
           >
-            <span className="material-symbols-outlined text-[18px]">send</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>send</span>
           </button>
         </form>
       </div>

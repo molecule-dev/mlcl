@@ -35,9 +35,21 @@ interface ApiOrder {
 }
 
 const STATUS_PILL: Record<ApiOrder['status'], string> = {
-  completed: 'bg-success-light text-success',
-  refunded: 'bg-error-light text-error',
-  pending: 'bg-warning-light text-warning',
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get refunded() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
 }
 
 function unwrap(res: unknown): ApiOrder[] {
@@ -121,7 +133,9 @@ export function OrderHistory() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('orderHistory.eyebrow', {}, { defaultValue: 'Receipts' })}
@@ -131,7 +145,7 @@ export function OrderHistory() {
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('orderHistory.title', {}, { defaultValue: 'Order history' })}
@@ -144,7 +158,11 @@ export function OrderHistory() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-light text-error border border-error/20',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 20),
           )}
         >
           {downloadError}
@@ -152,15 +170,20 @@ export function OrderHistory() {
       )}
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : orders.length === 0 ? (
         <div
-          className={cm.cn(cm.sp('p', 12), 'rounded-2xl bg-surface-container-lowest text-center')}
+          className={cm.cn(
+            cm.sp('p', 12),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+          )}
         >
           <span
-            className="material-symbols-outlined text-on-surface-variant"
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 56 }}
           >
             receipt_long
@@ -170,7 +193,7 @@ export function OrderHistory() {
               cm.textSize('lg'),
               cm.fontWeight('bold'),
               cm.sp('mt', 4),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('orderHistory.empty', {}, { defaultValue: 'No orders yet' })}
@@ -180,7 +203,9 @@ export function OrderHistory() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 3),
-              'inline-block text-primary-dark hover:text-primary-hover',
+              cm.display('inline-block'),
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textColor('primary-hover'),
             )}
           >
             {t('orderHistory.browseLink', {}, { defaultValue: 'Browse the storefront →' })}
@@ -191,24 +216,36 @@ export function OrderHistory() {
           {orders.map((order) => (
             <li
               key={order.id}
-              className={cm.cn('rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden')}
+              className={cm.cn(
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
+                cm.overflow('hidden'),
+              )}
             >
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('px', 6),
                   cm.sp('py', 4),
-                  'flex-wrap gap-3 border-b border-border-light',
+                  cm.flexWrap('wrap'),
+                  cm.gap(3),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('border-light'),
                 )}
               >
                 <div>
                   <p
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
                     style={{ fontFamily: 'var(--font-family-mono)' }}
                   >
                     {order.number}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {new Date(order.placed_at).toLocaleDateString(undefined, {
                       month: 'long',
                       day: 'numeric',
@@ -216,7 +253,9 @@ export function OrderHistory() {
                     })}
                   </p>
                 </div>
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+                <div
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}
+                >
                   <span
                     className={cm.cn(
                       cm.sp('px', 3),
@@ -224,14 +263,19 @@ export function OrderHistory() {
                       cm.roundedFull,
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       STATUS_PILL[order.status],
                     )}
                   >
                     {t(`orderHistory.status.${order.status}`, {}, { defaultValue: order.status })}
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                    )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {formatPrice(order.total_cents)}
@@ -244,15 +288,17 @@ export function OrderHistory() {
                     key={item.product_slug + item.name}
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between' }),
-                      'flex-wrap gap-2',
+                      cm.flexWrap('wrap'),
+                      cm.gap(2),
                     )}
                   >
-                    <div className={cm.cn('flex-1 min-w-0')}>
+                    <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                       <Link
                         to={`/shop/${item.product_slug}`}
                         className={cm.cn(
                           cm.fontWeight('semibold'),
-                          'text-on-surface hover:text-primary',
+                          cm.textColor('on-surface'),
+                          cm.when({ on: 'hover' }).textColor('primary'),
                         )}
                       >
                         {item.name}
@@ -274,7 +320,7 @@ export function OrderHistory() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface',
+                        cm.textColor('on-surface'),
                       )}
                       style={{ fontVariantNumeric: 'tabular-nums' }}
                     >
@@ -290,7 +336,9 @@ export function OrderHistory() {
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('px', 6),
                   cm.sp('py', 3),
-                  'border-t border-border-light bg-bg-secondary',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('border-light'),
+                  cm.bgColor('bg-secondary'),
                 )}
               >
                 <Link
@@ -298,7 +346,8 @@ export function OrderHistory() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-primary-dark hover:text-primary-hover',
+                    cm.textColor('primary-dark'),
+                    cm.when({ on: 'hover' }).textColor('primary-hover'),
                   )}
                 >
                   {t('orderHistory.viewReceipt', {}, { defaultValue: 'View receipt' })}
@@ -313,7 +362,15 @@ export function OrderHistory() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'inline-flex items-center gap-2 bg-primary text-on-primary rounded-lg hover:bg-primary-hover transition-colors disabled:opacity-60',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('lg'),
+                    cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   <span className="material-symbols-outlined" style={{ fontSize: 18 }}>

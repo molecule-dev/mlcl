@@ -16,7 +16,15 @@ function AdminSettingsSaveBar({
     <div
       className={cm.cn(
         cm.sp('p', 4),
-        'fixed bottom-0 right-0 left-[260px] bg-surface/80 backdrop-blur-md border-t border-border z-40',
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('right', 0),
+        cm.offset('left', { px: 260 }),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('border'),
+        cm.zIndex(40),
       )}
     >
       <div
@@ -37,7 +45,13 @@ function AdminSettingsSaveBar({
             cm.sp('py', 3),
             cm.sp('px', 8),
             cm.fontWeight('bold'),
-            'bg-primary hover:opacity-90 text-on-primary rounded-lg shadow-lg transition-all active:scale-95',
+            cm.bgColor('primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('lg'),
+            cm.shadow('lg'),
+            cm.transition('all'),
+            cm.when({ on: 'active' }).scale(95),
           )}
           data-mol-id="btn-save-settings"
           onClick={onSave}

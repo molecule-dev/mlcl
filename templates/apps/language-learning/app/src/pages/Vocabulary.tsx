@@ -121,13 +121,35 @@ export function Vocabulary() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header>
-        <p className={cm.cn('font-bold uppercase tracking-widest text-xs text-primary')}>
+        <p
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textSize('xs'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('vocabulary.eyebrow', {}, { defaultValue: 'Spaced repetition' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.sp('mt', 1), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.sp('mt', 1),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('vocabulary.heading', {}, { defaultValue: 'Your living vocabulary' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant max-w-xl')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+          )}
+        >
           {t(
             'vocabulary.subheading',
             {},
@@ -145,7 +167,9 @@ export function Vocabulary() {
             cm.sp('p', 3),
             cm.textSize('xs'),
             cm.textCenter,
-            'rounded-xl bg-error-container/40 text-on-error-container',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -153,20 +177,43 @@ export function Vocabulary() {
       )}
 
       {/* KPI chips. */}
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-3')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+        )}
+      >
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-gradient-to-br from-primary to-primary-dark text-white shadow-md shadow-primary/30',
+            cm.cornerRadius('2xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
           )}
         >
-          <p className={cm.cn('font-black uppercase tracking-widest text-[10px] opacity-80')}>
+          <p
+            className={cm.cn(
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textSize({ px: 10 }),
+              cm.opacity(80),
+            )}
+          >
             {t('vocabulary.totalLabel', {}, { defaultValue: 'Total words' })}
           </p>
           <p
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tighter tabular-nums mt-1',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+              cm.sp('mt', 1),
             )}
             data-testid="vocab-total"
           >
@@ -176,7 +223,9 @@ export function Vocabulary() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-secondary)' }}
@@ -187,7 +236,11 @@ export function Vocabulary() {
           <p
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tighter tabular-nums mt-1 text-secondary',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+              cm.sp('mt', 1),
+              cm.textColor('secondary'),
             )}
             data-testid="vocab-due"
           >
@@ -197,7 +250,9 @@ export function Vocabulary() {
         <div
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
             cm.accentCard({ tone: 'success' }),
           )}
         >
@@ -207,7 +262,11 @@ export function Vocabulary() {
           <p
             className={cm.cn(
               cm.textSize('4xl'),
-              'font-extrabold tracking-tighter tabular-nums mt-1 text-success',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+              cm.sp('mt', 1),
+              cm.textColor('success'),
             )}
             data-testid="vocab-mastered"
           >
@@ -230,10 +289,21 @@ export function Vocabulary() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'transition-all',
+              cm.transition('all'),
               activeFilter === f
-                ? 'bg-primary text-on-primary shadow-md shadow-primary/30'
-                : 'bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container border border-outline-variant/30',
+                ? cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.shadow('md'),
+                    cm.shadowColor('primary', 30),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                  ),
             )}
           >
             {t(`vocabulary.filter.${f}`, {}, { defaultValue: f })}
@@ -242,11 +312,11 @@ export function Vocabulary() {
       </div>
 
       {loading && items.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('vocabulary.loading', {}, { defaultValue: 'Loading vocabulary…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'vocabulary.empty',
             {},
@@ -254,7 +324,13 @@ export function Vocabulary() {
           )}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(2),
+          )}
+        >
           {filtered.map((w) => (
             <VocabReviewCard
               key={w.id}

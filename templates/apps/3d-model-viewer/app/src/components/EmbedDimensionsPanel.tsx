@@ -33,27 +33,50 @@ function EmbedDimensionsPanel({ width, height, setWidth, setHeight }: EmbedDimen
     cm.sp('px', 4),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'rounded-lg bg-primary-container/20 border border-primary/50 text-primary transition-all font-mono',
+    cm.cornerRadius('lg'),
+    cm.bgColor('primary-container', 20),
+    cm.borderWidth(),
+    cm.borderColor('primary', undefined, 50),
+    cm.textColor('primary'),
+    cm.transition('all'),
+    cm.fontFamily('mono'),
   )
   const inactiveBtn = cm.cn(
     cm.sp('px', 4),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'rounded-lg bg-surface-container-lowest border border-outline-variant/15 text-on-surface-variant hover:text-on-surface hover:border-primary/50 transition-all font-mono',
+    cm.cornerRadius('lg'),
+    cm.bgColor('surface-container-lowest'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 15),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).textColor('on-surface'),
+    cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+    cm.transition('all'),
+    cm.fontFamily('mono'),
   )
 
   return (
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-high rounded-xl border border-outline-variant/10 relative',
+        cm.bgColor('surface-container-high'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.position('relative'),
       )}
     >
       <div
         className={cm.cn(
           cm.w(1),
           cm.h('full'),
-          'absolute top-0 left-0 bg-primary-container rounded-l-xl opacity-50',
+          cm.position('absolute'),
+          cm.offset('top', 0),
+          cm.offset('left', 0),
+          cm.bgColor('primary-container'),
+          cm.cornerRadius('xl', 'left'),
+          cm.opacity(50),
         )}
       ></div>
       <h3
@@ -65,7 +88,7 @@ function EmbedDimensionsPanel({ width, height, setWidth, setHeight }: EmbedDimen
         )}
       >
         <span
-          className={cm.cn(cm.textPrimary, 'material-symbols-outlined text-[20px]')}
+          className={cm.cn(cm.textPrimary, cm.iconGlyphFont, cm.textSize({ px: 20 }))}
           data-icon="aspect_ratio"
         >
           aspect_ratio
@@ -107,7 +130,12 @@ function EmbedDimensionsPanel({ width, height, setWidth, setHeight }: EmbedDimen
           <label
             className={cm.cn(
               cm.sp('mb', 1),
-              'block text-[11px] uppercase tracking-wider text-on-surface-variant font-mono',
+              cm.display('block'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
             )}
           >
             {t('embedDimensionsPanel.widthLabel', {}, { defaultValue: 'Width (px)' })}
@@ -118,7 +146,21 @@ function EmbedDimensionsPanel({ width, height, setWidth, setHeight }: EmbedDimen
               cm.textSize('sm'),
               cm.sp('px', 3),
               cm.w('full'),
-              'bg-surface-container-lowest border-none rounded-lg font-mono text-on-surface py-2.5 focus:ring-1 focus:ring-primary/50 focus:shadow-[inset_0_0_8px_rgba(124,58,237,0.2)]',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface'),
+              cm.sp('py', 2.5),
+              cm.when({ on: 'focus' }).ring(1),
+              cm.when({ on: 'focus' }).ringColor('primary', 50),
+              cm.when({ on: 'focus' }).shadow({
+                inset: true,
+                x: 0,
+                y: 0,
+                blur: 8,
+                color: { rgb: [124, 58, 237], alpha: 0.2 },
+              }),
             )}
             type="number"
             value={width}
@@ -132,7 +174,12 @@ function EmbedDimensionsPanel({ width, height, setWidth, setHeight }: EmbedDimen
           <label
             className={cm.cn(
               cm.sp('mb', 1),
-              'block text-[11px] uppercase tracking-wider text-on-surface-variant font-mono',
+              cm.display('block'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
             )}
           >
             {t('embedDimensionsPanel.heightLabel', {}, { defaultValue: 'Height (px)' })}
@@ -143,7 +190,21 @@ function EmbedDimensionsPanel({ width, height, setWidth, setHeight }: EmbedDimen
               cm.textSize('sm'),
               cm.sp('px', 3),
               cm.w('full'),
-              'bg-surface-container-lowest border-none rounded-lg font-mono text-on-surface py-2.5 focus:ring-1 focus:ring-primary/50 focus:shadow-[inset_0_0_8px_rgba(124,58,237,0.2)]',
+              cm.bgColor('surface-container-lowest'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface'),
+              cm.sp('py', 2.5),
+              cm.when({ on: 'focus' }).ring(1),
+              cm.when({ on: 'focus' }).ringColor('primary', 50),
+              cm.when({ on: 'focus' }).shadow({
+                inset: true,
+                x: 0,
+                y: 0,
+                blur: 8,
+                color: { rgb: [124, 58, 237], alpha: 0.2 },
+              }),
             )}
             type="number"
             value={height}

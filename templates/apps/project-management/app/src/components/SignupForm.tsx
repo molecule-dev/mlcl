@@ -57,7 +57,9 @@ function SignupForm() {
             cm.sp('p', 3),
             cm.textSize('sm'),
             cm.textCenter,
-            'bg-error-light text-error rounded-lg',
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.cornerRadius('lg'),
           )}
           role="alert"
         >
@@ -71,19 +73,32 @@ function SignupForm() {
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
             cm.sp('ml', 1),
-            'block tracking-wide text-on-background',
+            cm.display('block'),
+            cm.letterSpacing('wide'),
+            cm.textColor('on-background'),
           )}
           htmlFor="name"
         >
           {t('form.name', {}, { defaultValue: 'Name' })}
         </label>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <input
             className={cm.cn(
               cm.w('full'),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'bg-surface-container-low focus:bg-surface border-0 ghost-border rounded-xl text-on-background placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all duration-300 outline-none',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'focus' }).bgColor('surface'),
+              cm.borderWidth(0),
+              'ghost-border',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-background'),
+              cm.when({ part: 'placeholder' }).textColor('outline-variant'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
+              cm.duration(300),
+              cm.outline('none'),
             )}
             id="name"
             placeholder={t('signup.namePlaceholder', {}, { defaultValue: 'Your full name' })}
@@ -102,19 +117,32 @@ function SignupForm() {
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
             cm.sp('ml', 1),
-            'block tracking-wide text-on-background',
+            cm.display('block'),
+            cm.letterSpacing('wide'),
+            cm.textColor('on-background'),
           )}
           htmlFor="email"
         >
           {t('signup.email', {}, { defaultValue: 'Email Address' })}
         </label>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <input
             className={cm.cn(
               cm.w('full'),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'bg-surface-container-low focus:bg-surface border-0 ghost-border rounded-xl text-on-background placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all duration-300 outline-none',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'focus' }).bgColor('surface'),
+              cm.borderWidth(0),
+              'ghost-border',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-background'),
+              cm.when({ part: 'placeholder' }).textColor('outline-variant'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
+              cm.duration(300),
+              cm.outline('none'),
             )}
             id="email"
             placeholder={t(
@@ -137,26 +165,45 @@ function SignupForm() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'block tracking-wide text-on-background',
+              cm.display('block'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-background'),
             )}
             htmlFor="password"
           >
             {t('auth.login.password', {}, { defaultValue: 'Password' })}
           </label>
           <Link
-            className={cm.cn('text-xs font-bold text-primary hover:opacity-80 transition-opacity')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
+            )}
             to="/forgot-password"
           >
             {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
           </Link>
         </div>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <input
             className={cm.cn(
               cm.w('full'),
               cm.sp('px', 5),
               cm.sp('py', 4),
-              'bg-surface-container-low focus:bg-surface border-0 ghost-border rounded-xl text-on-background placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all duration-300 outline-none',
+              cm.bgColor('surface-container-low'),
+              cm.when({ on: 'focus' }).bgColor('surface'),
+              cm.borderWidth(0),
+              'ghost-border',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-background'),
+              cm.when({ part: 'placeholder' }).textColor('outline-variant'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.transition('all'),
+              cm.duration(300),
+              cm.outline('none'),
             )}
             id="password"
             placeholder={t('auth.passwordMask', {}, { defaultValue: '••••••••' })}
@@ -175,7 +222,17 @@ function SignupForm() {
           cm.fontWeight('bold'),
           cm.sp('py', 4),
           cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-          'indigo-gradient text-on-primary rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed',
+          'indigo-gradient',
+          cm.textColor('on-primary'),
+          cm.cornerRadius('xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+          cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+          cm.transition('all'),
+          cm.duration(200),
+          cm.when({ on: 'disabled' }).opacity(50),
+          cm.when({ on: 'disabled' }).cursor('not-allowed'),
         )}
         type="submit"
         disabled={loading}

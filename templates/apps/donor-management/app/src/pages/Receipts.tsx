@@ -116,16 +116,27 @@ export function Receipts() {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'border border-outline-variant rounded-md w-full',
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('md'),
+    cm.w('full'),
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('receipts.heading', {}, { defaultValue: 'Year-end tax receipts' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'receipts.subheading',
             {},
@@ -137,7 +148,7 @@ export function Receipts() {
         </p>
       </header>
 
-      <section className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+      <section className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
           {t('receipts.generateHeading', {}, { defaultValue: 'Generate a receipt' })}
         </h2>
@@ -187,7 +198,10 @@ export function Receipts() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'border border-outline-variant rounded-md disabled:opacity-50',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {previewing
@@ -198,7 +212,14 @@ export function Receipts() {
         </div>
 
         {preview ? (
-          <div className={cm.cn(cm.sp('p', 4), 'rounded-lg bg-surface-container-low space-y-3')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 4),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-low'),
+              cm.spaceBetween(3, 'vertical'),
+            )}
+          >
             <div
               className={cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' })}
             >
@@ -212,7 +233,7 @@ export function Receipts() {
                   { defaultValue: '{{donor}} · {{year}}' },
                 )}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'receipts.previewCounts',
                   { count: preview.gift_count, total: formatMoney(preview.total_cents) },
@@ -221,7 +242,7 @@ export function Receipts() {
               </p>
             </div>
             {preview.gift_count === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'receipts.nothingToReceipt',
                   {},
@@ -235,7 +256,10 @@ export function Receipts() {
               <>
                 <ul className={cm.stack(1)}>
                   {preview.gifts.map((g) => (
-                    <li key={g.id} className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <li
+                      key={g.id}
+                      className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+                    >
                       {g.gift_date} · {formatMoney(g.amount_cents)} ·{' '}
                       {t(`gift.method.${g.method}`, {}, { defaultValue: g.method })}
                     </li>
@@ -250,7 +274,10 @@ export function Receipts() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {generating
@@ -267,7 +294,7 @@ export function Receipts() {
         ) : null}
 
         {error ? (
-          <p className={'text-error text-sm'} role="alert">
+          <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))} role="alert">
             {error}
           </p>
         ) : null}
@@ -278,7 +305,13 @@ export function Receipts() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-md bg-success-container text-on-success-container flex items-center gap-2 flex-wrap',
+              cm.cornerRadius('md'),
+              cm.bgColor('success-container'),
+              cm.textColor('on-success-container'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
             )}
             role="status"
           >
@@ -291,7 +324,7 @@ export function Receipts() {
             </span>
             <Link
               to={`/receipts/${justIssued.id}`}
-              className={cm.cn(cm.fontWeight('semibold'), 'underline')}
+              className={cm.cn(cm.fontWeight('semibold'), cm.textDecoration('underline'))}
             >
               {t('receipts.viewReceipt', {}, { defaultValue: 'View receipt' })}
             </Link>
@@ -300,11 +333,18 @@ export function Receipts() {
       </section>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : receipts.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'receipts.empty',
             {},
@@ -312,10 +352,15 @@ export function Receipts() {
           )}
         </p>
       ) : (
-        <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
+        <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <Th>{t('receipts.col.number', {}, { defaultValue: 'Receipt #' })}</Th>
                 <Th>{t('receipts.col.donor', {}, { defaultValue: 'Donor' })}</Th>
                 <Th>{t('receipts.col.year', {}, { defaultValue: 'Year' })}</Th>
@@ -327,12 +372,16 @@ export function Receipts() {
               {receipts.map((r) => (
                 <tr
                   key={r.id}
-                  className={'border-b border-outline-variant hover:bg-surface-container'}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )}
                 >
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('medium'))}>
                     <Link
                       to={`/receipts/${r.id}`}
-                      className={cm.cn('inline-block', cm.sp('py', 1))}
+                      className={cm.cn(cm.display('inline-block'), cm.sp('py', 1))}
                     >
                       {r.receipt_number}
                     </Link>
@@ -340,18 +389,30 @@ export function Receipts() {
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                     <Link
                       to={`/donors/${r.donor_id}`}
-                      className={cm.cn('inline-block', cm.sp('py', 1))}
+                      className={cm.cn(cm.display('inline-block'), cm.sp('py', 1))}
                     >
                       {r.donor_name}
                     </Link>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {r.year}
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('semibold'))}>
                     {formatMoney(r.total_cents)}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {r.issued_at.slice(0, 10)}
                   </td>
                 </tr>
@@ -373,8 +434,9 @@ function Th({ children }: { children: React.ReactNode }) {
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant',
-        'uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}

@@ -72,40 +72,118 @@ const METHODOLOGY = [
   {
     key: 'search',
     icon: 'manage_search',
-    tint: 'bg-primary/10 text-primary',
+    get tint() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary', 10),
+        getClassMap().textColor('primary'),
+      )
+    },
     defaultBody:
       'Enter any product name or paste a URL. We immediately scan our database of millions of active listings.',
   },
   {
     key: 'compare',
     icon: 'compare_arrows',
-    tint: 'bg-primary/10 text-primary',
+    get tint() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary', 10),
+        getClassMap().textColor('primary'),
+      )
+    },
     defaultBody:
       'We normalize prices, factoring in shipping costs and hidden fees to give you the true bottom-line comparison.',
   },
   {
     key: 'save',
     icon: 'savings',
-    tint: 'bg-secondary/10 text-secondary',
+    get tint() {
+      return getClassMap().cn(
+        getClassMap().bgColor('secondary', 10),
+        getClassMap().textColor('secondary'),
+      )
+    },
     defaultBody:
       'Buy instantly at the lowest price, or set a smart alert to be notified the second it drops further.',
   },
 ] as const
 
 const STATS = [
-  { key: 'products', value: '1.2M', label: 'Products tracked', tint: 'text-primary-fixed-dim' },
-  { key: 'saved', value: '$42M', label: 'Saved this year', tint: 'text-secondary-fixed-dim' },
-  { key: 'rating', value: '4.9', label: 'Avg rating', tint: 'text-inverse-primary' },
-  { key: 'accuracy', value: '98%', label: 'Accuracy', tint: 'text-tertiary-fixed-dim' },
+  {
+    key: 'products',
+    value: '1.2M',
+    label: 'Products tracked',
+    get tint() {
+      return getClassMap().textColor('primary-fixed-dim')
+    },
+  },
+  {
+    key: 'saved',
+    value: '$42M',
+    label: 'Saved this year',
+    get tint() {
+      return getClassMap().textColor('secondary-fixed-dim')
+    },
+  },
+  {
+    key: 'rating',
+    value: '4.9',
+    label: 'Avg rating',
+    get tint() {
+      return getClassMap().textColor('inverse-primary')
+    },
+  },
+  {
+    key: 'accuracy',
+    value: '98%',
+    label: 'Accuracy',
+    get tint() {
+      return getClassMap().textColor('tertiary-fixed-dim')
+    },
+  },
 ] as const
 
 // Sparkline bars for the price-history card (design: six bars, last in green).
 const HISTORY_BARS = [
-  { h: 'h-[40%]', tint: 'bg-primary/20' },
-  { h: 'h-[60%]', tint: 'bg-primary/30' },
-  { h: 'h-[80%]', tint: 'bg-primary/40' },
-  { h: 'h-[30%]', tint: 'bg-primary/20' },
-  { h: 'h-[90%]', tint: 'bg-primary/50' },
+  {
+    get h() {
+      return getClassMap().h({ percent: 40 })
+    },
+    get tint() {
+      return getClassMap().bgColor('primary', 20)
+    },
+  },
+  {
+    get h() {
+      return getClassMap().h({ percent: 60 })
+    },
+    get tint() {
+      return getClassMap().bgColor('primary', 30)
+    },
+  },
+  {
+    get h() {
+      return getClassMap().h({ percent: 80 })
+    },
+    get tint() {
+      return getClassMap().bgColor('primary', 40)
+    },
+  },
+  {
+    get h() {
+      return getClassMap().h({ percent: 30 })
+    },
+    get tint() {
+      return getClassMap().bgColor('primary', 20)
+    },
+  },
+  {
+    get h() {
+      return getClassMap().h({ percent: 90 })
+    },
+    get tint() {
+      return getClassMap().bgColor('primary', 50)
+    },
+  },
 ] as const
 
 export function Landing() {
@@ -116,20 +194,47 @@ export function Landing() {
   const [email, setEmail] = useState('')
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <LandingNav />
 
       <main>
         {/* Hero — centered, radial wash, pill search bar */}
-        <section className="relative px-6 py-24 md:py-32">
+        <section
+          className={cm.cn(
+            cm.position('relative'),
+            cm.sp('px', 6),
+            cm.sp('py', 24),
+            cm.when({ from: 'md' }).sp('py', 32),
+          )}
+        >
           <div
-            className={
-              'absolute inset-0 -z-10 bg-gradient-to-b from-surface-container-high/40 via-background to-background'
-            }
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.zIndex(-10),
+              cm.gradientDirection('b'),
+              cm.gradientFrom('surface-container-high', 40),
+              cm.gradientVia('background'),
+              cm.gradientTo('background'),
+            )}
             aria-hidden="true"
           />
           <div
-            className={cm.cn(cm.maxW('7xl'), cm.mxAuto, 'flex flex-col items-center text-center')}
+            className={cm.cn(
+              cm.maxW('7xl'),
+              cm.mxAuto,
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.textAlign('center'),
+            )}
           >
             <h1 className={cnHeroH1()} style={{ fontFamily: 'var(--font-headline)' }}>
               {t('landing.heroTitle', { tagline: APP_TAGLINE }, { defaultValue: '{{tagline}}' })}
@@ -154,9 +259,19 @@ export function Landing() {
               }}
             >
               <div
-                className={
-                  'absolute -inset-1 bg-gradient-to-r from-primary/20 to-tertiary/20 rounded-full blur opacity-0 group-hover:opacity-100 transition duration-500'
-                }
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(-1),
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('primary', 20),
+                  cm.gradientTo('tertiary', 20),
+                  cm.cornerRadius('full'),
+                  cm.blur(),
+                  cm.opacity(0),
+                  cm.when({ group: 'hover' }).opacity(100),
+                  cm.transition(),
+                  cm.duration(500),
+                )}
                 aria-hidden="true"
               />
               <div className={cnSearchBar()}>
@@ -191,7 +306,7 @@ export function Landing() {
 
             <div className={cnVerifiedRow()}>
               <span
-                className={'material-symbols-outlined text-secondary text-base'}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'), cm.textSize('base'))}
                 aria-hidden="true"
               >
                 verified
@@ -206,7 +321,7 @@ export function Landing() {
         </section>
 
         {/* Trending price drops */}
-        <section className="py-16 bg-surface-container-low/50">
+        <section className={cm.cn(cm.sp('py', 16), cm.bgColor('surface-container-low', 50))}>
           <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6))}>
             <div className={cm.cn(cm.flex({ justify: 'between', align: 'end' }), cm.sp('mb', 8))}>
               <div>
@@ -223,13 +338,18 @@ export function Landing() {
               </div>
               <Link to="/deals" className={cnViewAll()}>
                 {t('landing.viewAll', {}, { defaultValue: 'View all' })}
-                <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                   arrow_forward
                 </span>
               </Link>
             </div>
             <div
-              className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(4),
+              )}
             >
               {DEMO_PRODUCTS.map((product) => (
                 <ProductPriceCard key={product.id} product={product} linked={false} />
@@ -256,32 +376,69 @@ export function Landing() {
               )}
             </p>
           </div>
-          <div className="relative grid grid-cols-1 md:grid-cols-3 gap-12">
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.gap(12),
+            )}
+          >
             <div
-              className={
-                'hidden md:block absolute top-12 left-1/6 right-1/6 h-px bg-surface-variant opacity-50 z-0'
-              }
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'md' }).display('block'),
+                cm.position('absolute'),
+                cm.offset('top', 12),
+                cm.offset('left', '1/6'),
+                cm.offset('right', '1/6'),
+                cm.h('px'),
+                cm.bgColor('surface-variant'),
+                cm.opacity(50),
+                cm.zIndex(0),
+              )}
               aria-hidden="true"
             />
             {METHODOLOGY.map((step, i) => (
               <div
                 key={step.key}
-                className={'relative z-10 flex flex-col items-center text-center'}
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.zIndex(10),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
+                  cm.textAlign('center'),
+                )}
               >
                 <div
-                  className={
-                    'w-24 h-24 rounded-full bg-surface-container-lowest shadow-[0_8px_32px_var(--shadow-tint)] flex items-center justify-center mb-6'
-                  }
+                  className={cm.cn(
+                    cm.w(24),
+                    cm.h(24),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow({ x: 0, y: 8, blur: 32, color: { var: '--shadow-tint' } }),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.sp('mb', 6),
+                  )}
                   aria-hidden="true"
                 >
                   <div
                     className={cm.cn(
-                      'w-16 h-16 rounded-full flex items-center justify-center',
+                      cm.w(16),
+                      cm.h(16),
+                      cm.cornerRadius('full'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
                       step.tint,
                     )}
                   >
                     <span
-                      className={'material-symbols-outlined text-3xl'}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
                       {step.icon}
@@ -306,7 +463,7 @@ export function Landing() {
         </section>
 
         {/* Built for precision bento */}
-        <section className="py-24 bg-surface-container-low">
+        <section className={cm.cn(cm.sp('py', 24), cm.bgColor('surface-container-low'))}>
           <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6))}>
             <div className={cm.sp('mb', 12)}>
               <h2 className={cnH2Big()} style={{ fontFamily: 'var(--font-headline)' }}>
@@ -320,7 +477,14 @@ export function Landing() {
                 )}
               </p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.gap(6),
+              )}
+            >
               {/* Historical price graphs */}
               <div className={cnBentoCard()}>
                 <div className={cnBentoIcon()}>
@@ -348,20 +512,60 @@ export function Landing() {
                   )}
                 </p>
                 <div
-                  className={
-                    'h-32 bg-surface-container rounded-lg relative overflow-hidden flex items-end px-4 pb-4'
-                  }
+                  className={cm.cn(
+                    cm.h(32),
+                    cm.bgColor('surface-container'),
+                    cm.cornerRadius('lg'),
+                    cm.position('relative'),
+                    cm.overflow('hidden'),
+                    cm.display('flex'),
+                    cm.alignItems('end'),
+                    cm.sp('px', 4),
+                    cm.sp('pb', 4),
+                  )}
                   aria-hidden="true"
                 >
-                  <div className={'w-full flex items-end gap-1 h-full pt-8'}>
+                  <div
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.display('flex'),
+                      cm.alignItems('end'),
+                      cm.gap(1),
+                      cm.h('full'),
+                      cm.sp('pt', 8),
+                    )}
+                  >
                     {HISTORY_BARS.map((bar, i) => (
-                      <div key={i} className={cm.cn('w-1/6 rounded-t', bar.h, bar.tint)} />
-                    ))}
-                    <div className={'w-1/6 bg-secondary/80 rounded-t h-[20%] relative'}>
                       <div
-                        className={
-                          'absolute -top-3 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-secondary'
-                        }
+                        key={i}
+                        className={cm.cn(
+                          cm.w('1/6'),
+                          cm.cornerRadius('default', 'top'),
+                          bar.h,
+                          bar.tint,
+                        )}
+                      />
+                    ))}
+                    <div
+                      className={cm.cn(
+                        cm.w('1/6'),
+                        cm.bgColor('secondary', 80),
+                        cm.cornerRadius('default', 'top'),
+                        cm.h({ percent: 20 }),
+                        cm.position('relative'),
+                      )}
+                    >
+                      <div
+                        className={cm.cn(
+                          cm.position('absolute'),
+                          cm.offset('top', -3),
+                          cm.offset('left', '1/2'),
+                          cm.translateX('-1/2'),
+                          cm.w(2),
+                          cm.h(2),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('secondary'),
+                        )}
                       />
                     </div>
                   </div>
@@ -388,16 +592,32 @@ export function Landing() {
                     },
                   )}
                 </p>
-                <div className={'bg-surface-container rounded-lg p-4 flex items-center gap-4'}>
+                <div
+                  className={cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.cornerRadius('lg'),
+                    cm.sp('p', 4),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(4),
+                  )}
+                >
                   <div
-                    className={
-                      'w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center shrink-0'
-                    }
+                    className={cm.cn(
+                      cm.w(10),
+                      cm.h(10),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.flexShrink(0),
+                    )}
                     aria-hidden="true"
                   >
-                    <span className={'material-symbols-outlined text-tertiary'}>mail</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textColor('tertiary'))}>mail</span>
                   </div>
-                  <div className={'flex-1 min-w-0'}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <div className={cnAlertTitle()}>
                       {t(
                         'landing.precision.alerts.rowTitle',
@@ -474,11 +694,35 @@ export function Landing() {
         </section>
 
         {/* Stats band */}
-        <section className="py-20 bg-inverse-surface text-inverse-on-surface">
+        <section
+          className={cm.cn(
+            cm.sp('py', 20),
+            cm.bgColor('inverse-surface'),
+            cm.textColor('inverse-on-surface'),
+          )}
+        >
           <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6))}>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:divide-x md:divide-inverse-on-surface/10">
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.when({ from: 'md' }).gridColumns(4),
+                cm.gap(8),
+                cm.when({ from: 'md' }).divider('x'),
+                cm.when({ from: 'md' }).dividerColor('inverse-on-surface', 10),
+              )}
+            >
               {STATS.map((stat) => (
-                <div key={stat.key} className={'flex flex-col items-center text-center px-4'}>
+                <div
+                  key={stat.key}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('center'),
+                    cm.textAlign('center'),
+                    cm.sp('px', 4),
+                  )}
+                >
                   <div
                     className={cnStatValue(stat.tint)}
                     style={{ fontFamily: 'var(--font-headline)' }}
@@ -498,9 +742,16 @@ export function Landing() {
         <section className={cnCtaSection()}>
           <div className={cnCtaCard()}>
             <div
-              className={
-                'absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary-deep to-primary'
-              }
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('top', 0),
+                cm.offset('left', 0),
+                cm.w('full'),
+                cm.h(2),
+                cm.gradientDirection('r'),
+                cm.gradientFrom('primary-deep'),
+                cm.gradientTo('primary'),
+              )}
               aria-hidden="true"
             />
             <h2 className={cnH2Big()} style={{ fontFamily: 'var(--font-headline)' }}>
@@ -563,44 +814,243 @@ export function Landing() {
 /* — class strings (kept as named constants to stay under Tailwind's scanner) — */
 
 const cnHeroH1 = () =>
-  'text-5xl md:text-7xl font-bold tracking-tight text-on-surface mb-6 leading-tight'
-const cnHeroSub = () => 'text-on-surface-variant text-lg md:text-xl max-w-2xl mb-12 leading-relaxed'
+  getClassMap().cn(
+    getClassMap().textSize('5xl'),
+    getClassMap().when({ from: 'md' }).textSize('7xl'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().letterSpacing('tight'),
+    getClassMap().textColor('on-surface'),
+    getClassMap().sp('mb', 6),
+    getClassMap().lineHeight('tight'),
+  )
+const cnHeroSub = () =>
+  getClassMap().cn(
+    getClassMap().textColor('on-surface-variant'),
+    getClassMap().textSize('lg'),
+    getClassMap().when({ from: 'md' }).textSize('xl'),
+    getClassMap().maxW('2xl'),
+    getClassMap().sp('mb', 12),
+    getClassMap().lineHeight('relaxed'),
+  )
 const cnSearchWrap = () => 'w-full max-w-3xl relative group'
 const cnSearchBar = () =>
-  'relative bg-surface-container-lowest rounded-full p-2 flex items-center shadow-[0_8px_32px_var(--shadow-tint)] focus-within:bg-surface-bright focus-within:ring-2 focus-within:ring-primary/30 transition-all'
+  getClassMap().cn(
+    getClassMap().position('relative'),
+    getClassMap().bgColor('surface-container-lowest'),
+    getClassMap().cornerRadius('full'),
+    getClassMap().sp('p', 2),
+    getClassMap().display('flex'),
+    getClassMap().alignItems('center'),
+    getClassMap().shadow({ x: 0, y: 8, blur: 32, color: { var: '--shadow-tint' } }),
+    getClassMap().when({ on: 'focus-within' }).bgColor('surface-bright'),
+    getClassMap().when({ on: 'focus-within' }).ring(2),
+    getClassMap().when({ on: 'focus-within' }).ringColor('primary', 30),
+    getClassMap().transition('all'),
+  )
 const cnSearchIcon = () => 'material-symbols-outlined text-primary ml-4 mr-2'
 const cnSearchInput = () =>
-  'flex-1 min-w-0 bg-transparent outline-none border-none text-on-background text-lg py-3 placeholder:text-on-surface-variant/60'
+  getClassMap().cn(
+    getClassMap().flexFactor(1),
+    getClassMap().minW(0),
+    getClassMap().bgColor('transparent'),
+    getClassMap().outline('none'),
+    getClassMap().borderStyle('none'),
+    getClassMap().textColor('on-background'),
+    getClassMap().textSize('lg'),
+    getClassMap().sp('py', 3),
+    getClassMap().when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+  )
 const cnSearchButton = () =>
-  'bg-gradient-to-br from-primary-deep to-primary text-on-primary px-6 sm:px-8 py-3 rounded-full font-medium hover:shadow-md transition-shadow shrink-0'
+  getClassMap().cn(
+    getClassMap().gradientDirection('br'),
+    getClassMap().gradientFrom('primary-deep'),
+    getClassMap().gradientTo('primary'),
+    getClassMap().textColor('on-primary'),
+    getClassMap().sp('px', 6),
+    getClassMap().when({ from: 'sm' }).sp('px', 8),
+    getClassMap().sp('py', 3),
+    getClassMap().cornerRadius('full'),
+    getClassMap().fontWeight('medium'),
+    getClassMap().when({ on: 'hover' }).shadow('md'),
+    getClassMap().transition('shadow'),
+    getClassMap().flexShrink(0),
+  )
 const cnVerifiedRow = () =>
-  'mt-10 flex items-center gap-2 text-sm text-on-surface-variant font-medium'
-const cnH2 = () => 'text-2xl font-bold text-on-surface'
-const cnH2Big = () => 'text-3xl md:text-4xl font-bold text-on-surface mb-4'
-const cnSub = () => 'text-on-surface-variant mt-1'
+  getClassMap().cn(
+    getClassMap().sp('mt', 10),
+    getClassMap().display('flex'),
+    getClassMap().alignItems('center'),
+    getClassMap().gap(2),
+    getClassMap().textSize('sm'),
+    getClassMap().textColor('on-surface-variant'),
+    getClassMap().fontWeight('medium'),
+  )
+const cnH2 = () =>
+  getClassMap().cn(
+    getClassMap().textSize('2xl'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().textColor('on-surface'),
+  )
+const cnH2Big = () =>
+  getClassMap().cn(
+    getClassMap().textSize('3xl'),
+    getClassMap().when({ from: 'md' }).textSize('4xl'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().textColor('on-surface'),
+    getClassMap().sp('mb', 4),
+  )
+const cnSub = () =>
+  getClassMap().cn(getClassMap().textColor('on-surface-variant'), getClassMap().sp('mt', 1))
 const cnViewAll = () =>
-  'text-tertiary font-medium hover:text-primary transition-colors flex items-center gap-1'
-const cnMethodSection = () => 'py-24 max-w-7xl mx-auto px-6'
-const cnMethodHead = () => 'text-center mb-16'
-const cnH3 = () => 'text-xl font-bold text-on-surface mb-3'
-const cnBody = () => 'text-on-surface-variant leading-relaxed'
+  getClassMap().cn(
+    getClassMap().textColor('tertiary'),
+    getClassMap().fontWeight('medium'),
+    getClassMap().when({ on: 'hover' }).textColor('primary'),
+    getClassMap().transition('colors'),
+    getClassMap().display('flex'),
+    getClassMap().alignItems('center'),
+    getClassMap().gap(1),
+  )
+const cnMethodSection = () =>
+  getClassMap().cn(
+    getClassMap().sp('py', 24),
+    getClassMap().maxW('7xl'),
+    getClassMap().sp('mx', 'auto'),
+    getClassMap().sp('px', 6),
+  )
+const cnMethodHead = () =>
+  getClassMap().cn(getClassMap().textAlign('center'), getClassMap().sp('mb', 16))
+const cnH3 = () =>
+  getClassMap().cn(
+    getClassMap().textSize('xl'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().textColor('on-surface'),
+    getClassMap().sp('mb', 3),
+  )
+const cnBody = () =>
+  getClassMap().cn(
+    getClassMap().textColor('on-surface-variant'),
+    getClassMap().lineHeight('relaxed'),
+  )
 const cnBentoCard = () =>
-  'bg-surface-container-lowest rounded-xl p-8 shadow-[0_4px_24px_var(--shadow-tint-soft)] hover:shadow-[0_8px_32px_var(--shadow-tint)] transition-shadow duration-300'
+  getClassMap().cn(
+    getClassMap().bgColor('surface-container-lowest'),
+    getClassMap().cornerRadius('xl'),
+    getClassMap().sp('p', 8),
+    getClassMap().shadow({ x: 0, y: 4, blur: 24, color: { var: '--shadow-tint-soft' } }),
+    getClassMap()
+      .when({ on: 'hover' })
+      .shadow({ x: 0, y: 8, blur: 32, color: { var: '--shadow-tint' } }),
+    getClassMap().transition('shadow'),
+    getClassMap().duration(300),
+  )
 const cnBentoIcon = () =>
-  'w-12 h-12 rounded-lg bg-surface-container flex items-center justify-center text-on-surface mb-6'
-const cnAlertTitle = () => 'text-sm font-bold text-on-surface truncate'
-const cnAlertSub = () => 'text-xs text-on-surface-variant mt-1 truncate'
-const cnStatValue = (tint: string) => `text-4xl md:text-5xl font-bold tabular-nums mb-2 ${tint}`
-const cnStatLabel = () => 'text-sm text-inverse-on-surface/70 font-medium tracking-wide uppercase'
-const cnCtaSection = () => 'py-32 px-6'
+  getClassMap().cn(
+    getClassMap().w(12),
+    getClassMap().h(12),
+    getClassMap().cornerRadius('lg'),
+    getClassMap().bgColor('surface-container'),
+    getClassMap().display('flex'),
+    getClassMap().alignItems('center'),
+    getClassMap().justifyContent('center'),
+    getClassMap().textColor('on-surface'),
+    getClassMap().sp('mb', 6),
+  )
+const cnAlertTitle = () =>
+  getClassMap().cn(
+    getClassMap().textSize('sm'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().textColor('on-surface'),
+    getClassMap().textTruncate,
+  )
+const cnAlertSub = () =>
+  getClassMap().cn(
+    getClassMap().textSize('xs'),
+    getClassMap().textColor('on-surface-variant'),
+    getClassMap().sp('mt', 1),
+    getClassMap().textTruncate,
+  )
+const cnStatValue = (tint: string) =>
+  [
+    getClassMap().textSize('4xl'),
+    getClassMap().when({ from: 'md' }).textSize('5xl'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().tabularNumbers,
+    getClassMap().sp('mb', 2),
+    tint,
+  ].join(' ')
+const cnStatLabel = () =>
+  getClassMap().cn(
+    getClassMap().textSize('sm'),
+    getClassMap().textColor('inverse-on-surface', 70),
+    getClassMap().fontWeight('medium'),
+    getClassMap().letterSpacing('wide'),
+    getClassMap().textTransform('uppercase'),
+  )
+const cnCtaSection = () => getClassMap().cn(getClassMap().sp('py', 32), getClassMap().sp('px', 6))
 const cnCtaCard = () =>
-  'max-w-3xl mx-auto bg-surface-container-lowest rounded-3xl p-10 md:p-16 text-center shadow-[0_8px_32px_var(--shadow-tint)] relative overflow-hidden'
-const cnCtaSub = () => 'text-on-surface-variant mb-10 text-lg'
-const cnCtaForm = () => 'flex flex-col sm:flex-row gap-4 max-w-xl mx-auto'
+  getClassMap().cn(
+    getClassMap().maxW('3xl'),
+    getClassMap().sp('mx', 'auto'),
+    getClassMap().bgColor('surface-container-lowest'),
+    getClassMap().cornerRadius('3xl'),
+    getClassMap().sp('p', 10),
+    getClassMap().when({ from: 'md' }).sp('p', 16),
+    getClassMap().textAlign('center'),
+    getClassMap().shadow({ x: 0, y: 8, blur: 32, color: { var: '--shadow-tint' } }),
+    getClassMap().position('relative'),
+    getClassMap().overflow('hidden'),
+  )
+const cnCtaSub = () =>
+  getClassMap().cn(
+    getClassMap().textColor('on-surface-variant'),
+    getClassMap().sp('mb', 10),
+    getClassMap().textSize('lg'),
+  )
+const cnCtaForm = () =>
+  getClassMap().cn(
+    getClassMap().display('flex'),
+    getClassMap().flexDirection('col'),
+    getClassMap().when({ from: 'sm' }).flexDirection('row'),
+    getClassMap().gap(4),
+    getClassMap().maxW('xl'),
+    getClassMap().sp('mx', 'auto'),
+  )
 const cnCtaInput = () =>
-  'flex-1 min-w-0 bg-surface-container-highest rounded-xl px-6 py-4 text-on-surface outline-none focus:ring-2 focus:ring-primary/50 transition-shadow'
+  getClassMap().cn(
+    getClassMap().flexFactor(1),
+    getClassMap().minW(0),
+    getClassMap().bgColor('surface-container-highest'),
+    getClassMap().cornerRadius('xl'),
+    getClassMap().sp('px', 6),
+    getClassMap().sp('py', 4),
+    getClassMap().textColor('on-surface'),
+    getClassMap().outline('none'),
+    getClassMap().when({ on: 'focus' }).ring(2),
+    getClassMap().when({ on: 'focus' }).ringColor('primary', 50),
+    getClassMap().transition('shadow'),
+  )
 const cnCtaButton = () =>
-  'bg-gradient-to-br from-primary-deep to-primary text-on-primary px-8 py-4 rounded-xl font-bold hover:shadow-lg hover:shadow-primary/20 transition-all active:scale-95 whitespace-nowrap'
-const cnCtaNote = () => 'text-xs text-on-surface-variant mt-4'
+  getClassMap().cn(
+    getClassMap().gradientDirection('br'),
+    getClassMap().gradientFrom('primary-deep'),
+    getClassMap().gradientTo('primary'),
+    getClassMap().textColor('on-primary'),
+    getClassMap().sp('px', 8),
+    getClassMap().sp('py', 4),
+    getClassMap().cornerRadius('xl'),
+    getClassMap().fontWeight('bold'),
+    getClassMap().when({ on: 'hover' }).shadow('lg'),
+    getClassMap().when({ on: 'hover' }).shadowColor('primary', 20),
+    getClassMap().transition('all'),
+    getClassMap().when({ on: 'active' }).scale(95),
+    getClassMap().whiteSpace('nowrap'),
+  )
+const cnCtaNote = () =>
+  getClassMap().cn(
+    getClassMap().textSize('xs'),
+    getClassMap().textColor('on-surface-variant'),
+    getClassMap().sp('mt', 4),
+  )
 
 export default Landing

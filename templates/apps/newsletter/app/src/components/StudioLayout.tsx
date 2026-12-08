@@ -53,12 +53,29 @@ export function StudioLayout() {
   const navItemActive = cm.cn(
     cm.flex({ align: 'center' }),
     cm.sp('px', 3),
-    'gap-3 py-2.5 text-[var(--color-status-published)] dark:text-secondary-container bg-surface-container-lowest rounded-lg shadow-sm border-l-4 border-primary transition-transform',
+    cm.gap(3),
+    cm.sp('py', 2.5),
+    cm.textColor({ var: '--color-status-published' }),
+    cm.when({ dark: true }).textColor('secondary-container'),
+    cm.bgColor('surface-container-lowest'),
+    cm.cornerRadius('lg'),
+    cm.shadow('sm'),
+    cm.borderWidth(4, 'left'),
+    cm.borderColor('primary'),
+    cm.transition('transform'),
   )
   const navItemInactive = cm.cn(
     cm.flex({ align: 'center' }),
     cm.sp('px', 3),
-    'gap-3 py-2.5 border-l-4 border-transparent text-on-surface-variant hover:bg-surface-container rounded-lg transition-all duration-300',
+    cm.gap(3),
+    cm.sp('py', 2.5),
+    cm.borderWidth(4, 'left'),
+    cm.borderColor('transparent'),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).bgColor('surface-container'),
+    cm.cornerRadius('lg'),
+    cm.transition('all'),
+    cm.duration(300),
   )
 
   // ONE nav element for both breakpoints — the Sidebar and the Drawer receive
@@ -88,7 +105,9 @@ export function StudioLayout() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                "font-['Inter'] tracking-wide uppercase",
+                cm.fontFamily('Inter'),
+                cm.letterSpacing('wide'),
+                cm.textTransform('uppercase'),
               )}
             >
               {t(item.key, {}, { defaultValue: item.fallback })}
@@ -115,7 +134,12 @@ export function StudioLayout() {
         cm.roundedFull,
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'bg-primary text-on-primary uppercase tracking-widest hover:bg-primary-container transition-all',
+        cm.bgColor('primary'),
+        cm.textColor('on-primary'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.when({ on: 'hover' }).bgColor('primary-container'),
+        cm.transition('all'),
       )}
       data-mol-id="topnav-new-issue"
     >
@@ -133,7 +157,14 @@ export function StudioLayout() {
     (user as { email?: string } | null)?.email ||
     t('nav.editor', {}, { defaultValue: 'Editor' })
   const footer = (
-    <div className={cm.cn(cm.sp('pt', 4), 'mt-auto border-t border-outline-variant/10')}>
+    <div
+      className={cm.cn(
+        cm.sp('pt', 4),
+        cm.sp('mt', 'auto'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 10),
+      )}
+    >
       <div
         className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4), cm.sp('px', 2))}
       >
@@ -143,17 +174,22 @@ export function StudioLayout() {
             cm.h(10),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'overflow-hidden bg-primary text-on-primary font-bold',
+            cm.overflow('hidden'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('bold'),
           )}
           aria-hidden="true"
         >
           {displayName.charAt(0).toUpperCase()}
         </div>
         <div className={cm.flex({ direction: 'col' })}>
-          <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-on-surface')}>
+          <span
+            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+          >
             {displayName}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('nav.editor', {}, { defaultValue: 'Editor' })}
           </span>
         </div>
@@ -166,7 +202,11 @@ export function StudioLayout() {
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.w('full'),
-          'text-left text-on-surface-variant hover:text-error transition-colors rounded-lg',
+          cm.textAlign('left'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('error'),
+          cm.transition('colors'),
+          cm.cornerRadius('lg'),
         )}
         onClick={() => void handleSignOut()}
       >
@@ -175,7 +215,8 @@ export function StudioLayout() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('sideNavBar.signOut', {}, { defaultValue: 'Sign Out' })}
@@ -189,7 +230,12 @@ export function StudioLayout() {
   // TopBar returns null above it).
   const brand = (
     <SafeLink
-      className={cm.cn(cm.textSize('2xl'), "font-['Newsreader'] font-black text-on-background")}
+      className={cm.cn(
+        cm.textSize('2xl'),
+        cm.fontFamily('Newsreader'),
+        cm.fontWeight('black'),
+        cm.textColor('on-background'),
+      )}
       to="/dashboard"
     >
       {t('sideNavBar.dispatch', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -204,7 +250,12 @@ export function StudioLayout() {
         className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }), cm.w('full'))}
       >
         {newIssueButton}
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'text-on-surface-variant')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <ThemeToggle />
           <UserMenu dataMolId="topnav-account" />
         </div>
@@ -236,7 +287,9 @@ export function StudioLayout() {
           <span
             className={cm.cn(
               cm.textSize('2xl'),
-              "font-['Newsreader'] font-black text-on-background",
+              cm.fontFamily('Newsreader'),
+              cm.fontWeight('black'),
+              cm.textColor('on-background'),
             )}
           >
             {t('sideNavBar.dispatch', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}

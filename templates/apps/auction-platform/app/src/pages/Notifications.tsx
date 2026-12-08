@@ -156,10 +156,24 @@ export function Notifications() {
     >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div className={cm.stack(2)}>
-          <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('notificationsPage.eyebrow', {}, { defaultValue: 'Activity center' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -175,7 +189,12 @@ export function Notifications() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 2),
-            'rounded-full border border-outline-variant text-sm font-semibold hover:bg-surface-container-low',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
           )}
           onClick={handleMarkAllRead}
           disabled={marking || unreadCount === 0}
@@ -200,7 +219,14 @@ export function Notifications() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-full text-xs font-bold uppercase tracking-widest border text-white border-transparent',
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.textColor('white'),
+                  cm.borderColor('transparent'),
                 )}
                 style={{
                   background:
@@ -219,8 +245,16 @@ export function Notifications() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-full text-xs font-bold uppercase tracking-widest border transition-colors',
-                'border-outline-variant text-on-surface-variant hover:text-on-surface',
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.borderWidth(),
+                cm.transition('colors'),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
               {label}
@@ -234,7 +268,7 @@ export function Notifications() {
           {t('notificationsPage.loading', {}, { defaultValue: 'Loading notifications…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : filtered.length === 0 ? (
         <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textMuted)}>
           {t('notificationsPage.empty', {}, { defaultValue: 'No notifications yet.' })}
@@ -246,7 +280,10 @@ export function Notifications() {
               <h2
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-bold uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -258,7 +295,7 @@ export function Notifications() {
                   },
                 )}
               </h2>
-              <div className={cm.cn('space-y-3')}>
+              <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                 {groupItems.map((n) => (
                   <NotificationRow
                     key={n.id}
@@ -278,22 +315,38 @@ export function Notifications() {
 
       {/* Preferences + account — the design's sidebar cards, kept as real
           surfaces: preferences live in Settings; identity comes from /api/me. */}
-      <section className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.gap(6),
+        )}
+      >
         <article
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'rounded-xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <h3 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h3
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t(
               'notificationsPage.preferencesHeading',
               {},
               { defaultValue: 'Notification Preferences' },
             )}
           </h3>
-          <ul className={cm.cn(cm.stack(2), 'text-sm')}>
+          <ul className={cm.cn(cm.stack(2), cm.textSize('sm'))}>
             {(['outbid', 'ending', 'won'] as const).map((kind) => {
               const on = me?.notifyPrefs ? me.notifyPrefs[kind] !== false : true
               return (
@@ -301,13 +354,23 @@ export function Notifications() {
                   key={kind}
                   className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}
                 >
-                  <span className={cm.cn('font-semibold capitalize text-on-surface')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.textTransform('capitalize'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {t(`settings.notify.${kind}`, {}, { defaultValue: kind.replace('_', ' ') })}
                   </span>
                   <span
                     className={cm.cn(
                       cm.sp('px', 2),
-                      'rounded-full text-[10px] font-black uppercase tracking-widest',
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{
                       background: on
@@ -327,7 +390,12 @@ export function Notifications() {
           <Link
             to="/settings#notifications"
             data-mol-id="notifications-manage-preferences"
-            className={cm.cn('text-sm font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('notificationsPage.managePreferences', {}, { defaultValue: 'Manage preferences →' })}
           </Link>
@@ -337,15 +405,24 @@ export function Notifications() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(3),
-            'rounded-xl bg-surface border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <h3 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+          <h3
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('notificationsPage.accountHeading', {}, { defaultValue: 'Account' })}
           </h3>
           {me ? (
             <div className={cm.cn(cm.stack(1))}>
-              <p className={cm.cn('font-bold text-on-surface')}>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                 {me.name || me.username || me.email || APP_NAME}
               </p>
               {me.username ? (
@@ -363,7 +440,12 @@ export function Notifications() {
           <Link
             to="/settings"
             data-mol-id="notifications-manage-account"
-            className={cm.cn('text-sm font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('notificationsPage.manageAccount', {}, { defaultValue: 'Manage account →' })}
           </Link>

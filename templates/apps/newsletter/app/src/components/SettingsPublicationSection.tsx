@@ -81,13 +81,13 @@ function SettingsPublicationSection() {
   return (
     <section
       data-mol-id="settings-publication-section"
-      className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}
+      className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
     >
       <div className={cm.sp('mb', 6)}>
-        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}>
           {t('settingsPublication.title', {}, { defaultValue: 'Publication' })}
         </h3>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'settingsPublication.subtitle',
             {},
@@ -95,11 +95,17 @@ function SettingsPublicationSection() {
           )}
         </p>
       </div>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'md' }).gridColumns(2))}
+      >
         <div>
           <label
             htmlFor="publication-name"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('settingsPublication.publicationName', {}, { defaultValue: 'Publication name' })}
           </label>
@@ -111,7 +117,13 @@ function SettingsPublicationSection() {
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'mt-2 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary outline-none',
+              cm.sp('mt', 2),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
               cm.textSize('sm'),
             )}
             value={publicationName}
@@ -121,7 +133,11 @@ function SettingsPublicationSection() {
         <div>
           <label
             htmlFor="publication-from-name"
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('settingsPublication.fromName', {}, { defaultValue: 'From name' })}
           </label>
@@ -133,7 +149,13 @@ function SettingsPublicationSection() {
               cm.w('full'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'mt-2 rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary outline-none',
+              cm.sp('mt', 2),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
               cm.textSize('sm'),
             )}
             value={fromName}
@@ -141,7 +163,7 @@ function SettingsPublicationSection() {
           />
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'mt-6')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('mt', 6))}>
         <button
           type="button"
           data-mol-id="settings-publication-save"
@@ -152,7 +174,10 @@ function SettingsPublicationSection() {
             cm.roundedFull,
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary hover:bg-primary-container disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
           onClick={() => void handleSave()}
         >
@@ -165,7 +190,9 @@ function SettingsPublicationSection() {
             role="status"
             className={cm.cn(
               cm.textSize('xs'),
-              message.type === 'success' ? 'text-[var(--color-status-published)]' : 'text-error',
+              message.type === 'success'
+                ? cm.textColor({ var: '--color-status-published' })
+                : cm.textColor('error'),
             )}
           >
             {message.text}

@@ -31,16 +31,23 @@ function ModuleProgressCard({
   return (
     <div
       className={cm.cn(
-        'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10 overflow-hidden',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.overflow('hidden'),
       )}
     >
       <div
         className={cm.cn(
           cm.sp('p', 6),
-          'border-b border-outline-variant/10 bg-surface-container-low',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 10),
+          cm.bgColor('surface-container-low'),
         )}
       >
-        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'font-headline')}>
+        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.fontFamily('headline'))}>
           {t(
             'moduleProgressCard.heading',
             {
@@ -56,7 +63,9 @@ function ModuleProgressCard({
             { defaultValue: '{{title}} Progress' },
           )}
         </h3>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-foreground-secondary')}>
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('foreground-secondary'))}
+        >
           {module?.description ??
             t(
               'moduleProgressCard.fallbackDescription',
@@ -80,7 +89,8 @@ function ModuleProgressCard({
                           cm.h(6),
                           cm.flex({ align: 'center', justify: 'center' }),
                           cm.roundedFull,
-                          'bg-primary text-on-primary',
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
                         )
                       : lesson.completed
                         ? cm.cn(
@@ -88,19 +98,21 @@ function ModuleProgressCard({
                             cm.h(6),
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.roundedFull,
-                            'bg-success-light text-success',
+                            cm.bgColor('success-light'),
+                            cm.textColor('success'),
                           )
                         : cm.cn(
                             cm.w(6),
                             cm.h(6),
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.roundedFull,
-                            'bg-surface-secondary text-foreground-tertiary',
+                            cm.bgColor('surface-secondary'),
+                            cm.textColor('foreground-tertiary'),
                           )
                   }
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[16px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                     style={
                       lesson.completed && !isActive
                         ? { fontVariationSettings: "'FILL' 1" }
@@ -113,8 +125,8 @@ function ModuleProgressCard({
                 <span
                   className={
                     isActive
-                      ? cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-primary')
-                      : cm.cn(cm.textSize('sm'), 'text-foreground-secondary')
+                      ? cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('primary'))
+                      : cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))
                   }
                 >
                   {t(
@@ -129,12 +141,20 @@ function ModuleProgressCard({
               ? cm.cn(
                   cm.flex({ align: 'center', gap: 3 }),
                   cm.sp('p', 3),
-                  'rounded-xl bg-primary/5 border border-primary/10 group',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 5),
+                  cm.borderWidth(),
+                  cm.borderColor('primary', undefined, 10),
+                  'group',
                 )
               : cm.cn(
                   cm.flex({ align: 'center', gap: 3 }),
                   cm.sp('p', 3),
-                  'rounded-xl hover:bg-surface-secondary transition-colors cursor-pointer group',
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.transition('colors'),
+                  cm.cursor('pointer'),
+                  'group',
                 )
             return isLocked ? (
               <div
@@ -143,7 +163,9 @@ function ModuleProgressCard({
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 3 }),
                   cm.sp('p', 3),
-                  'rounded-xl opacity-50 cursor-not-allowed',
+                  cm.cornerRadius('xl'),
+                  cm.opacity(50),
+                  cm.cursor('not-allowed'),
                 )}
               >
                 {rowContent}
@@ -161,7 +183,12 @@ function ModuleProgressCard({
           })}
         </div>
         <div
-          className={cm.cn(cm.sp('mt', 8), cm.sp('pt', 6), 'border-t border-outline-variant/10')}
+          className={cm.cn(
+            cm.sp('mt', 8),
+            cm.sp('pt', 6),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 10),
+          )}
         >
           <Link
             className={cm.cn(
@@ -169,7 +196,16 @@ function ModuleProgressCard({
               cm.sp('py', 4),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary rounded-xl shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all group',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('xl'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('all'),
+              'group',
             )}
             data-mol-id="btn-next-lesson"
             to={`/course/${courseId}/lesson/${nextLessonId}`}
@@ -177,7 +213,9 @@ function ModuleProgressCard({
             {t('moduleProgressCard.nextLesson', {}, { defaultValue: 'Next Lesson' })}
             <span
               className={cm.cn(
-                'material-symbols-outlined group-hover:translate-x-1 transition-transform',
+                cm.iconGlyphFont,
+                cm.when({ group: 'hover' }).translateX(1),
+                cm.transition('transform'),
               )}
             >
               arrow_forward

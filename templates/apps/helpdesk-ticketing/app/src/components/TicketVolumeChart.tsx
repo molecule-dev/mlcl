@@ -63,7 +63,13 @@ function TicketVolumeChart({ tickets = [], loading = false }: TicketVolumeChartP
 
   return (
     <section
-      className={cm.cn('bg-surface-container-lowest rounded-xl editorial-shadow p-4 md:p-8')}
+      className={cm.cn(
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        'editorial-shadow',
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
+      )}
       data-mol-id="ticket-volume-chart"
     >
       <div
@@ -72,17 +78,17 @@ function TicketVolumeChart({ tickets = [], loading = false }: TicketVolumeChartP
           cm.sp('mb', 8),
         )}
       >
-        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+        <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
           {t('ticketVolumeChart.title', {}, { defaultValue: 'Ticket Volume' })}
         </h3>
         <div className={cm.flex({ align: 'center', wrap: 'wrap', gap: 4 })}>
           <div className={cm.flex({ align: 'center', gap: 2 })}>
-            <div className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, 'bg-primary')}></div>
+            <div className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, cm.bgColor('primary'))}></div>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-foreground-secondary',
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t('ticketVolumeChart.incoming', {}, { defaultValue: 'Incoming' })}
@@ -90,13 +96,13 @@ function TicketVolumeChart({ tickets = [], loading = false }: TicketVolumeChartP
           </div>
           <div className={cm.flex({ align: 'center', gap: 2 })}>
             <div
-              className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, 'bg-secondary-container')}
+              className={cm.cn(cm.w(3), cm.h(3), cm.roundedFull, cm.bgColor('secondary-container'))}
             ></div>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-foreground-secondary',
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t('status.resolved', {}, { defaultValue: 'Resolved' })}
@@ -108,7 +114,11 @@ function TicketVolumeChart({ tickets = [], loading = false }: TicketVolumeChartP
         className={cm.cn(
           cm.h(48),
           cm.flex({ align: 'end', justify: 'between' }),
-          'gap-1 md:gap-4 px-1 md:px-2 overflow-hidden',
+          cm.gap(1),
+          cm.when({ from: 'md' }).gap(4),
+          cm.sp('px', 1),
+          cm.when({ from: 'md' }).sp('px', 2),
+          cm.overflow('hidden'),
         )}
         data-mol-id="ticket-volume-bars"
       >
@@ -121,7 +131,7 @@ function TicketVolumeChart({ tickets = [], loading = false }: TicketVolumeChartP
               className={cm.cn(
                 cm.flex1,
                 cm.flex({ direction: 'col', align: 'center', gap: 2 }),
-                'min-w-0',
+                cm.minW(0),
               )}
               data-mol-id="ticket-volume-bar"
               data-day={bucket.key}
@@ -132,7 +142,10 @@ function TicketVolumeChart({ tickets = [], loading = false }: TicketVolumeChartP
                 className={cm.cn(
                   cm.w('full'),
                   cm.h(32),
-                  'bg-surface-container-low rounded-t-lg relative overflow-hidden',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('lg', 'top'),
+                  cm.position('relative'),
+                  cm.overflow('hidden'),
                 )}
                 title={t(
                   'ticketVolumeChart.barTooltip',
@@ -146,16 +159,30 @@ function TicketVolumeChart({ tickets = [], loading = false }: TicketVolumeChartP
                 )}
               >
                 <div
-                  className={cm.cn(cm.w('full'), 'absolute bottom-0 bg-primary')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.position('absolute'),
+                    cm.offset('bottom', 0),
+                    cm.bgColor('primary'),
+                  )}
                   style={{ height: `${incomingPct}%` }}
                 ></div>
                 <div
-                  className={cm.cn(cm.w('full'), 'absolute bottom-0 bg-secondary-container/60')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.position('absolute'),
+                    cm.offset('bottom', 0),
+                    cm.bgColor('secondary-container', 60),
+                  )}
                   style={{ height: `${resolvedPct}%` }}
                 ></div>
               </div>
               <span
-                className={cm.cn(cm.fontWeight('bold'), 'text-[10px] text-foreground-tertiary')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('foreground-tertiary'),
+                )}
               >
                 {t(`common.${bucket.key}`, {}, { defaultValue: bucket.key.toUpperCase() })}
               </span>
@@ -168,7 +195,8 @@ function TicketVolumeChart({ tickets = [], loading = false }: TicketVolumeChartP
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 6),
-            'text-on-surface-variant text-center',
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
           )}
           data-mol-id="ticket-volume-loading"
         >

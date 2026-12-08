@@ -134,7 +134,9 @@ export function WeightTracking() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 1),
-              'rounded-full bg-surface-variant gap-1',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-variant'),
+              cm.gap(1),
             )}
           >
             {(['lb', 'kg'] as const).map((u) => (
@@ -156,10 +158,16 @@ export function WeightTracking() {
                   cm.sp('px', 4),
                   cm.sp('py', 1),
                   cm.textSize('sm'),
-                  'rounded-full transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   unit === u
-                    ? 'bg-surface text-primary font-semibold shadow-sm'
-                    : 'text-on-surface-variant font-medium',
+                    ? cm.cn(
+                        cm.bgColor('surface'),
+                        cm.textColor('primary'),
+                        cm.fontWeight('semibold'),
+                        cm.shadow('sm'),
+                      )
+                    : cm.cn(cm.textColor('on-surface-variant'), cm.fontWeight('medium')),
                 )}
               >
                 {u}
@@ -174,7 +182,9 @@ export function WeightTracking() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -186,7 +196,9 @@ export function WeightTracking() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-success-container text-on-success-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
           )}
           role="status"
         >
@@ -197,34 +209,56 @@ export function WeightTracking() {
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'bg-gradient-to-br from-primary-container to-surface rounded-2xl shadow-sm',
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary-container'),
+          cm.gradientTo('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
         )}
       >
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('nosh.weight.current', {}, { defaultValue: 'Current weight' })}
         </p>
         <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'sm' }), cm.sp('mt', 2))}>
-          <span className={cm.cn('text-6xl font-extrabold text-on-surface tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('6xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
+            )}
+          >
             {current ? current.value.toFixed(1) : '—'}
           </span>
           <span
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant uppercase tracking-widest',
+              cm.textColor('on-surface-variant'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {unit}
           </span>
         </div>
         {entries.length > 1 ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-success mt-2')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('success'),
+              cm.sp('mt', 2),
+            )}
+          >
             {t(
               'nosh.weight.delta',
               {
@@ -241,7 +275,7 @@ export function WeightTracking() {
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            className={cm.cn('w-full h-32 mt-6')}
+            className={cm.cn(cm.w('full'), cm.h(32), cm.sp('mt', 6))}
             aria-hidden="true"
           >
             <polyline
@@ -251,20 +285,27 @@ export function WeightTracking() {
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className={cm.cn('text-primary')}
+              className={cm.cn(cm.textColor('primary'))}
             />
             <polyline
               points={`0,100 ${points} 100,100`}
               fill="currentColor"
-              className={cm.cn('text-primary opacity-20')}
+              className={cm.cn(cm.textColor('primary'), cm.opacity(20))}
             />
           </svg>
         ) : null}
       </section>
 
-      <section className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-2xl shadow-sm')}>
+      <section
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
+      >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
-          <h3 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h3 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
             {t('nosh.weight.entriesTitle', {}, { defaultValue: 'Your entries' })}
           </h3>
           <button
@@ -277,10 +318,14 @@ export function WeightTracking() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'bg-accent text-on-accent rounded-full hover:bg-accent/90 transition-colors',
+              cm.bgColor('accent'),
+              cm.textColor('on-accent'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('accent', 90),
+              cm.transition('colors'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               {showLogForm ? 'close' : 'add'}
             </span>
             {showLogForm
@@ -298,7 +343,9 @@ export function WeightTracking() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('nosh.weight.input', { unit }, { defaultValue: 'Weight ({{unit}})' })}
@@ -314,7 +361,20 @@ export function WeightTracking() {
                 onChange={(e) => setNewWeight(e.target.value)}
                 placeholder={unit === 'lb' ? '170.0' : '77.0'}
                 className={cm.cn(
-                  'flex-1 h-11 px-4 rounded-xl bg-surface border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-on-surface tabular-nums outline-none',
+                  cm.flexFactor(1),
+                  cm.h(11),
+                  cm.sp('px', 4),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.transition('all'),
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
+                  cm.outline('none'),
                 )}
               />
               <button
@@ -323,7 +383,12 @@ export function WeightTracking() {
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.fontWeight('semibold'),
-                  'bg-accent text-on-accent rounded-full hover:bg-accent/90 transition-colors disabled:opacity-50',
+                  cm.bgColor('accent'),
+                  cm.textColor('on-accent'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('accent', 90),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -335,7 +400,7 @@ export function WeightTracking() {
         ) : null}
 
         {logs === null ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('nosh.weight.loading', {}, { defaultValue: 'Loading entries…' })}
           </p>
         ) : entries.length === 0 ? (
@@ -343,16 +408,20 @@ export function WeightTracking() {
             className={cm.cn(
               cm.sp('py', 6),
               cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-              'text-center',
+              cm.textAlign('center'),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-4xl text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('4xl'),
+                cm.textColor('on-surface-variant'),
+              )}
             >
               monitor_weight
             </span>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'nosh.weight.empty',
                 {},
@@ -362,7 +431,12 @@ export function WeightTracking() {
           </div>
         ) : (
           <ul
-            className={cm.cn(cm.flex({ direction: 'col' }), 'list-none divide-y divide-outline/30')}
+            className={cm.cn(
+              cm.flex({ direction: 'col' }),
+              cm.listStyle('none'),
+              cm.divider('y'),
+              cm.dividerColor('outline', 30),
+            )}
           >
             {entries.map((e) => (
               <li
@@ -370,15 +444,17 @@ export function WeightTracking() {
                 className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('py', 3))}
               >
                 <div>
-                  <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>{e.date}</p>
+                  <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
+                    {e.date}
+                  </p>
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
                       e.delta < 0
-                        ? 'text-success'
+                        ? cm.textColor('success')
                         : e.delta > 0
-                          ? 'text-error'
-                          : 'text-on-surface-variant',
+                          ? cm.textColor('error')
+                          : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {e.delta === 0
@@ -390,7 +466,8 @@ export function WeightTracking() {
                   className={cm.cn(
                     cm.textSize('lg'),
                     cm.fontWeight('bold'),
-                    'text-on-surface tabular-nums',
+                    cm.textColor('on-surface'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {e.value.toFixed(1)} {unit}

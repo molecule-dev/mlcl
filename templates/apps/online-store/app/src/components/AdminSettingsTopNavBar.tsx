@@ -26,7 +26,12 @@ function AdminSettingsTopNavBar() {
         // In-flow page header (AdminLayout's shared shell owns the sticky
         // chrome) — was `sticky top-0 z-50`, which would cover the shell's
         // own top bar when scrolled.
-        'bg-surface font-sans antialiased shadow-sm border-b border-border',
+        cm.bgColor('surface'),
+        cm.fontFamily('sans'),
+        cm.antialiased,
+        cm.shadow('sm'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
       )}
     >
       <div
@@ -39,8 +44,15 @@ function AdminSettingsTopNavBar() {
           cm.mxAuto,
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-8')}>
-          <Link className={cm.cn(cm.textSize('2xl'), 'font-black text-foreground')} to="/">
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(8))}>
+          <Link
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('black'),
+              cm.textColor('foreground'),
+            )}
+            to="/"
+          >
             {t(
               'adminSettingsTopNavBar.brandName',
               { appName: APP_NAME },
@@ -51,12 +63,18 @@ function AdminSettingsTopNavBar() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'hidden md:flex items-center gap-6',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.alignItems('center'),
+              cm.gap(6),
             )}
           >
             <Link
               className={cm.cn(
-                'text-foreground-secondary hover:text-success dark:hover:text-green-300 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('green-300'),
+                cm.transition('colors'),
               )}
               to="/"
             >
@@ -64,11 +82,16 @@ function AdminSettingsTopNavBar() {
             </Link>
           </nav>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4')}>
-          <div className={cm.cn(cm.w(64), 'relative')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(4))}>
+          <div className={cm.cn(cm.w(64), cm.position('relative'))}>
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               search
@@ -80,7 +103,12 @@ function AdminSettingsTopNavBar() {
                 cm.sp('pl', 10),
                 cm.sp('pr', 4),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-full focus:ring-2 focus:ring-green-500 transition-all',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
+                cm.transition('all'),
               )}
               placeholder={t(
                 'adminSettingsTopNavBar.searchPlaceholder',
@@ -93,14 +121,22 @@ function AdminSettingsTopNavBar() {
               onKeyDown={handleSearchKeyDown}
             />
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-4 text-foreground-secondary')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center' }),
+              cm.gap(4),
+              cm.textColor('foreground-secondary'),
+            )}
+          >
             <Link
               className={cm.cn(
                 cm.h(8),
                 cm.w(8),
                 cm.roundedFull,
                 cm.cursorPointer,
-                'overflow-hidden border border-border',
+                cm.overflow('hidden'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
               )}
               to="/settings"
             >
@@ -110,7 +146,7 @@ function AdminSettingsTopNavBar() {
                   {},
                   { defaultValue: 'Admin Profile' },
                 )}
-                className={cm.cn(cm.h('full'), cm.w('full'), 'object-cover')}
+                className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
                 src={avatarUrl(user?.name || user?.email)}
               />
             </Link>

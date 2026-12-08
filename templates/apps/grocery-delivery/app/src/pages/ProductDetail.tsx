@@ -109,13 +109,17 @@ export function ProductDetail() {
     <div className={cm.cn(cm.maxW('5xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
       <Link
         to="/shop"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant hover:underline')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
       >
         ← {t('productDetail.backLink', {}, { defaultValue: 'Back to shop' })}
       </Link>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
         <p className={cm.cn(cm.sp('py', 16), cm.textMuted)}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -126,22 +130,35 @@ export function ProductDetail() {
         </p>
       ) : (
         <div className={cm.cn(cm.sp('mt', 4), cm.grid({ cols: 12, gap: 'lg' }))}>
-          <div className={'col-span-12 md:col-span-6'}>
-            <div className={cm.cn('bg-surface-variant rounded-xl aspect-square')}>
+          <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(6))}>
+            <div
+              className={cm.cn(
+                cm.bgColor('surface-variant'),
+                cm.cornerRadius('xl'),
+                cm.aspectRatio('square'),
+              )}
+            >
               {product.thumbnail_url ? (
                 <img
                   src={product.thumbnail_url}
                   alt={product.name}
-                  className={'h-full w-full object-cover rounded-xl'}
+                  className={cm.cn(
+                    cm.h('full'),
+                    cm.w('full'),
+                    cm.objectFit('cover'),
+                    cm.cornerRadius('xl'),
+                  )}
                 />
               ) : null}
             </div>
           </div>
-          <div className={'col-span-12 md:col-span-6'}>
+          <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(6))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant uppercase tracking-wide',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
               )}
             >
               {product.brand}
@@ -161,7 +178,7 @@ export function ProductDetail() {
                 <span aria-hidden="true">★</span>
                 <span>{product.rating.toFixed(1)}</span>
                 {product.review_count != null ? (
-                  <span className="text-on-surface-variant">
+                  <span className={cm.textColor('on-surface-variant')}>
                     {t(
                       'productDetail.reviewCount',
                       { count: product.review_count },
@@ -188,7 +205,9 @@ export function ProductDetail() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'border border-outline-variant rounded-full',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('full'),
                   cm.sp('px', 2),
                 )}
               >
@@ -220,7 +239,12 @@ export function ProductDetail() {
                   cm.sp('px', 6),
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
-                  'flex-1 bg-primary text-on-primary rounded-full hover:bg-primary-hover disabled:opacity-50',
+                  cm.flexFactor(1),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {product.in_stock === false
@@ -237,21 +261,32 @@ export function ProductDetail() {
               </button>
             </div>
             {addError ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-error')} role="alert">
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), cm.textColor('error'))}
+                role="alert"
+              >
                 {addError}
               </p>
             ) : null}
 
             {product.nutrition ? (
               <section
-                className={cm.cn(cm.sp('mt', 8), cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}
+                className={cm.cn(
+                  cm.sp('mt', 8),
+                  cm.sp('p', 5),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
+                )}
               >
                 <h2
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
                     cm.sp('mb', 2),
-                    'uppercase tracking-wide text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -263,7 +298,7 @@ export function ProductDetail() {
                 <dl className={cm.cn(cm.grid({ cols: 3, gap: 'sm' }), cm.textSize('sm'))}>
                   {product.nutrition.calories != null && (
                     <div>
-                      <dt className="text-on-surface-variant">
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('productDetail.calories', {}, { defaultValue: 'Calories' })}
                       </dt>
                       <dd className={cm.fontWeight('semibold')}>{product.nutrition.calories}</dd>
@@ -271,7 +306,7 @@ export function ProductDetail() {
                   )}
                   {product.nutrition.protein_g != null && (
                     <div>
-                      <dt className="text-on-surface-variant">
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('productDetail.protein', {}, { defaultValue: 'Protein' })}
                       </dt>
                       <dd className={cm.fontWeight('semibold')}>{product.nutrition.protein_g}g</dd>
@@ -279,7 +314,7 @@ export function ProductDetail() {
                   )}
                   {product.nutrition.fat_g != null && (
                     <div>
-                      <dt className="text-on-surface-variant">
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('productDetail.fat', {}, { defaultValue: 'Fat' })}
                       </dt>
                       <dd className={cm.fontWeight('semibold')}>{product.nutrition.fat_g}g</dd>
@@ -287,7 +322,7 @@ export function ProductDetail() {
                   )}
                   {product.nutrition.carbs_g != null && (
                     <div>
-                      <dt className="text-on-surface-variant">
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('productDetail.carbs', {}, { defaultValue: 'Carbs' })}
                       </dt>
                       <dd className={cm.fontWeight('semibold')}>{product.nutrition.carbs_g}g</dd>
@@ -295,7 +330,7 @@ export function ProductDetail() {
                   )}
                   {product.nutrition.sugar_g != null && (
                     <div>
-                      <dt className="text-on-surface-variant">
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('productDetail.sugar', {}, { defaultValue: 'Sugar' })}
                       </dt>
                       <dd className={cm.fontWeight('semibold')}>{product.nutrition.sugar_g}g</dd>
@@ -303,7 +338,7 @@ export function ProductDetail() {
                   )}
                   {product.nutrition.sodium_mg != null && (
                     <div>
-                      <dt className="text-on-surface-variant">
+                      <dt className={cm.textColor('on-surface-variant')}>
                         {t('productDetail.sodium', {}, { defaultValue: 'Sodium' })}
                       </dt>
                       <dd className={cm.fontWeight('semibold')}>{product.nutrition.sodium_mg}mg</dd>

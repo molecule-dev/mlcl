@@ -51,7 +51,11 @@ function LoginForm() {
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
               cm.sp('px', 1),
-              'block text-[10px] uppercase tracking-[0.05em] text-on-surface-variant',
+              cm.display('block'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.05 }),
+              cm.textColor('on-surface-variant'),
             )}
             htmlFor="email"
           >
@@ -64,7 +68,19 @@ function LoginForm() {
                 cm.sp('px', 4),
                 cm.sp('py', 4),
                 cm.textSize('sm'),
-                'bg-surface-container-lowest ghost-border rounded-xl text-on-surface placeholder:text-outline/50 transition-all duration-300 focus:ring-0 focus:border-primary border-transparent outline-none ring-0 appearance-none',
+                cm.bgColor('surface-container-lowest'),
+                'ghost-border',
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline', 50),
+                cm.transition('all'),
+                cm.duration(300),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.borderColor('transparent'),
+                cm.outline('none'),
+                cm.ring(0),
+                cm.appearance,
               )}
               id="email"
               placeholder={t(
@@ -92,7 +108,10 @@ function LoginForm() {
             <label
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-[0.05em] text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.05 }),
+                cm.textColor('on-surface-variant'),
               )}
               htmlFor="password"
             >
@@ -106,7 +125,19 @@ function LoginForm() {
                 cm.sp('px', 4),
                 cm.sp('py', 4),
                 cm.textSize('sm'),
-                'bg-surface-container-lowest ghost-border rounded-xl text-on-surface placeholder:text-outline/50 transition-all duration-300 focus:ring-0 focus:border-primary border-transparent outline-none ring-0 appearance-none',
+                cm.bgColor('surface-container-lowest'),
+                'ghost-border',
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('outline', 50),
+                cm.transition('all'),
+                cm.duration(300),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.borderColor('transparent'),
+                cm.outline('none'),
+                cm.ring(0),
+                cm.appearance,
               )}
               id="password"
               placeholder={t(
@@ -149,7 +180,16 @@ function LoginForm() {
           cm.w('full'),
           cm.sp('py', 4),
           cm.fontWeight('bold'),
-          'architect-gradient text-white rounded-xl shadow-lg shadow-primary/10 hover:shadow-primary/20 transition-all duration-300 active:scale-[0.98] tracking-tight',
+          'architect-gradient',
+          cm.textColor('white'),
+          cm.cornerRadius('xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 10),
+          cm.when({ on: 'hover' }).shadowColor('primary', 20),
+          cm.transition('all'),
+          cm.duration(300),
+          cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+          cm.letterSpacing('tight'),
         )}
         type="submit"
         disabled={loading}

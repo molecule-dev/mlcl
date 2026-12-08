@@ -72,7 +72,7 @@ export function SmartHomeDashboardLayout() {
           cm.textSize('sm'),
           cm.fontWeight('medium'),
           cm.roundedFull,
-          'min-h-[40px]',
+          cm.minH({ px: 40 }),
           isActive
             ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
             : cm.cn(cm.textMuted, cm.link),
@@ -103,7 +103,7 @@ export function SmartHomeDashboardLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <Link to="/overview" className={cm.cn('min-w-0 truncate')}>
+          <Link to="/overview" className={cm.cn(cm.minW(0), cm.textTruncate)}>
             <BrandWordmark as="span" size="sm" />
           </Link>
         }
@@ -121,7 +121,13 @@ export function SmartHomeDashboardLayout() {
         footer={
           /* Hover-styled chrome wrapper — the menu trigger must not sit
              bare on the shell's bordered footer row. */
-          <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
+          >
             <UserMenu dataMolId="user-menu-drawer" />
           </div>
         }
@@ -139,10 +145,16 @@ export function SmartHomeDashboardLayout() {
         navLabel={navAria}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         header={brandLink}
         footer={
-          <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
+          >
             <UserMenu dataMolId="user-menu-drawer" />
           </div>
         }

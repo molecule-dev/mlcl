@@ -15,7 +15,11 @@ export function WelcomeHero() {
       <div
         data-mol-id="welcome-hero-badge"
         className={cm.cn(
-          'inline-block py-1.5 bg-primary-container/10 uppercase tracking-[0.2em]',
+          cm.display('inline-block'),
+          cm.sp('py', 1.5),
+          cm.bgColor('primary-container', 10),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.2 }),
           cm.textPrimary,
           cm.sp('px', 4),
           cm.fontWeight('bold'),
@@ -29,7 +33,12 @@ export function WelcomeHero() {
       <h2
         data-mol-id="welcome-hero-title"
         className={cm.cn(
-          'text-3xl font-extrabold tracking-tight text-on-surface sm:text-4xl md:text-5xl',
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+          cm.when({ from: 'sm' }).textSize('4xl'),
+          cm.when({ from: 'md' }).textSize('5xl'),
         )}
       >
         {firstName
@@ -42,7 +51,8 @@ export function WelcomeHero() {
           cm.textSize('lg'),
           cm.maxW('lg'),
           cm.mxAuto,
-          'text-on-surface-variant leading-relaxed',
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
         )}
       >
         {t(

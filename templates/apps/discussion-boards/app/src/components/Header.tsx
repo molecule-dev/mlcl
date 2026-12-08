@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { AppHeader } from '@molecule/app-header-react'
+import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME, LOGO_SIZE } from '../branding.js'
 import { ThemeToggle } from './ThemeToggle.js'
@@ -16,18 +17,33 @@ interface HeaderProps {
 }
 
 export function Header({ extraActions }: HeaderProps) {
+  const cm = getClassMap()
   return (
     <AppHeader
       appName={APP_NAME}
       logoSize={LOGO_SIZE}
       themeToggle={
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+          )}
+        >
           <ThemeToggle />
         </div>
       }
       extraActions={extraActions}
       userMenu={
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu />
         </div>
       }

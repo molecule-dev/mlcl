@@ -139,11 +139,26 @@ export function Dashboard() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))} data-mol-id="page-dashboard">
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
             className={cm.cn(
-              'font-mono text-xs font-bold uppercase tracking-widest text-primary mb-2',
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
             )}
           >
             {t(
@@ -152,10 +167,14 @@ export function Dashboard() {
               { defaultValue: '$ {{app}} status --watch' },
             )}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('dashboard.heading', {}, { defaultValue: 'Operations dashboard' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subheading',
               {},
@@ -171,14 +190,26 @@ export function Dashboard() {
           <Link
             to="/incidents/new"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-all hover:opacity-90',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).opacity(90),
             )}
             style={{
               backgroundColor: 'var(--color-status-operational)',
               color: 'var(--color-on-status-operational)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add_alert
             </span>
             {t('dashboard.newIncident', {}, { defaultValue: 'New incident' })}
@@ -186,7 +217,18 @@ export function Dashboard() {
           <Link
             to="/components"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-all',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('all'),
             )}
             style={{
               backgroundColor: 'rgba(30, 41, 59, 0.6)',
@@ -200,11 +242,11 @@ export function Dashboard() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : (
         <>
           <StatusOverviewCard
@@ -215,7 +257,15 @@ export function Dashboard() {
             lastUpdatedAt={lastUpdatedAt}
           />
 
-          <section className={cm.cn('mt-8 grid gap-4 grid-cols-2 md:grid-cols-4')}>
+          <section
+            className={cm.cn(
+              cm.sp('mt', 8),
+              cm.display('grid'),
+              cm.gap(4),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(4),
+            )}
+          >
             <MetricKpiCard
               eyebrow={t('dashboard.kpi.openIncidents', {}, { defaultValue: 'Open incidents' })}
               value={String(counts.open)}
@@ -263,24 +313,44 @@ export function Dashboard() {
             />
           </section>
 
-          <section className={cm.cn('mt-10 grid gap-6 grid-cols-1 lg:grid-cols-[1.5fr_1fr]')}>
+          <section
+            className={cm.cn(
+              cm.sp('mt', 10),
+              cm.display('grid'),
+              cm.gap(6),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.5 }, { fr: 1 }]),
+            )}
+          >
             <div>
               <header
                 className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
               >
-                <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {t('dashboard.servicesHeading', {}, { defaultValue: 'Component health' })}
                 </h2>
                 <Link
                   to="/components"
                   className={cm.cn(
-                    'font-mono text-xs font-bold uppercase tracking-widest text-primary hover:opacity-80',
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).opacity(80),
                   )}
                 >
                   {t('dashboard.viewAll', {}, { defaultValue: 'All components →' })}
                 </Link>
               </header>
-              <ul className={cm.cn('space-y-3')}>
+              <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                 {services.slice(0, 6).map((s) => (
                   <li key={s.id}>
                     <ServiceRow service={s} />
@@ -293,13 +363,25 @@ export function Dashboard() {
               <header
                 className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
               >
-                <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {t('dashboard.incidentsHeading', {}, { defaultValue: 'Active incidents' })}
                 </h2>
                 <Link
                   to="/incidents"
                   className={cm.cn(
-                    'font-mono text-xs font-bold uppercase tracking-widest text-primary hover:opacity-80',
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).opacity(80),
                   )}
                 >
                   {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -308,7 +390,7 @@ export function Dashboard() {
 
               {activeIncidents.length === 0 ? (
                 <div
-                  className={cm.cn('rounded-xl p-6 text-center')}
+                  className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6), cm.textAlign('center'))}
                   style={{
                     backgroundColor: 'rgba(16, 185, 129, 0.08)',
                     border: '1px solid rgba(16, 185, 129, 0.30)',
@@ -316,7 +398,11 @@ export function Dashboard() {
                 >
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-3xl text-success mb-2 inline-block',
+                      cm.iconGlyphFont,
+                      cm.textSize('3xl'),
+                      cm.textColor('success'),
+                      cm.sp('mb', 2),
+                      cm.display('inline-block'),
                     )}
                     aria-hidden="true"
                   >
@@ -324,12 +410,23 @@ export function Dashboard() {
                   </span>
                   <p
                     className={cm.cn(
-                      'font-mono text-sm font-extrabold text-success uppercase tracking-widest',
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('extrabold'),
+                      cm.textColor('success'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {t('dashboard.allClear', {}, { defaultValue: 'All clear' })}
                   </p>
-                  <p className={cm.cn('mt-1 text-xs text-on-surface-variant')}>
+                  <p
+                    className={cm.cn(
+                      cm.sp('mt', 1),
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {t(
                       'dashboard.allClearBody',
                       {},
@@ -338,7 +435,7 @@ export function Dashboard() {
                   </p>
                 </div>
               ) : (
-                <ul className={cm.cn('space-y-3')}>
+                <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                   {activeIncidents.map((i) => (
                     <li key={i.id}>
                       <IncidentCard incident={i as IncidentCardData} />

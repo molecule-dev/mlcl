@@ -211,8 +211,10 @@ export function ProductDetail() {
 
   if (loadError) {
     return (
-      <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[800px]')}>
-        <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface text-xl')}>{loadError}</p>
+      <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), cm.maxW({ px: 800 }))}>
+        <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'), cm.textSize('xl'))}>
+          {loadError}
+        </p>
         <Link
           to="/catalog"
           className={cm.cn(
@@ -221,7 +223,11 @@ export function ProductDetail() {
             cm.sp('py', 2),
             cm.sp('mt', 4),
             cm.roundedFull,
-            'inline-block bg-primary text-on-primary hover:bg-primary-dark transition-colors',
+            cm.display('inline-block'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-dark'),
+            cm.transition('colors'),
           )}
         >
           {t('productDetail.backToCatalog', {}, { defaultValue: 'Back to catalog' })}
@@ -231,16 +237,24 @@ export function ProductDetail() {
   }
 
   return (
-    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1400px] space-y-12')}>
+    <div
+      className={cm.cn(
+        cm.maxW('full'),
+        cm.mxAuto,
+        cm.sp('p', 8),
+        cm.maxW({ px: 1400 }),
+        cm.spaceBetween(12, 'vertical'),
+      )}
+    >
       {/* Breadcrumb */}
       <nav
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('sm'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
-        <Link to="/catalog" className={'hover:text-primary'}>
+        <Link to="/catalog" className={cm.when({ on: 'hover' }).textColor('primary')}>
           {t('productDetail.breadcrumbCatalog', {}, { defaultValue: 'Catalog' })}
         </Link>
         <span className="material-symbols-outlined" style={{ fontSize: '16px' }} aria-hidden>
@@ -248,7 +262,10 @@ export function ProductDetail() {
         </span>
         {product?.category && (
           <>
-            <Link to={`/catalog?category=${product.category}`} className={'hover:text-primary'}>
+            <Link
+              to={`/catalog?category=${product.category}`}
+              className={cm.when({ on: 'hover' }).textColor('primary')}
+            >
               {product.category}
             </Link>
             <span className="material-symbols-outlined" style={{ fontSize: '16px' }} aria-hidden>
@@ -256,19 +273,30 @@ export function ProductDetail() {
             </span>
           </>
         )}
-        <span className="text-on-surface">{productName}</span>
+        <span className={cm.textColor('on-surface')}>{productName}</span>
       </nav>
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-[1.1fr_1fr]')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1.1 }, { fr: 1 }]),
+        )}
+      >
         {/* Gallery */}
         <div className={cm.cn(cm.stack(4))}>
           <div
-            className={'relative aspect-[4/5] overflow-hidden rounded-3xl bg-surface-container-low'}
+            className={cm.cn(
+              cm.position('relative'),
+              cm.aspectRatio([4, 5]),
+              cm.overflow('hidden'),
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-low'),
+            )}
           >
             <img
               src={heroImage}
               alt={productName}
-              className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
             />
             <span
               className={cm.cn(
@@ -277,7 +305,13 @@ export function ProductDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'absolute left-4 top-4 uppercase tracking-widest bg-primary text-on-primary',
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', 4),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
               )}
             >
               {t('productDetail.featuredBadge', {}, { defaultValue: 'Featured maker' })}
@@ -290,10 +324,19 @@ export function ProductDetail() {
                 type="button"
                 onClick={() => setActiveImage(idx)}
                 className={cm.cn(
-                  'h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition-colors',
+                  cm.h(20),
+                  cm.w(20),
+                  cm.flexShrink(0),
+                  cm.overflow('hidden'),
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(2),
+                  cm.transition('colors'),
                   idx === activeImage
-                    ? 'border-primary'
-                    : 'border-outline-variant hover:border-primary/40',
+                    ? cm.borderColor('primary')
+                    : cm.cn(
+                        cm.borderColor('outline-variant'),
+                        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                      ),
                 )}
                 aria-label={t(
                   'productDetail.galleryThumbAria',
@@ -304,7 +347,7 @@ export function ProductDetail() {
                 <img
                   src={src}
                   alt=""
-                  className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+                  className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
                 />
               </button>
             ))}
@@ -321,7 +364,9 @@ export function ProductDetail() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'text-sky-700 dark:text-info hover:underline',
+                  cm.textColor('sky-700'),
+                  cm.when({ dark: true }).textColor('info'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 <span
@@ -334,7 +379,7 @@ export function ProductDetail() {
                 {vendorName}
                 {vendorVerified && (
                   <span
-                    className="material-symbols-outlined text-secondary"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
                     style={{ fontSize: '16px', fontVariationSettings: "'FILL' 1" }}
                     aria-label={t(
                       'productDetail.verifiedAria',
@@ -351,7 +396,12 @@ export function ProductDetail() {
               data-testid="product-name"
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-4xl md:text-5xl tracking-tight font-extrabold text-on-surface leading-tight',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.letterSpacing('tight'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
+                cm.lineHeight('tight'),
               )}
             >
               {productName}
@@ -363,7 +413,9 @@ export function ProductDetail() {
                     <span
                       key={i}
                       className={cm.cn(
-                        i < Math.round(ratingValue) ? 'text-warning' : 'text-on-surface-variant',
+                        i < Math.round(ratingValue)
+                          ? cm.textColor('warning')
+                          : cm.textColor('on-surface-variant'),
                         'material-symbols-outlined',
                       )}
                       style={{ fontSize: '20px', fontVariationSettings: "'FILL' 1" }}
@@ -374,11 +426,15 @@ export function ProductDetail() {
                   ))}
                 </div>
                 <span
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {ratingValue.toFixed(1)}
                 </span>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   (
                   {t(
                     'common.countReviews',
@@ -393,12 +449,23 @@ export function ProductDetail() {
 
           <p
             data-testid="product-price"
-            className={cm.cn(cm.fontWeight('bold'), 'text-3xl text-on-surface tabular-nums')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
+            )}
           >
             {formatCents(priceCents)}
           </p>
 
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {description ||
               t(
                 'productDetail.description',
@@ -411,7 +478,13 @@ export function ProductDetail() {
 
           {/* Color picker */}
           <div className={cm.cn(cm.stack(2))}>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t(
                 'productDetail.colorLabel',
                 { name: activeColor },
@@ -427,10 +500,14 @@ export function ProductDetail() {
                   aria-label={color.name}
                   aria-pressed={activeColor === color.name}
                   className={cm.cn(
-                    'h-10 w-10 rounded-full transition-all border-2',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.cornerRadius('full'),
+                    cm.transition('all'),
+                    cm.borderWidth(2),
                     activeColor === color.name
-                      ? 'border-primary scale-110'
-                      : 'border-outline-variant',
+                      ? cm.cn(cm.borderColor('primary'), cm.scale(110))
+                      : cm.borderColor('outline-variant'),
                   )}
                   style={{ backgroundColor: color.hex }}
                 />
@@ -443,7 +520,9 @@ export function ProductDetail() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'rounded-full border border-outline-variant',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               <button
@@ -452,7 +531,8 @@ export function ProductDetail() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'text-on-surface-variant hover:text-primary',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
                 )}
                 aria-label={t(
                   'productDetail.decreaseAria',
@@ -466,7 +546,12 @@ export function ProductDetail() {
               </button>
               <span
                 data-testid="quantity"
-                className={cm.cn(cm.fontWeight('bold'), 'tabular-nums w-6 text-center')}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.tabularNumbers,
+                  cm.w(6),
+                  cm.textAlign('center'),
+                )}
               >
                 {quantity}
               </span>
@@ -476,7 +561,8 @@ export function ProductDetail() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'text-on-surface-variant hover:text-primary',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
                 )}
                 aria-label={t(
                   'productDetail.increaseAria',
@@ -499,7 +585,16 @@ export function ProductDetail() {
                 cm.sp('px', 8),
                 cm.sp('py', 4),
                 cm.roundedFull,
-                'flex-1 justify-center bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-md shadow-primary/20 disabled:opacity-60 disabled:cursor-not-allowed',
+                cm.flexFactor(1),
+                cm.justifyContent('center'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden>
@@ -515,10 +610,21 @@ export function ProductDetail() {
               role="status"
               className={cm.cn(
                 cm.textSize('sm'),
-                'rounded-xl border px-4 py-2',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
                 feedback.kind === 'success'
-                  ? 'border-success/30 bg-success/10 text-success'
-                  : 'border-error/30 bg-error/10 text-error',
+                  ? cm.cn(
+                      cm.borderColor('success', undefined, 30),
+                      cm.bgColor('success', 10),
+                      cm.textColor('success'),
+                    )
+                  : cm.cn(
+                      cm.borderColor('error', undefined, 30),
+                      cm.bgColor('error', 10),
+                      cm.textColor('error'),
+                    ),
               )}
             >
               {feedback.message}
@@ -530,7 +636,8 @@ export function ProductDetail() {
             className={cm.cn(
               cm.grid({ cols: 3, gap: 'sm' }),
               cm.sp('pt', 4),
-              'border-t border-outline-variant',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
             )}
           >
             {[
@@ -556,11 +663,11 @@ export function ProductDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
-                  className="material-symbols-outlined text-secondary"
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}
                   style={{ fontSize: '20px' }}
                   aria-hidden
                 >
@@ -579,18 +686,29 @@ export function ProductDetail() {
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-2xl tracking-tight font-extrabold text-on-surface',
+              cm.textSize('2xl'),
+              cm.letterSpacing('tight'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('productDetail.reviewsTitle', {}, { defaultValue: 'What shoppers said' })}
           </h2>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             {reviews.slice(0, 6).map((review) => (
               <article
                 key={review.id}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl border border-outline-variant bg-surface-container-low',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 2))}>
@@ -598,7 +716,9 @@ export function ProductDetail() {
                     <span
                       key={i}
                       className={cm.cn(
-                        i < Number(review.rating) ? 'text-warning' : 'text-on-surface-variant',
+                        i < Number(review.rating)
+                          ? cm.textColor('warning')
+                          : cm.textColor('on-surface-variant'),
                         'material-symbols-outlined',
                       )}
                       style={{ fontSize: '18px', fontVariationSettings: "'FILL' 1" }}
@@ -609,11 +729,23 @@ export function ProductDetail() {
                   ))}
                 </div>
                 {review.title && (
-                  <p className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 1), 'text-on-surface')}>
+                  <p
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.sp('mb', 1),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {review.title}
                   </p>
                 )}
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {review.body}
                 </p>
               </article>
@@ -628,12 +760,20 @@ export function ProductDetail() {
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-2xl tracking-tight font-extrabold text-on-surface',
+              cm.textSize('2xl'),
+              cm.letterSpacing('tight'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('productDetail.relatedTitle', {}, { defaultValue: 'More from this maker' })}
           </h2>
-          <div className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), 'md:grid-cols-4')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 2, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(4),
+            )}
+          >
             {related.map((p) => (
               <VendryProductCard key={p.id} product={p} />
             ))}

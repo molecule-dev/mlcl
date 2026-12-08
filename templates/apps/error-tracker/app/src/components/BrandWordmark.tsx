@@ -44,22 +44,35 @@ export function BrandWordmark({
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
         cm.flex({ align: 'center' }),
-        'gap-2 min-w-0',
+        cm.gap(2),
+        cm.minW(0),
         cm.textSize(textSize),
-        'font-extrabold tracking-tight leading-none',
+        cm.fontWeight('extrabold'),
+        cm.letterSpacing('tight'),
+        cm.lineHeight('none'),
       )}
       style={{ color: 'var(--color-text)' }}
     >
       {size !== 'lg' ? (
         <span
           aria-hidden="true"
-          className={cm.cn('inline-flex h-8 w-8 items-center justify-center rounded-lg shrink-0')}
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.h(8),
+            cm.w(8),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.cornerRadius('lg'),
+            cm.flexShrink(0),
+          )}
           style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
         >
-          <span className={cm.cn('material-symbols-outlined text-[20px]')}>bug_report</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>bug_report</span>
         </span>
       ) : null}
-      <span className={cm.cn('truncate', invert ? 'text-surface' : undefined)}>{APP_NAME}</span>
+      <span className={cm.cn(cm.textTruncate, invert ? cm.textColor('surface') : undefined)}>
+        {APP_NAME}
+      </span>
     </span>
   )
   if (as === 'span') return mark
@@ -67,7 +80,7 @@ export function BrandWordmark({
     <Link
       to={to}
       aria-label={APP_NAME}
-      className={cm.cn(cm.displayInlineBlock, 'shrink-0 leading-none')}
+      className={cm.cn(cm.displayInlineBlock, cm.flexShrink(0), cm.lineHeight('none'))}
     >
       {mark}
     </Link>

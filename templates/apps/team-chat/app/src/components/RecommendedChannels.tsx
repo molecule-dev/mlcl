@@ -37,7 +37,10 @@ export default function RecommendedChannels() {
       data-mol-id="recommended-channels"
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-low rounded-2xl border border-outline-variant/10',
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <h3
@@ -45,20 +48,26 @@ export default function RecommendedChannels() {
           cm.textSize('xs'),
           cm.fontWeight('bold'),
           cm.sp('mb', 4),
-          'text-on-surface-variant uppercase tracking-widest',
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
         {t('recommendedChannels.title', {}, { defaultValue: 'You might like' })}
       </h3>
       <div className={cm.stack(4)}>
         {channels === null ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : channels.length === 0 ? (
           <p
             data-mol-id="recommended-channels-empty"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
           >
             {t(
               'recommendedChannels.empty',
@@ -79,7 +88,9 @@ export default function RecommendedChannels() {
                     cm.w(8),
                     cm.h(8),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-lg bg-border text-on-surface-variant',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('border'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>tag</span>
@@ -95,7 +106,18 @@ export default function RecommendedChannels() {
               <Link
                 data-mol-id={`recommended-channel-${channel.id}-open`}
                 className={cm.cn(
-                  'text-xs font-bold text-primary px-3 py-1 bg-surface rounded border border-primary/20 hover:bg-primary hover:text-on-primary transition-all',
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('primary', undefined, 20),
+                  cm.when({ on: 'hover' }).bgColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('on-primary'),
+                  cm.transition('all'),
                 )}
                 to={`/channels/${channel.id}`}
               >

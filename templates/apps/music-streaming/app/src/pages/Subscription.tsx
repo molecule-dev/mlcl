@@ -122,15 +122,41 @@ export function Subscription() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-12')}>
-      <header className={cm.cn('space-y-2')}>
-        <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(12, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('subscription.eyebrow', {}, { defaultValue: 'Plans & billing' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
           {t('subscription.heading', {}, { defaultValue: 'Choose how you listen' })}
         </h1>
-        <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+        >
           {t(
             'subscription.subheading',
             {},
@@ -144,7 +170,14 @@ export function Subscription() {
       {/* Current plan callout */}
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-white p-8 md:p-10 shadow-2xl shadow-primary/20',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 10),
+          cm.shadow('2xl'),
+          cm.shadowColor('primary', 20),
         )}
         style={{
           background: 'linear-gradient(135deg, var(--color-tertiary) 0%, var(--color-accent) 100%)',
@@ -152,22 +185,61 @@ export function Subscription() {
       >
         <div
           className={cm.cn(
-            'absolute -right-16 -bottom-16 w-56 h-56 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.w(56),
+            cm.h(56),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-center')}>
-          <div className={cm.cn('md:col-span-2')}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/70">
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.gap(6),
+            cm.alignItems('center'),
+          )}
+        >
+          <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(2))}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+              )}
+            >
               {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
             </p>
             <h2
               data-testid="current-plan-name"
-              className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight mt-1')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mt', 1),
+              )}
             >
               {billing?.name ?? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </h2>
-            <p className={cm.cn('text-sm text-white/85 leading-relaxed max-w-xl mt-2')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+                cm.maxW('xl'),
+                cm.sp('mt', 2),
+              )}
+            >
               {billing
                 ? billing.isFree
                   ? t(
@@ -184,7 +256,14 @@ export function Subscription() {
             </p>
           </div>
           {billing && !billing.isFree && (
-            <div className={cm.cn('flex flex-col gap-3 md:items-end')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.gap(3),
+                cm.when({ from: 'md' }).alignItems('end'),
+              )}
+            >
               <ConfirmButton
                 label={t('nav.cancelSubscription', {}, { defaultValue: 'Cancel subscription' })}
                 confirmLabel={t(
@@ -196,7 +275,18 @@ export function Subscription() {
                 onConfirm={handleCancel}
                 disarmSeconds={6}
                 data-testid="cancel-subscription"
-                className="px-6 py-2.5 rounded-full text-sm font-bold bg-surface text-on-surface hover:bg-surface/90 transition-colors disabled:opacity-60"
+                className={cm.cn(
+                  cm.sp('px', 6),
+                  cm.sp('py', 2.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface', 90),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(60),
+                )}
               />
             </div>
           )}
@@ -210,7 +300,10 @@ export function Subscription() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
           )}
         >
           {actionMessage ?? startError?.message ?? cancelError?.message ?? ''}
@@ -218,9 +311,21 @@ export function Subscription() {
       )}
 
       {/* Plan cards */}
-      <section className={cm.cn('space-y-4')}>
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+      <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between' }),
+            cm.flexWrap('wrap'),
+            cm.gap(3),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('subscription.compareHeading', {}, { defaultValue: 'Compare plans' })}
           </h2>
           <div className={cm.flex({ gap: 'xs' })}>
@@ -231,10 +336,23 @@ export function Subscription() {
                 onClick={() => setPeriod(p)}
                 aria-pressed={period === p}
                 className={cm.cn(
-                  'px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-colors',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   period === p
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface-container-lowest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {p === 'month'
@@ -246,11 +364,11 @@ export function Subscription() {
         </div>
 
         {tiersLoading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('subscription.loadingPlans', {}, { defaultValue: 'Loading plans…' })}
           </p>
         ) : tiersError ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
             {t(
               'billing.tiersError',
               {},
@@ -259,7 +377,12 @@ export function Subscription() {
           </p>
         ) : (
           <ul
-            className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {tiers.map((tier) => {
               const price = tier.prices.find((p) => p.period === period) ?? tier.prices[0]
@@ -271,7 +394,16 @@ export function Subscription() {
                     data-testid={`subscription-tier-${tier.key}`}
                     className={cm.cn(
                       cm.accentCard({ tone: 'custom' }),
-                      'h-full flex flex-col bg-surface-container-lowest rounded-2xl p-6 transition-all hover:-translate-y-0.5 hover:shadow-2xl hover:shadow-on-surface/5',
+                      cm.h('full'),
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.cornerRadius('2xl'),
+                      cm.sp('p', 6),
+                      cm.transition('all'),
+                      cm.when({ on: 'hover' }).translateY(-0.5),
+                      cm.when({ on: 'hover' }).shadow('2xl'),
+                      cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
                     )}
                     // The current plan carries the accent bar; the others keep
                     // the same layout with the bar invisible.
@@ -284,29 +416,69 @@ export function Subscription() {
                     {recommended && (
                       <span
                         className={cm.cn(
-                          'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-primary text-on-primary inline-block mb-2 self-start',
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.display('inline-block'),
+                          cm.sp('mb', 2),
+                          cm.alignSelf('start'),
                         )}
                       >
                         {t('subscription.recommended', {}, { defaultValue: 'Recommended' })}
                       </span>
                     )}
-                    <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {tier.name}
                     </p>
                     <p
-                      className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums mt-2')}
+                      className={cm.cn(
+                        cm.textSize('3xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.tabularNumbers,
+                        cm.sp('mt', 2),
+                      )}
                     >
                       {price?.price ?? '—'}
                     </p>
-                    <ul className={cm.cn('mt-4 space-y-1.5 flex-1')}>
+                    <ul
+                      className={cm.cn(
+                        cm.sp('mt', 4),
+                        cm.spaceBetween(1.5, 'vertical'),
+                        cm.flexFactor(1),
+                      )}
+                    >
                       {tierPerks(tier).map((perk) => (
                         <li
                           key={perk}
-                          className={cm.cn('text-xs text-on-surface flex items-start gap-2')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface'),
+                            cm.display('flex'),
+                            cm.alignItems('start'),
+                            cm.gap(2),
+                          )}
                         >
                           <span
                             className={cm.cn(
-                              'material-symbols-outlined text-[14px] text-primary mt-0.5',
+                              cm.iconGlyphFont,
+                              cm.textSize({ px: 14 }),
+                              cm.textColor('primary'),
+                              cm.sp('mt', 0.5),
                             )}
                             aria-hidden="true"
                           >
@@ -324,10 +496,25 @@ export function Subscription() {
                         void handleUpgrade(price?.stripePriceId ?? null)
                       }}
                       className={cm.cn(
-                        'mt-5 w-full py-2.5 rounded-full text-sm font-bold transition-colors disabled:opacity-60',
+                        cm.sp('mt', 5),
+                        cm.w('full'),
+                        cm.sp('py', 2.5),
+                        cm.cornerRadius('full'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(60),
                         recommended && !isCurrent
-                          ? 'bg-primary text-on-primary hover:bg-primary/90'
-                          : 'border border-outline-variant hover:bg-surface-container',
+                          ? cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
+                              cm.when({ on: 'hover' }).bgColor('primary', 90),
+                            )
+                          : cm.cn(
+                              cm.borderWidth(),
+                              cm.borderColor('outline-variant'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
+                            ),
                       )}
                     >
                       {isCurrent

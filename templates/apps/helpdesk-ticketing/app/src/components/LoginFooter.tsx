@@ -9,7 +9,13 @@ function LoginFooter() {
   const cm = getClassMap()
   const { t } = useTranslation()
   const legalLinkClass = cm.cn(
-    'text-[10px] font-bold text-foreground-tertiary uppercase tracking-widest hover:text-primary transition-colors',
+    cm.textSize({ px: 10 }),
+    cm.fontWeight('bold'),
+    cm.textColor('foreground-tertiary'),
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('widest'),
+    cm.when({ on: 'hover' }).textColor('primary'),
+    cm.transition('colors'),
   )
   return (
     <footer
@@ -19,7 +25,13 @@ function LoginFooter() {
         cm.stack(4),
       )}
     >
-      <div className={cm.cn(cm.flex({ wrap: 'wrap', justify: 'center' }), 'gap-x-8 gap-y-2')}>
+      <div
+        className={cm.cn(
+          cm.flex({ wrap: 'wrap', justify: 'center' }),
+          cm.columnGap(8),
+          cm.rowGap(2),
+        )}
+      >
         <LegalModalLinks
           linkClassName={legalLinkClass}
           appName={APP_NAME}
@@ -28,7 +40,14 @@ function LoginFooter() {
           termsLabel={t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}
         />
       </div>
-      <p className={cm.cn('text-[10px] text-foreground-secondary uppercase tracking-wider')}>
+      <p
+        className={cm.cn(
+          cm.textSize({ px: 10 }),
+          cm.textColor('foreground-secondary'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+        )}
+      >
         {t(
           'loginFooter.copyright',
           { year: new Date().getFullYear(), appName: APP_NAME },

@@ -96,14 +96,14 @@ export function Dashboard() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error) return <LoadErrorBanner message={error} onRetry={load} className={cm.sp('p', 8)} />
   if (!stats)
     return (
-      <div className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('dashboard.empty', {}, { defaultValue: 'No data yet.' })}
       </div>
     )
@@ -113,7 +113,13 @@ export function Dashboard() {
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+            )}
           >
             {t(
               'dashboard.eyebrow',
@@ -125,12 +131,20 @@ export function Dashboard() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('dashboard.heading', {}, { defaultValue: 'People Overview' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'dashboard.subheading',
               {},
@@ -145,10 +159,19 @@ export function Dashboard() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             person_add
           </span>
           {t('dashboard.newEmployeeCta', {}, { defaultValue: 'Add employee' })}
@@ -157,7 +180,14 @@ export function Dashboard() {
 
       {/* 2-up on phones, 4-up from md — the ClassMap grid emits a fixed
           grid-cols-4 that would crush four KPI cards into a 390px column. */}
-      <div className={cm.cn('grid grid-cols-2 gap-4 md:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.gap(4),
+          cm.when({ from: 'md' }).gridColumns(4),
+        )}
+      >
         <KpiCard
           icon="group"
           label={t('dashboard.kpi.headcount', {}, { defaultValue: 'Total headcount' })}
@@ -190,8 +220,10 @@ export function Dashboard() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <div className={cm.cn('lg:col-span-7')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
           <HeadcountHeroCard
             total={stats.headcount}
             delta={stats.headcount_delta}
@@ -204,14 +236,24 @@ export function Dashboard() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <header
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
             </h2>
@@ -220,7 +262,9 @@ export function Dashboard() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary-dark hover:text-primary-container transition-colors',
+                cm.textColor('primary-dark'),
+                cm.when({ on: 'hover' }).textColor('primary-container'),
+                cm.transition('colors'),
               )}
             >
               {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
@@ -232,7 +276,7 @@ export function Dashboard() {
                 cm.sp('py', 8),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.activityEmpty', {}, { defaultValue: 'Nothing new — quiet day.' })}
@@ -245,26 +289,49 @@ export function Dashboard() {
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'sm' }),
                     cm.sp('p', 3),
-                    'rounded-xl hover:bg-surface-container-low transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'grid h-9 w-9 place-items-center rounded-full bg-primary/10 text-primary-dark material-symbols-outlined text-[18px] shrink-0',
+                      cm.display('grid'),
+                      cm.h(9),
+                      cm.w(9),
+                      cm.placeItems('center'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary-dark'),
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 18 }),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
                     {ev.icon}
                   </span>
-                  <div className={cm.cn('min-w-0 flex-1')}>
-                    <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {ev.title}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{ev.body}</p>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                      {ev.body}
+                    </p>
                     <p
                       className={cm.cn(
                         cm.sp('mt', 1),
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {fmtRelative(ev.occurred_at, t)}
@@ -280,14 +347,22 @@ export function Dashboard() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}>
           <div>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('dashboard.ptoEyebrow', {}, { defaultValue: 'Time off — pending approvals' })}
@@ -296,7 +371,9 @@ export function Dashboard() {
               className={cm.cn(
                 cm.sp('mt', 1),
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('dashboard.ptoHeading', {}, { defaultValue: 'Requests waiting on you' })}
@@ -307,7 +384,9 @@ export function Dashboard() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-primary-dark hover:text-primary-container transition-colors',
+              cm.textColor('primary-dark'),
+              cm.when({ on: 'hover' }).textColor('primary-container'),
+              cm.transition('colors'),
             )}
           >
             {t('dashboard.viewAllPto', {}, { defaultValue: 'Time off →' })}
@@ -319,13 +398,13 @@ export function Dashboard() {
               cm.sp('py', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('dashboard.ptoEmpty', {}, { defaultValue: 'Nothing pending.' })}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant/20')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {pto.map((r) => (
               <li
                 key={r.id}
@@ -333,29 +412,50 @@ export function Dashboard() {
               >
                 <span
                   className={cm.cn(
-                    'grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary-dark',
+                    cm.display('grid'),
+                    cm.h(10),
+                    cm.w(10),
+                    cm.placeItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary-dark'),
                     cm.fontWeight('bold'),
                     cm.shrink0,
                   )}
                 >
                   {r.employee_initial}
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {r.employee_name}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {r.type_label} · {r.start_date} → {r.end_date}
                   </p>
                 </div>
                 <span
                   className={cm.cn(
                     cm.textSize('lg'),
-                    'font-extrabold tabular-nums tracking-tight text-on-surface',
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {r.days}
-                  <span className={cm.cn(cm.textSize('xs'), 'font-medium text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {' '}
                     d
                   </span>

@@ -204,7 +204,7 @@ export function ExecutionDetail() {
         <div
           role="alert"
           data-mol-id="executiondetail-error"
-          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-error-bg)',
             color: 'var(--color-status-error-fg)',
@@ -218,7 +218,7 @@ export function ExecutionDetail() {
             cm.sp('mt', 4),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'inline-block',
+            cm.display('inline-block'),
           )}
           style={{ color: 'var(--color-accent-violet)' }}
         >
@@ -269,7 +269,9 @@ export function ExecutionDetail() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full uppercase tracking-widest',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{
               background: 'var(--color-surface)',
@@ -277,7 +279,7 @@ export function ExecutionDetail() {
               border: '1px solid var(--color-border)',
             }}
           >
-            <span className={'material-symbols-outlined text-base'}>arrow_back</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
             {t('executionDetail.back', {}, { defaultValue: 'All runs' })}
           </Link>
           <button
@@ -291,7 +293,11 @@ export function ExecutionDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full text-white shadow-md transition-all hover:-translate-y-0.5',
+              cm.cornerRadius('full'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
             )}
             style={{
               background:
@@ -301,7 +307,7 @@ export function ExecutionDetail() {
               opacity: replaying ? 0.7 : 1,
             }}
           >
-            <span className={'material-symbols-outlined text-lg'}>refresh</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>refresh</span>
             {replaying
               ? t('executionDetail.replaying', {}, { defaultValue: 'Queueing…' })
               : t('executionDetail.replay', {}, { defaultValue: 'Replay' })}
@@ -313,7 +319,7 @@ export function ExecutionDetail() {
         <div
           role="status"
           data-mol-id="executiondetail-replay-message"
-          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-surface-hover)',
             color: 'var(--color-feedback-success-text)',
@@ -325,13 +331,13 @@ export function ExecutionDetail() {
 
       {/* Run header card */}
       <div
-        className={cm.cn(cm.sp('p', 6), cm.sp('mb', 6), 'rounded-2xl')}
+        className={cm.cn(cm.sp('p', 6), cm.sp('mb', 6), cm.cornerRadius('2xl'))}
         style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }))}>
           <WorkflowStatusBadge status={statusToRunStatus(run.status)} size="md" />
           <div
-            className={'font-mono text-sm'}
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}
             style={{ color: 'var(--color-foreground-secondary)' }}
           >
             {run.id}
@@ -357,7 +363,9 @@ export function ExecutionDetail() {
         className={cm.cn(
           cm.grid({ gap: 'md', cols: 4 }),
           cm.sp('mb', 8),
-          'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
         )}
       >
         <WorkflowStatCard
@@ -393,15 +401,27 @@ export function ExecutionDetail() {
       </div>
 
       {/* Two-column: step timeline + side IO */}
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3', cm.sp('mb', 8))}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.sp('mb', 8),
+        )}
+      >
         {/* Step timeline */}
-        <div className={'lg:col-span-2'}>
+        <div className={cm.when({ from: 'lg' }).columnSpan(2)}>
           <SectionTitle
             eyebrow={t('executionDetail.section.steps', {}, { defaultValue: 'Step-by-step' })}
           />
           {run.step_results.length === 0 ? (
             <p
-              className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('p', 4), 'rounded-xl')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textMuted,
+                cm.sp('p', 4),
+                cm.cornerRadius('xl'),
+              )}
               style={{ background: 'var(--color-background-secondary)' }}
               data-mol-id="executiondetail-no-steps"
             >
@@ -419,7 +439,7 @@ export function ExecutionDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'md' }),
                     cm.sp('p', 4),
-                    'rounded-2xl',
+                    cm.cornerRadius('2xl'),
                   )}
                   style={{
                     background: 'var(--color-surface)',
@@ -429,7 +449,8 @@ export function ExecutionDetail() {
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'rounded-xl flex-shrink-0',
+                      cm.cornerRadius('xl'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       width: 40,
@@ -443,13 +464,13 @@ export function ExecutionDetail() {
                     }}
                   >
                     <span
-                      className={'material-symbols-outlined text-xl'}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
                       style={{ color: 'white', fontVariationSettings: "'FILL' 1" }}
                     >
                       {stepIcon(step.type)}
                     </span>
                   </div>
-                  <div className={'flex-1 min-w-0'}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <div
                       className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}
                     >
@@ -463,13 +484,20 @@ export function ExecutionDetail() {
                       <WorkflowStatusBadge status={statusToRunStatus(step.status)} size="sm" />
                     </div>
                     {step.output && (
-                      <div className={cm.cn(cm.textSize('xs'), 'font-mono mt-1', cm.textMuted)}>
+                      <div
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.sp('mt', 1),
+                          cm.textMuted,
+                        )}
+                      >
                         {String(step.output).slice(0, 200)}
                       </div>
                     )}
                     {step.error && (
                       <div
-                        className={cm.cn(cm.textSize('xs'), 'font-mono mt-1')}
+                        className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'), cm.sp('mt', 1))}
                         style={{ color: 'var(--color-status-error-fg)' }}
                       >
                         {step.error}
@@ -479,7 +507,8 @@ export function ExecutionDetail() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'uppercase tracking-widest',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           cm.fontWeight('bold'),
                         )}
                         style={{ color: 'var(--color-foreground-secondary)' }}
@@ -502,7 +531,11 @@ export function ExecutionDetail() {
           <pre
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl text-xs font-mono leading-relaxed overflow-x-auto',
+              cm.cornerRadius('xl'),
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.lineHeight('relaxed'),
+              cm.overflow('auto', 'x'),
             )}
             style={{
               background: 'var(--color-background-secondary)',
@@ -529,7 +562,11 @@ export function ExecutionDetail() {
           <pre
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl text-xs font-mono leading-relaxed overflow-x-auto',
+              cm.cornerRadius('xl'),
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.lineHeight('relaxed'),
+              cm.overflow('auto', 'x'),
             )}
             style={{
               background: 'var(--color-surface-hover)',
@@ -548,7 +585,7 @@ export function ExecutionDetail() {
       />
       {log.length === 0 ? (
         <p
-          className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('p', 4), 'rounded-xl')}
+          className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('p', 4), cm.cornerRadius('xl'))}
           style={{ background: 'var(--color-background-secondary)' }}
           data-mol-id="executiondetail-no-log"
         >
@@ -568,7 +605,8 @@ function SectionTitle({ eyebrow }: { eyebrow: string }) {
       className={cm.cn(
         cm.textSize('xs'),
         cm.fontWeight('bold'),
-        'uppercase tracking-widest',
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
         cm.sp('mb', 3),
       )}
       style={{ color: 'var(--color-secondary)' }}

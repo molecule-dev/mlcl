@@ -96,11 +96,18 @@ export function Billing() {
       >
         <div>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('settings.billing', {}, { defaultValue: 'Billing' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('lg'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'billing.subhead',
               {},
@@ -113,11 +120,25 @@ export function Billing() {
             type="button"
             onClick={doCancel}
             disabled={busy === 'cancel'}
-            className={
-              'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-surface-variant rounded-full border border-outline-variant hover:border-error hover:text-error transition-colors disabled:opacity-50'
-            }
+            className={cm.cn(
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 5),
+              cm.sp('py', 2.5),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).borderColor('error'),
+              cm.when({ on: 'hover' }).textColor('error'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(50),
+            )}
           >
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               cancel
             </span>
             {busy === 'cancel'
@@ -130,7 +151,13 @@ export function Billing() {
       {(error || tiers.error || status.error) && (
         <div
           role="alert"
-          className={cm.cn('p-4 rounded-2xl text-sm bg-error-container/40 text-error')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('2xl'),
+            cm.textSize('sm'),
+            cm.bgColor('error-container', 40),
+            cm.textColor('error'),
+          )}
         >
           {error ?? tiers.error?.message ?? status.error?.message}
         </div>
@@ -169,11 +196,11 @@ export function Billing() {
       </div>
 
       {tiers.loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('nav.loadingPlans', {}, { defaultValue: 'Loading plans…' })}
         </p>
       ) : planList.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('billing.empty', {}, { defaultValue: 'No plans available.' })}
         </p>
       ) : (
@@ -188,28 +215,56 @@ export function Billing() {
                 data-testid={`plan-${tier.key}`}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'rounded-2xl shadow-sm border flex flex-col gap-4 overflow-hidden',
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.borderWidth(),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(4),
+                  cm.overflow('hidden'),
                   isCurrent
-                    ? 'bg-gradient-to-br from-primary to-primary-dark text-on-primary border-transparent shadow-xl shadow-primary/20'
-                    : 'bg-surface-container-lowest border-outline-variant/40 text-on-surface',
+                    ? cm.cn(
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('primary-dark'),
+                        cm.textColor('on-primary'),
+                        cm.borderColor('transparent'),
+                        cm.shadow('xl'),
+                        cm.shadowColor('primary', 20),
+                      )
+                    : cm.cn(
+                        cm.bgColor('surface-container-lowest'),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.textColor('on-surface'),
+                      ),
                 )}
               >
                 <p
                   className={cm.cn(
-                    'text-[10px] uppercase tracking-[0.25em] font-bold',
-                    isCurrent ? 'text-white/80' : 'text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing({ em: 0.25 }),
+                    cm.fontWeight('bold'),
+                    isCurrent ? cm.textColor('white', 80) : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {tier.name}
                 </p>
                 <p className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }))}>
-                  <span className="text-5xl font-extrabold tracking-tight tabular-nums">
+                  <span
+                    className={cm.cn(
+                      cm.textSize('5xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {monthly?.price ?? '—'}
                   </span>
                   <span
                     className={cm.cn(
-                      'text-sm',
-                      isCurrent ? 'text-white/80' : 'text-on-surface-variant',
+                      cm.textSize('sm'),
+                      isCurrent ? cm.textColor('white', 80) : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {monthly?.period ? ` / ${monthly.period}` : ''}
@@ -218,30 +273,33 @@ export function Billing() {
                 <ul
                   className={cm.cn(
                     cm.stack(1),
-                    'text-sm leading-relaxed',
-                    isCurrent ? 'text-white/90' : 'text-on-surface-variant',
+                    cm.textSize('sm'),
+                    cm.lineHeight('relaxed'),
+                    isCurrent ? cm.textColor('white', 90) : cm.textColor('on-surface-variant'),
                   )}
                 >
                   <li>
-                    <span className="font-bold">Workbooks:</span>{' '}
+                    <span className={cm.fontWeight('bold')}>Workbooks:</span>{' '}
                     {fmtNum(tier.limits.maxSpreadsheets)}
                   </li>
                   <li>
-                    <span className="font-bold">Rows/sheet:</span> {fmtNum(tier.limits.maxRows)}
+                    <span className={cm.fontWeight('bold')}>Rows/sheet:</span>{' '}
+                    {fmtNum(tier.limits.maxRows)}
                   </li>
                   <li>
-                    <span className="font-bold">Columns/sheet:</span>{' '}
+                    <span className={cm.fontWeight('bold')}>Columns/sheet:</span>{' '}
                     {fmtNum(tier.limits.maxColumns)}
                   </li>
                   <li>
-                    <span className="font-bold">History retention:</span>{' '}
+                    <span className={cm.fontWeight('bold')}>History retention:</span>{' '}
                     {tier.limits.retentionDays ? `${tier.limits.retentionDays}d` : '—'}
                   </li>
                   <li>
-                    <span className="font-bold">CSV export:</span> {fmtBool(tier.limits.canExport)}
+                    <span className={cm.fontWeight('bold')}>CSV export:</span>{' '}
+                    {fmtBool(tier.limits.canExport)}
                   </li>
                   <li>
-                    <span className="font-bold">Advanced features:</span>{' '}
+                    <span className={cm.fontWeight('bold')}>Advanced features:</span>{' '}
                     {fmtBool(tier.limits.advancedFeatures)}
                   </li>
                 </ul>
@@ -249,9 +307,21 @@ export function Billing() {
                   <button
                     type="button"
                     disabled
-                    className={
-                      'mt-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold rounded-full bg-surface text-primary cursor-default'
-                    }
+                    className={cm.cn(
+                      cm.sp('mt', 'auto'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.gap(2),
+                      cm.sp('px', 5),
+                      cm.sp('py', 2.5),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface'),
+                      cm.textColor('primary'),
+                      cm.cursor('default'),
+                    )}
                   >
                     {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
                   </button>
@@ -259,9 +329,23 @@ export function Billing() {
                   <button
                     type="button"
                     disabled
-                    className={
-                      'mt-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold rounded-full border border-outline-variant text-on-surface-variant cursor-default opacity-70'
-                    }
+                    className={cm.cn(
+                      cm.sp('mt', 'auto'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.gap(2),
+                      cm.sp('px', 5),
+                      cm.sp('py', 2.5),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                      cm.cursor('default'),
+                      cm.opacity(70),
+                    )}
                   >
                     {t('billing.freePlan', {}, { defaultValue: 'Free plan' })}
                   </button>
@@ -271,9 +355,23 @@ export function Billing() {
                     onClick={() => upgrade(monthly?.stripePriceId ?? null, tier.key)}
                     disabled={ctaBusy || !monthly?.stripePriceId}
                     data-testid={`upgrade-${tier.key}`}
-                    className={
-                      'mt-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold rounded-full bg-primary text-on-primary hover:bg-primary-dark transition-colors disabled:opacity-50'
-                    }
+                    className={cm.cn(
+                      cm.sp('mt', 'auto'),
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.gap(2),
+                      cm.sp('px', 5),
+                      cm.sp('py', 2.5),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                    )}
                   >
                     {ctaBusy
                       ? t('billing.starting', {}, { defaultValue: 'Starting checkout…' })

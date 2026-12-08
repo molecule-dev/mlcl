@@ -143,7 +143,10 @@ function Embed() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.h('screen'),
-        'bg-surface text-on-surface overflow-hidden antialiased',
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.overflow('hidden'),
+        cm.antialiased,
       )}
       aria-label={t('embed.title', {}, { defaultValue: 'Embed model' })}
     >
@@ -155,11 +158,18 @@ function Embed() {
         className={cm.cn(
           cm.flex({ direction: 'col' }),
           cm.flex1,
-          'min-h-0 overflow-y-auto',
+          cm.minH(0),
+          cm.overflow('auto', 'y'),
           cm.sp('p', 8),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between' }),
+            cm.flexWrap('wrap'),
+            cm.gap(4),
+          )}
+        >
           <EmbedPageHeader />
           <button
             type="button"
@@ -171,7 +181,14 @@ function Embed() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-xl bg-primary text-on-primary hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'hover' }).shadowColor('primary', 20),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {saving
@@ -184,7 +201,7 @@ function Embed() {
         {savedAt ? (
           <p
             data-mol-id="embed-saved"
-            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-primary')}
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('primary'))}
           >
             {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
           </p>
@@ -193,7 +210,7 @@ function Embed() {
           <p
             data-mol-id="embed-error"
             role="alert"
-            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-error')}
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('error'))}
           >
             {error}
           </p>
@@ -204,7 +221,7 @@ function Embed() {
             cm.flex1,
             cm.sp('mb', 8),
             cm.minH('[0]'),
-            'lg:flex-row',
+            cm.when({ from: 'lg' }).flexDirection('row'),
           )}
         >
           <EmbedPreviewPanel />
@@ -213,7 +230,8 @@ function Embed() {
               cm.flex({ direction: 'col', gap: 6 }),
               cm.w('full'),
               cm.sp('pl', 0),
-              'lg:w-2/5 lg:pl-4',
+              cm.when({ from: 'lg' }).w('2/5'),
+              cm.when({ from: 'lg' }).sp('pl', 4),
             )}
           >
             <EmbedDimensionsPanel

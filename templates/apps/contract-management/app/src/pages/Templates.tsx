@@ -72,7 +72,7 @@ export function Templates() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header
         className={cm.cn(cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }))}
       >
@@ -80,7 +80,9 @@ export function Templates() {
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('nav.templates', {}, { defaultValue: 'Templates' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'templates.subheading',
               {},
@@ -96,7 +98,9 @@ export function Templates() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('templates.newCta', {}, { defaultValue: 'New template' })}
@@ -104,13 +108,13 @@ export function Templates() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('templates.loading', {}, { defaultValue: 'Loading\u2026' })}
         </p>
       ) : templates.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'templates.empty',
             {},
@@ -122,12 +126,12 @@ export function Templates() {
           {templates.map((tmpl) => (
             <li
               key={tmpl.id}
-              className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}
+              className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
               data-testid={`template-${tmpl.id}`}
             >
               <header className={cm.flex({ align: 'center', justify: 'between' })}>
                 <span
-                  className={'material-symbols-outlined text-2xl text-primary'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('primary'))}
                   aria-hidden="true"
                 >
                   {CATEGORY_ICON[tmpl.category]}
@@ -135,8 +139,10 @@ export function Templates() {
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
-                    'uppercase tracking-wide font-mono',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.fontFamily('mono'),
                   )}
                 >
                   v{tmpl.version}
@@ -148,8 +154,9 @@ export function Templates() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.sp('mt', 1),
-                    'text-on-surface-variant',
-                    'uppercase tracking-wide',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {CATEGORY_LABEL[tmpl.category]}
@@ -158,8 +165,8 @@ export function Templates() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.sp('mt', 2),
-                    'text-on-surface-variant',
-                    'line-clamp-2',
+                    cm.textColor('on-surface-variant'),
+                    cm.lineClamp(2),
                   )}
                 >
                   {tmpl.description}
@@ -169,8 +176,10 @@ export function Templates() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'border-t border-outline-variant pt-3',
+                  cm.textColor('on-surface-variant'),
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('outline-variant'),
+                  cm.sp('pt', 3),
                 )}
               >
                 <span>
@@ -196,7 +205,11 @@ export function Templates() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'flex-1 text-center bg-primary text-on-primary rounded-md',
+                    cm.flexFactor(1),
+                    cm.textAlign('center'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('md'),
                   )}
                 >
                   {t('templates.useCta', {}, { defaultValue: 'Use' })}
@@ -208,7 +221,10 @@ export function Templates() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'border border-outline rounded-md hover:bg-surface-container',
+                    cm.borderWidth(),
+                    cm.borderColor('outline'),
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   {t('common.edit', {}, { defaultValue: 'Edit' })}

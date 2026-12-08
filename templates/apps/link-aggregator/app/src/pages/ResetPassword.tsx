@@ -53,12 +53,13 @@ export function ResetPassword() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('resetPassword.heading', {}, { defaultValue: 'Set a new password.' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'resetPassword.subtitle',
             {},
@@ -81,7 +82,10 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'flex-1 bg-transparent outline-none text-on-surface',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
             )}
           />
         </Field>
@@ -97,7 +101,11 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'flex-1 bg-transparent outline-none text-on-surface font-mono',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
+              cm.fontFamily('mono'),
             )}
           />
         </Field>
@@ -115,7 +123,10 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'flex-1 bg-transparent outline-none text-on-surface',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
             )}
           />
         </Field>
@@ -132,7 +143,10 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('py', 3),
               cm.textSize('base'),
-              'flex-1 bg-transparent outline-none text-on-surface',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.outline('none'),
+              cm.textColor('on-surface'),
             )}
           />
         </Field>
@@ -140,7 +154,13 @@ export function ResetPassword() {
         {confirm && password !== confirm && (
           <p
             role="alert"
-            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-lg bg-error/10 text-error')}
+            className={cm.cn(
+              cm.sp('p', 3),
+              cm.textSize('sm'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+            )}
           >
             {t('resetPassword.mismatch', {}, { defaultValue: 'Passwords don\u2019t match.' })}
           </p>
@@ -149,7 +169,13 @@ export function ResetPassword() {
         {confirmError && (
           <p
             role="alert"
-            className={cm.cn(cm.sp('p', 3), cm.textSize('sm'), 'rounded-lg bg-error/10 text-error')}
+            className={cm.cn(
+              cm.sp('p', 3),
+              cm.textSize('sm'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+            )}
           >
             {confirmError.message}
           </p>
@@ -163,7 +189,12 @@ export function ResetPassword() {
             cm.roundedFull,
             cm.textSize('base'),
             cm.fontWeight('bold'),
-            'bg-primary text-on-primary hover:bg-primary-hover disabled:opacity-60 transition-colors shadow-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('colors'),
+            cm.shadow('md'),
           )}
         >
           {submitting
@@ -176,7 +207,10 @@ export function ResetPassword() {
             to="/login"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-primary hover:underline decoration-2 underline-offset-2',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.decorationThickness(2),
+              cm.underlineOffset(2),
             )}
           >
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}

@@ -9,12 +9,60 @@ import type { NotificationRow } from '../lib/api.js'
 type NotificationKind = 'class' | 'mention' | 'grade' | 'hand' | 'announcement' | 'system'
 
 const KIND_TONE: Record<NotificationKind, { icon: string; bg: string; text: string }> = {
-  class: { icon: 'video_call', bg: 'bg-primary-container', text: 'text-on-primary-container' },
-  mention: { icon: 'forum', bg: 'bg-tertiary-container', text: 'text-on-tertiary-container' },
-  grade: { icon: 'grade', bg: 'bg-success/15', text: 'text-success' },
-  hand: { icon: 'front_hand', bg: 'bg-warning/15', text: 'text-warning' },
-  announcement: { icon: 'campaign', bg: 'bg-secondary/15', text: 'text-secondary-dark' },
-  system: { icon: 'check_circle', bg: 'bg-secondary/15', text: 'text-secondary-dark' },
+  class: {
+    icon: 'video_call',
+    get bg() {
+      return getClassMap().bgColor('primary-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-primary-container')
+    },
+  },
+  mention: {
+    icon: 'forum',
+    get bg() {
+      return getClassMap().bgColor('tertiary-container')
+    },
+    get text() {
+      return getClassMap().textColor('on-tertiary-container')
+    },
+  },
+  grade: {
+    icon: 'grade',
+    get bg() {
+      return getClassMap().bgColor('success', 15)
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+  },
+  hand: {
+    icon: 'front_hand',
+    get bg() {
+      return getClassMap().bgColor('warning', 15)
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  announcement: {
+    icon: 'campaign',
+    get bg() {
+      return getClassMap().bgColor('secondary', 15)
+    },
+    get text() {
+      return getClassMap().textColor('secondary-dark')
+    },
+  },
+  system: {
+    icon: 'check_circle',
+    get bg() {
+      return getClassMap().bgColor('secondary', 15)
+    },
+    get text() {
+      return getClassMap().textColor('secondary-dark')
+    },
+  },
 }
 
 function classifyKind(type: string): NotificationKind {
@@ -122,22 +170,37 @@ export function Notifications() {
   return (
     <div className={cm.stack(8)} data-testid="notifications-root">
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div className={cm.stack(1)}>
-          <span className={cm.cn('text-[11px] font-black uppercase tracking-widest text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('nav.activity', {}, { defaultValue: 'Activity' })}
           </span>
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+          >
             {unreadCount === 0
               ? t('notifications.bodyNone', {}, { defaultValue: 'You are all caught up.' })
               : t(
@@ -158,15 +221,20 @@ export function Notifications() {
             cm.sp('px', 4),
             cm.sp('py', 2.5),
             cm.textSize('sm'),
-            'rounded-xl bg-surface-container-low text-on-surface hover:bg-surface-container disabled:opacity-50 transition-colors',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')}>done_all</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>done_all</span>
           {t('common.markAllAsRead', {}, { defaultValue: 'Mark all as read' })}
         </button>
       </header>
 
-      <nav className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+      <nav className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}>
         {FILTERS.map((f) => (
           <button
             key={f.key}
@@ -177,10 +245,15 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full transition-colors',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             {t(`notifications.filter_${f.key}`, {}, { defaultValue: f.label })}
@@ -191,7 +264,12 @@ export function Notifications() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error-container text-on-error-container')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+          )}
         >
           {error}
         </div>
@@ -200,15 +278,21 @@ export function Notifications() {
       <ul
         data-testid="notifications-list"
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/10 divide-y divide-outline-variant/15 overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 10),
+          cm.divider('y'),
+          cm.dividerColor('outline-variant', 15),
+          cm.overflow('hidden'),
         )}
       >
         {loading ? (
-          <li className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <li className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('notifications.loading', {}, { defaultValue: 'Loading…' })}
           </li>
         ) : visible.length === 0 ? (
-          <li className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <li className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('notifications.empty', {}, { defaultValue: 'No notifications in this lane.' })}
           </li>
         ) : (
@@ -222,7 +306,7 @@ export function Notifications() {
                 key={row.id}
                 data-testid={`notification-${row.id}`}
                 data-unread={unread ? 'true' : 'false'}
-                className={cm.cn('relative', unread && 'bg-primary/[0.04]')}
+                className={cm.cn(cm.position('relative'), unread && cm.bgColor('primary', 4))}
               >
                 <InnerWrapper
                   {...wrapperProps}
@@ -230,33 +314,47 @@ export function Notifications() {
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 4 }),
                     cm.sp('p', 5),
-                    'hover:bg-surface-container-low transition-colors',
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'h-11 w-11 rounded-xl flex items-center justify-center shrink-0',
+                      cm.h(11),
+                      cm.w(11),
+                      cm.cornerRadius('xl'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.flexShrink(0),
                       tone.bg,
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[20px]', tone.text)}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }), tone.text)}>
                       {tone.icon}
                     </span>
                   </div>
-                  <div className={cm.cn(cm.flex1, cm.stack(1), 'min-w-0')}>
-                    <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'flex-wrap')}>
+                  <div className={cm.cn(cm.flex1, cm.stack(1), cm.minW(0))}>
+                    <div
+                      className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.flexWrap('wrap'))}
+                    >
                       <h3
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {row.title}
                       </h3>
                       {unread ? (
                         <span
-                          className={cm.cn('h-2 w-2 rounded-full bg-secondary')}
+                          className={cm.cn(
+                            cm.h(2),
+                            cm.w(2),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('secondary'),
+                          )}
                           aria-label={t('status.unread', {}, { defaultValue: 'Unread' })}
                         ></span>
                       ) : null}
@@ -264,18 +362,21 @@ export function Notifications() {
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {row.body}
                     </p>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {time}
                     </span>
                   </div>
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-on-surface-variant/60 shrink-0',
+                      cm.iconGlyphFont,
+                      cm.textColor('on-surface-variant', 60),
+                      cm.flexShrink(0),
                     )}
                   >
                     chevron_right

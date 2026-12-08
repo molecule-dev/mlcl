@@ -129,19 +129,39 @@ export function Environments() {
   }
 
   return (
-    <div className={cm.cn('p-6')}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+    <div className={cm.cn(cm.sp('p', 6))}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: 'var(--color-primary)' }}
           >
             {t('environments.eyebrow', {}, { defaultValue: '$ pylon env --switch' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('environments.heading', {}, { defaultValue: 'Environments' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'environments.subheading',
               {},
@@ -157,7 +177,20 @@ export function Environments() {
           onClick={handleNew}
           disabled={creating}
           className={cm.cn(
-            'px-4 py-2 rounded-md font-mono text-xs font-extrabold uppercase tracking-widest transition-all hover:opacity-90 inline-flex items-center gap-2 disabled:opacity-60',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('extrabold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('all'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             backgroundColor: 'var(--color-primary)',
@@ -166,7 +199,7 @@ export function Environments() {
           }}
           data-mol-id="environments-new"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {creating
@@ -177,27 +210,36 @@ export function Environments() {
 
       {environments === null ? (
         <p
-          className={cm.cn('text-sm py-8 text-center')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('environments.loading', {}, { defaultValue: 'Loading environments…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn('text-sm py-8 text-center')} style={{ color: 'var(--color-error)' }}>
+        <p
+          className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textAlign('center'))}
+          style={{ color: 'var(--color-error)' }}
+        >
           {error}
         </p>
       ) : environments.length === 0 ? (
         <div
-          className={cm.cn('py-16 text-center')}
+          className={cm.cn(cm.sp('py', 16), cm.textAlign('center'))}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-5xl opacity-40 mb-3 inline-block')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.opacity(40),
+              cm.sp('mb', 3),
+              cm.display('inline-block'),
+            )}
             aria-hidden="true"
           >
             cloud_off
           </span>
-          <p className={cm.cn('text-sm')}>
+          <p className={cm.cn(cm.textSize('sm'))}>
             {t(
               'environments.empty',
               {},
@@ -206,7 +248,14 @@ export function Environments() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('grid gap-6 grid-cols-1 lg:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(6),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(2),
+          )}
+        >
           {environments.map((env) => (
             <EnvironmentCard key={env.id} environment={env} />
           ))}

@@ -24,15 +24,30 @@ interface UrgencyVisuals {
 const URGENCY_VISUALS: Record<string, UrgencyVisuals> = {
   urgent: {
     border: 'var(--color-clinical-abnormal)',
-    pill: 'bg-error-container text-on-error-container',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-container'),
+        getClassMap().textColor('on-error-container'),
+      )
+    },
   },
   caution: {
     border: 'var(--color-clinical-caution)',
-    pill: 'bg-warning-container text-on-warning-container',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-container'),
+        getClassMap().textColor('on-warning-container'),
+      )
+    },
   },
   routine: {
     border: 'var(--color-clinical-normal)',
-    pill: 'bg-success-container text-on-success-container',
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-container'),
+        getClassMap().textColor('on-success-container'),
+      )
+    },
   },
 }
 
@@ -170,10 +185,21 @@ export function Notifications() {
         )}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.sp('mb', 1),
+            )}
+          >
             {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           </h1>
         </div>
@@ -182,7 +208,15 @@ export function Notifications() {
             <span
               data-mol-id="notifications-unread-count"
               className={cm.cn(
-                'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-primary-container text-on-primary-container',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
               )}
             >
               {t(
@@ -198,7 +232,17 @@ export function Notifications() {
               onClick={handleMarkAllRead}
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'px-4 py-2 text-[11px] uppercase tracking-widest rounded-full bg-primary text-on-primary shadow-sm hover:shadow-md transition-shadow',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('shadow'),
               )}
               data-mol-id="mark-all-read"
             >
@@ -211,7 +255,12 @@ export function Notifications() {
       {error && (
         <p
           role="alert"
-          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error font-bold')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.fontWeight('bold'),
+          )}
         >
           {error}
         </p>
@@ -223,7 +272,9 @@ export function Notifications() {
         </p>
       ) : items.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 16), cm.textCenter)}>
-          <span className={cm.cn('text-3xl material-symbols-outlined text-outline')}>inbox</span>
+          <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('outline'))}>
+            inbox
+          </span>
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mt', 4))}>
             {t('notifications.empty.title', {}, { defaultValue: 'No notifications yet.' })}
           </p>
@@ -254,7 +305,11 @@ export function Notifications() {
                   cm.flex({ align: 'start', gap: 'md' }),
                   cm.sp('p', 5),
                   cm.accentCard({ tone: 'custom' }),
-                  'bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md transition-all',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('all'),
                 )}
                 style={{ ['--mol-accent' as string]: urgency.border }}
               >
@@ -267,19 +322,24 @@ export function Notifications() {
                 >
                   {isUnread && (
                     <span
-                      className={cm.cn('w-2 h-2 rounded-full bg-primary')}
+                      className={cm.cn(
+                        cm.w(2),
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary'),
+                      )}
                       aria-label={t('status.unread', {}, { defaultValue: 'Unread' })}
                     />
                   )}
                   <span
-                    className={cm.cn('material-symbols-outlined text-xl')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
                     style={{ color: urgency.border }}
                     aria-hidden="true"
                   >
                     {meta.icon}
                   </span>
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
@@ -292,7 +352,11 @@ export function Notifications() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'tabular-nums text-on-surface-variant uppercase tracking-wider font-semibold',
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.fontWeight('semibold'),
                       )}
                     >
                       {fmtTime(n.created_at)}
@@ -303,7 +367,7 @@ export function Notifications() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {payload.body}
@@ -313,7 +377,12 @@ export function Notifications() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'px-2 py-0.5 text-[10px] uppercase tracking-widest rounded-full',
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.cornerRadius('full'),
                         urgency.pill,
                       )}
                     >
@@ -326,7 +395,10 @@ export function Notifications() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant uppercase tracking-wider font-bold',
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.fontWeight('bold'),
                       )}
                     >
                       {t(
@@ -342,7 +414,11 @@ export function Notifications() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest text-primary hover:underline ml-auto',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                          cm.sp('ml', 'auto'),
                         )}
                         data-mol-id={`notification-read-${n.id}`}
                       >

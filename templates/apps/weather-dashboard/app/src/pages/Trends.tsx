@@ -189,15 +189,24 @@ export function Trends() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('trends.eyebrow', {}, { defaultValue: 'Climatology' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('trends.heading', {}, { defaultValue: 'Historical observations' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant max-w-xl')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 1),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+          )}
+        >
           {t(
             'trends.subheading',
             {},
@@ -209,7 +218,13 @@ export function Trends() {
         </p>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         {METRICS.map((m) => {
           const active = m.key === activeMetric
           const metricSeries = rows
@@ -229,11 +244,22 @@ export function Trends() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.sp('p', 5),
-                'rounded-xl',
-                'transition-all text-left border-l-4 hover:-translate-y-0.5',
+                cm.cornerRadius('xl'),
+                cm.transition('all'),
+                cm.textAlign('left'),
+                cm.borderWidth(4, 'left'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
                 active
-                  ? 'bg-primary/10 border-l-primary shadow-md'
-                  : 'bg-surface-container-lowest border-l-transparent hover:bg-surface-container-low',
+                  ? cm.cn(
+                      cm.bgColor('primary', 10),
+                      cm.borderColor('primary', 'left'),
+                      cm.shadow('md'),
+                    )
+                  : cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.borderColor('transparent', 'left'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -241,24 +267,30 @@ export function Trends() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary', cm.textSize('base'))}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('base'))}
                   aria-hidden="true"
                 >
                   {m.icon}
                 </span>
                 {t(`trends.metric.${m.key}.label`, {}, { defaultValue: m.defaultLabel })}
               </span>
-              <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('3xl'), 'tabular-nums')}>
+              <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('3xl'), cm.tabularNumbers)}>
                 {latest != null ? latest.toFixed(latest >= 10 ? 0 : 1) : '—'}
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.sp('ml', 1),
-                    'font-mono uppercase tracking-widest text-on-surface-variant',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {metricUnit}
@@ -268,7 +300,8 @@ export function Trends() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'tabular-nums text-on-surface-variant',
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {avg != null
@@ -285,14 +318,22 @@ export function Trends() {
       </section>
 
       <section
-        className={cm.cn('bg-surface-container-lowest rounded-2xl', cm.sp('p', 6), cm.stack(4))}
+        className={cm.cn(
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 6),
+          cm.stack(4),
+        )}
       >
         <div className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}>
           <div>
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('trends.chart.eyebrow', {}, { defaultValue: 'Daily values' })}
@@ -302,7 +343,7 @@ export function Trends() {
                 cm.sp('mt', 1),
                 cm.fontWeight('bold'),
                 cm.textSize('xl'),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {t(
@@ -312,7 +353,7 @@ export function Trends() {
               )}
             </h2>
             {defaultLocation ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {defaultLocation.name}
               </p>
             ) : null}
@@ -330,10 +371,17 @@ export function Trends() {
                     cm.sp('py', 1),
                     cm.roundedFull,
                     cm.fontWeight('bold'),
-                    'text-xs uppercase tracking-widest transition-colors',
+                    cm.textSize('xs'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                        ),
                   )}
                   aria-pressed={active}
                 >
@@ -346,7 +394,13 @@ export function Trends() {
 
         <div
           className={cm.cn(
-            'h-64 rounded-xl bg-gradient-to-br from-primary/5 via-tertiary-container/20 to-surface-container relative',
+            cm.h(64),
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary', 5),
+            cm.gradientVia('tertiary-container', 20),
+            cm.gradientTo('surface-container'),
+            cm.position('relative'),
           )}
         >
           {loading ? (
@@ -355,7 +409,7 @@ export function Trends() {
                 cm.position('absolute'),
                 cm.inset0,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('trends.loading', {}, { defaultValue: 'Loading history…' })}
@@ -366,7 +420,7 @@ export function Trends() {
                 cm.position('absolute'),
                 cm.inset0,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'text-error',
+                cm.textColor('error'),
               )}
             >
               {error}
@@ -377,11 +431,15 @@ export function Trends() {
                 cm.position('absolute'),
                 cm.inset0,
                 cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined', cm.textSize('5xl'), 'text-primary')}
+                className={cm.cn(
+                  'material-symbols-outlined',
+                  cm.textSize('5xl'),
+                  cm.textColor('primary'),
+                )}
               >
                 add_location
               </span>
@@ -397,7 +455,10 @@ export function Trends() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-full bg-primary text-on-primary font-bold',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t('trends.empty.cta', {}, { defaultValue: 'Manage locations' })}
@@ -409,7 +470,9 @@ export function Trends() {
                 cm.position('absolute'),
                 cm.inset0,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'text-on-surface-variant text-center px-6',
+                cm.textColor('on-surface-variant'),
+                cm.textAlign('center'),
+                cm.sp('px', 6),
               )}
             >
               {t(
@@ -452,12 +515,15 @@ export function Trends() {
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('trends.summary.high.label', {}, { defaultValue: 'High' })}
               </p>
-              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'tabular-nums')}>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.tabularNumbers)}>
                 {summary.max?.toFixed(1) ?? '—'}
               </p>
             </div>
@@ -465,12 +531,15 @@ export function Trends() {
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('trends.summary.low.label', {}, { defaultValue: 'Low' })}
               </p>
-              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'tabular-nums')}>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.tabularNumbers)}>
                 {summary.min?.toFixed(1) ?? '—'}
               </p>
             </div>
@@ -478,12 +547,15 @@ export function Trends() {
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('trends.summary.avg.label', {}, { defaultValue: 'Avg' })}
               </p>
-              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'tabular-nums')}>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.tabularNumbers)}>
                 {summary.avg?.toFixed(1) ?? '—'}
               </p>
             </div>
@@ -491,12 +563,15 @@ export function Trends() {
               <p
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('trends.summary.points.label', {}, { defaultValue: 'Days' })}
               </p>
-              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), 'tabular-nums')}>
+              <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.tabularNumbers)}>
                 {series.length}
               </p>
             </div>

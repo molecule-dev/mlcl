@@ -22,11 +22,33 @@ interface CustomRuleRow {
 const SEVERITY_OPTIONS: ReadonlyArray<Severity> = ['high', 'med', 'low', 'info', 'warning']
 
 const SEVERITY_TINT: Record<Severity, string> = {
-  high: 'bg-red-500/15 text-error',
-  med: 'bg-amber-500/15 text-warning',
-  low: 'bg-violet-500/15 text-violet-600',
-  warning: 'bg-amber-500/15 text-warning',
-  info: 'bg-cyan-500/15 text-cyan-600',
+  get high() {
+    return getClassMap().cn(getClassMap().bgColor('red-500', 15), getClassMap().textColor('error'))
+  },
+  get med() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get low() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-500', 15),
+      getClassMap().textColor('violet-600'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get info() {
+    return getClassMap().cn(
+      getClassMap().bgColor('cyan-500', 15),
+      getClassMap().textColor('cyan-600'),
+    )
+  },
 }
 
 interface NewRuleDraft {
@@ -53,7 +75,12 @@ const SECURITY_PRESETS = [
     title: 'SQL Injection Detection',
     description: 'Flags concatenated strings interpolated into SQL queries.',
     severityLabel: 'Critical',
-    severityClass: 'bg-red-500/15 text-error',
+    get severityClass() {
+      return getClassMap().cn(
+        getClassMap().bgColor('red-500', 15),
+        getClassMap().textColor('error'),
+      )
+    },
     pattern: 'SELECT\\s+.*\\s+FROM\\s+.*\\s+WHERE\\s+.*\\+.*',
   },
   {
@@ -61,7 +88,12 @@ const SECURITY_PRESETS = [
     title: 'Hardcoded Secrets',
     description: 'Catches API keys, tokens, and passwords committed in source.',
     severityLabel: 'Warning',
-    severityClass: 'bg-amber-500/15 text-warning',
+    get severityClass() {
+      return getClassMap().cn(
+        getClassMap().bgColor('amber-500', 15),
+        getClassMap().textColor('warning'),
+      )
+    },
     pattern: '(?i)(api_key|password|secret)\\s*[=:]\\s*["\'][a-zA-Z0-9_-]{10,}["\']',
   },
   {
@@ -69,7 +101,12 @@ const SECURITY_PRESETS = [
     title: 'Insecure Direct Object Reference',
     description: 'Finds resource reads that skip an ownership check on the caller.',
     severityLabel: 'Critical',
-    severityClass: 'bg-red-500/15 text-error',
+    get severityClass() {
+      return getClassMap().cn(
+        getClassMap().bgColor('red-500', 15),
+        getClassMap().textColor('error'),
+      )
+    },
     pattern: '(find|get)By(Id|User)\\(req\\.(params|query|body)\\.',
   },
 ] as const
@@ -248,7 +285,10 @@ export function RulesEditor() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary font-mono',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.fontFamily('mono'),
             )}
           >
             {t(
@@ -262,12 +302,14 @@ export function RulesEditor() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('rulesEditor.heading', {}, { defaultValue: 'Rule editor' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'rulesEditor.subheading',
               { appName: APP_NAME },
@@ -288,7 +330,13 @@ export function RulesEditor() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full bg-primary-dark text-white hover:opacity-90 transition-opacity shadow-sm disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary-dark'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.shadow('sm'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {saving
@@ -298,14 +346,17 @@ export function RulesEditor() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')} data-mol-id="rules-error">
+        <p
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
+          data-mol-id="rules-error"
+        >
           {error}
         </p>
       ) : null}
 
       {savedAt ? (
         <p
-          className={cm.cn(cm.textSize('xs'), 'text-success font-mono')}
+          className={cm.cn(cm.textSize('xs'), cm.textColor('success'), cm.fontFamily('mono'))}
           data-mol-id="rules-saved-at"
         >
           {t(
@@ -319,7 +370,11 @@ export function RulesEditor() {
       <section
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
         aria-labelledby="rules-create-heading"
       >
@@ -329,18 +384,28 @@ export function RulesEditor() {
             cm.textSize('lg'),
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('rulesEditor.createHeading', {}, { defaultValue: 'New rule' })}
         </h2>
         <form onSubmit={handleCreate} className={cm.stack(3)} data-mol-id="rules-create-form">
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.gap(3),
+            )}
+          >
             <label className={cm.cn(cm.stack(1), cm.textSize('xs'))}>
               <span
                 className={cm.cn(
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-widest text-on-surface-variant font-mono',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {t('form.name', {}, { defaultValue: 'Name' })}
@@ -354,7 +419,14 @@ export function RulesEditor() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md border border-outline-variant/40 bg-surface text-sm text-on-surface focus:border-primary focus:outline-none',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </label>
@@ -362,7 +434,10 @@ export function RulesEditor() {
               <span
                 className={cm.cn(
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-widest text-on-surface-variant font-mono',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {t('footer.language', {}, { defaultValue: 'Language' })}
@@ -376,7 +451,14 @@ export function RulesEditor() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md border border-outline-variant/40 bg-surface text-sm text-on-surface focus:border-primary focus:outline-none',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
             </label>
@@ -385,7 +467,10 @@ export function RulesEditor() {
             <span
               className={cm.cn(
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant font-mono',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
               )}
             >
               {t('rulesEditor.field.pattern', {}, { defaultValue: 'Regex pattern' })}
@@ -400,7 +485,15 @@ export function RulesEditor() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-md border border-outline-variant/40 bg-surface font-mono text-sm text-on-surface focus:border-primary focus:outline-none',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </label>
@@ -408,7 +501,10 @@ export function RulesEditor() {
             <span
               className={cm.cn(
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-on-surface-variant font-mono',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
               )}
             >
               {t('form.descriptionOptional', {}, { defaultValue: 'Description (optional)' })}
@@ -421,7 +517,14 @@ export function RulesEditor() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-md border border-outline-variant/40 bg-surface text-sm text-on-surface focus:border-primary focus:outline-none',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </label>
@@ -440,10 +543,21 @@ export function RulesEditor() {
                     onClick={() => setDraft((d) => ({ ...d, severity: sev }))}
                     aria-pressed={active}
                     className={cm.cn(
-                      'px-3 min-h-[40px] text-[10px] font-extrabold uppercase tracking-widest font-mono rounded-md transition-all',
+                      cm.sp('px', 3),
+                      cm.minH({ px: 40 }),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('extrabold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontFamily('mono'),
+                      cm.cornerRadius('md'),
+                      cm.transition('all'),
                       active
-                        ? `${SEVERITY_TINT[sev]} ring-2 ring-current/40`
-                        : 'text-on-surface-variant hover:bg-surface-container-low',
+                        ? [SEVERITY_TINT[sev], cm.ring(2), cm.ringColor('current', 40)].join(' ')
+                        : cm.cn(
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          ),
                     )}
                   >
                     {t(`rulesEditor.severity.${sev}`, {}, { defaultValue: sev })}
@@ -460,7 +574,14 @@ export function RulesEditor() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'ml-auto rounded-full bg-primary-dark text-white hover:opacity-90 transition-opacity shadow-sm disabled:opacity-50',
+                cm.sp('ml', 'auto'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary-dark'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.shadow('sm'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {creating
@@ -469,7 +590,10 @@ export function RulesEditor() {
             </button>
           </div>
           {createError ? (
-            <p className={cm.cn(cm.textSize('xs'), 'text-error')} data-mol-id="rules-create-error">
+            <p
+              className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
+              data-mol-id="rules-create-error"
+            >
               {createError}
             </p>
           ) : null}
@@ -496,22 +620,35 @@ export function RulesEditor() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.accentCard({ tone: 'custom' }),
-            'rounded-2xl bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-violet-500)' }}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
             <span
-              className="material-symbols-outlined text-on-surface-variant text-[20px]"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant'),
+                cm.textSize({ px: 20 }),
+              )}
               aria-hidden="true"
             >
               gavel
             </span>
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}>
+            <h2
+              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+            >
               {t('rulesEditor.allRulesHeading', {}, { defaultValue: 'Custom rules' })}
             </h2>
             <span
-              className={cm.cn('ml-auto text-xs font-mono text-on-surface-variant')}
+              className={cm.cn(
+                cm.sp('ml', 'auto'),
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+              )}
               data-mol-id="rules-enabled-count"
             >
               {t(
@@ -530,7 +667,10 @@ export function RulesEditor() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
                   cm.sp('p', 3),
-                  'rounded-lg border border-outline-variant/40 bg-surface',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface'),
                 )}
               >
                 <button
@@ -544,35 +684,51 @@ export function RulesEditor() {
                       : t('rulesEditor.enableRule', {}, { defaultValue: 'Enable rule' })
                   }
                   className={cm.cn(
-                    'shrink-0 w-12 h-7 rounded-full relative transition-colors',
-                    r.enabled ? 'bg-primary' : 'bg-surface-variant',
+                    cm.flexShrink(0),
+                    cm.w(12),
+                    cm.h(7),
+                    cm.cornerRadius('full'),
+                    cm.position('relative'),
+                    cm.transition('colors'),
+                    r.enabled ? cm.bgColor('primary') : cm.bgColor('surface-variant'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'absolute top-1 w-5 h-5 rounded-full bg-surface shadow transition-transform',
+                      cm.position('absolute'),
+                      cm.offset('top', 1),
+                      cm.w(5),
+                      cm.h(5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface'),
+                      cm.shadow(),
+                      cm.transition('transform'),
                     )}
                     style={{ left: r.enabled ? 'calc(100% - 1.5rem)' : '0.25rem' }}
                   />
                 </button>
-                <div className={cm.cn('flex-1 min-w-0')}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                     data-mol-id="rule-name"
                   >
                     {r.name}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
+                    )}
                   >
                     {r.description ?? r.pattern}
                   </p>
                 </div>
-                <div className={cm.cn(cm.flex({ gap: 'xs', wrap: 'wrap' }), 'shrink-0')}>
+                <div className={cm.cn(cm.flex({ gap: 'xs', wrap: 'wrap' }), cm.flexShrink(0))}>
                   {SEVERITY_OPTIONS.map((sev) => {
                     const active = r.severity === sev
                     return (
@@ -582,10 +738,23 @@ export function RulesEditor() {
                         onClick={() => setSeverity(r.id, sev)}
                         aria-pressed={active}
                         className={cm.cn(
-                          'px-3 min-h-[40px] text-[10px] font-extrabold uppercase tracking-widest font-mono rounded-md transition-all',
+                          cm.sp('px', 3),
+                          cm.minH({ px: 40 }),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('extrabold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.fontFamily('mono'),
+                          cm.cornerRadius('md'),
+                          cm.transition('all'),
                           active
-                            ? `${SEVERITY_TINT[sev]} ring-2 ring-current/40`
-                            : 'text-on-surface-variant hover:bg-surface-container-low',
+                            ? [SEVERITY_TINT[sev], cm.ring(2), cm.ringColor('current', 40)].join(
+                                ' ',
+                              )
+                            : cm.cn(
+                                cm.textColor('on-surface-variant'),
+                                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                              ),
                         )}
                       >
                         {t(`rulesEditor.severity.${sev}`, {}, { defaultValue: sev })}
@@ -599,10 +768,23 @@ export function RulesEditor() {
                   aria-label={t('rulesEditor.deleteRule', {}, { defaultValue: 'Delete rule' })}
                   data-mol-id="rule-delete"
                   className={cm.cn(
-                    'shrink-0 w-10 h-10 inline-flex items-center justify-center rounded-md text-on-surface-variant hover:bg-red-500/10 hover:text-error transition-colors',
+                    cm.flexShrink(0),
+                    cm.w(10),
+                    cm.h(10),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('md'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('red-500', 10),
+                    cm.when({ on: 'hover' }).textColor('error'),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                    aria-hidden="true"
+                  >
                     delete
                   </span>
                 </button>
@@ -616,7 +798,9 @@ export function RulesEditor() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.accentCard({ tone: 'custom' }),
-          'rounded-2xl bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
         style={{ ['--mol-accent' as string]: 'var(--color-red-500)' }}
         aria-labelledby="rules-security-heading"
@@ -624,19 +808,36 @@ export function RulesEditor() {
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 4))}>
           <span
             className={cm.cn(
-              'w-7 h-7 rounded-md bg-red-500/10 inline-flex items-center justify-center',
+              cm.w(7),
+              cm.h(7),
+              cm.cornerRadius('md'),
+              cm.bgColor('red-500', 10),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
             )}
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[16px] text-error">shield</span>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.textColor('error'))}
+            >
+              shield
+            </span>
           </span>
           <h2
             id="rules-security-heading"
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           >
             {t('rulesEditor.securityRulesHeading', {}, { defaultValue: 'Security rules' })}
           </h2>
-          <span className={cm.cn('ml-auto text-xs font-mono text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.sp('ml', 'auto'),
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'rulesEditor.securityPresetsCount',
               { count: SECURITY_PRESETS.length },
@@ -644,7 +845,7 @@ export function RulesEditor() {
             )}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}>
           {t(
             'rulesEditor.securityPresetsNote',
             {},
@@ -661,17 +862,36 @@ export function RulesEditor() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 3),
-                'rounded-lg border border-outline-variant/40 bg-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.bgColor('surface'),
               )}
               data-mol-id={`rules-preset-${preset.key}`}
             >
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+                <h3
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t(`rulesEditor.preset.${preset.key}.title`, {}, { defaultValue: preset.title })}
                 </h3>
                 <span
                   className={cm.cn(
-                    'ml-auto inline-flex items-center px-2 py-0.5 rounded text-[9px] font-extrabold uppercase tracking-widest font-mono',
+                    cm.sp('ml', 'auto'),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('default'),
+                    cm.textSize({ px: 9 }),
+                    cm.fontWeight('extrabold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.fontFamily('mono'),
                     preset.severityClass,
                   )}
                 >
@@ -682,7 +902,7 @@ export function RulesEditor() {
                   )}
                 </span>
               </div>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   `rulesEditor.preset.${preset.key}.description`,
                   {},
@@ -692,7 +912,13 @@ export function RulesEditor() {
               <pre
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'bg-surface-container-low rounded text-[10px] font-mono whitespace-pre-wrap break-words text-on-surface-variant',
+                  cm.bgColor('surface-container-low'),
+                  cm.cornerRadius('default'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontFamily('mono'),
+                  cm.whiteSpace('pre-wrap'),
+                  cm.wordBreak('words'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {preset.pattern}
@@ -705,25 +931,42 @@ export function RulesEditor() {
       <section
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
         aria-labelledby="rules-ai-heading"
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
           <span
             className={cm.cn(
-              'w-7 h-7 rounded-md bg-primary/10 inline-flex items-center justify-center',
+              cm.w(7),
+              cm.h(7),
+              cm.cornerRadius('md'),
+              cm.bgColor('primary', 10),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
             )}
             aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[16px] text-primary">auto_awesome</span>
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }), cm.textColor('primary'))}
+            >
+              auto_awesome
+            </span>
           </span>
           <h3
             id="rules-ai-heading"
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant font-mono',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontFamily('mono'),
             )}
           >
             {t('rulesEditor.aiAssistanceHeading', {}, { defaultValue: 'AI assistance' })}
@@ -738,10 +981,19 @@ export function RulesEditor() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'ml-auto inline-flex items-center gap-1 rounded-full border border-primary/40 text-primary hover:bg-primary/10 transition-colors',
+              cm.sp('ml', 'auto'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 40),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 10),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               auto_awesome
             </span>
             {t('rulesEditor.aiSuggestionsCta', {}, { defaultValue: 'Review suggestions' })}
@@ -755,10 +1007,21 @@ export function RulesEditor() {
                 className={cm.cn(cm.flex({ align: 'start', gap: 'sm' }), cm.textSize('xs'))}
               >
                 <span
-                  className={cm.cn('w-1.5 h-1.5 rounded-full bg-primary mt-1.5 shrink-0')}
+                  className={cm.cn(
+                    cm.w(1.5),
+                    cm.h(1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.sp('mt', 1.5),
+                    cm.flexShrink(0),
+                  )}
                   aria-hidden="true"
                 />
-                <span className="text-on-surface-variant leading-relaxed">{tip}</span>
+                <span
+                  className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}
+                >
+                  {tip}
+                </span>
               </li>
             ))}
           </ul>

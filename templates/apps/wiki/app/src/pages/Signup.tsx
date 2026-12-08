@@ -56,21 +56,31 @@ export function Signup() {
         { defaultValue: 'Stack knowledge with your team — free for the first 5 editors.' },
       )}
       meta={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
-          <Link to="/login" className={cm.cn('font-semibold text-primary hover:underline')}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
         </p>
       }
     >
       <form onSubmit={handleSubmit} className={cm.stack(4)}>
-        <div className={cm.cn('grid grid-cols-2 gap-3')}>
+        <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(3))}>
           <label className={cm.stack(2)}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.firstName', {}, { defaultValue: 'First name' })}
@@ -84,7 +94,18 @@ export function Signup() {
               placeholder="Alex"
               className={cm.cn(
                 cm.sp('px', 4),
-                'h-12 rounded-lg border border-outline-variant bg-surface-container-lowest text-base text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all',
+                cm.h(12),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.transition('all'),
               )}
             />
           </label>
@@ -92,7 +113,10 @@ export function Signup() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.lastName', {}, { defaultValue: 'Last name' })}
@@ -106,7 +130,18 @@ export function Signup() {
               placeholder="Lin"
               className={cm.cn(
                 cm.sp('px', 4),
-                'h-12 rounded-lg border border-outline-variant bg-surface-container-lowest text-base text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all',
+                cm.h(12),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.transition('all'),
               )}
             />
           </label>
@@ -116,7 +151,10 @@ export function Signup() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -125,11 +163,23 @@ export function Signup() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
-              'h-12 rounded-lg border border-outline-variant bg-surface-container-lowest focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 transition-all',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor('primary', 30),
+              cm.transition('all'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[20px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               mail
@@ -142,7 +192,12 @@ export function Signup() {
               autoComplete="email"
               placeholder="you@team.com"
               className={cm.cn(
-                'flex-1 bg-transparent text-base text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -152,7 +207,10 @@ export function Signup() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('signup.subdomain', {}, { defaultValue: 'Workspace subdomain' })}
@@ -160,7 +218,16 @@ export function Signup() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'h-12 rounded-lg border border-outline-variant bg-surface-container-lowest overflow-hidden focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 transition-all',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.overflow('hidden'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor('primary', 30),
+              cm.transition('all'),
             )}
           >
             <input
@@ -170,14 +237,24 @@ export function Signup() {
               placeholder="lighthouse"
               className={cm.cn(
                 cm.sp('px', 4),
-                'flex-1 bg-transparent text-base text-on-surface focus:outline-none',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
             <span
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.textSize('sm'),
-                'h-full flex items-center bg-surface-container-low/60 text-on-surface-variant border-l border-outline-variant/40',
+                cm.h('full'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.bgColor('surface-container-low', 60),
+                cm.textColor('on-surface-variant'),
+                cm.borderWidth(undefined, 'left'),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               .cairn.dev
@@ -189,7 +266,10 @@ export function Signup() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -198,11 +278,23 @@ export function Signup() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 4),
-              'h-12 rounded-lg border border-outline-variant bg-surface-container-lowest focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/30 transition-all',
+              cm.h(12),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus-within' }).borderColor('primary'),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor('primary', 30),
+              cm.transition('all'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-[20px] text-on-surface-variant')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               lock
@@ -216,7 +308,12 @@ export function Signup() {
               placeholder="At least 12 characters"
               minLength={12}
               className={cm.cn(
-                'flex-1 bg-transparent text-base text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -227,7 +324,11 @@ export function Signup() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-md bg-error/10 border border-error/40 text-on-surface',
+              cm.cornerRadius('md'),
+              cm.bgColor('error', 10),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
+              cm.textColor('on-surface'),
             )}
           >
             {error.message}
@@ -239,13 +340,21 @@ export function Signup() {
           disabled={isSigningUp}
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-            'h-12 rounded-lg bg-primary text-on-primary text-base font-semibold hover:bg-primary-hover disabled:opacity-60 transition-colors',
+            cm.h(12),
+            cm.cornerRadius('lg'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.textSize('base'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.transition('colors'),
           )}
         >
           {isSigningUp ? (
             <>
               <span
-                className={cm.cn('material-symbols-outlined animate-spin text-[18px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.animation('spin'), cm.textSize({ px: 18 }))}
                 aria-hidden="true"
               >
                 progress_activity

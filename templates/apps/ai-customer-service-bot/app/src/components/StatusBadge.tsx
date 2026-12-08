@@ -17,13 +17,36 @@ interface StatusBadgeProps {
 }
 
 const VARIANT_CLASSES: Record<StatusVariant, string> = {
-  resolved:
-    'bg-[color:var(--color-success-container)] text-[color:var(--color-on-success-container)]',
-  pending:
-    'bg-[color:var(--color-warning-container)] text-[color:var(--color-on-warning-container)]',
-  escalated: 'bg-[var(--color-status-escalated-bg)] text-[var(--color-status-escalated-text)]',
-  active: 'bg-primary/15 text-primary',
-  draft: 'bg-surface-container-high text-on-surface-variant',
+  get resolved() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-success-container' }),
+      getClassMap().textColor({ var: '--color-on-success-container' }),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-warning-container' }),
+      getClassMap().textColor({ var: '--color-on-warning-container' }),
+    )
+  },
+  get escalated() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-escalated-bg' }),
+      getClassMap().textColor({ var: '--color-status-escalated-text' }),
+    )
+  },
+  get active() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get draft() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 const DEFAULT_KEYS: Record<StatusVariant, { key: string; fallback: string }> = {
@@ -45,7 +68,12 @@ function StatusBadge({ variant, label }: StatusBadgeProps) {
         cm.sp('px', 3),
         cm.fontWeight('bold'),
         cm.roundedFull,
-        'py-1 inline-flex items-center text-[10px] tracking-widest uppercase',
+        cm.sp('py', 1),
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.textSize({ px: 10 }),
+        cm.letterSpacing('widest'),
+        cm.textTransform('uppercase'),
         VARIANT_CLASSES[variant],
       )}
     >

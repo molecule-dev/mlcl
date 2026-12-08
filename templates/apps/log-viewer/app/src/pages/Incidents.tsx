@@ -112,10 +112,26 @@ export function Incidents() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('flex items-end justify-between flex-wrap gap-6 mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('end'),
+          cm.justifyContent('between'),
+          cm.flexWrap('wrap'),
+          cm.gap(6),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t('incidents.eyebrow', {}, { defaultValue: '$ signalink incidents --severity=high' })}
@@ -124,7 +140,8 @@ export function Incidents() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('incidents.heading', {}, { defaultValue: 'Incidents' })}
@@ -135,7 +152,15 @@ export function Incidents() {
           onClick={openDeclare}
           data-mol-id="incidents-declare"
           className={cm.cn(
-            'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90',
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-background)' }}
         >
@@ -143,7 +168,15 @@ export function Incidents() {
         </button>
       </header>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('common.open', {}, { defaultValue: 'Open' })}
           value={String(counts.open)}
@@ -175,7 +208,15 @@ export function Incidents() {
         />
       </section>
 
-      <div className={cm.cn('flex flex-wrap items-center gap-2 mb-4')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexWrap('wrap'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.sp('mb', 4),
+        )}
+      >
         {scopes.map((s) => {
           const active = scope === s.key
           return (
@@ -184,7 +225,18 @@ export function Incidents() {
               type="button"
               onClick={() => setScope(s.key)}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-3 py-1.5 rounded-full font-mono text-xs font-bold uppercase tracking-widest transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: active
@@ -195,24 +247,24 @@ export function Incidents() {
               }}
             >
               {t(`incidents.scope.${s.key}`, {}, { defaultValue: s.defaultLabel })}
-              <span className={cm.cn('opacity-70')}>{s.count}</span>
+              <span className={cm.cn(cm.opacity(70))}>{s.count}</span>
             </button>
           )
         })}
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('incidents.loading', {}, { defaultValue: 'Loading incidents…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('incidents.empty', {}, { defaultValue: 'No incidents in this scope.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {visible.map((inc) => (
             <li key={inc.id}>
               <IncidentRow incident={inc} />
@@ -226,14 +278,28 @@ export function Incidents() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="incidents-declare-title"
-          className={cm.cn('fixed inset-0 z-50 flex items-center justify-center px-4')}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('px', 4),
+          )}
           style={{
             backgroundColor: 'color-mix(in srgb, var(--color-background) 65%, transparent)',
           }}
         >
           <form
             onSubmit={submitDeclare}
-            className={cm.cn('w-full max-w-md rounded-xl p-6 space-y-4')}
+            className={cm.cn(
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.cornerRadius('xl'),
+              cm.sp('p', 6),
+              cm.spaceBetween(4, 'vertical'),
+            )}
             style={{
               backgroundColor: 'var(--color-input-background)',
               border: '1px solid var(--color-border)',
@@ -241,7 +307,12 @@ export function Incidents() {
           >
             <h2
               id="incidents-declare-title"
-              className={cm.cn('text-lg font-semibold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('semibold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('incidents.create.title', {}, { defaultValue: 'Declare incident' })}
             </h2>
@@ -249,7 +320,14 @@ export function Incidents() {
               <label
                 htmlFor="incidents-new-title"
                 className={cm.cn(
-                  'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 2),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.title', {}, { defaultValue: 'Title' })}
@@ -259,7 +337,14 @@ export function Incidents() {
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 required
-                className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.sp('py', 2.5),
+                  cm.sp('px', 3),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -271,7 +356,14 @@ export function Incidents() {
               <label
                 htmlFor="incidents-new-service"
                 className={cm.cn(
-                  'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 2),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('incidents.create.serviceLabel', {}, { defaultValue: 'Service' })}
@@ -281,7 +373,14 @@ export function Incidents() {
                 value={newService}
                 onChange={(e) => setNewService(e.target.value)}
                 required
-                className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.sp('py', 2.5),
+                  cm.sp('px', 3),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -293,7 +392,14 @@ export function Incidents() {
               <label
                 htmlFor="incidents-new-severity"
                 className={cm.cn(
-                  'block text-[10px] font-black uppercase tracking-widest mb-2 font-mono text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 2),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('incidents.create.severityLabel', {}, { defaultValue: 'Severity' })}
@@ -302,7 +408,14 @@ export function Incidents() {
                 id="incidents-new-severity"
                 value={newSeverity}
                 onChange={(e) => setNewSeverity(e.target.value as IncidentRowData['severity'])}
-                className={cm.cn('w-full py-2.5 px-3 rounded-md font-mono text-sm')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.sp('py', 2.5),
+                  cm.sp('px', 3),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)',
@@ -315,13 +428,32 @@ export function Incidents() {
                 <option value="sev4">SEV4 — informational</option>
               </select>
             </div>
-            {createError ? <div className={cm.cn('text-sm text-error')}>{createError}</div> : null}
-            <div className={cm.cn('flex items-center justify-end gap-3 pt-2')}>
+            {createError ? (
+              <div className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{createError}</div>
+            ) : null}
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('end'),
+                cm.gap(3),
+                cm.sp('pt', 2),
+              )}
+            >
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
                 className={cm.cn(
-                  'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border border-outline-variant',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -331,7 +463,17 @@ export function Incidents() {
                 disabled={submitting || !newTitle.trim() || !newService.trim()}
                 data-mol-id="incidents-declare-submit"
                 className={cm.cn(
-                  'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.when({ on: 'disabled' }).cursor('not-allowed'),
                 )}
                 style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-background)' }}
               >

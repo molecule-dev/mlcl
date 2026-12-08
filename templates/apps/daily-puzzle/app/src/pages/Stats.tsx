@@ -29,17 +29,28 @@ function StatCard({ value, label, id }: { value: string | number; label: string;
     <div
       className={cm.cn(
         cm.card(),
-        'flex flex-col items-center justify-center px-4 py-3 text-center',
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.alignItems('center'),
+        cm.justifyContent('center'),
+        cm.sp('px', 4),
+        cm.sp('py', 3),
+        cm.textAlign('center'),
       )}
       data-mol-id={id}
     >
-      <span className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+      <span
+        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}
+      >
         {value}
       </span>
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'uppercase tracking-wider text-on-surface-variant font-semibold',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('on-surface-variant'),
+          cm.fontWeight('semibold'),
         )}
       >
         {label}
@@ -77,11 +88,18 @@ export function Stats() {
   }, [http, t])
 
   return (
-    <section className={cm.cn(cm.container({ size: 'md' }), 'py-10')}>
+    <section className={cm.cn(cm.container({ size: 'md' }), cm.sp('py', 10))}>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('stats.title', {}, { defaultValue: 'Your stats' })}
       </h1>
-      <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant mt-1 mb-6')}>
+      <p
+        className={cm.cn(
+          cm.textSize('base'),
+          cm.textColor('on-surface-variant'),
+          cm.sp('mt', 1),
+          cm.sp('mb', 6),
+        )}
+      >
         {t(
           'stats.subhead',
           {},
@@ -103,7 +121,15 @@ export function Stats() {
         <>
           {/* 2x2 on phones, full row from lg — a 1-col ramp wastes a whole
               card per two-digit number, and 4-across cramps below sm. */}
-          <div className={cm.cn('grid grid-cols-2 lg:grid-cols-4', 'gap-3 mb-8')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+              cm.gap(3),
+              cm.sp('mb', 8),
+            )}
+          >
             <StatCard
               value={stats.played}
               label={t('stats.played', {}, { defaultValue: 'Played' })}
@@ -126,7 +152,7 @@ export function Stats() {
             />
           </div>
 
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'mb-3')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
             {t('stats.distribution.title', {}, { defaultValue: 'Guess distribution' })}
           </h2>
           <GuessDistribution distribution={stats.distribution} />
@@ -138,7 +164,8 @@ export function Stats() {
               cm.card(),
               cm.cardPadding('md'),
               cm.flex({ align: 'center', justify: 'between', gap: 3 }),
-              'flex-wrap mt-6',
+              cm.flexWrap('wrap'),
+              cm.sp('mt', 6),
             )}
             data-mol-id="stats-insight"
           >
@@ -146,10 +173,18 @@ export function Stats() {
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-10 w-10 shrink-0 rounded-xl bg-primary/10 text-primary',
+                  cm.h(10),
+                  cm.w(10),
+                  cm.flexShrink(0),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[24px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}
+                  aria-hidden="true"
+                >
                   psychology
                 </span>
               </div>
@@ -157,7 +192,7 @@ export function Stats() {
                 <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
                   {t('stats.insight.title', {}, { defaultValue: 'Vowel-first deductive tendency' })}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'stats.insight.body',
                     {},
@@ -173,14 +208,20 @@ export function Stats() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-lg border border-outline-variant bg-surface-container px-3 py-1 text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container'),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.textColor('on-surface'),
               )}
             >
               {t('stats.insight.efficiency', {}, { defaultValue: 'Efficiency: A+' })}
             </span>
           </section>
 
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'mt-8')}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mt', 8))}>
             <Link
               to="/play"
               className={cm.button({ variant: 'solid', color: 'primary', size: 'md' })}

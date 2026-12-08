@@ -42,13 +42,18 @@ export function AuthShell({
   return (
     <AuthShellContainer
       layout="column"
-      className={cm.cn('font-body antialiased')}
+      className={cm.cn(cm.fontFamily('body'), cm.antialiased)}
       style={{ backgroundColor: 'var(--mol-color-background)', color: 'var(--mol-color-text)' }}
     >
       <AuthShellDecoration>
         <div
           aria-hidden="true"
-          className={cm.cn('absolute inset-0 -z-10 pointer-events-none')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.zIndex(-10),
+            cm.pointerEvents('none'),
+          )}
           style={{
             backgroundImage:
               'linear-gradient(color-mix(in srgb, var(--mol-color-text) 4%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--mol-color-text) 4%, transparent) 1px, transparent 1px)',
@@ -58,14 +63,31 @@ export function AuthShell({
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute top-1/4 left-1/2 -translate-x-1/2 -z-10 w-[60rem] h-[60rem] rounded-full pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('top', '1/4'),
+            cm.offset('left', '1/2'),
+            cm.translateX('-1/2'),
+            cm.zIndex(-10),
+            cm.w({ rem: 60 }),
+            cm.h({ rem: 60 }),
+            cm.cornerRadius('full'),
+            cm.pointerEvents('none'),
           )}
           style={{ background: BRAND_COLOR, filter: 'blur(140px)', opacity: 0.1 }}
         />
         <pre
           aria-hidden="true"
           className={cm.cn(
-            'absolute top-4 left-4 font-mono text-[10px] opacity-30 pointer-events-none whitespace-pre select-none m-0',
+            cm.position('absolute'),
+            cm.offset('top', 4),
+            cm.offset('left', 4),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.opacity(30),
+            cm.pointerEvents('none'),
+            cm.whiteSpace('pre'),
+            cm.userSelect('none'),
+            cm.sp('m', 0),
           )}
           style={{ color: 'var(--mol-color-primary)' }}
         >
@@ -74,7 +96,17 @@ export function AuthShell({
         <pre
           aria-hidden="true"
           className={cm.cn(
-            'absolute bottom-4 right-4 font-mono text-[10px] opacity-30 pointer-events-none whitespace-pre select-none m-0 text-right',
+            cm.position('absolute'),
+            cm.offset('bottom', 4),
+            cm.offset('right', 4),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.opacity(30),
+            cm.pointerEvents('none'),
+            cm.whiteSpace('pre'),
+            cm.userSelect('none'),
+            cm.sp('m', 0),
+            cm.textAlign('right'),
           )}
           style={{ color: 'var(--mol-color-secondary)' }}
         >
@@ -86,10 +118,17 @@ export function AuthShell({
         className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.flex1, cm.sp('p', 6))}
       >
         <div className={cm.cn(cm.w('full'), cm.maxW('md'))}>
-          <header className={cm.cn('text-center mb-6')}>
-            <div className={cm.cn('mb-4')}>
+          <header className={cm.cn(cm.textAlign('center'), cm.sp('mb', 6))}>
+            <div className={cm.cn(cm.sp('mb', 4))}>
               <div
-                className={cm.cn('inline-flex items-center gap-2 px-3 py-1 rounded-full')}
+                className={cm.cn(
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                )}
                 style={{
                   backgroundColor: 'color-mix(in srgb, var(--mol-color-primary) 10%, transparent)',
                   border: '1px solid color-mix(in srgb, var(--mol-color-primary) 30%, transparent)',
@@ -97,22 +136,33 @@ export function AuthShell({
               >
                 <span
                   aria-hidden="true"
-                  className={cm.cn('h-1.5 w-1.5 rounded-full animate-pulse')}
+                  className={cm.cn(
+                    cm.h(1.5),
+                    cm.w(1.5),
+                    cm.cornerRadius('full'),
+                    cm.animation('pulse'),
+                  )}
                   style={{ backgroundColor: BRAND_COLOR }}
                 />
                 <span
-                  className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: BRAND_COLOR }}
                 >
                   {statusLabel}
                 </span>
               </div>
             </div>
-            <Link to="/" className={cm.cn('inline-flex')}>
+            <Link to="/" className={cm.cn(cm.display('inline-flex'))}>
               <BrandWordmark as="span" size="lg" invert />
             </Link>
             <p
-              className={cm.cn('mt-1 font-mono text-xs')}
+              className={cm.cn(cm.sp('mt', 1), cm.fontFamily('mono'), cm.textSize('xs'))}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {/* no opacity wrapper — it dimmed this to 4.11:1 on the dark canvas (axe fail);
@@ -124,8 +174,8 @@ export function AuthShell({
 
           <AuthShellCard
             outerClassName={cm.cn(cm.w('full'))}
-            surfaceClassName={cm.cn('rounded-xl')}
-            className={cm.cn(cm.sp('p', 8), 'flex flex-col gap-6')}
+            surfaceClassName={cm.cn(cm.cornerRadius('xl'))}
+            className={cm.cn(cm.sp('p', 8), cm.display('flex'), cm.flexDirection('col'), cm.gap(6))}
             style={{
               backgroundColor: 'var(--mol-color-surface)',
               border: '1px solid var(--mol-color-border)',
@@ -134,14 +184,18 @@ export function AuthShell({
           >
             <div>
               <h1
-                className={cm.cn('text-lg font-bold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ color: 'var(--mol-color-text)' }}
               >
                 {title}
               </h1>
               {subtitle ? (
                 <p
-                  className={cm.cn('mt-1 text-sm')}
+                  className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'))}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                 >
                   {subtitle}
@@ -153,7 +207,7 @@ export function AuthShell({
 
           {footer ? (
             <footer
-              className={cm.cn('mt-6 text-center text-sm')}
+              className={cm.cn(cm.sp('mt', 6), cm.textAlign('center'), cm.textSize('sm'))}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {footer}
@@ -161,14 +215,27 @@ export function AuthShell({
           ) : null}
 
           <div
-            className={cm.cn('mt-6 text-xs flex items-center justify-center gap-1 font-mono')}
+            className={cm.cn(
+              cm.sp('mt', 6),
+              cm.textSize('xs'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.gap(1),
+              cm.fontFamily('mono'),
+            )}
             style={
               // solid muted token — the 60% color-mix fade was 4.11:1 on the dark canvas (axe fail)
               { color: 'var(--mol-color-text-secondary)' }
             }
           >
             <kbd
-              className={cm.cn('px-1.5 py-0.5 rounded text-[10px]')}
+              className={cm.cn(
+                cm.sp('px', 1.5),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('default'),
+                cm.textSize({ px: 10 }),
+              )}
               style={{
                 backgroundColor: 'var(--mol-color-background-tertiary)',
                 border: '1px solid var(--mol-color-border)',
@@ -177,7 +244,12 @@ export function AuthShell({
               ⌘
             </kbd>
             <kbd
-              className={cm.cn('px-1.5 py-0.5 rounded text-[10px]')}
+              className={cm.cn(
+                cm.sp('px', 1.5),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('default'),
+                cm.textSize({ px: 10 }),
+              )}
               style={{
                 backgroundColor: 'var(--mol-color-background-tertiary)',
                 border: '1px solid var(--mol-color-border)',
@@ -185,7 +257,7 @@ export function AuthShell({
             >
               K
             </kbd>
-            <span className={cm.cn('ml-2')}>anywhere to open command palette</span>
+            <span className={cm.cn(cm.sp('ml', 2))}>anywhere to open command palette</span>
           </div>
         </div>
       </main>

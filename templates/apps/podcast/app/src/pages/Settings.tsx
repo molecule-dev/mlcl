@@ -97,22 +97,24 @@ export function Settings() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('py', 8), 'px-4 sm:px-8')}>
+    <div className={cm.cn(cm.sp('py', 8), cm.sp('px', 4), cm.when({ from: 'sm' }).sp('px', 8))}>
       <header className={cm.sp('mb', 6)}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('settings.eyebrow', {}, { defaultValue: 'Listening preferences' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {t(
             'settings.subheading',
             {},
@@ -121,7 +123,7 @@ export function Settings() {
         </p>
         {saving && (
           <p
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 2))}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
             data-testid="settings-saving"
           >
             {t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })}
@@ -129,9 +131,9 @@ export function Settings() {
         )}
       </header>
       <div className={cm.grid({ cols: 12, gap: 'lg' })}>
-        <aside className={'col-span-12 md:col-span-3'}>
+        <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
           <nav
-            className={'space-y-1'}
+            className={cm.spaceBetween(1, 'vertical')}
             aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
           >
             {SECTIONS.map((s) => {
@@ -146,12 +148,16 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block w-full text-left rounded-md',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.cornerRadius('md'),
                     isActive
-                      ? cm.cn('bg-primary-container', cm.textPrimary)
+                      ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
                       : cm.cn(
-                          'text-on-surface-variant',
-                          'hover:bg-surface-container hover:text-on-surface',
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
                         ),
                   )}
                   aria-current={isActive ? 'page' : undefined}
@@ -167,15 +173,21 @@ export function Settings() {
           </nav>
         </aside>
 
-        <main className={'col-span-12 md:col-span-9 space-y-4'}>
+        <main
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(9),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           <section
-            className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}
+            className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
             data-mol-id="settings-language"
           >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
               {t('settings.language.title', {}, { defaultValue: 'Language' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'common.chooseTheLanguage',
                 {},
@@ -185,12 +197,24 @@ export function Settings() {
             <LanguagePicker />
           </section>
 
-          <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 8),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+            )}
+          >
             <div className={cm.sp('mb', 6)}>
-              <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textSize('lg'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.toggleLightDark',
                   {},
@@ -201,7 +225,7 @@ export function Settings() {
             <ThemeToggle />
           </section>
           {section === 'playback' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.playback.heading', {}, { defaultValue: 'Playback' })}
               </h2>
@@ -263,7 +287,7 @@ export function Settings() {
           )}
 
           {section === 'downloads' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.downloads.heading', {}, { defaultValue: 'Downloads' })}
               </h2>
@@ -308,7 +332,7 @@ export function Settings() {
           )}
 
           {section === 'notifications' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
               </h2>
@@ -388,8 +412,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -400,7 +431,10 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -420,7 +454,7 @@ function Toggle({
 }) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}>
       <input
         type="checkbox"
         checked={checked}

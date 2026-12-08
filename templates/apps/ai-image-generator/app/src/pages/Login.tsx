@@ -88,7 +88,9 @@ export function Login() {
             to="/signup"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-primary hover:text-secondary transition-colors',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textColor('secondary'),
+              cm.transition('colors'),
             )}
           >
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
@@ -105,7 +107,9 @@ export function Login() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container/40 text-error',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('error'),
             )}
           >
             {error}
@@ -141,7 +145,9 @@ export function Login() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant hover:text-primary transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {showPassword
@@ -153,7 +159,9 @@ export function Login() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'text-primary hover:text-secondary transition-colors',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('secondary'),
+                cm.transition('colors'),
               )}
             >
               {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
@@ -168,7 +176,17 @@ export function Login() {
             cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-shadow disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).shadowColor('primary', 50),
+            cm.transition('shadow'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>

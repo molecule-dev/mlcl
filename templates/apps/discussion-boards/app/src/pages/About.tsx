@@ -65,7 +65,10 @@ export function About() {
       subtitle={t('about.tagline', { tagline: APP_TAGLINE }, { defaultValue: APP_TAGLINE })}
     >
       <div className={cm.cn(cm.stack(8))}>
-        <p data-mol-id="about-intro" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-intro"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.intro',
             { app: APP_NAME },
@@ -76,10 +79,13 @@ export function About() {
         </p>
 
         <section className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p data-mol-id="about-mission" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p
+            data-mol-id="about-mission"
+            className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+          >
             {t(
               'about.missionBody',
               { app: APP_NAME },
@@ -91,12 +97,15 @@ export function About() {
         </section>
 
         <section className={cm.cn(cm.stack(4))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
           </h2>
           <ul
             data-mol-id="about-features"
-            className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
           >
             {features.map((f) => (
               <li
@@ -104,15 +113,28 @@ export function About() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.stack(2),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
                 )}
               >
                 <h3
-                  className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(`about.feature.${f.key}.title`, {}, { defaultValue: f.defaultTitle })}
                 </h3>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(`about.feature.${f.key}.body`, {}, { defaultValue: f.defaultBody })}
                 </p>
               </li>
@@ -121,10 +143,13 @@ export function About() {
         </section>
 
         <section className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('about.contactTitle', {}, { defaultValue: 'Get in touch' })}
           </h2>
-          <p data-mol-id="about-contact" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p
+            data-mol-id="about-contact"
+            className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+          >
             {t(
               'about.contactBody',
               { app: APP_NAME },

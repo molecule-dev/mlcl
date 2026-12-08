@@ -35,7 +35,13 @@ export default function SettingsDangerZone() {
   return (
     <>
       <section
-        className={cm.cn(cm.sp('p', 8), 'bg-error-light/50 rounded-xl border border-red-100')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.bgColor('error-light', 50),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('red-100'),
+        )}
         data-mol-id="section-danger"
       >
         <h2
@@ -48,7 +54,7 @@ export default function SettingsDangerZone() {
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('mb', 6),
-            'text-error/70',
+            cm.textColor('error', 70),
           )}
         >
           {t(
@@ -66,7 +72,12 @@ export default function SettingsDangerZone() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'bg-sale text-white rounded-lg shadow-sm hover:bg-red-700 transition-all',
+            'bg-sale',
+            cm.textColor('white'),
+            cm.cornerRadius('lg'),
+            cm.shadow('sm'),
+            cm.when({ on: 'hover' }).bgColor('red-700'),
+            cm.transition('all'),
           )}
           data-mol-id="delete-account"
           onClick={() => setShowModal(true)}
@@ -80,7 +91,7 @@ export default function SettingsDangerZone() {
         title={t('settingsDangerZone.modalTitle', {}, { defaultValue: 'Delete Account' })}
         data-mol-id="delete-account-modal"
       >
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 4))}>
           {t(
             'settingsDangerZone.confirmMessage',
             {},

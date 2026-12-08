@@ -28,14 +28,16 @@ function ProfileFormFields({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.grid({ cols: 2 }), cm.sp('mb', 12), 'gap-x-6 gap-y-8')}>
-      <div className="col-span-1">
+    <div className={cm.cn(cm.grid({ cols: 2 }), cm.sp('mb', 12), cm.columnGap(6), cm.rowGap(8))}>
+      <div className={cm.columnSpan(1)}>
         <label
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('mb', 2),
-            'block text-on-surface font-body',
+            cm.display('block'),
+            cm.textColor('on-surface'),
+            cm.fontFamily('body'),
           )}
         >
           {t('profileForm.firstName', {}, { defaultValue: 'First Name' })}
@@ -47,20 +49,32 @@ function ProfileFormFields({
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'bg-surface-container-lowest text-on-surface border-0 border-b-2 border-transparent focus:border-primary focus:ring-0 rounded-lg font-body placeholder-outline transition-all',
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface'),
+            cm.borderWidth(0),
+            cm.borderWidth(2, 'bottom'),
+            cm.borderColor('transparent'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.cornerRadius('lg'),
+            cm.fontFamily('body'),
+            cm.when({ part: 'placeholder' }).textColor('outline'),
+            cm.transition('all'),
           )}
           type="text"
           value={firstName}
           onChange={(e) => setFirstName(e.target.value)}
         />
       </div>
-      <div className="col-span-1">
+      <div className={cm.columnSpan(1)}>
         <label
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('mb', 2),
-            'block text-on-surface font-body',
+            cm.display('block'),
+            cm.textColor('on-surface'),
+            cm.fontFamily('body'),
           )}
         >
           {t('profileForm.lastName', {}, { defaultValue: 'Last Name' })}
@@ -72,20 +86,32 @@ function ProfileFormFields({
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'bg-surface-container-lowest text-on-surface border-0 border-b-2 border-transparent focus:border-primary focus:ring-0 rounded-lg font-body placeholder-outline transition-all',
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface'),
+            cm.borderWidth(0),
+            cm.borderWidth(2, 'bottom'),
+            cm.borderColor('transparent'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.cornerRadius('lg'),
+            cm.fontFamily('body'),
+            cm.when({ part: 'placeholder' }).textColor('outline'),
+            cm.transition('all'),
           )}
           type="text"
           value={lastName}
           onChange={(e) => setLastName(e.target.value)}
         />
       </div>
-      <div className="col-span-2">
+      <div className={cm.columnSpan(2)}>
         <label
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('mb', 2),
-            'block text-on-surface font-body',
+            cm.display('block'),
+            cm.textColor('on-surface'),
+            cm.fontFamily('body'),
           )}
         >
           {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -97,7 +123,17 @@ function ProfileFormFields({
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'bg-surface-container-lowest text-on-surface border-0 border-b-2 border-transparent focus:border-primary focus:ring-0 rounded-lg font-body placeholder-outline transition-all',
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface'),
+            cm.borderWidth(0),
+            cm.borderWidth(2, 'bottom'),
+            cm.borderColor('transparent'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.cornerRadius('lg'),
+            cm.fontFamily('body'),
+            cm.when({ part: 'placeholder' }).textColor('outline'),
+            cm.transition('all'),
           )}
           type="email"
           autoComplete="email"
@@ -105,13 +141,15 @@ function ProfileFormFields({
           onChange={(e) => setEmail(e.target.value)}
         />
       </div>
-      <div className="col-span-2">
+      <div className={cm.columnSpan(2)}>
         <label
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('mb', 2),
-            'block text-on-surface font-body',
+            cm.display('block'),
+            cm.textColor('on-surface'),
+            cm.fontFamily('body'),
           )}
         >
           {t('auth.username', {}, { defaultValue: 'Username' })}
@@ -119,7 +157,12 @@ function ProfileFormFields({
         <div
           className={cm.cn(
             cm.flex({}),
-            'rounded-lg overflow-hidden bg-surface-container-lowest focus-within:ring-2 focus-within:ring-primary/50 transition-all',
+            cm.cornerRadius('lg'),
+            cm.overflow('hidden'),
+            cm.bgColor('surface-container-lowest'),
+            cm.when({ on: 'focus-within' }).ring(2),
+            cm.when({ on: 'focus-within' }).ringColor('primary', 50),
+            cm.transition('all'),
           )}
         >
           <span
@@ -127,7 +170,11 @@ function ProfileFormFields({
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'text-outline border-r border-outline-variant/15 bg-surface-container-low font-body',
+              cm.textColor('outline'),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.bgColor('surface-container-low'),
+              cm.fontFamily('body'),
             )}
           >
             tessera.io/
@@ -139,7 +186,11 @@ function ProfileFormFields({
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'bg-transparent border-0 focus:ring-0 text-on-surface font-body',
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.when({ on: 'focus' }).ring(0),
+              cm.textColor('on-surface'),
+              cm.fontFamily('body'),
             )}
             type="text"
             value={username}
@@ -147,13 +198,15 @@ function ProfileFormFields({
           />
         </div>
       </div>
-      <div className="col-span-2">
+      <div className={cm.columnSpan(2)}>
         <label
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('mb', 2),
-            'block text-on-surface font-body',
+            cm.display('block'),
+            cm.textColor('on-surface'),
+            cm.fontFamily('body'),
           )}
         >
           {t('form.bio', {}, { defaultValue: 'Bio' })}
@@ -165,12 +218,30 @@ function ProfileFormFields({
             cm.sp('px', 4),
             cm.sp('py', 3),
             cm.textSize('sm'),
-            'bg-surface-container-lowest text-on-surface border-0 border-b-2 border-transparent focus:border-primary focus:ring-0 rounded-lg font-body resize-none transition-all placeholder-outline',
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface'),
+            cm.borderWidth(0),
+            cm.borderWidth(2, 'bottom'),
+            cm.borderColor('transparent'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.cornerRadius('lg'),
+            cm.fontFamily('body'),
+            cm.resize('none'),
+            cm.transition('all'),
+            cm.when({ part: 'placeholder' }).textColor('outline'),
           )}
           value={bio}
           onChange={(e) => setBio(e.target.value)}
         ></textarea>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-outline font-body')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.sp('mt', 2),
+            cm.textColor('outline'),
+            cm.fontFamily('body'),
+          )}
+        >
           {t('profileForm.markdownSupported', {}, { defaultValue: 'Supports basic markdown.' })}
         </p>
       </div>

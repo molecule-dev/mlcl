@@ -155,10 +155,26 @@ export function Alerts() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t(
@@ -168,7 +184,7 @@ export function Alerts() {
             )}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             style={{ color: 'var(--color-text)' }}
           >
             {t('alerts.heading', {}, { defaultValue: 'Alert rules' })}
@@ -189,11 +205,23 @@ export function Alerts() {
           type="button"
           data-testid="alerts-create-open"
           className={cm.cn(
-            'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-opacity hover:opacity-90',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.transition('opacity'),
+            cm.when({ on: 'hover' }).opacity(90),
           )}
           style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('alerts.create', {}, { defaultValue: 'New rule' })}
@@ -204,7 +232,7 @@ export function Alerts() {
         <p
           role="alert"
           data-testid="alerts-error"
-          className={cm.cn('mb-4 font-mono text-xs')}
+          className={cm.cn(cm.sp('mb', 4), cm.fontFamily('mono'), cm.textSize('xs'))}
           style={{ color: 'var(--color-severity-critical)' }}
         >
           {error}
@@ -215,19 +243,33 @@ export function Alerts() {
         <section
           role="dialog"
           aria-label={t('alerts.createDialog', {}, { defaultValue: 'New alert rule' })}
-          className={cm.cn('mb-6 rounded-2xl p-5')}
+          className={cm.cn(cm.sp('mb', 6), cm.cornerRadius('2xl'), cm.sp('p', 5))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid color-mix(in srgb, var(--color-primary) 30%, transparent)',
           }}
         >
           <h2
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 3),
+            )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t('alerts.createEyebrow', {}, { defaultValue: '// new alert rule' })}
           </h2>
-          <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.gap(3),
+            )}
+          >
             <input
               data-testid="alerts-create-name"
               value={draftName}
@@ -237,7 +279,13 @@ export function Alerts() {
                 {},
                 { defaultValue: 'High error rate · checkout' },
               )}
-              className={cm.cn('px-3 py-2 rounded font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--color-background-secondary)',
                 color: 'var(--color-text)',
@@ -248,7 +296,13 @@ export function Alerts() {
               data-testid="alerts-create-level"
               value={draftLevel}
               onChange={(e) => setDraftLevel(e.target.value as typeof draftLevel)}
-              className={cm.cn('px-3 py-2 rounded font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--color-background-secondary)',
                 color: 'var(--color-text)',
@@ -261,7 +315,13 @@ export function Alerts() {
               <option value="info">info</option>
             </select>
             <label
-              className={cm.cn('flex items-center gap-2 font-mono text-xs')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('alerts.threshold', {}, { defaultValue: 'Threshold' })}
@@ -271,7 +331,14 @@ export function Alerts() {
                 min={1}
                 value={draftThreshold}
                 onChange={(e) => setDraftThreshold(Math.max(1, Number(e.target.value) || 1))}
-                className={cm.cn('flex-1 px-2 py-1.5 rounded font-mono text-sm')}
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.sp('px', 2),
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background-secondary)',
                   color: 'var(--color-text)',
@@ -280,7 +347,13 @@ export function Alerts() {
               />
             </label>
             <label
-              className={cm.cn('flex items-center gap-2 font-mono text-xs')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('alerts.window', {}, { defaultValue: 'Window (s)' })}
@@ -290,7 +363,14 @@ export function Alerts() {
                 min={1}
                 value={draftWindow}
                 onChange={(e) => setDraftWindow(Math.max(1, Number(e.target.value) || 60))}
-                className={cm.cn('flex-1 px-2 py-1.5 rounded font-mono text-sm')}
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.sp('px', 2),
+                  cm.sp('py', 1.5),
+                  cm.cornerRadius('default'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-background-secondary)',
                   color: 'var(--color-text)',
@@ -302,7 +382,13 @@ export function Alerts() {
               data-testid="alerts-create-channel"
               value={draftChannel}
               onChange={(e) => setDraftChannel(e.target.value as typeof draftChannel)}
-              className={cm.cn('px-3 py-2 rounded font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--color-background-secondary)',
                 color: 'var(--color-text)',
@@ -328,7 +414,13 @@ export function Alerts() {
                       )
                     : t('alerts.targetPlaceholderEmail', {}, { defaultValue: 'oncall@company.com' })
               }
-              className={cm.cn('px-3 py-2 rounded font-mono text-sm')}
+              className={cm.cn(
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+              )}
               style={{
                 backgroundColor: 'var(--color-background-secondary)',
                 color: 'var(--color-text)',
@@ -336,14 +428,22 @@ export function Alerts() {
               }}
             />
           </div>
-          <div className={cm.cn('mt-3 flex gap-2')}>
+          <div className={cm.cn(cm.sp('mt', 3), cm.display('flex'), cm.gap(2))}>
             <button
               type="button"
               data-testid="alerts-create-confirm"
               disabled={creating || !draftName.trim()}
               onClick={() => void createRule()}
               className={cm.cn(
-                'px-4 py-2 rounded font-mono text-xs font-bold uppercase tracking-widest disabled:opacity-50',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{ backgroundColor: BRAND_COLOR, color: 'var(--color-on-primary)' }}
             >
@@ -356,7 +456,15 @@ export function Alerts() {
                 setDraftName('')
               }}
               className={cm.cn(
-                'px-4 py-2 rounded font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface/5',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('default'),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.when({ on: 'hover' }).bgColor('surface', 5),
               )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
@@ -376,7 +484,12 @@ export function Alerts() {
       ) : rules.length === 0 ? (
         <p
           data-testid="alerts-empty"
-          className={cm.cn('font-mono text-sm py-12 text-center')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('sm'),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t(
@@ -386,7 +499,15 @@ export function Alerts() {
           )}
         </p>
       ) : (
-        <ul data-testid="alerts-list" className={cm.cn('grid gap-4 grid-cols-1 lg:grid-cols-2')}>
+        <ul
+          data-testid="alerts-list"
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(4),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(2),
+          )}
+        >
           {rules.map((r) => {
             const channels = Array.isArray(r.channels) ? r.channels : []
             const severity = LEVEL_TO_SEVERITY[r.level ?? 'info'] ?? 'info'
@@ -395,7 +516,12 @@ export function Alerts() {
                 <Link
                   to={`/alerts/${r.id}`}
                   className={cm.cn(
-                    'block rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg',
+                    cm.display('block'),
+                    cm.cornerRadius('xl'),
+                    cm.sp('p', 5),
+                    cm.transition('all'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.when({ on: 'hover' }).shadow('lg'),
                     cm.accentCard({ tone: 'custom' }),
                   )}
                   style={{
@@ -407,10 +533,24 @@ export function Alerts() {
                         : 'var(--color-severity-muted)',
                   }}
                 >
-                  <div className={cm.cn('flex items-center justify-between gap-3')}>
-                    <div className={cm.cn('flex items-center gap-2 min-w-0')}>
+                  <div
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.gap(3),
+                    )}
+                  >
+                    <div
+                      className={cm.cn(
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(2),
+                        cm.minW(0),
+                      )}
+                    >
                       <span
-                        className={cm.cn('h-2 w-2 rounded-full')}
+                        className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'))}
                         style={{
                           backgroundColor:
                             r.status === 'active'
@@ -424,7 +564,7 @@ export function Alerts() {
                         aria-hidden="true"
                       />
                       <p
-                        className={cm.cn('font-bold text-sm truncate')}
+                        className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textTruncate)}
                         style={{ color: 'var(--color-text)' }}
                       >
                         {r.name}
@@ -433,22 +573,42 @@ export function Alerts() {
                     <SeverityPill severity={severity} />
                   </div>
                   <p
-                    className={cm.cn('mt-3 font-mono text-sm font-bold')}
+                    className={cm.cn(
+                      cm.sp('mt', 3),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                    )}
                     style={{ color: 'var(--color-text-code)' }}
                   >
                     {fmtThreshold(r)}
                   </p>
                   <p
-                    className={cm.cn('mt-1 font-mono text-xs')}
+                    className={cm.cn(cm.sp('mt', 1), cm.fontFamily('mono'), cm.textSize('xs'))}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
                     {r.scope ?? 'project'} {r.environment ? `· ${r.environment}` : ''}
                   </p>
-                  <div className={cm.cn('mt-4 flex items-center justify-between gap-3')}>
-                    <div className={cm.cn('flex flex-wrap items-center gap-1.5')}>
+                  <div
+                    className={cm.cn(
+                      cm.sp('mt', 4),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('between'),
+                      cm.gap(3),
+                    )}
+                  >
+                    <div
+                      className={cm.cn(
+                        cm.display('flex'),
+                        cm.flexWrap('wrap'),
+                        cm.alignItems('center'),
+                        cm.gap(1.5),
+                      )}
+                    >
                       {channels.length === 0 ? (
                         <span
-                          className={cm.cn('font-mono text-[10px]')}
+                          className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 10 }))}
                           style={{ color: 'var(--color-severity-muted)' }}
                         >
                           {t('alerts.noChannels', {}, { defaultValue: 'no channels' })}
@@ -457,7 +617,13 @@ export function Alerts() {
                         channels.map((c) => (
                           <span
                             key={`${c.kind}:${c.target}`}
-                            className={cm.cn('font-mono text-[10px] px-2 py-0.5 rounded')}
+                            className={cm.cn(
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 10 }),
+                              cm.sp('px', 2),
+                              cm.sp('py', 0.5),
+                              cm.cornerRadius('default'),
+                            )}
                             style={{
                               backgroundColor: 'var(--color-surface-overlay)',
                               color: 'var(--color-text-secondary)',
@@ -469,7 +635,12 @@ export function Alerts() {
                       )}
                     </div>
                     <span
-                      className={cm.cn('text-[10px] font-mono uppercase tracking-widest')}
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontFamily('mono'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                      )}
                       style={{ color: 'var(--color-severity-muted)' }}
                     >
                       {t(

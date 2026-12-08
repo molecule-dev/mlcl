@@ -13,13 +13,19 @@ function TransactionDetailBreadcrumb() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'md' }),
           cm.sp('mb', 10),
-          'text-foreground-secondary',
+          cm.textColor('foreground-secondary'),
         )}
       >
         <Link
           to="/transactions"
           className={cm.cn(
-            'flex items-center justify-center p-2 rounded-full hover:bg-surface-container-low transition-colors',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('p', 2),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')}>arrow_back</span>
@@ -29,19 +35,25 @@ function TransactionDetailBreadcrumb() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'font-label tracking-widest uppercase',
+            cm.fontFamily('label'),
+            cm.letterSpacing('widest'),
+            cm.textTransform('uppercase'),
           )}
         >
           <Link
             to="/transactions"
-            className={cm.cn('hover:text-primary cursor-pointer transition-colors')}
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.cursor('pointer'),
+              cm.transition('colors'),
+            )}
           >
             {t('nav.transactions', {}, { defaultValue: 'Transactions' })}
           </Link>
-          <span className={cm.cn('text-foreground-tertiary')}>
+          <span className={cm.cn(cm.textColor('foreground-tertiary'))}>
             {t('common.separator', {}, { defaultValue: '/' })}
           </span>
-          <span className={cm.cn('text-foreground font-extrabold')}>
+          <span className={cm.cn(cm.textColor('foreground'), cm.fontWeight('extrabold'))}>
             {t('transactionDetailBreadcrumb.pageTitle', {}, { defaultValue: 'Transaction Detail' })}
           </span>
         </div>

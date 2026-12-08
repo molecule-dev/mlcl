@@ -64,7 +64,15 @@ export function Settings() {
   return (
     <div className={cm.cn(cm.sp('p', 8), cm.flex({ direction: 'col' }), cm.stack(8))}>
       <header>
-        <p className="text-[11px] font-black uppercase tracking-[0.32em] text-primary-dark">
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('primary-dark'),
+          )}
+        >
           {t(
             'settings.eyebrow',
             { appName: APP_NAME },
@@ -74,12 +82,18 @@ export function Settings() {
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
-            'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('settings.heading', {}, { defaultValue: 'Account settings' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.textSize('base'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.sp('mt', 1), cm.textSize('base'), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'settings.subline',
             {},
@@ -88,20 +102,38 @@ export function Settings() {
         </p>
       </header>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-2 gap-6')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+          cm.gap(6),
+        )}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col' }),
             cm.stack(4),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
           data-testid="settings-profile"
         >
-          <header className="flex items-center gap-3">
+          <header className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
             <span
               className={cm.cn(
-                'w-11 h-11 flex items-center justify-center rounded-xl bg-primary/10 text-primary',
+                cm.w(11),
+                cm.h(11),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
             >
               <span
@@ -112,10 +144,22 @@ export function Settings() {
               </span>
             </span>
             <div>
-              <h2 className="font-extrabold tracking-tight text-on-surface">
+              <h2
+                className={cm.cn(
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('nav.profile', {}, { defaultValue: 'Profile' })}
               </h2>
-              <p className="text-[11px] text-on-surface-variant font-semibold">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('semibold'),
+                )}
+              >
                 {t(
                   'settings.profile.sub',
                   {},
@@ -125,23 +169,63 @@ export function Settings() {
             </div>
           </header>
           <dl className={cm.cn(cm.flex({ direction: 'col' }), cm.stack(3))}>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(3),
+              )}
+            >
+              <dt
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('form.displayName', {}, { defaultValue: 'Display name' })}
               </dt>
               <dd
-                className="text-sm font-bold text-on-surface text-right"
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.textAlign('right'),
+                )}
                 data-testid="settings-name"
               >
                 {user?.name ?? t('settings.profile.unsetName', {}, { defaultValue: 'Not set' })}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(3),
+              )}
+            >
+              <dt
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
               </dt>
               <dd
-                className="text-sm font-bold text-on-surface text-right"
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.textAlign('right'),
+                )}
                 data-testid="settings-email"
               >
                 {user?.email ?? '\u2014'}
@@ -155,14 +239,25 @@ export function Settings() {
             cm.sp('p', 6),
             cm.flex({ direction: 'col' }),
             cm.stack(4),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
           data-testid="settings-plan"
         >
-          <header className="flex items-center gap-3">
+          <header className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
             <span
               className={cm.cn(
-                'w-11 h-11 flex items-center justify-center rounded-xl bg-primary/10 text-primary',
+                cm.w(11),
+                cm.h(11),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
             >
               <span
@@ -173,10 +268,22 @@ export function Settings() {
               </span>
             </span>
             <div>
-              <h2 className="font-extrabold tracking-tight text-on-surface">
+              <h2
+                className={cm.cn(
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('nav.planAndBilling', {}, { defaultValue: 'Plan & billing' })}
               </h2>
-              <p className="text-[11px] text-on-surface-variant font-semibold">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('semibold'),
+                )}
+              >
                 {t(
                   'settings.plan.sub',
                   {},
@@ -186,35 +293,94 @@ export function Settings() {
             </div>
           </header>
           <dl className={cm.cn(cm.flex({ direction: 'col' }), cm.stack(3))}>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(3),
+              )}
+            >
+              <dt
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
               </dt>
               <dd
-                className="text-sm font-bold text-on-surface text-right capitalize"
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.textAlign('right'),
+                  cm.textTransform('capitalize'),
+                )}
                 data-testid="settings-plan-key"
               >
                 {planLabel}
               </dd>
             </div>
             {expires ? (
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-[11px] font-black uppercase tracking-widest text-on-surface-variant">
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.gap(3),
+                )}
+              >
+                <dt
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('settings.plan.renews', {}, { defaultValue: 'Renews on' })}
                 </dt>
-                <dd className="text-sm font-bold text-on-surface text-right">{expires}</dd>
+                <dd
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                    cm.textAlign('right'),
+                  )}
+                >
+                  {expires}
+                </dd>
               </div>
             ) : null}
           </dl>
           <Link
             to="/pricing"
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white shadow-md w-fit',
-              'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('xl'),
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('white'),
+              cm.shadow('md'),
+              cm.w('fit'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(95),
+              cm.transition('opacity'),
             )}
             data-testid="settings-manage-plan"
           >
-            <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>open_in_new</span>
             {t('settings.plan.manage', {}, { defaultValue: 'Manage plan' })}
           </Link>
         </section>
@@ -224,14 +390,26 @@ export function Settings() {
             cm.sp('p', 6),
             cm.flex({ direction: 'col' }),
             cm.stack(4),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm lg:col-span-2',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
+            cm.when({ from: 'lg' }).columnSpan(2),
           )}
           data-testid="settings-language"
         >
-          <header className="flex items-center gap-3">
+          <header className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
             <span
               className={cm.cn(
-                'w-11 h-11 flex items-center justify-center rounded-xl bg-primary/10 text-primary',
+                cm.w(11),
+                cm.h(11),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
             >
               <span
@@ -242,10 +420,22 @@ export function Settings() {
               </span>
             </span>
             <div>
-              <h2 className="font-extrabold tracking-tight text-on-surface">
+              <h2
+                className={cm.cn(
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('footer.language', {}, { defaultValue: 'Language' })}
               </h2>
-              <p className="text-[11px] text-on-surface-variant font-semibold">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('semibold'),
+                )}
+              >
                 {t(
                   'common.chooseTheLanguage',
                   {},
@@ -261,14 +451,26 @@ export function Settings() {
             cm.sp('p', 6),
             cm.flex({ direction: 'col' }),
             cm.stack(4),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm lg:col-span-2',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
+            cm.when({ from: 'lg' }).columnSpan(2),
           )}
           data-testid="settings-appearance"
         >
-          <header className="flex items-center gap-3">
+          <header className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
             <span
               className={cm.cn(
-                'w-11 h-11 flex items-center justify-center rounded-xl bg-primary/10 text-primary',
+                cm.w(11),
+                cm.h(11),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
             >
               <span
@@ -279,10 +481,22 @@ export function Settings() {
               </span>
             </span>
             <div>
-              <h2 className="font-extrabold tracking-tight text-on-surface">
+              <h2
+                className={cm.cn(
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
               </h2>
-              <p className="text-[11px] text-on-surface-variant font-semibold">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('semibold'),
+                )}
+              >
                 {t(
                   'common.toggleLightDark',
                   {},

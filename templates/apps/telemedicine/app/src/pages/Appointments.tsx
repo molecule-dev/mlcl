@@ -23,10 +23,30 @@ const FILTERS = ['upcoming', 'today', 'completed', 'cancelled', 'all'] as const
 type Filter = (typeof FILTERS)[number]
 
 const STATUS_COLOR: Record<Appointment['status'], string> = {
-  scheduled: 'bg-info-container text-on-info-container',
-  in_progress: 'bg-success-container text-on-success-container',
-  completed: 'bg-surface-container text-on-surface',
-  cancelled: 'bg-error-container text-on-error-container',
+  get scheduled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
 }
 
 const TYPE_ICON: Record<Appointment['type'], string> = {
@@ -81,7 +101,15 @@ export function Appointments() {
   }, [list, filter])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <p
@@ -89,15 +117,21 @@ export function Appointments() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('appointments.eyebrow', {}, { defaultValue: 'Scheduled visits' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('appointments.heading', {}, { defaultValue: 'Appointments' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'appointments.subheading',
               { count: visible.length },
@@ -113,7 +147,9 @@ export function Appointments() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('nav.schedule', {}, { defaultValue: 'Schedule' })}
@@ -122,7 +158,7 @@ export function Appointments() {
 
       <nav
         aria-label={t('appointments.filterLabel', {}, { defaultValue: 'Filter appointments' })}
-        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), 'flex-wrap')}
+        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), cm.flexWrap('wrap'))}
       >
         {FILTERS.map((f) => {
           const active = filter === f
@@ -136,10 +172,15 @@ export function Appointments() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -154,17 +195,24 @@ export function Appointments() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('appointments.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('appointments.empty', {}, { defaultValue: 'No appointments match this filter.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {visible.map((a) => {
             const date = new Date(a.scheduled_for)
             const dateStr = date.toLocaleDateString(undefined, {
@@ -185,7 +233,7 @@ export function Appointments() {
                     cm.card(),
                     cm.sp('p', 4),
                     cm.flex({ align: 'center', gap: 'md' }),
-                    'hover:bg-surface-container',
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
                   )}
                 >
                   <div
@@ -193,21 +241,28 @@ export function Appointments() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.h(11),
                       cm.w(11),
-                      'rounded bg-primary-container text-on-primary-container shrink-0',
+                      cm.cornerRadius('default'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                      cm.flexShrink(0),
                     )}
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">
                       {TYPE_ICON[a.type]}
                     </span>
                   </div>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
                     <p
-                      className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'truncate')}
+                      className={cm.cn(
+                        cm.textSize('base'),
+                        cm.fontWeight('semibold'),
+                        cm.textTruncate,
+                      )}
                     >
                       {a.patient_name}{' '}
                       <span
                         className={cm.cn(
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                           cm.fontWeight('normal'),
                           cm.textSize('sm'),
                         )}
@@ -215,13 +270,19 @@ export function Appointments() {
                         · {a.patient_age}
                       </span>
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {a.reason}
                     </p>
                   </div>
                   <div className={cm.cn(cm.shrink0, cm.textCenter)}>
                     <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>{dateStr}</p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {time} · {a.duration_minutes}m
                     </p>
                   </div>
@@ -230,7 +291,8 @@ export function Appointments() {
                       cm.sp('px', 2),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
-                      'rounded shrink-0',
+                      cm.cornerRadius('default'),
+                      cm.flexShrink(0),
                       STATUS_COLOR[a.status],
                     )}
                   >

@@ -79,7 +79,7 @@ export function Contracts() {
   }, [contracts, filter, query])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header
         className={cm.cn(cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }))}
       >
@@ -92,14 +92,16 @@ export function Contracts() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('contracts.newCta', {}, { defaultValue: 'New contract' })}
         </Link>
       </header>
 
-      <div className={cm.cn(cm.card(), cm.sp('p', 4), 'space-y-3')}>
+      <div className={cm.cn(cm.card(), cm.sp('p', 4), cm.spaceBetween(3, 'vertical'))}>
         <div className={cm.cn(cm.flex({ gap: 'sm', align: 'center', wrap: 'wrap' }))}>
           {STATUSES.map((s) => (
             <button
@@ -113,11 +115,11 @@ export function Contracts() {
                 cm.fontWeight('medium'),
                 cm.roundedFull,
                 filter === s
-                  ? cm.cn('bg-primary text-on-primary')
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
                   : cm.cn(
-                      'bg-surface-container',
-                      'text-on-surface-variant',
-                      'hover:bg-surface-container-high',
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                     ),
               )}
             >
@@ -144,15 +146,18 @@ export function Contracts() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
@@ -164,10 +169,10 @@ export function Contracts() {
               cm.sp('py', 12),
               cm.sp('px', 6),
               cm.textCenter,
-              'space-y-4',
+              cm.spaceBetween(4, 'vertical'),
             )}
           >
-            <p className={cm.cn('text-on-surface-variant')}>
+            <p className={cm.cn(cm.textColor('on-surface-variant'))}>
               {t(
                 'contracts.emptyAll',
                 {},
@@ -180,61 +185,68 @@ export function Contracts() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'inline-block bg-primary text-on-primary rounded-md',
+                cm.display('inline-block'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
               )}
             >
               {t('contracts.newCta', {}, { defaultValue: 'New contract' })}
             </Link>
           </div>
         ) : (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('contracts.empty', {}, { defaultValue: 'No contracts match.' })}
           </p>
         )
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+        <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
           {/* 7 columns don't fit a 390px screen — scroll the table, never clip it. */}
-          <div className="overflow-x-auto">
-            <table className={'w-full min-w-[640px]'}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.minW({ px: 640 }))}>
               <thead
                 className={cm.cn(
-                  'bg-surface-container',
+                  cm.bgColor('surface-container'),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
-                  'text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <tr>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('form.title', {}, { defaultValue: 'Title' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('contracts.col.counterparty', {}, { defaultValue: 'Counterparty' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('form.type', {}, { defaultValue: 'Type' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('nav.status', {}, { defaultValue: 'Status' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     {t('form.amount', {}, { defaultValue: 'Amount' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('contracts.col.expires', {}, { defaultValue: 'Expires' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('contracts.col.owner', {}, { defaultValue: 'Owner' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {filtered.map((c) => (
-                  <tr key={c.id} className={'hover:bg-surface-container'}>
+                  <tr key={c.id} className={cm.when({ on: 'hover' }).bgColor('surface-container')}>
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <Link
                         to={`/contracts/${c.id}`}
-                        className={cm.cn(cm.fontWeight('semibold'), 'hover:underline')}
+                        className={cm.cn(
+                          cm.fontWeight('semibold'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                        )}
                       >
                         {c.title}
                       </Link>
@@ -247,8 +259,8 @@ export function Contracts() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
-                        'uppercase',
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
                       )}
                     >
                       {c.type}
@@ -260,7 +272,8 @@ export function Contracts() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
                       )}
                     >
@@ -271,8 +284,8 @@ export function Contracts() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
-                        'whitespace-nowrap',
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {fmtDate(c.expires_at)}
@@ -282,7 +295,7 @@ export function Contracts() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {c.owner_name}

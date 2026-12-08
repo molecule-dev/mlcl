@@ -70,12 +70,14 @@ export function Favorites() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('favorites.eyebrow', {}, { defaultValue: 'Saved for later' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('favorites.heading', {}, { defaultValue: 'Favorites' })}
         </h1>
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mt', 1))}>
@@ -105,14 +107,18 @@ export function Favorites() {
               cm.sp('py', 3),
               cm.sp('mt', 4),
               cm.fontWeight('semibold'),
-              'inline-block bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+              cm.display('inline-block'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
             )}
           >
             {t('favorites.browseCta', {}, { defaultValue: 'Browse restaurants' })}
           </Link>
         </div>
       ) : (
-        <ul data-testid="favorites-list" className={'space-y-3'}>
+        <ul data-testid="favorites-list" className={cm.spaceBetween(3, 'vertical')}>
           {favorites.map((f) => {
             const r = f.restaurant
             if (!r) return null
@@ -123,10 +129,12 @@ export function Favorites() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-                  'bg-surface rounded-xl shadow-sm',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                 )}
               >
-                <div className={'flex-1 min-w-0'}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                     {r.name}
                   </h2>
@@ -148,7 +156,10 @@ export function Favorites() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.cornerRadius('full'),
+                      cm.when({ on: 'hover' }).bgColor('primary-hover'),
                     )}
                   >
                     {t('favorites.orderCta', {}, { defaultValue: 'Order' })}
@@ -162,7 +173,8 @@ export function Favorites() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-error hover:underline',
+                      cm.textColor('error'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                   >
                     {t('common.remove', {}, { defaultValue: 'Remove' })}

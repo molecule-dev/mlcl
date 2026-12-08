@@ -18,9 +18,21 @@ interface SharedDoc {
 }
 
 const ROLE_TONE: Record<SharedDoc['share_role'], string> = {
-  editor: 'bg-primary/15 text-primary',
-  commenter: 'bg-warning/15 text-warning',
-  viewer: 'bg-info/15 text-info',
+  get editor() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get commenter() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get viewer() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
 }
 
 function previewOf(doc: SharedDoc): string {
@@ -69,14 +81,19 @@ export function Shared() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')} data-testid="shared-root">
+    <div
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
+      data-testid="shared-root"
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('shared.eyebrow', {}, { defaultValue: 'Studio collaborations' })}
@@ -86,12 +103,14 @@ export function Shared() {
               cm.sp('mt', 1),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('shared.heading', {}, { defaultValue: 'Shared with me' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'shared.subtitle',
               {},
@@ -106,7 +125,10 @@ export function Shared() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-xl bg-error/5 text-sm text-error',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 5),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -114,19 +136,35 @@ export function Shared() {
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : docs.length === 0 ? (
         <p
-          className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
           data-testid="shared-empty"
         >
           {t('shared.empty', {}, { defaultValue: 'Nothing has been shared with you yet.' })}
         </p>
       ) : (
         <div
-          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2 xl:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
           data-testid="shared-grid"
         >
           {docs.map((d) => (
@@ -142,7 +180,14 @@ export function Shared() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('extrabold'),
-                    'inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] uppercase tracking-widest',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.sp('px', 2.5),
+                    cm.sp('py', 0.5),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                     ROLE_TONE[d.share_role],
                   )}
                   data-testid={`shared-role-${d.id}`}

@@ -25,10 +25,10 @@ interface BearingKpiCardProps {
 export function BearingKpiCard({
   label,
   value,
-  accentColor = 'border-primary',
+  accentColor = getClassMap().borderColor('primary'),
   decoration,
   meta,
-  valueTone = 'text-on-surface',
+  valueTone = getClassMap().textColor('on-surface'),
 }: BearingKpiCardProps) {
   const cm = getClassMap()
   // `accentColor` is a `border-<tone>` class name at every call site; the tone
@@ -39,7 +39,11 @@ export function BearingKpiCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 5),
-        'bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-shadow',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: accent }}
@@ -49,10 +53,28 @@ export function BearingKpiCard({
         {decoration}
       </div>
       <div className={cm.cn(cm.sp('mt', 2), cm.flex({ align: 'baseline', gap: 'sm' }))}>
-        <span className={cm.cn('text-3xl font-extrabold tabular-nums leading-none', valueTone)}>
+        <span
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.tabularNumbers,
+            cm.lineHeight('none'),
+            valueTone,
+          )}
+        >
           {value}
         </span>
-        {meta && <span className="text-[10px] text-on-surface-variant font-medium">{meta}</span>}
+        {meta && (
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('medium'),
+            )}
+          >
+            {meta}
+          </span>
+        )}
       </div>
     </div>
   )

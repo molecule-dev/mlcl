@@ -104,7 +104,9 @@ export function Destinations() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('destinations.eyebrow', {}, { defaultValue: 'Where to next' })}
@@ -114,7 +116,8 @@ export function Destinations() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -125,7 +128,8 @@ export function Destinations() {
               cm.textSize('base'),
               cm.sp('mt', 2),
               cm.maxW('2xl'),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -145,10 +149,15 @@ export function Destinations() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-full bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-md',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('md'),
           )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add_road
           </span>
           {t('destinations.startTripCta', {}, { defaultValue: 'Plan a destination trip' })}
@@ -161,7 +170,11 @@ export function Destinations() {
           data-testid="destinations-error"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error/10 text-error border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -182,10 +195,18 @@ export function Destinations() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest rounded-full transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 isActive
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'bg-surface-container-low text-on-surface-variant hover:text-primary hover:bg-primary-container/40',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary-container', 40),
+                    ),
               )}
             >
               {pill === 'all' ? t('status.all', {}, { defaultValue: 'All' }) : pill}
@@ -196,7 +217,13 @@ export function Destinations() {
 
       <div
         data-testid="destinations-grid"
-        className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5')}
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(5),
+        )}
       >
         {filtered.map((d) => (
           <DestinationOrbCard key={d.id} destination={d} />
@@ -209,11 +236,18 @@ export function Destinations() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-3xl bg-surface-container-low border border-outline-variant/40',
+            cm.cornerRadius('3xl'),
+            cm.bgColor('surface-container-low'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className="material-symbols-outlined text-4xl text-on-surface-variant"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             explore_off
@@ -223,7 +257,7 @@ export function Destinations() {
               cm.textSize('lg'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 3),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -235,7 +269,9 @@ export function Destinations() {
                   { defaultValue: 'Nothing tagged like that yet.' },
                 )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'destinations.empty.body',
               {},

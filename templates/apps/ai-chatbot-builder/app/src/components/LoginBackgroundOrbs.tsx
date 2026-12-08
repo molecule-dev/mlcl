@@ -8,19 +8,39 @@ function LoginBackgroundOrbs() {
       <div
         className={cm.cn(
           cm.roundedFull,
-          'absolute top-[-10%] left-[-10%] w-[40rem] h-[40rem] bg-primary neural-orb',
+          cm.position('absolute'),
+          cm.offset('top', { percent: -10 }),
+          cm.offset('left', { percent: -10 }),
+          cm.w({ rem: 40 }),
+          cm.h({ rem: 40 }),
+          cm.bgColor('primary'),
+          'neural-orb',
         )}
       ></div>
       <div
         className={cm.cn(
           cm.roundedFull,
-          'absolute bottom-[-10%] right-[-10%] w-[35rem] h-[35rem] bg-tertiary-container neural-orb',
+          cm.position('absolute'),
+          cm.offset('bottom', { percent: -10 }),
+          cm.offset('right', { percent: -10 }),
+          cm.w({ rem: 35 }),
+          cm.h({ rem: 35 }),
+          cm.bgColor('tertiary-container'),
+          'neural-orb',
         )}
       ></div>
       <div
         className={cm.cn(
           cm.roundedFull,
-          'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50rem] h-[50rem] bg-secondary-container neural-orb',
+          cm.position('absolute'),
+          cm.offset('top', '1/2'),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.translateY('-1/2'),
+          cm.w({ rem: 50 }),
+          cm.h({ rem: 50 }),
+          cm.bgColor('secondary-container'),
+          'neural-orb',
         )}
       ></div>
     </>

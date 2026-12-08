@@ -42,9 +42,13 @@ export function BrandWordmark({
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
-        'font-headline font-black italic tracking-tighter leading-none',
+        cm.fontFamily('headline'),
+        cm.fontWeight('black'),
+        cm.italic,
+        cm.letterSpacing('tighter'),
+        cm.lineHeight('none'),
         cm.textSize(textSize),
-        invert ? 'text-on-primary' : 'text-primary',
+        invert ? cm.textColor('on-primary') : cm.textColor('primary'),
       )}
     >
       {APP_NAME}
@@ -55,7 +59,12 @@ export function BrandWordmark({
     <Link
       to={to}
       aria-label={APP_NAME}
-      className={cm.cn(cm.displayInlineBlock, 'whitespace-nowrap shrink-0 leading-none')}
+      className={cm.cn(
+        cm.displayInlineBlock,
+        cm.whiteSpace('nowrap'),
+        cm.flexShrink(0),
+        cm.lineHeight('none'),
+      )}
     >
       {mark}
     </Link>

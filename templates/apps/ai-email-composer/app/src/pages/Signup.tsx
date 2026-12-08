@@ -52,7 +52,7 @@ export function Signup() {
         { defaultValue: 'Send your first AI-drafted email in under a minute.' },
       )}
     >
-      <form className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')} onSubmit={handleSubmit}>
+      <form className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))} onSubmit={handleSubmit}>
         <AuthInputField
           id="name"
           type="text"
@@ -97,9 +97,13 @@ export function Signup() {
                   ? t('signup.hidePassword', {}, { defaultValue: 'Hide password' })
                   : t('signup.showPassword', {}, { defaultValue: 'Show password' })
               }
-              className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
-              <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
                 {showPassword ? 'visibility_off' : 'visibility'}
               </span>
             </button>
@@ -115,7 +119,9 @@ export function Signup() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.textCenter,
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {error.message}
@@ -130,7 +136,11 @@ export function Signup() {
             cm.roundedFull,
             cm.textSize('base'),
             cm.fontWeight('bold'),
-            'text-white hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
           style={{
             background:
@@ -155,14 +165,19 @@ export function Signup() {
           cm.textSize('sm'),
           cm.fontWeight('medium'),
           cm.textCenter,
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
         <Link
           to="/login"
           className={cm.cn(
-            'font-bold text-primary hover:underline decoration-2 underline-offset-4 ml-1',
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.decorationThickness(2),
+            cm.underlineOffset(4),
+            cm.sp('ml', 1),
           )}
         >
           {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}

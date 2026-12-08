@@ -269,7 +269,8 @@ export function MyFiles() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 1),
-              'rounded-lg bg-surface-container-low',
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-low'),
             )}
           >
             <button
@@ -280,15 +281,23 @@ export function MyFiles() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(10),
                 cm.h(10),
-                'rounded-md transition-colors',
+                cm.cornerRadius('md'),
+                cm.transition('colors'),
                 view === 'grid'
-                  ? 'bg-surface-container-lowest text-primary shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('primary'),
+                      cm.shadow('sm'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               aria-label={t('myFiles.viewToggle.grid', {}, { defaultValue: 'Grid view' })}
               aria-pressed={view === 'grid'}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg')}>grid_view</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>grid_view</span>
             </button>
             <button
               type="button"
@@ -298,15 +307,23 @@ export function MyFiles() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(10),
                 cm.h(10),
-                'rounded-md transition-colors',
+                cm.cornerRadius('md'),
+                cm.transition('colors'),
                 view === 'list'
-                  ? 'bg-surface-container-lowest text-primary shadow-sm'
-                  : 'text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('primary'),
+                      cm.shadow('sm'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               aria-label={t('myFiles.viewToggle.list', {}, { defaultValue: 'List view' })}
               aria-pressed={view === 'list'}
             >
-              <span className={cm.cn('material-symbols-outlined text-lg')}>view_list</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>view_list</span>
             </button>
           </div>
           <button
@@ -319,26 +336,42 @@ export function MyFiles() {
               cm.h(10),
               // Convenience-only on phones — the list refetches on every
               // navigation, and the top bar needs the width for breadcrumbs.
-              'hidden sm:flex',
-              'rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('flex'),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
             aria-label={t('myFiles.refresh', {}, { defaultValue: 'Refresh' })}
           >
-            <span className={cm.cn('material-symbols-outlined text-lg')}>refresh</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>refresh</span>
           </button>
           <Link
             to="/upload"
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
-              'min-h-[40px]',
+              cm.minH({ px: 40 }),
               cm.sp('px', 4),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-lg bg-gradient-to-br from-primary to-tertiary-container text-on-primary hover:opacity-90 transition-opacity shadow-sm shadow-primary/20',
+              cm.cornerRadius('lg'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('tertiary-container'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.shadow('sm'),
+              cm.shadowColor('primary', 20),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>upload</span>
-            <span className="hidden sm:inline">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>upload</span>
+            <span
+              className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}
+            >
               {t('common.upload', {}, { defaultValue: 'Upload' })}
             </span>
           </Link>
@@ -352,22 +385,39 @@ export function MyFiles() {
         <section
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between', gap: 'lg' }),
-            'p-6 md:p-10',
-            'min-h-[260px] rounded-[2rem] bg-gradient-to-br from-primary to-tertiary-container text-on-primary relative overflow-hidden',
+            cm.sp('p', 6),
+            cm.when({ from: 'md' }).sp('p', 10),
+            cm.minH({ px: 260 }),
+            cm.cornerRadius({ rem: 2 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('tertiary-container'),
+            cm.textColor('on-primary'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
-          <div className="relative z-10">
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 3),
-                'font-black uppercase tracking-widest text-on-primary/80',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-primary', 80),
               )}
             >
               {t('myFiles.hero.eyebrow', {}, { defaultValue: 'Your archive' })}
             </p>
             <h1
-              className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+              )}
             >
               {t(
                 'myFiles.hero.title',
@@ -380,7 +430,7 @@ export function MyFiles() {
                 cm.textSize('lg'),
                 cm.sp('mt', 3),
                 cm.maxW('lg'),
-                'text-on-primary/85',
+                cm.textColor('on-primary', 85),
               )}
             >
               {stats
@@ -399,7 +449,13 @@ export function MyFiles() {
                   )}
             </p>
           </div>
-          <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'md' }), 'relative z-10')}>
+          <div
+            className={cm.cn(
+              cm.flex({ wrap: 'wrap', gap: 'md' }),
+              cm.position('relative'),
+              cm.zIndex(10),
+            )}
+          >
             <Link
               to="/upload"
               className={cm.cn(
@@ -407,7 +463,11 @@ export function MyFiles() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-on-primary text-primary hover:opacity-90 transition-opacity',
+                cm.cornerRadius('xl'),
+                cm.bgColor('on-primary'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               <span className="material-symbols-outlined">upload</span>
@@ -420,7 +480,12 @@ export function MyFiles() {
                 cm.sp('px', 5),
                 cm.sp('py', 3),
                 cm.fontWeight('semibold'),
-                'rounded-xl bg-surface/15 backdrop-blur-md text-on-primary hover:bg-surface/20 transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('surface', 20),
+                cm.transition('colors'),
               )}
             >
               <span className="material-symbols-outlined">history</span>
@@ -429,13 +494,27 @@ export function MyFiles() {
           </div>
           <div
             className={cm.cn(
-              'absolute -right-24 -bottom-24 w-80 h-80 rounded-full bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -24),
+              cm.offset('bottom', -24),
+              cm.w(80),
+              cm.h(80),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute right-12 top-12 w-32 h-32 rounded-full bg-surface/10 blur-2xl',
+              cm.position('absolute'),
+              cm.offset('right', 12),
+              cm.offset('top', 12),
+              cm.w(32),
+              cm.h(32),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('2xl'),
             )}
             aria-hidden="true"
           />
@@ -447,14 +526,22 @@ export function MyFiles() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
           </div>
         )}
 
-        <section className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'md:grid-cols-2 lg:grid-cols-4')}>
+        <section
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 4 }),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(4),
+          )}
+        >
           {quickStats.map((s) => (
             <div
               key={s.labelKey}
@@ -462,7 +549,12 @@ export function MyFiles() {
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.sp('p', 5),
                 cm.accentCard({ tone: 'custom' }),
-                'rounded-xl bg-surface-container-lowest border border-outline-variant/15 hover:-translate-y-0.5 transition-transform',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('transform'),
               )}
               style={{ ['--mol-accent' as string]: toneVar[s.tone] }}
             >
@@ -476,22 +568,26 @@ export function MyFiles() {
                     cm.w(8),
                     cm.h(8),
                     cm.roundedFull,
-                    'rounded-lg bg-surface-container-low text-on-surface-variant',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')}>{s.glyph}</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{s.glyph}</span>
                 </span>
               </div>
               <span
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'text-on-surface tabular-nums tracking-tight',
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {s.value}
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {s.detail}
               </span>
             </div>
@@ -500,7 +596,13 @@ export function MyFiles() {
 
         <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }))}>
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('myFiles.folders.title', {}, { defaultValue: 'Folders' })}
             </h2>
             <Link
@@ -508,14 +610,15 @@ export function MyFiles() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('myFiles.folders.seeAll', {}, { defaultValue: 'See all' })}
             </Link>
           </div>
           {folders === null ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : visibleFolders.length === 0 ? (
@@ -523,13 +626,20 @@ export function MyFiles() {
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
                 cm.sp('p', 8),
-                'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/30 text-center',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textAlign('center'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-3xl text-outline')}>
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('outline'))}
+              >
                 folder_off
               </span>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'myFiles.folders.empty',
                   {},
@@ -538,7 +648,13 @@ export function MyFiles() {
               </p>
             </div>
           ) : (
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 4 }), 'md:grid-cols-2 lg:grid-cols-4')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 4 }),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(4),
+              )}
+            >
               {visibleFolders.map((f) => (
                 <Link
                   key={f.id}
@@ -546,21 +662,35 @@ export function MyFiles() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'sm' }),
                     cm.sp('p', 4),
-                    'group rounded-xl bg-surface-container-lowest border border-outline-variant/15 hover:border-primary-container hover:shadow-md transition-all',
+                    'group',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
+                    cm.when({ on: 'hover' }).borderColor('primary-container'),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('all'),
                   )}
                 >
                   <NimbusFileTypeIcon kind="folder" size="md" />
-                  <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0 flex-grow')}>
+                  <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0), cm.flexGrow())}>
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'truncate text-on-surface',
+                        cm.textTruncate,
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {f.name}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {relativeLabel(f.updated_at, t) ||
                         t('myFiles.folders.justCreated', {}, { defaultValue: 'Just created' })}
                     </span>
@@ -573,13 +703,22 @@ export function MyFiles() {
 
         <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between' }))}>
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('myFiles.files.title', {}, { defaultValue: 'Files' })}
             </h2>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -590,7 +729,7 @@ export function MyFiles() {
             </span>
           </div>
           {files === null ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : visibleFiles.length === 0 ? (
@@ -598,13 +737,20 @@ export function MyFiles() {
               className={cm.cn(
                 cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'sm' }),
                 cm.sp('p', 12),
-                'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/30 text-center',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textAlign('center'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-4xl text-outline')}>
+              <span
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('outline'))}
+              >
                 cloud_off
               </span>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'myFiles.files.empty',
                   {},
@@ -622,15 +768,27 @@ export function MyFiles() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'rounded-xl bg-gradient-to-br from-primary to-tertiary-container text-on-primary hover:opacity-90 transition-opacity',
+                  cm.cornerRadius('xl'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('tertiary-container'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
                 )}
               >
-                <span className="material-symbols-outlined text-base">upload</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>upload</span>
                 {t('myFiles.files.emptyCta', {}, { defaultValue: 'Upload your first file' })}
               </Link>
             </div>
           ) : view === 'grid' ? (
-            <div className={cm.cn(cm.grid({ cols: 2, gap: 4 }), 'md:grid-cols-3 xl:grid-cols-5')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 2, gap: 4 }),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.when({ from: 'xl' }).gridColumns(5),
+              )}
+            >
               {visibleFiles.map((f) => (
                 <NimbusFileGridCard
                   key={f.id}
@@ -649,7 +807,11 @@ export function MyFiles() {
           ) : (
             <div
               className={cm.cn(
-                'rounded-xl bg-surface-container-lowest border border-outline-variant/15 overflow-hidden',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.overflow('hidden'),
               )}
             >
               <div
@@ -658,24 +820,51 @@ export function MyFiles() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('xs'),
-                  'border-b border-outline-variant/20 font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 20),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={cm.cn('w-8 shrink-0')} aria-hidden="true" />
-                <span className={cm.cn('flex-grow')}>
+                <span className={cm.cn(cm.w(8), cm.flexShrink(0))} aria-hidden="true" />
+                <span className={cm.cn(cm.flexGrow())}>
                   {t('form.name', {}, { defaultValue: 'Name' })}
                 </span>
-                <span className={cm.cn('w-40 shrink-0 hidden md:inline')}>
+                <span
+                  className={cm.cn(
+                    cm.w(40),
+                    cm.flexShrink(0),
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('inline'),
+                  )}
+                >
                   {t('myFiles.files.col.modified', {}, { defaultValue: 'Modified' })}
                 </span>
-                <span className={cm.cn('w-24 shrink-0 hidden md:inline text-right')}>
+                <span
+                  className={cm.cn(
+                    cm.w(24),
+                    cm.flexShrink(0),
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('inline'),
+                    cm.textAlign('right'),
+                  )}
+                >
                   {t('form.size', {}, { defaultValue: 'Size' })}
                 </span>
-                <span className={cm.cn('w-20 shrink-0 hidden md:inline')}>
+                <span
+                  className={cm.cn(
+                    cm.w(20),
+                    cm.flexShrink(0),
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('inline'),
+                  )}
+                >
                   {t('status.shared', {}, { defaultValue: 'Shared' })}
                 </span>
               </div>
-              <ul className="divide-y divide-outline-variant/10">
+              <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 10))}>
                 {visibleFiles.map((f) => (
                   <li key={f.id}>
                     <NimbusFileRow

@@ -116,12 +116,14 @@ export function Search() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('search.eyebrow', {}, { defaultValue: 'Find a place' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('common.search', {}, { defaultValue: 'Search' })}
         </h1>
       </header>
@@ -130,12 +132,20 @@ export function Search() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('mb', 4),
-          'bg-surface rounded-full shadow-sm ring-outline focus-within:ring-2 transition-shadow',
+          cm.bgColor('surface'),
+          cm.cornerRadius('full'),
+          cm.shadow('sm'),
+          cm.ringColor('outline'),
+          cm.when({ on: 'focus-within' }).ring(2),
+          cm.transition('shadow'),
           cm.sp('px', 4),
           cm.sp('py', 3),
         )}
       >
-        <span className="material-symbols-outlined text-on-surface-variant" aria-hidden="true">
+        <span
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
+          aria-hidden="true"
+        >
           search
         </span>
         <input
@@ -148,7 +158,7 @@ export function Search() {
             {},
             { defaultValue: 'Restaurants, cuisines, dishes…' },
           )}
-          className={'flex-1 bg-transparent outline-none'}
+          className={cm.cn(cm.flexFactor(1), cm.bgColor('transparent'), cm.outline('none'))}
           aria-label={t('common.search', {}, { defaultValue: 'Search' })}
           data-testid="search-input"
         />
@@ -168,8 +178,10 @@ export function Search() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'rounded-full',
-                isActive ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface',
+                cm.cornerRadius('full'),
+                isActive
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface')),
               )}
               aria-pressed={isActive}
             >
@@ -198,7 +210,7 @@ export function Search() {
           {t('search.empty', { query }, { defaultValue: 'No results for "{{query}}".' })}
         </p>
       ) : (
-        <ul data-testid="search-results" className={'space-y-2'}>
+        <ul data-testid="search-results" className={cm.spaceBetween(2, 'vertical')}>
           {results.map((r) => (
             <li key={r.id}>
               <Link
@@ -207,15 +219,22 @@ export function Search() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'block bg-surface rounded-lg shadow-sm hover:shadow-md transition-shadow',
+                  cm.display('block'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
                 )}
               >
-                <div className={'flex-1'}>
+                <div className={cm.flexFactor(1)}>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant uppercase tracking-wide',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
                     )}
                   >
                     {t(`search.type.${r.type}`, {}, { defaultValue: r.type })}
@@ -225,7 +244,7 @@ export function Search() {
                   </h2>
                   <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>{r.subtitle}</p>
                 </div>
-                <span aria-hidden="true" className="text-on-surface-variant">
+                <span aria-hidden="true" className={cm.textColor('on-surface-variant')}>
                   →
                 </span>
               </Link>

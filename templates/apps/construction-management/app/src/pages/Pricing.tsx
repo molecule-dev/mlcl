@@ -27,9 +27,13 @@ export function Pricing() {
     { appName: APP_NAME },
     { defaultValue: `Choose your ${APP_NAME} plan` },
   )
-  const h2 = cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')
+  const h2 = cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))
   const h3 = cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))
-  const body = cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'leading-relaxed')
+  const body = cm.cn(
+    cm.textSize('sm'),
+    cm.textColor('on-surface-variant'),
+    cm.lineHeight('relaxed'),
+  )
 
   const tierGuide = [
     {
@@ -84,7 +88,7 @@ export function Pricing() {
 
   return (
     <ContentPageShell bare containerSize="xl">
-      <div className="space-y-16">
+      <div className={cm.spaceBetween(16, 'vertical')}>
         <PricingPage
           period="month"
           headlineFontFamily="var(--font-headline)"
@@ -147,10 +151,20 @@ export function Pricing() {
         {/* Seat-tax explainer */}
         <section
           data-mol-id="pricing-seat-tax"
-          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-2 items-start')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'lg' }).gridColumns(2),
+            cm.alignItems('start'),
+          )}
         >
-          <div className="space-y-4">
-            <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'tracking-tight')}>
+          <div className={cm.spaceBetween(4, 'vertical')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('semibold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t(
                 'pricing.seatTax.headline',
                 {},
@@ -175,12 +189,14 @@ export function Pricing() {
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}>
+          <div className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('pricing.seatTax.compare', {}, { defaultValue: 'The difference at a glance' })}
@@ -189,7 +205,13 @@ export function Pricing() {
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                 {t('pricing.seatTax.us', {}, { defaultValue: 'Trade subcontractor seats' })}
               </span>
-              <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-tertiary')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('tertiary'),
+                )}
+              >
                 {t('pricing.seatTax.usValue', {}, { defaultValue: 'Unlimited on every plan' })}
               </span>
             </div>
@@ -197,7 +219,9 @@ export function Pricing() {
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                 {t('pricing.seatTax.legacy', {}, { defaultValue: 'Legacy per-seat SaaS' })}
               </span>
-              <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-error')}>
+              <span
+                className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('error'))}
+              >
                 {t('pricing.seatTax.legacyValue', {}, { defaultValue: '$100+ per sub, per month' })}
               </span>
             </div>
@@ -215,19 +239,29 @@ export function Pricing() {
         </section>
 
         {/* Tier guide */}
-        <section data-mol-id="pricing-tier-guide" className="space-y-6">
+        <section data-mol-id="pricing-tier-guide" className={cm.spaceBetween(6, 'vertical')}>
           <h2 className={h2}>
             {t('pricing.tierGuide.title', {}, { defaultValue: 'Which tier fits your crew' })}
           </h2>
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(3),
+            )}
+          >
             {tierGuide.map((tier) => (
-              <div key={tier.key} className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-2')}>
+              <div
+                key={tier.key}
+                className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(2, 'vertical'))}
+              >
                 <h3 className={h3}>{t(tier.key, {}, { defaultValue: tier.def })}</h3>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'text-primary uppercase tracking-wider',
+                    cm.textColor('primary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t(tier.mapKey, {}, { defaultValue: tier.mapDef })}
@@ -239,13 +273,16 @@ export function Pricing() {
         </section>
 
         {/* FAQ */}
-        <section data-mol-id="pricing-faq" className="space-y-6">
+        <section data-mol-id="pricing-faq" className={cm.spaceBetween(6, 'vertical')}>
           <h2 className={h2}>
             {t('pricing.faq.title', {}, { defaultValue: 'Clear answers. No fine print.' })}
           </h2>
-          <div className="space-y-4">
+          <div className={cm.spaceBetween(4, 'vertical')}>
             {faqs.map((faq) => (
-              <div key={faq.qKey} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-1')}>
+              <div
+                key={faq.qKey}
+                className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(1, 'vertical'))}
+              >
                 <h3 className={h3}>{t(faq.qKey, {}, { defaultValue: faq.qDef })}</h3>
                 <p className={body}>{t(faq.aKey, {}, { defaultValue: faq.aDef })}</p>
               </div>
@@ -258,17 +295,23 @@ export function Pricing() {
           data-mol-id="pricing-cta"
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl text-center brand-gradient text-on-primary space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.textAlign('center'),
+            'brand-gradient',
+            cm.textColor('on-primary'),
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t(
               'pricing.cta.title',
               {},
               { defaultValue: 'Ready to cut trailer paperwork and eliminate seat taxes?' },
             )}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'max-w-2xl mx-auto')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.maxW('2xl'), cm.sp('mx', 'auto'))}>
             {t(
               'pricing.cta.body',
               {},
@@ -286,7 +329,14 @@ export function Pricing() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'inline-flex items-center gap-2 rounded-lg bg-surface text-on-surface hover:bg-surface-container transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('lg'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('pricing.cta.start', {}, { defaultValue: 'Start free' })}

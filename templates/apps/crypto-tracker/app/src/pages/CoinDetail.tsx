@@ -109,14 +109,14 @@ export function CoinDetail() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 10), cm.textCenter, 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 10), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   }
   if (error || !coin) {
     return (
-      <div className={cm.cn(cm.sp('p', 10), cm.textCenter, 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 10), cm.textCenter, cm.textColor('error'))}>
         {error ?? t('coinDetail.notFound', {}, { defaultValue: 'Coin not found.' })}
       </div>
     )
@@ -128,8 +128,18 @@ export function CoinDetail() {
   const range = max - min || 1
   const heroPositive = coin.change_24h_pct >= 0
   const heroBg = heroPositive
-    ? 'bg-gradient-to-br from-primary/95 via-primary to-primary/80'
-    : 'bg-gradient-to-br from-error/90 via-error to-error/70'
+    ? cm.cn(
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary', 95),
+        cm.gradientVia('primary'),
+        cm.gradientTo('primary', 80),
+      )
+    : cm.cn(
+        cm.gradientDirection('br'),
+        cm.gradientFrom('error', 90),
+        cm.gradientVia('error'),
+        cm.gradientTo('error', 70),
+      )
 
   return (
     <div
@@ -138,7 +148,8 @@ export function CoinDetail() {
         cm.sp('py', 8),
         cm.maxW('7xl'),
         cm.mxAuto,
-        'lg:px-10 space-y-6',
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.spaceBetween(6, 'vertical'),
       )}
     >
       <Link
@@ -146,35 +157,77 @@ export function CoinDetail() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('bold'),
-          'text-primary hover:underline inline-flex items-center gap-1',
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('coinDetail.back', {}, { defaultValue: 'All markets' })}
       </Link>
 
       <header
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-[2rem] text-on-primary shadow-xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('on-primary'),
+          cm.shadow('xl'),
           heroBg,
         )}
       >
         <div
           aria-hidden="true"
           className={cm.cn(
-            'pointer-events-none absolute -top-16 -right-12 h-56 w-56 rounded-full bg-on-primary/10 blur-3xl',
+            cm.pointerEvents('none'),
+            cm.position('absolute'),
+            cm.offset('top', -16),
+            cm.offset('right', -12),
+            cm.h(56),
+            cm.w(56),
+            cm.cornerRadius('full'),
+            cm.bgColor('on-primary', 10),
+            cm.blur('3xl'),
           )}
         />
         <div
           aria-hidden="true"
           className={cm.cn(
-            'pointer-events-none absolute -bottom-20 -left-10 h-72 w-72 rounded-full bg-on-primary/10 blur-3xl',
+            cm.pointerEvents('none'),
+            cm.position('absolute'),
+            cm.offset('bottom', -20),
+            cm.offset('left', -10),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('on-primary', 10),
+            cm.blur('3xl'),
           )}
         />
-        <div className={cm.cn('relative z-10 flex flex-wrap items-start justify-between gap-6')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('start'),
+            cm.justifyContent('between'),
+            cm.gap(6),
+          )}
+        >
           <div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-primary/80">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-primary', 80),
+              )}
+            >
               {t('coinDetail.rank', { rank: coin.rank }, { defaultValue: 'Rank #{{rank}}' })}
             </p>
             <h1
@@ -182,13 +235,19 @@ export function CoinDetail() {
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 2),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {coin.name}
               <span
                 className={cm.cn(
-                  'text-base ml-3 uppercase font-mono tabular-nums opacity-80 tracking-wider',
+                  cm.textSize('base'),
+                  cm.sp('ml', 3),
+                  cm.textTransform('uppercase'),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
+                  cm.opacity(80),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {coin.symbol}
@@ -197,12 +256,22 @@ export function CoinDetail() {
             <p
               className={cm.cn(
                 cm.sp('mt', 4),
-                'font-mono text-5xl font-extrabold tabular-nums tracking-tight',
+                cm.fontFamily('mono'),
+                cm.textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
               )}
             >
               {fmtUsd(coin.price_usd, priceFractionDigits(coin.price_usd))}
             </p>
-            <div className={cm.cn(cm.sp('mt', 4), cm.flex({ gap: 'md', wrap: 'wrap' }), 'text-sm')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.flex({ gap: 'md', wrap: 'wrap' }),
+                cm.textSize('sm'),
+              )}
+            >
               <DeltaChip label="1h" pct={coin.change_1h_pct} />
               <DeltaChip label="24h" pct={coin.change_24h_pct} />
               <DeltaChip label="7d" pct={coin.change_7d_pct} />
@@ -219,10 +288,19 @@ export function CoinDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'rounded-full bg-on-primary/15 hover:bg-on-primary/25 text-on-primary backdrop-blur transition-colors inline-flex items-center gap-2 disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('on-primary', 15),
+                cm.when({ on: 'hover' }).bgColor('on-primary', 25),
+                cm.textColor('on-primary'),
+                cm.backdropBlur(),
+                cm.transition('colors'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>star</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>star</span>
               {watching
                 ? t('coinDetail.watchingCta', {}, { defaultValue: 'Watching' })
                 : t('coinDetail.watchCta', {}, { defaultValue: 'Watch' })}
@@ -233,10 +311,17 @@ export function CoinDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
-                'rounded-full bg-on-primary text-primary hover:bg-on-primary/90 transition-colors inline-flex items-center gap-2',
+                cm.cornerRadius('full'),
+                cm.bgColor('on-primary'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('on-primary', 90),
+                cm.transition('colors'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 notifications_active
               </span>
               {t('coinDetail.alertCta', {}, { defaultValue: 'Set alert' })}
@@ -247,21 +332,40 @@ export function CoinDetail() {
 
       <section
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
           cm.sp('p', 6),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+          <h2
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('coinDetail.chartHeading', {}, { defaultValue: 'Price · last 30 days' })}
           </h2>
-          <p className={cm.cn('text-xs font-mono text-on-surface-variant tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
+            )}
+          >
             {fmtUsd(min, priceFractionDigits(min))} – {fmtUsd(max, priceFractionDigits(max))}
           </p>
         </header>
         <svg
           viewBox="0 0 600 220"
-          className={cm.cn('w-full h-56')}
+          className={cm.cn(cm.w('full'), cm.h(56))}
           role="img"
           aria-label={t(
             'coinDetail.chartAriaLabel',
@@ -330,15 +434,29 @@ export function CoinDetail() {
         </svg>
       </section>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'lg:grid-cols-2')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'lg' }).gridColumns(2))}
+      >
         <div
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
             cm.sp('p', 6),
-            'space-y-3',
+            cm.spaceBetween(3, 'vertical'),
           )}
         >
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+          <h2
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('coinDetail.statsHeading', {}, { defaultValue: 'Key stats' })}
           </h2>
           <Row
@@ -376,15 +494,33 @@ export function CoinDetail() {
         </div>
         <div
           className={cm.cn(
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
             cm.sp('p', 6),
-            'space-y-4',
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
-          <h2 className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+          <h2
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('nav.about', {}, { defaultValue: 'About' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {coin.description}
           </p>
           <div className={cm.cn(cm.flex({ gap: 'sm', wrap: 'wrap' }), cm.sp('pt', 2))}>
@@ -420,8 +556,10 @@ function Row({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
-      <dt className="text-on-surface-variant">{label}</dt>
-      <dd className="tabular-nums font-mono font-semibold">{value}</dd>
+      <dt className={cm.textColor('on-surface-variant')}>{label}</dt>
+      <dd className={cm.cn(cm.tabularNumbers, cm.fontFamily('mono'), cm.fontWeight('semibold'))}>
+        {value}
+      </dd>
     </div>
   )
 }
@@ -435,10 +573,20 @@ function DeltaChip({ label, pct }: { label: string; pct: number }) {
         cm.sp('py', 1),
         cm.roundedFull,
         cm.fontWeight('bold'),
-        'tabular-nums backdrop-blur bg-on-primary/15',
+        cm.tabularNumbers,
+        cm.backdropBlur(),
+        cm.bgColor('on-primary', 15),
       )}
     >
-      <span className={cm.cn(cm.sp('mr', 1), 'text-xs uppercase tracking-widest opacity-70')}>
+      <span
+        className={cm.cn(
+          cm.sp('mr', 1),
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.opacity(70),
+        )}
+      >
         {label}
       </span>
       {fmtPct(pct)}
@@ -458,10 +606,18 @@ function ExternalLink({ href, icon, label }: { href: string; icon: string; label
         cm.sp('py', 2),
         cm.textSize('sm'),
         cm.fontWeight('semibold'),
-        'rounded-full border border-outline-variant/60 hover:border-primary hover:text-primary transition-colors inline-flex items-center gap-2',
+        cm.cornerRadius('full'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 60),
+        cm.when({ on: 'hover' }).borderColor('primary'),
+        cm.when({ on: 'hover' }).textColor('primary'),
+        cm.transition('colors'),
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(2),
       )}
     >
-      <span className={cm.cn('material-symbols-outlined text-base')}>{icon}</span>
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>{icon}</span>
       {label}
     </a>
   )

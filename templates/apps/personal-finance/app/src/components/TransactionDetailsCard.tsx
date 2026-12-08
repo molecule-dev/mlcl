@@ -23,7 +23,11 @@ function TransactionDetailsCard({ transaction }: Props) {
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
       )}
     >
       <div className={cm.stack(10)}>
@@ -32,7 +36,10 @@ function TransactionDetailsCard({ transaction }: Props) {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'text-[10px] text-foreground-tertiary uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground-tertiary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('form.tags', {}, { defaultValue: 'Tags' })}
@@ -46,7 +53,10 @@ function TransactionDetailsCard({ transaction }: Props) {
                   cm.roundedFull,
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'py-1.5 bg-surface text-on-surface shadow-sm',
+                  cm.sp('py', 1.5),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
+                  cm.shadow('sm'),
                 )}
               >
                 {tag}
@@ -59,12 +69,22 @@ function TransactionDetailsCard({ transaction }: Props) {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 4),
-              'text-[10px] text-foreground-tertiary uppercase tracking-widest',
+              cm.textSize({ px: 10 }),
+              cm.textColor('foreground-tertiary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('form.notes', {}, { defaultValue: 'Notes' })}
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed font-body')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface'),
+              cm.lineHeight('relaxed'),
+              cm.fontFamily('body'),
+            )}
+          >
             {transaction.notes}
           </p>
         </div>
@@ -72,7 +92,8 @@ function TransactionDetailsCard({ transaction }: Props) {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('p', 6),
-            'bg-surface/50 rounded-2xl',
+            cm.bgColor('surface', 50),
+            cm.cornerRadius('2xl'),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -83,14 +104,20 @@ function TransactionDetailsCard({ transaction }: Props) {
               event_repeat
             </span>
             <div>
-              <div className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <div
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(
                   'transactionDetailsCard.recurringTitle',
                   {},
                   { defaultValue: 'Recurring Transaction' },
                 )}
               </div>
-              <div className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+              <div className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
                 {t(
                   'status.monthly',
                   { frequency: t('common.monthly', {}, { defaultValue: 'Monthly' }) },

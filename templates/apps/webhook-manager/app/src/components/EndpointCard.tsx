@@ -72,13 +72,28 @@ export function EndpointCard({ endpoint, to, interactive = true }: EndpointCardP
 
   const inner = (
     <>
-      <div className={cm.cn('flex items-start justify-between gap-4 flex-wrap')}>
-        <div className={cm.cn('min-w-0 flex-1')}>
-          <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
+            )}
+          >
             <StatusPill status={endpoint.status} />
             {endpoint.description ? (
               <span
-                className={cm.cn('text-[11px] font-medium')}
+                className={cm.cn(cm.textSize({ px: 11 }), cm.fontWeight('medium'))}
                 style={{ color: 'var(--mol-color-text-secondary)' }}
               >
                 {endpoint.description}
@@ -86,18 +101,32 @@ export function EndpointCard({ endpoint, to, interactive = true }: EndpointCardP
             ) : null}
           </div>
           <p
-            className={cm.cn('mt-2 font-mono text-sm font-semibold truncate')}
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textTruncate,
+            )}
             style={{ color: 'var(--mol-color-text)' }}
             title={endpoint.url}
           >
             {endpoint.url}
           </p>
           <div
-            className={cm.cn('mt-2 flex items-center gap-3 flex-wrap font-mono text-[11px]')}
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.flexWrap('wrap'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+            )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
-            <span className={cm.cn('inline-flex items-center gap-1')}>
-              <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1))}>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 schedule
               </span>
               {endpoint.last_delivered_at
@@ -105,8 +134,13 @@ export function EndpointCard({ endpoint, to, interactive = true }: EndpointCardP
                 : t('endpointCard.never', {}, { defaultValue: 'no deliveries yet' })}
             </span>
             {endpoint.events.length > 0 ? (
-              <span className={cm.cn('inline-flex items-center gap-1')}>
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+              <span
+                className={cm.cn(cm.display('inline-flex'), cm.alignItems('center'), cm.gap(1))}
+              >
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   bolt
                 </span>
                 {t(
@@ -119,16 +153,28 @@ export function EndpointCard({ endpoint, to, interactive = true }: EndpointCardP
           </div>
         </div>
 
-        <div className={cm.cn('flex items-end gap-4 shrink-0')}>
-          <div className={cm.cn('flex flex-col items-end')}>
+        <div
+          className={cm.cn(cm.display('flex'), cm.alignItems('end'), cm.gap(4), cm.flexShrink(0))}
+        >
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.alignItems('end'))}>
             <span
-              className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--mol-color-text-tertiary)' }}
             >
               {t('endpointCard.successRate', {}, { defaultValue: 'Success 24h' })}
             </span>
             <span
-              className={cm.cn('font-mono text-lg font-extrabold tracking-tighter')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+              )}
               style={{ color: sparkStroke }}
             >
               {ratePct}%
@@ -148,7 +194,15 @@ export function EndpointCard({ endpoint, to, interactive = true }: EndpointCardP
 
       <div
         className={cm.cn(
-          'mt-3 pt-3 flex items-center justify-between gap-2 flex-wrap font-mono text-[11px]',
+          cm.sp('mt', 3),
+          cm.sp('pt', 3),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.gap(2),
+          cm.flexWrap('wrap'),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 11 }),
         )}
         style={{
           borderTop: '1px solid var(--mol-color-border)',
@@ -173,12 +227,18 @@ export function EndpointCard({ endpoint, to, interactive = true }: EndpointCardP
         {interactive ? (
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1 transition-all opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.transition('all'),
+              cm.opacity(60),
+              cm.when({ group: 'hover' }).opacity(100),
+              cm.when({ group: 'hover' }).translateX(0.5),
             )}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {t('common.open', {}, { defaultValue: 'Open' })}
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               arrow_forward
             </span>
           </span>
@@ -189,8 +249,14 @@ export function EndpointCard({ endpoint, to, interactive = true }: EndpointCardP
 
   const className = cm.cn(
     cm.accentCard({ tone: 'custom' }),
-    'group block rounded-xl px-5 py-4 transition-all',
-    interactive && 'hover:-translate-y-0.5 hover:shadow-lg',
+    'group',
+    cm.display('block'),
+    cm.cornerRadius('xl'),
+    cm.sp('px', 5),
+    cm.sp('py', 4),
+    cm.transition('all'),
+    interactive &&
+      cm.cn(cm.when({ on: 'hover' }).translateY(-0.5), cm.when({ on: 'hover' }).shadow('lg')),
   )
   const style = {
     backgroundColor: 'var(--mol-color-surface)',

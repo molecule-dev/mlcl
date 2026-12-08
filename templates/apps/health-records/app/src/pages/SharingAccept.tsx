@@ -66,8 +66,25 @@ export function SharingAccept() {
       className={cm.cn(cm.maxW('2xl'), cm.mxAuto, cm.sp('p', 8))}
       data-mol-id="page-sharing-accept"
     >
-      <div className={cm.cn(cm.surface, 'rounded-lg', cm.sp('p', 8), 'border border-outline/30')}>
-        <p className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}>
+      <div
+        className={cm.cn(
+          cm.surface,
+          cm.cornerRadius('lg'),
+          cm.sp('p', 8),
+          cm.borderWidth(),
+          cm.borderColor('outline', undefined, 30),
+        )}
+      >
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 1),
+          )}
+        >
           {t('sharingAccept.eyebrow', {}, { defaultValue: 'Shared records' })}
         </p>
 
@@ -85,7 +102,7 @@ export function SharingAccept() {
             <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 2))}>
               {t('sharingAccept.success', {}, { defaultValue: 'Invitation accepted' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'sharingAccept.successBody',
                 {
@@ -104,7 +121,9 @@ export function SharingAccept() {
                 cm.sp('mt', 6),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'inline-flex text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
               data-mol-id="accept-continue"
             >
@@ -118,14 +137,16 @@ export function SharingAccept() {
             <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 2))}>
               {t('sharingAccept.failed', {}, { defaultValue: 'Could not accept invitation' })}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
             <Link
               to="/dashboard"
               className={cm.cn(
                 cm.sp('mt', 6),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'inline-flex text-primary hover:underline',
+                cm.display('inline-flex'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('sharingAccept.backHome', {}, { defaultValue: 'Back to dashboard' })}

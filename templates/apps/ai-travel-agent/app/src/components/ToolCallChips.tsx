@@ -52,11 +52,21 @@ export function ToolCallChips({ calls }: { calls: ToolCall[] }) {
             cm.sp('px', 3),
             cm.sp('py', 1),
             call.isError
-              ? 'bg-error/15 text-error border border-error/30'
-              : 'bg-primary/10 text-primary border border-primary/25',
+              ? cm.cn(
+                  cm.bgColor('error', 15),
+                  cm.textColor('error'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 30),
+                )
+              : cm.cn(
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.borderWidth(),
+                  cm.borderColor('primary', undefined, 25),
+                ),
           )}
         >
-          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             {ICONS[call.name] ?? 'bolt'}
           </span>
           {labels[call.name] ?? call.name}

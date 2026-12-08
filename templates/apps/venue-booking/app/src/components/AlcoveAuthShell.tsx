@@ -53,11 +53,20 @@ export function AlcoveAuthShell({
     <div
       className={cm.cn(
         cm.minH('screen'),
-        'bg-background text-on-surface antialiased flex flex-col',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.display('flex'),
+        cm.flexDirection('col'),
       )}
     >
       <header
-        className={cm.cn('border-b border-outline-variant/40 bg-surface/95 backdrop-blur-md')}
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur('md'),
+        )}
       >
         <div
           className={cm.cn(
@@ -73,9 +82,23 @@ export function AlcoveAuthShell({
         </div>
       </header>
 
-      <div className={cm.cn('flex-1 grid grid-cols-1 lg:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(2),
+        )}
+      >
         <aside
-          className={cm.cn('relative hidden lg:block bg-primary text-on-primary overflow-hidden')}
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('hidden'),
+            cm.when({ from: 'lg' }).display('block'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.overflow('hidden'),
+          )}
         >
           <img
             src={brandImage}
@@ -83,13 +106,21 @@ export function AlcoveAuthShell({
             className={cm.cn(
               cm.w('full'),
               cm.h('full'),
-              'absolute inset-0 object-cover opacity-70',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.objectFit('cover'),
+              cm.opacity(70),
             )}
             aria-hidden="true"
           />
           <div
             className={cm.cn(
-              'absolute inset-0 bg-gradient-to-br from-primary/95 via-primary/70 to-primary-container/80',
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary', 95),
+              cm.gradientVia('primary', 70),
+              cm.gradientTo('primary-container', 80),
             )}
             aria-hidden="true"
           />
@@ -98,7 +129,11 @@ export function AlcoveAuthShell({
               cm.w(80),
               cm.h(80),
               cm.roundedFull,
-              'absolute -right-20 -top-20 bg-accent/30 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('top', -20),
+              cm.bgColor('accent', 30),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -107,14 +142,20 @@ export function AlcoveAuthShell({
               cm.w(64),
               cm.h(64),
               cm.roundedFull,
-              'absolute -left-16 -bottom-16 bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('left', -16),
+              cm.offset('bottom', -16),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
 
           <div
             className={cm.cn(
-              'relative z-10 h-full',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.h('full'),
               cm.sp('p', 12),
               cm.flex({ direction: 'col', justify: 'between' }),
             )}
@@ -124,7 +165,9 @@ export function AlcoveAuthShell({
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-[0.25em] text-accent-bright',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing({ em: 0.25 }),
+                  cm.textColor('accent-bright'),
                 )}
               >
                 {t('alcoveAuthShell.brand.eyebrow', {}, { defaultValue: 'Every space, a story' })}
@@ -134,7 +177,8 @@ export function AlcoveAuthShell({
                   cm.textSize('5xl'),
                   cm.fontWeight('extrabold'),
                   cm.sp('mt', 4),
-                  'leading-[0.95] text-on-primary',
+                  cm.lineHeight({ ratio: 0.95 }),
+                  cm.textColor('on-primary'),
                 )}
                 style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
               >
@@ -152,11 +196,19 @@ export function AlcoveAuthShell({
             <figure
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface/15 backdrop-blur-xl rounded-2xl ring-1 ring-white/20',
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('xl'),
+                cm.cornerRadius('2xl'),
+                cm.ring(1),
+                cm.ringColor('white', 20),
               )}
             >
               <span
-                className="material-symbols-outlined text-3xl text-accent-bright"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('3xl'),
+                  cm.textColor('accent-bright'),
+                )}
                 aria-hidden="true"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -166,7 +218,9 @@ export function AlcoveAuthShell({
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.sp('mt', 3),
-                  'text-on-primary leading-snug font-medium',
+                  cm.textColor('on-primary'),
+                  cm.lineHeight('snug'),
+                  cm.fontWeight('medium'),
                 )}
               >
                 {testimonial.quote}
@@ -176,7 +230,9 @@ export function AlcoveAuthShell({
                   cm.textSize('xs'),
                   cm.sp('mt', 4),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-primary/80',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-primary', 80),
                 )}
               >
                 {testimonial.author}
@@ -186,14 +242,22 @@ export function AlcoveAuthShell({
         </aside>
 
         <main
-          className={cm.cn('flex items-center justify-center', cm.sp('px', 6), cm.sp('py', 12))}
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+          )}
         >
           <div className={cm.cn(cm.w('full'), cm.maxW('md'))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-[0.25em] text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.25 }),
+                cm.textColor('primary'),
               )}
             >
               {eyebrow}
@@ -203,7 +267,7 @@ export function AlcoveAuthShell({
                 cm.textSize('4xl'),
                 cm.fontWeight('extrabold'),
                 cm.sp('mt', 2),
-                'leading-tight',
+                cm.lineHeight('tight'),
               )}
               style={{ fontFamily: '"DM Sans", system-ui, sans-serif', letterSpacing: '-0.02em' }}
             >
@@ -213,7 +277,8 @@ export function AlcoveAuthShell({
               className={cm.cn(
                 cm.textSize('base'),
                 cm.sp('mt', 3),
-                'text-on-surface-variant leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {subheading}

@@ -175,7 +175,9 @@ export function Library() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              'font-headline text-[var(--anim-text)] tracking-tight',
+              cm.fontFamily('headline'),
+              cm.textColor({ var: '--anim-text' }),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('library.heading', {}, { defaultValue: 'Easing & keyframe library' })}
@@ -184,7 +186,7 @@ export function Library() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'text-[var(--anim-text-secondary)]',
+              cm.textColor({ var: '--anim-text-secondary' }),
             )}
           >
             {t(
@@ -204,14 +206,19 @@ export function Library() {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'font-headline text-[var(--anim-text)]',
+                cm.fontFamily('headline'),
+                cm.textColor({ var: '--anim-text' }),
               )}
             >
               {t('library.easingTitle', {}, { defaultValue: 'Easing curves' })}
             </h3>
             <span
               className={cm.cn(
-                'font-mono text-[11px] uppercase tracking-widest text-[var(--anim-text-muted)]',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--anim-text-muted' }),
               )}
             >
               {t(
@@ -225,7 +232,10 @@ export function Library() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-[var(--anim-text-secondary)] font-mono uppercase tracking-widest',
+                cm.textColor({ var: '--anim-text-secondary' }),
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('library.easingsLoading', {}, { defaultValue: 'Loading easings…' })}
@@ -233,16 +243,28 @@ export function Library() {
           ) : easingsError ? (
             <p
               role="alert"
-              className={cm.cn(cm.textSize('sm'), 'text-[var(--anim-danger)] font-mono')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor({ var: '--anim-danger' }),
+                cm.fontFamily('mono'),
+              )}
             >
               {easingsError}
             </p>
           ) : easings.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-[var(--anim-text-secondary)]')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor({ var: '--anim-text-secondary' }))}>
               {t('library.easingsEmpty', {}, { defaultValue: 'No easing presets available yet.' })}
             </p>
           ) : (
-            <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(3),
+                cm.gap(4),
+              )}
+            >
               {easings.map((preset) => (
                 <EasingCurveTile
                   key={preset.id}
@@ -260,7 +282,8 @@ export function Library() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('semibold'),
-              'font-headline text-[var(--anim-text)]',
+              cm.fontFamily('headline'),
+              cm.textColor({ var: '--anim-text' }),
             )}
           >
             {t('library.templatesTitle', {}, { defaultValue: 'Keyframe templates' })}
@@ -269,7 +292,11 @@ export function Library() {
             <p
               role="alert"
               data-mol-id="library-insert-error"
-              className={cm.cn(cm.textSize('sm'), 'text-[var(--anim-danger)] font-mono')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor({ var: '--anim-danger' }),
+                cm.fontFamily('mono'),
+              )}
             >
               {insertError}
             </p>
@@ -280,7 +307,10 @@ export function Library() {
               data-mol-id="library-insert-status"
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-[var(--anim-primary)] font-mono uppercase tracking-widest',
+                cm.textColor({ var: '--anim-primary' }),
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {insertStatus}
@@ -290,7 +320,10 @@ export function Library() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-[var(--anim-text-secondary)] font-mono uppercase tracking-widest',
+                cm.textColor({ var: '--anim-text-secondary' }),
+                cm.fontFamily('mono'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('nav.loadingTemplates', {}, { defaultValue: 'Loading templates…' })}
@@ -298,12 +331,16 @@ export function Library() {
           ) : templatesError ? (
             <p
               role="alert"
-              className={cm.cn(cm.textSize('sm'), 'text-[var(--anim-danger)] font-mono')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor({ var: '--anim-danger' }),
+                cm.fontFamily('mono'),
+              )}
             >
               {templatesError}
             </p>
           ) : templates.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-[var(--anim-text-secondary)]')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor({ var: '--anim-text-secondary' }))}>
               {t('library.templatesEmpty', {}, { defaultValue: 'No templates yet.' })}
             </p>
           ) : (
@@ -314,7 +351,11 @@ export function Library() {
                 <div key={category} className={cm.stack(3)}>
                   <h4
                     className={cm.cn(
-                      'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)]',
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor({ var: '--anim-primary' }),
                     )}
                   >
                     {t(
@@ -323,14 +364,29 @@ export function Library() {
                       { defaultValue: CATEGORY_LABEL[category] },
                     )}
                   </h4>
-                  <ul className={cm.cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3')}>
+                  <ul
+                    className={cm.cn(
+                      cm.display('grid'),
+                      cm.gridColumns(1),
+                      cm.when({ from: 'md' }).gridColumns(2),
+                      cm.when({ from: 'lg' }).gridColumns(3),
+                      cm.gap(3),
+                    )}
+                  >
                     {items.map((tpl) => (
                       <li
                         key={tpl.id}
                         className={cm.cn(
                           cm.sp('p', 4),
                           cm.stack(2),
-                          'rounded-xl bg-[var(--anim-surface)] border border-[var(--anim-border)] hover:border-[color-mix(in_srgb,var(--anim-primary)_40%,transparent)] transition-colors',
+                          cm.cornerRadius('xl'),
+                          cm.bgColor({ var: '--anim-surface' }),
+                          cm.borderWidth(),
+                          cm.borderColor({ var: '--anim-border' }),
+                          cm
+                            .when({ on: 'hover' })
+                            .borderColor({ var: '--anim-primary' }, undefined, 40),
+                          cm.transition('colors'),
                         )}
                         data-mol-id={`tpl-${tpl.id}`}
                       >
@@ -339,21 +395,27 @@ export function Library() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'text-[var(--anim-text)]',
+                              cm.textColor({ var: '--anim-text' }),
                             )}
                           >
                             {tpl.name}
                           </span>
                           <span
                             className={cm.cn(
-                              'font-mono text-[10px] tracking-widest text-[var(--anim-text-muted)]',
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 10 }),
+                              cm.letterSpacing('widest'),
+                              cm.textColor({ var: '--anim-text-muted' }),
                             )}
                           >
                             {tpl.duration}
                           </span>
                         </div>
                         <p
-                          className={cm.cn(cm.textSize('xs'), 'text-[var(--anim-text-secondary)]')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor({ var: '--anim-text-secondary' }),
+                          )}
                         >
                           {tpl.description}
                         </p>
@@ -361,12 +423,17 @@ export function Library() {
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'between' }),
                             cm.sp('pt', 2),
-                            'border-t border-[var(--anim-border)]',
+                            cm.borderWidth(undefined, 'top'),
+                            cm.borderColor({ var: '--anim-border' }),
                           )}
                         >
                           <span
                             className={cm.cn(
-                              'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-text-muted)]',
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 10 }),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor({ var: '--anim-text-muted' }),
                             )}
                           >
                             {t(
@@ -381,7 +448,14 @@ export function Library() {
                             disabled={insertingId === tpl.id || !!insertingId}
                             data-mol-id={`tpl-insert-${tpl.id}`}
                             className={cm.cn(
-                              'font-mono text-[10px] uppercase tracking-widest text-[var(--anim-primary)] hover:text-[var(--anim-secondary)] transition-colors disabled:opacity-60',
+                              cm.fontFamily('mono'),
+                              cm.textSize({ px: 10 }),
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
+                              cm.textColor({ var: '--anim-primary' }),
+                              cm.when({ on: 'hover' }).textColor({ var: '--anim-secondary' }),
+                              cm.transition('colors'),
+                              cm.when({ on: 'disabled' }).opacity(60),
                             )}
                           >
                             {insertingId === tpl.id

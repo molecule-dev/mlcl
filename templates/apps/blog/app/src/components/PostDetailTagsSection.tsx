@@ -18,7 +18,8 @@ function PostDetailTagsSection() {
         cm.flex({ wrap: 'wrap', gap: 'sm' }),
         cm.sp('mt', 16),
         cm.sp('pb', 12),
-        'border-b border-outline-variant/20',
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 20),
       )}
     >
       {tags.map((tag) => (
@@ -32,7 +33,12 @@ function PostDetailTagsSection() {
             cm.textSize('xs'),
             cm.fontWeight('medium'),
             cm.cursorPointer,
-            'bg-surface-container-highest py-1.5 font-label text-on-surface-variant hover:bg-surface-container-high transition-colors',
+            cm.bgColor('surface-container-highest'),
+            cm.sp('py', 1.5),
+            cm.fontFamily('label'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+            cm.transition('colors'),
           )}
         >
           {t('postDetailTagsSection.tag', { name: tag }, { defaultValue: '{{name}}' })}

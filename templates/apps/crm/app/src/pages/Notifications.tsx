@@ -10,7 +10,7 @@ export function Notifications() {
   return (
     <main
       data-mol-id="page-notifications"
-      className={cm.cn(cm.mxAuto, 'max-w-3xl', cm.sp('px', 6), cm.sp('py', 8))}
+      className={cm.cn(cm.mxAuto, cm.maxW('3xl'), cm.sp('px', 6), cm.sp('py', 8))}
     >
       <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
         {t('settings.notifications', {}, { defaultValue: 'Notifications' })}

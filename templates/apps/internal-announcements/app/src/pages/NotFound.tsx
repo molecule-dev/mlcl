@@ -19,14 +19,22 @@ export function NotFound() {
         cm.minH('screen'),
         cm.sp('px', 6),
         cm.sp('py', 12),
-        'bg-background text-center',
+        cm.bgColor('background'),
+        cm.textAlign('center'),
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', gap: 'md' }),
           cm.sp('p', 10),
-          'relative max-w-xl rounded-[2rem] overflow-hidden bg-gradient-to-br from-primary to-primary-container text-white',
+          cm.position('relative'),
+          cm.maxW('xl'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('white'),
         )}
       >
         <div
@@ -34,14 +42,23 @@ export function NotFound() {
             cm.w(60),
             cm.h(60),
             cm.roundedFull,
-            'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary-fixed/80 relative z-10',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-fixed', 80),
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: '404 — off-channel' })}
@@ -49,7 +66,11 @@ export function NotFound() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'relative z-10 text-5xl font-extrabold tracking-tight',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('notFound.title', {}, { defaultValue: 'This announcement is missing.' })}
@@ -57,7 +78,11 @@ export function NotFound() {
         <p
           className={cm.cn(
             cm.textSize('base'),
-            'relative z-10 leading-relaxed max-w-md text-primary-fixed/90',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.lineHeight('relaxed'),
+            cm.maxW('md'),
+            cm.textColor('primary-fixed', 90),
           )}
         >
           {t(
@@ -72,7 +97,10 @@ export function NotFound() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'relative z-10 flex-wrap justify-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.flexWrap('wrap'),
+            cm.justifyContent('center'),
           )}
         >
           <Link
@@ -83,10 +111,14 @@ export function NotFound() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-full bg-surface text-primary hover:-translate-y-0.5 transition-transform',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.transition('transform'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>campaign</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>campaign</span>
             {t('notFound.ctaFeed', {}, { defaultValue: 'Back to feed' })}
           </Link>
           <Link
@@ -96,7 +128,13 @@ export function NotFound() {
               cm.textSize('sm'),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-full border border-surface/40 text-white hover:bg-surface/10 backdrop-blur-md transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 40),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.ctaSearch', {}, { defaultValue: 'Search announcements' })}
@@ -107,7 +145,9 @@ export function NotFound() {
         className={cm.cn(
           cm.sp('mt', 8),
           cm.textSize('xs'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <BrandWordmark as="span" footer withTagline />

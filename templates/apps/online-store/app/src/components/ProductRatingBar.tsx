@@ -9,7 +9,7 @@ function ProductRatingBar({ rating, reviewCount }: { rating?: number; reviewCoun
   const displayCount = reviewCount ?? 0
   return (
     <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), cm.sp('mb', 6))}>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 1 }), 'text-warning')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 1 }), cm.textColor('warning'))}>
         {Array.from({ length: 5 }).map((_, i) => {
           const v = displayRating - i
           return v >= 1 ? (
@@ -47,7 +47,10 @@ function ProductRatingBar({ rating, reviewCount }: { rating?: number; reviewCoun
         className={cm.cn(
           cm.fontWeight('medium'),
           cm.textSubtle,
-          'hover:text-success transition-colors underline underline-offset-4',
+          cm.when({ on: 'hover' }).textColor('success'),
+          cm.transition('colors'),
+          cm.textDecoration('underline'),
+          cm.underlineOffset(4),
         )}
         data-mol-id="review-scroll"
         href="#reviews"

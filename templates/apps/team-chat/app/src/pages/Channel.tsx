@@ -18,11 +18,20 @@ import {
 import { getRealtimeConnection } from '../lib/realtime.js'
 
 function ChannelChrome({ children }: { children: ReactNode }) {
+  const cm = getClassMap()
   return (
     /* The chat two-pane is page content; the shell owns only the nav chrome.
        Content is a bounded flex column so the page's `height: 100%` panes
        (message feed, members sidebar) fill the viewport exactly. */
-    <ChatShell className="h-screen overflow-hidden" contentClassName="flex min-h-0 flex-1 flex-col">
+    <ChatShell
+      className={cm.cn(cm.h('screen'), cm.overflow('hidden'))}
+      contentClassName={cm.cn(
+        cm.display('flex'),
+        cm.minH(0),
+        cm.flexFactor(1),
+        cm.flexDirection('col'),
+      )}
+    >
       {children}
     </ChatShell>
   )
@@ -438,7 +447,10 @@ export function ChannelPage() {
                       }}
                     />
                     <span
-                      className={cm.cn('max-md:max-w-[140px] md:max-w-[300px]')}
+                      className={cm.cn(
+                        cm.when({ below: 'md' }).maxW({ px: 140 }),
+                        cm.when({ from: 'md' }).maxW({ px: 300 }),
+                      )}
                       style={{
                         fontSize: '12px',
                         color: 'var(--color-outline)',
@@ -459,7 +471,13 @@ export function ChannelPage() {
           <div className={cm.flex({ align: 'center' })} style={{ gap: '16px', flexShrink: 0 }}>
             {/* Search Input — <1024px it drops (it filters the feed in-page;
                 the toolbar stays reachable) so tablet/mobile headers fit. */}
-            <div className={cm.cn('relative hidden lg:block')}>
+            <div
+              className={cm.cn(
+                cm.position('relative'),
+                cm.display('hidden'),
+                cm.when({ from: 'lg' }).display('block'),
+              )}
+            >
               <span
                 className="material-symbols-outlined"
                 style={{
@@ -1076,7 +1094,11 @@ export function ChannelPage() {
           {showMembers && (
             <aside
               className={cm.cn(
-                'max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-xl',
+                cm.when({ below: 'md' }).position('absolute'),
+                cm.when({ below: 'md' }).inset(0, 'y'),
+                cm.when({ below: 'md' }).offset('right', 0),
+                cm.when({ below: 'md' }).zIndex(20),
+                cm.when({ below: 'md' }).shadow('xl'),
               )}
               style={{
                 width: '256px',
@@ -1229,7 +1251,7 @@ export function ChannelPage() {
             <p
               role="alert"
               data-mol-id="message-send-error"
-              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 2), 'text-error')}
+              className={cm.cn(cm.textSize('sm'), cm.sp('mb', 2), cm.textColor('error'))}
             >
               {sendError}
             </p>
@@ -1350,7 +1372,7 @@ export function ChannelPage() {
             <div style={{ padding: '12px' }}>
               <textarea
                 data-mol-id="input-message"
-                className={cm.cn('ch-textarea h-16 md:h-24')}
+                className={cm.cn('ch-textarea', cm.h(16), cm.when({ from: 'md' }).h(24))}
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 onKeyDown={(e) => {

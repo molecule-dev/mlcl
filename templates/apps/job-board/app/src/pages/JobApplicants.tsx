@@ -118,7 +118,7 @@ export function JobApplicants() {
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('jobApplicants.loading', {}, { defaultValue: 'Loading\u2026' })}
       </div>
     )
@@ -126,16 +126,22 @@ export function JobApplicants() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(8))}>
-      <div className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
-        <Link to="/dashboard" className={cm.cn('hover:text-primary transition-colors')}>
+      <div className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+        <Link
+          to="/dashboard"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
         </Link>
-        <span className={cm.cn('mx-2 opacity-50')}>/</span>
-        <Link to={`/jobs/${id}`} className={cm.cn('hover:text-primary transition-colors')}>
+        <span className={cm.cn(cm.sp('mx', 2), cm.opacity(50))}>/</span>
+        <Link
+          to={`/jobs/${id}`}
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {job?.title ?? t('jobApplicants.crumbsJob', {}, { defaultValue: 'Job' })}
         </Link>
-        <span className={cm.cn('mx-2 opacity-50')}>/</span>
-        <span className={cm.cn('text-on-surface font-semibold')}>
+        <span className={cm.cn(cm.sp('mx', 2), cm.opacity(50))}>/</span>
+        <span className={cm.cn(cm.textColor('on-surface'), cm.fontWeight('semibold'))}>
           {t('jobApplicants.crumbsCurrent', {}, { defaultValue: 'Applicants' })}
         </span>
       </div>
@@ -149,14 +155,24 @@ export function JobApplicants() {
         })}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('jobApplicants.eyebrow', {}, { defaultValue: 'Employer view' })}
           </p>
           <h1
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(
@@ -168,7 +184,13 @@ export function JobApplicants() {
               { defaultValue: 'Applicants for {{title}}' },
             )}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'jobApplicants.subheading',
               { count: applicants.length },
@@ -187,7 +209,13 @@ export function JobApplicants() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-xl border border-error/30 bg-error/10 text-sm font-semibold text-error',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
+            cm.bgColor('error', 10),
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('error'),
           )}
         >
           {actionError}
@@ -200,12 +228,23 @@ export function JobApplicants() {
             key={stage}
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
               <ApplicationStatusPill status={stage} size="xs" />
-              <span className={cm.cn('text-2xl font-extrabold tabular-nums text-on-surface')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {counts[stage]}
               </span>
             </div>
@@ -215,7 +254,12 @@ export function JobApplicants() {
 
       <section
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         {applicants.length === 0 ? (
@@ -224,13 +268,13 @@ export function JobApplicants() {
               cm.sp('py', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('jobApplicants.empty', {}, { defaultValue: 'No applications yet for this role.' })}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant/20')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {applicants.map((a) => {
               const s = normalizeStatus(a.status)
               const initial = (a.applicant_name || a.applicant_email || a.applicant_id || '?')
@@ -248,16 +292,31 @@ export function JobApplicants() {
                   <span
                     aria-hidden="true"
                     className={cm.cn(
-                      'grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-bold',
+                      cm.display('grid'),
+                      cm.h(10),
+                      cm.w(10),
+                      cm.flexShrink(0),
+                      cm.placeItems('center'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {initial}
                   </span>
-                  <div className={cm.cn('min-w-0 flex-1')}>
-                    <p className={cm.cn('text-sm font-bold tracking-tight text-on-surface')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
+                      )}
+                    >
                       {a.applicant_name ?? a.applicant_email ?? a.applicant_id}
                     </p>
-                    <p className={cm.cn('text-xs text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {a.applicant_email || ''}
                     </p>
                   </div>
@@ -268,11 +327,17 @@ export function JobApplicants() {
                       target="_blank"
                       rel="noopener noreferrer"
                       className={cm.cn(
-                        'inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline',
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.gap(1),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[14px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                         aria-hidden="true"
                       >
                         description
@@ -285,7 +350,17 @@ export function JobApplicants() {
                     disabled={updating === a.id}
                     onChange={(e) => moveTo(a.id, e.target.value as ApplicationStatus)}
                     className={cm.cn(
-                      'rounded-full border border-outline-variant/30 bg-surface-container-lowest px-3 py-1 text-xs font-bold text-on-surface outline-none focus:border-primary',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
                     )}
                   >
                     {STAGES.map((stage) => (

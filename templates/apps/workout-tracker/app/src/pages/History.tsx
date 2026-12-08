@@ -183,7 +183,13 @@ export function History() {
               className={cm.cn(
                 cm.sp('px', 2),
                 cm.sp('py', 0),
-                'rounded-full bg-pr-light text-pr-text text-[10px] font-black uppercase tracking-widest',
+                cm.cornerRadius('full'),
+                cm.bgColor('pr-light'),
+                cm.textColor('pr-text'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {monthVolume.toLocaleString()} {getWeightUnit()}
@@ -202,7 +208,16 @@ export function History() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full bg-surface text-on-surface border border-outline hover:bg-surface-variant transition-colors uppercase tracking-wide disabled:opacity-50',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.when({ on: 'hover' }).bgColor('surface-variant'),
+              cm.transition('colors'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -214,7 +229,14 @@ export function History() {
       />
 
       <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
-        <h2 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('forja.history.list.title', {}, { defaultValue: 'All workouts' })}
         </h2>
         {loadError ? (
@@ -225,7 +247,10 @@ export function History() {
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'flex-wrap rounded-xl bg-error-container text-on-error-container',
+              cm.flexWrap('wrap'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             <span>
@@ -241,7 +266,11 @@ export function History() {
               type="button"
               data-mol-id="retry-load"
               onClick={() => setReloadKey((k) => k + 1)}
-              className={cm.cn(cm.fontWeight('bold'), 'underline underline-offset-2')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textDecoration('underline'),
+                cm.underlineOffset(2),
+              )}
             >
               {t('common.retry', {}, { defaultValue: 'Retry' })}
             </button>
@@ -253,7 +282,11 @@ export function History() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 5),
-              'rounded-xl bg-surface border border-outline/40 text-on-surface-variant',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline', undefined, 40),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('forja.history.loading', {}, { defaultValue: 'Loading workouts…' })}
@@ -263,7 +296,12 @@ export function History() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('p', 5),
-              'rounded-xl border border-dashed border-outline text-on-surface-variant text-center',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline'),
+              cm.textColor('on-surface-variant'),
+              cm.textAlign('center'),
             )}
             data-testid="history-empty"
           >
@@ -274,7 +312,7 @@ export function History() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}>
+          <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}>
             {entries.map((entry) => (
               <li key={entry.id}>
                 <WorkoutHistoryRow entry={entry} />

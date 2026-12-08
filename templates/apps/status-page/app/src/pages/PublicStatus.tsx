@@ -55,13 +55,27 @@ const STATUS_RANK: Record<ComponentStatus, number> = {
  * tokens — no raw hex in JSX.
  */
 const BANNER_BG: Record<'all_operational' | ComponentStatus, string> = {
-  all_operational: 'bg-[var(--color-status-operational)]',
-  operational: 'bg-[var(--color-status-operational)]',
-  degraded_performance: 'bg-[var(--color-status-degraded)]',
-  partial_outage: 'bg-[var(--color-status-partial)]',
-  major_outage: 'bg-[var(--color-status-major)]',
-  under_maintenance: 'bg-[var(--color-status-maintenance)]',
-  unknown: 'bg-[var(--color-status-unknown)]',
+  get all_operational() {
+    return getClassMap().bgColor({ var: '--color-status-operational' })
+  },
+  get operational() {
+    return getClassMap().bgColor({ var: '--color-status-operational' })
+  },
+  get degraded_performance() {
+    return getClassMap().bgColor({ var: '--color-status-degraded' })
+  },
+  get partial_outage() {
+    return getClassMap().bgColor({ var: '--color-status-partial' })
+  },
+  get major_outage() {
+    return getClassMap().bgColor({ var: '--color-status-major' })
+  },
+  get under_maintenance() {
+    return getClassMap().bgColor({ var: '--color-status-maintenance' })
+  },
+  get unknown() {
+    return getClassMap().bgColor({ var: '--color-status-unknown' })
+  },
 }
 
 /** Daily uptime roll-up ranks (worst day wins the page-level strip). */
@@ -76,13 +90,27 @@ const DAY_RANK: Record<UptimeDayStatus, number> = {
 }
 
 const DAY_BG: Record<UptimeDayStatus, string> = {
-  operational: 'bg-[var(--color-status-operational)]',
-  degraded: 'bg-[var(--color-status-degraded)]',
-  partial: 'bg-[var(--color-status-partial)]',
-  major: 'bg-[var(--color-status-major)]',
-  maintenance: 'bg-[var(--color-status-maintenance)]',
-  unknown: 'bg-[var(--color-status-unknown)]',
-  empty: 'bg-surface-container-highest',
+  get operational() {
+    return getClassMap().bgColor({ var: '--color-status-operational' })
+  },
+  get degraded() {
+    return getClassMap().bgColor({ var: '--color-status-degraded' })
+  },
+  get partial() {
+    return getClassMap().bgColor({ var: '--color-status-partial' })
+  },
+  get major() {
+    return getClassMap().bgColor({ var: '--color-status-major' })
+  },
+  get maintenance() {
+    return getClassMap().bgColor({ var: '--color-status-maintenance' })
+  },
+  get unknown() {
+    return getClassMap().bgColor({ var: '--color-status-unknown' })
+  },
+  get empty() {
+    return getClassMap().bgColor('surface-container-highest')
+  },
 }
 
 function aggregate(components: RawComponent[]): {
@@ -257,19 +285,26 @@ export function PublicStatusPage() {
 
   return (
     <div
-      className={cm.cn(cm.minH('screen'), 'antialiased font-body')}
+      className={cm.cn(cm.minH('screen'), cm.antialiased, cm.fontFamily('body'))}
       style={{ backgroundColor: 'var(--mol-color-background)', color: 'var(--mol-color-text)' }}
       data-mol-id="page-public-status"
     >
       {/* Visually-hidden H1: the visible headline lives in the status banner,
           so without this the heading outline would skip level 1. */}
-      <h1 className="sr-only">
+      <h1 className={cm.srOnly}>
         {t('publicStatus.pageTitle', { app: APP_NAME }, { defaultValue: '{{app}} status page' })}
       </h1>
 
       {/* Top nav bar */}
       <nav
-        className={cm.cn('sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b')}
+        className={cm.cn(
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(50),
+          cm.bgColor('surface', 80),
+          cm.backdropBlur('md'),
+          cm.borderWidth(undefined, 'bottom'),
+        )}
         style={{ borderColor: 'var(--color-border-card)' }}
       >
         <div
@@ -281,11 +316,19 @@ export function PublicStatusPage() {
             cm.mxAuto,
           )}
         >
-          <Link to="/" className={cm.cn('flex items-center gap-2')}>
+          <Link to="/" className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
             <BrandWordmark as="span" />
             <span
               className={cm.cn(
-                'ml-2 hidden md:inline font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.sp('ml', 2),
+                cm.display('hidden'),
+                cm.when({ from: 'md' }).display('inline'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {APP_TAGLINE}
@@ -296,7 +339,17 @@ export function PublicStatusPage() {
               <Link
                 to="/dashboard"
                 className={cm.cn(
-                  'px-5 py-2 font-mono font-semibold text-sm rounded-lg bg-[var(--color-status-operational)] text-[var(--color-on-status-operational)] shadow-cta-status hover:opacity-90 transition-opacity',
+                  cm.sp('px', 5),
+                  cm.sp('py', 2),
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('semibold'),
+                  cm.textSize('sm'),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor({ var: '--color-status-operational' }),
+                  cm.textColor({ var: '--color-on-status-operational' }),
+                  'shadow-cta-status',
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
                 )}
               >
                 {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -307,7 +360,16 @@ export function PublicStatusPage() {
                 className={cm.cn(
                   // Inline padding gives the text link a ~40px tall tap
                   // target on touch screens without changing its visual size.
-                  'inline-flex items-center px-2 py-2 -my-2 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.sp('px', 2),
+                  cm.sp('py', 2),
+                  cm.sp('my', -2),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -317,7 +379,17 @@ export function PublicStatusPage() {
               href="#subscribe"
               data-mol-id="nav-subscribe"
               className={cm.cn(
-                'px-5 py-2 font-mono font-semibold text-sm rounded-lg border border-[var(--color-status-operational)] text-[var(--color-status-operational)] hover:bg-[var(--color-status-operational)]/10 transition-colors',
+                cm.sp('px', 5),
+                cm.sp('py', 2),
+                cm.fontFamily('mono'),
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--color-status-operational' }),
+                cm.textColor({ var: '--color-status-operational' }),
+                cm.when({ on: 'hover' }).bgColor({ var: '--color-status-operational' }, 10),
+                cm.transition('colors'),
               )}
             >
               {t('publicStatus.subscribe', {}, { defaultValue: 'Subscribe' })}
@@ -330,21 +402,32 @@ export function PublicStatusPage() {
           band tinted by the worst current state, dark ink, pulsing dot. */}
       <div
         className={cm.cn(
-          'w-full px-6 py-4 flex items-center justify-center gap-3',
+          cm.w('full'),
+          cm.sp('px', 6),
+          cm.sp('py', 4),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.gap(3),
           BANNER_BG[totals.aggregate],
-          'text-[var(--color-banner-ink)]',
+          cm.textColor({ var: '--color-banner-ink' }),
         )}
         data-mol-id="status-banner"
         role="status"
       >
         <span
           className={cm.cn(
-            'w-3 h-3 rounded-full bg-[var(--color-banner-ink)]',
-            !isAllOperational && 'animate-pulse',
+            cm.w(3),
+            cm.h(3),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--color-banner-ink' }),
+            !isAllOperational && cm.animation('pulse'),
           )}
           aria-hidden="true"
         />
-        <h2 className="font-headline font-semibold text-lg">
+        <h2
+          className={cm.cn(cm.fontFamily('headline'), cm.fontWeight('semibold'), cm.textSize('lg'))}
+        >
           {isAllOperational
             ? t(
                 'statusOverviewCard.allOperational',
@@ -367,14 +450,18 @@ export function PublicStatusPage() {
 
       <main
         className={cm.cn(
-          'w-full max-w-[960px]',
+          cm.w('full'),
+          cm.maxW({ px: 960 }),
           cm.mxAuto,
           cm.sp('px', 6),
-          'py-12 flex flex-col gap-12',
+          cm.sp('py', 12),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(12),
         )}
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('publicStatus.loading', {}, { defaultValue: 'Loading service health…' })}
           </p>
         ) : (
@@ -382,40 +469,108 @@ export function PublicStatusPage() {
             {/* Metric summary row — the design's divided 4-up stat strip */}
             <div
               className={cm.cn(
-                'rounded-lg p-5 flex flex-col md:flex-row justify-between items-center',
-                'bg-surface-container border divide-y md:divide-y-0 md:divide-x',
+                cm.cornerRadius('lg'),
+                cm.sp('p', 5),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.when({ from: 'md' }).flexDirection('row'),
+                cm.justifyContent('between'),
+                cm.alignItems('center'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.divider('y'),
+                cm.when({ from: 'md' }).divider('y', 0),
+                cm.when({ from: 'md' }).divider('x'),
               )}
               style={{ borderColor: 'var(--color-border-card)' }}
               data-mol-id="status-metrics"
             >
-              <div className={cm.cn('flex-1 text-center py-4 md:py-0')}>
-                <div className={cm.cn('font-mono font-bold text-2xl mb-1')}>
+              <div
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.textAlign('center'),
+                  cm.sp('py', 4),
+                  cm.when({ from: 'md' }).sp('py', 0),
+                )}
+              >
+                <div
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textSize('2xl'),
+                    cm.sp('mb', 1),
+                  )}
+                >
                   {overallUptime != null ? `${overallUptime.toFixed(2)}%` : '—'}
                 </div>
-                <div className={cm.cn('text-sm text-on-surface-variant')}>
+                <div className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('statusOverviewCard.uptime90', {}, { defaultValue: '90-day uptime' })}
                 </div>
               </div>
-              <div className={cm.cn('flex-1 text-center py-4 md:py-0')}>
-                <div className={cm.cn('font-mono font-bold text-2xl mb-1')}>{services.length}</div>
-                <div className={cm.cn('text-sm text-on-surface-variant')}>
+              <div
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.textAlign('center'),
+                  cm.sp('py', 4),
+                  cm.when({ from: 'md' }).sp('py', 0),
+                )}
+              >
+                <div
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textSize('2xl'),
+                    cm.sp('mb', 1),
+                  )}
+                >
+                  {services.length}
+                </div>
+                <div className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('publicStatus.metrics.components', {}, { defaultValue: 'Components' })}
                 </div>
               </div>
-              <div className={cm.cn('flex-1 text-center py-4 md:py-0')}>
-                <div className={cm.cn('font-mono font-bold text-2xl mb-1')}>
+              <div
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.textAlign('center'),
+                  cm.sp('py', 4),
+                  cm.when({ from: 'md' }).sp('py', 0),
+                )}
+              >
+                <div
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textSize('2xl'),
+                    cm.sp('mb', 1),
+                  )}
+                >
                   {totals.operational}
-                  <span className={cm.cn('opacity-50')}>/{services.length}</span>
+                  <span className={cm.cn(cm.opacity(50))}>/{services.length}</span>
                 </div>
-                <div className={cm.cn('text-sm text-on-surface-variant')}>
+                <div className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('statusOverviewCard.servicesUp', {}, { defaultValue: 'Services up' })}
                 </div>
               </div>
-              <div className={cm.cn('flex-1 text-center py-4 md:py-0')}>
-                <div className={cm.cn('font-mono font-bold text-2xl mb-1')}>
+              <div
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.textAlign('center'),
+                  cm.sp('py', 4),
+                  cm.when({ from: 'md' }).sp('py', 0),
+                )}
+              >
+                <div
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    cm.textSize('2xl'),
+                    cm.sp('mb', 1),
+                  )}
+                >
                   {lastUpdatedAt ? fmtRelative(lastUpdatedAt) : '—'}
                 </div>
-                <div className={cm.cn('text-sm text-on-surface-variant')}>
+                <div className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('statusOverviewCard.lastIncident', {}, { defaultValue: 'Last update' })}
                 </div>
               </div>
@@ -424,27 +579,52 @@ export function PublicStatusPage() {
             {/* 90-day uptime strip — mostly-tall emerald bars, shorted on
                 degraded/major days, "90 days ago → Today" rail labels */}
             {uptimeDays.length > 0 ? (
-              <section className={cm.cn('flex flex-col gap-4')}>
+              <section className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(4))}>
                 <div className={cm.cn(cm.flex({ align: 'end', justify: 'between' }))}>
-                  <h2 className="font-headline font-semibold text-lg">
+                  <h2
+                    className={cm.cn(
+                      cm.fontFamily('headline'),
+                      cm.fontWeight('semibold'),
+                      cm.textSize('lg'),
+                    )}
+                  >
                     {t('publicStatus.uptime.heading', {}, { defaultValue: '90-Day Uptime' })}
                   </h2>
-                  <span className={cm.cn('font-mono font-bold text-lg')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('bold'),
+                      cm.textSize('lg'),
+                    )}
+                  >
                     {overallUptime != null ? `${overallUptime.toFixed(2)}%` : '—'}
                   </span>
                 </div>
-                <div className="h-[34px] flex gap-[2px] items-end w-full">
+                <div
+                  className={cm.cn(
+                    cm.h({ px: 34 }),
+                    cm.display('flex'),
+                    cm.gap({ px: 2 }),
+                    cm.alignItems('end'),
+                    cm.w('full'),
+                  )}
+                >
                   {uptimeDays.map((day) => (
                     <div
                       key={day.date}
                       className={cm.cn(
-                        'w-[3px] rounded-sm flex-grow opacity-80 hover:opacity-100 transition-opacity',
+                        cm.w({ px: 3 }),
+                        cm.cornerRadius('sm'),
+                        cm.flexGrow(),
+                        cm.opacity(80),
+                        cm.when({ on: 'hover' }).opacity(100),
+                        cm.transition('opacity'),
                         DAY_BG[day.status],
                         day.status === 'major'
-                          ? 'h-1/2'
+                          ? cm.h('1/2')
                           : day.status === 'degraded' || day.status === 'partial'
-                            ? 'h-4/5'
-                            : 'h-full',
+                            ? cm.h('4/5')
+                            : cm.h('full'),
                       )}
                       title={day.date}
                     />
@@ -452,7 +632,12 @@ export function PublicStatusPage() {
                 </div>
                 <div
                   className={cm.cn(
-                    'flex justify-between font-mono text-xs uppercase text-on-surface-variant',
+                    cm.display('flex'),
+                    cm.justifyContent('between'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.textTransform('uppercase'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <span>
@@ -465,26 +650,38 @@ export function PublicStatusPage() {
 
             {/* Active incidents */}
             {activeIncidents.length > 0 ? (
-              <section className={cm.cn('flex flex-col gap-4')}>
+              <section className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(4))}>
                 <header
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('mb', 2),
                   )}
                 >
-                  <h2 className="font-headline font-semibold text-xl">
+                  <h2
+                    className={cm.cn(
+                      cm.fontFamily('headline'),
+                      cm.fontWeight('semibold'),
+                      cm.textSize('xl'),
+                    )}
+                  >
                     {t('publicStatus.activeHeading', {}, { defaultValue: 'Active incidents' })}
                   </h2>
                   <Link
                     to="/incidents"
                     className={cm.cn(
-                      'font-mono text-xs font-bold uppercase tracking-widest text-primary hover:opacity-80',
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('bold'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).opacity(80),
                     )}
                   >
                     {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
                   </Link>
                 </header>
-                <ul className={cm.cn('space-y-3')}>
+                <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                   {activeIncidents.map((i) => (
                     <li key={i.id}>
                       <IncidentCard incident={i as IncidentCardData} linked={false} />
@@ -495,23 +692,42 @@ export function PublicStatusPage() {
             ) : null}
 
             {/* Component status by group */}
-            <section className={cm.cn('flex flex-col gap-6')}>
+            <section className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(6))}>
               <header>
-                <h2 className="font-headline font-semibold text-xl">
+                <h2
+                  className={cm.cn(
+                    cm.fontFamily('headline'),
+                    cm.fontWeight('semibold'),
+                    cm.textSize('xl'),
+                  )}
+                >
                   {t('publicStatus.servicesHeading', {}, { defaultValue: 'Components & services' })}
                 </h2>
               </header>
-              <div className={cm.cn('flex flex-col gap-6')}>
+              <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(6))}>
                 {groupedServices.map(([group, list]) => (
                   <section
                     key={group}
                     className={cm.cn(
-                      'rounded-lg overflow-hidden border border-[var(--color-border-card)] bg-[var(--color-surface-card)]',
+                      cm.cornerRadius('lg'),
+                      cm.overflow('hidden'),
+                      cm.borderWidth(),
+                      cm.borderColor({ var: '--color-border-card' }),
+                      cm.bgColor({ var: '--color-surface-card' }),
                     )}
                   >
                     <header
                       className={cm.cn(
-                        'px-5 py-3 border-b font-mono text-xs font-semibold uppercase tracking-widest text-on-surface-variant bg-surface-container/50',
+                        cm.sp('px', 5),
+                        cm.sp('py', 3),
+                        cm.borderWidth(undefined, 'bottom'),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('semibold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.bgColor('surface-container', 50),
                       )}
                       style={{ borderColor: 'var(--color-border-card)' }}
                     >
@@ -521,7 +737,7 @@ export function PublicStatusPage() {
                         { defaultValue: '{{count}} ' + group + ' services' },
                       )}
                     </header>
-                    <ul className={cm.cn('p-3 space-y-3')}>
+                    <ul className={cm.cn(cm.sp('p', 3), cm.spaceBetween(3, 'vertical'))}>
                       {list.map((s) => (
                         <li key={s.id}>
                           <ServiceRow service={s} linked={false} />
@@ -535,13 +751,26 @@ export function PublicStatusPage() {
 
             {/* Recent resolved incidents */}
             {recentIncidents.length > 0 ? (
-              <section className={cm.cn('flex flex-col gap-4')}>
+              <section className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(4))}>
                 <header>
-                  <h2 className="font-headline font-semibold text-xl">
+                  <h2
+                    className={cm.cn(
+                      cm.fontFamily('headline'),
+                      cm.fontWeight('semibold'),
+                      cm.textSize('xl'),
+                    )}
+                  >
                     {t('publicStatus.recentHeading', {}, { defaultValue: 'Recently resolved' })}
                   </h2>
                 </header>
-                <ul className={cm.cn('grid gap-3 grid-cols-1 lg:grid-cols-2')}>
+                <ul
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gap(3),
+                    cm.gridColumns(1),
+                    cm.when({ from: 'lg' }).gridColumns(2),
+                  )}
+                >
                   {recentIncidents.map((i) => (
                     <li key={i.id}>
                       <IncidentCard incident={i as IncidentCardData} linked={false} />
@@ -555,18 +784,47 @@ export function PublicStatusPage() {
             <section
               id="subscribe"
               className={cm.cn(
-                'rounded-lg p-8 border border-[var(--color-border-card)] bg-surface-container flex flex-col md:flex-row gap-8 items-center justify-between',
+                cm.cornerRadius('lg'),
+                cm.sp('p', 8),
+                cm.borderWidth(),
+                cm.borderColor({ var: '--color-border-card' }),
+                cm.bgColor('surface-container'),
+                cm.display('flex'),
+                cm.flexDirection('col'),
+                cm.when({ from: 'md' }).flexDirection('row'),
+                cm.gap(8),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
               )}
             >
-              <div className={cm.cn('flex-1 flex flex-col gap-2')}>
-                <h2 className="font-headline font-semibold text-xl">
+              <div
+                className={cm.cn(
+                  cm.flexFactor(1),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.gap(2),
+                )}
+              >
+                <h2
+                  className={cm.cn(
+                    cm.fontFamily('headline'),
+                    cm.fontWeight('semibold'),
+                    cm.textSize('xl'),
+                  )}
+                >
                   {t(
                     'publicStatus.subscribeHeading',
                     {},
                     { defaultValue: 'Get every status change as it happens.' },
                   )}
                 </h2>
-                <p className={cm.cn('max-w-xl text-on-surface-variant text-sm')}>
+                <p
+                  className={cm.cn(
+                    cm.maxW('xl'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('sm'),
+                  )}
+                >
                   {t(
                     'publicStatus.subscribeBody',
                     {},
@@ -584,9 +842,16 @@ export function PublicStatusPage() {
                   {},
                   { defaultValue: 'Subscribe to status updates' },
                 )}
-                className={cm.cn('w-full md:w-auto flex flex-col sm:flex-row gap-3')}
+                className={cm.cn(
+                  cm.w('full'),
+                  cm.when({ from: 'md' }).w('auto'),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.when({ from: 'sm' }).flexDirection('row'),
+                  cm.gap(3),
+                )}
               >
-                <label className={cm.cn('sr-only')} htmlFor="public-subscribe-email">
+                <label className={cm.cn(cm.srOnly)} htmlFor="public-subscribe-email">
                   {t('auth.emailAddress', {}, { defaultValue: 'Email address' })}
                 </label>
                 <input
@@ -604,10 +869,21 @@ export function PublicStatusPage() {
                     { defaultValue: 'you@team.example' },
                   )}
                   className={cm.cn(
-                    'flex-1 md:w-64',
+                    cm.flexFactor(1),
+                    cm.when({ from: 'md' }).w(64),
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-lg font-mono text-sm bg-surface-container-lowest border border-[var(--color-border-card)] text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-[var(--color-status-operational)]',
+                    cm.cornerRadius('lg'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor({ var: '--color-border-card' }),
+                    cm.textColor('on-surface'),
+                    cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor({ var: '--color-status-operational' }),
                   )}
                   disabled={subscribeStatus.kind === 'submitting'}
                 />
@@ -617,7 +893,20 @@ export function PublicStatusPage() {
                   className={cm.cn(
                     cm.sp('px', 6),
                     cm.sp('py', 3),
-                    'rounded-lg font-headline font-semibold text-sm bg-[var(--color-status-operational)] text-[var(--color-on-status-operational)] shadow-cta-status hover:opacity-90 transition-opacity flex items-center justify-center gap-2 whitespace-nowrap',
+                    cm.cornerRadius('lg'),
+                    cm.fontFamily('headline'),
+                    cm.fontWeight('semibold'),
+                    cm.textSize('sm'),
+                    cm.bgColor({ var: '--color-status-operational' }),
+                    cm.textColor({ var: '--color-on-status-operational' }),
+                    'shadow-cta-status',
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.gap(2),
+                    cm.whiteSpace('nowrap'),
                   )}
                   disabled={subscribeStatus.kind === 'submitting'}
                 >
@@ -631,7 +920,13 @@ export function PublicStatusPage() {
                   data-testid="public-subscribe-success"
                   role="status"
                   aria-live="polite"
-                  className={cm.cn('mt-3 text-sm font-mono w-full text-[var(--color-link-hover)]')}
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.w('full'),
+                    cm.textColor({ var: '--color-link-hover' }),
+                  )}
                 >
                   {subscribeStatus.message}
                 </p>
@@ -640,7 +935,12 @@ export function PublicStatusPage() {
                 <p
                   data-testid="public-subscribe-error"
                   role="alert"
-                  className={cm.cn('mt-3 text-sm font-mono text-[var(--color-auth-error-text)]')}
+                  className={cm.cn(
+                    cm.sp('mt', 3),
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.textColor({ var: '--color-auth-error-text' }),
+                  )}
                 >
                   {subscribeStatus.message}
                 </p>
@@ -651,7 +951,7 @@ export function PublicStatusPage() {
       </main>
 
       <footer
-        className={cm.cn('border-t')}
+        className={cm.cn(cm.borderWidth(undefined, 'top'))}
         style={{
           borderColor: 'var(--color-border-card)',
           color: 'var(--color-text-muted)' /* solid slate-400 — 6.9:1 on #0b1120 */,
@@ -664,7 +964,13 @@ export function PublicStatusPage() {
             cm.sp('px', 6),
             cm.sp('py', 12),
             cm.flex({ direction: 'col', gap: 'md' }),
-            'md:flex-row md:justify-between md:items-center font-mono text-xs uppercase tracking-widest',
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).justifyContent('between'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           <p>
@@ -678,22 +984,51 @@ export function PublicStatusPage() {
               href="https://molecule.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:underline font-bold normal-case tracking-normal"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('bold'),
+                cm.textTransform('normal'),
+                cm.letterSpacing('normal'),
+              )}
             >
               Molecule.dev
             </a>
           </p>
           <nav className={cm.cn(cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }))}>
-            <Link to="/about" className={cm.cn('hover:text-on-surface hover:underline')}>
+            <Link
+              to="/about"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
+            >
               {t('nav.about', {}, { defaultValue: 'About' })}
             </Link>
-            <Link to="/privacy" className={cm.cn('hover:text-on-surface hover:underline')}>
+            <Link
+              to="/privacy"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
+            >
               {t('nav.privacy', {}, { defaultValue: 'Privacy' })}
             </Link>
-            <Link to="/terms" className={cm.cn('hover:text-on-surface hover:underline')}>
+            <Link
+              to="/terms"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
+            >
               {t('nav.terms', {}, { defaultValue: 'Terms' })}
             </Link>
-            <a href="#subscribe" className={cm.cn('hover:text-on-surface hover:underline')}>
+            <a
+              href="#subscribe"
+              className={cm.cn(
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
+            >
               {t('publicStatus.subscribe', {}, { defaultValue: 'Subscribe' })}
             </a>
           </nav>

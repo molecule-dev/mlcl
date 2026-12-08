@@ -124,23 +124,34 @@ export function CompaniesPage() {
   return (
     <div
       aria-label={t('companies.pageLabel', {}, { defaultValue: 'Companies' })}
-      className={cm.cn(cm.flex({ direction: 'col' }), 'gap-6')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(6))}
     >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(3),
+        )}
       >
         <div>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('companies.title', {}, { defaultValue: 'Companies' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             <span data-mol-id="companies-count">{companies.length}</span>{' '}
             {t('companies.totalLabel', {}, { defaultValue: 'companies tracked' })}
           </p>
         </div>
-        <div className={cm.cn(cm.flex(), 'gap-2 flex-wrap')}>
+        <div className={cm.cn(cm.flex(), cm.gap(2), cm.flexWrap('wrap'))}>
           <input
             data-mol-id="companies-search"
             placeholder={t('companies.search', {}, { defaultValue: 'Search…' }) as string}
@@ -150,7 +161,12 @@ export function CompaniesPage() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'w-full sm:w-56 rounded-lg border border-outline-variant/30 bg-surface',
+              cm.w('full'),
+              cm.when({ from: 'sm' }).w(56),
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface'),
             )}
           />
           <button
@@ -162,7 +178,10 @@ export function CompaniesPage() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-lg hover:bg-primary/90',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
             )}
           >
             {draftOpen
@@ -179,7 +198,9 @@ export function CompaniesPage() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
         >
           {error}
@@ -193,10 +214,14 @@ export function CompaniesPage() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ direction: 'col' }),
-            'gap-3 rounded-xl border border-outline-variant/20 bg-surface-container-low',
+            cm.gap(3),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.bgColor('surface-container-low'),
           )}
         >
-          <div className={cm.cn(cm.flex(), 'gap-3 flex-wrap')}>
+          <div className={cm.cn(cm.flex(), cm.gap(3), cm.flexWrap('wrap'))}>
             <input
               required
               data-mol-id="companies-form-name"
@@ -207,7 +232,12 @@ export function CompaniesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'flex-1 min-w-[200px] rounded-lg border border-outline-variant/30 bg-surface',
+                cm.flexFactor(1),
+                cm.minW({ px: 200 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
             <input
@@ -219,7 +249,11 @@ export function CompaniesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-48 rounded-lg border border-outline-variant/30 bg-surface',
+                cm.w(48),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
             <input
@@ -231,7 +265,11 @@ export function CompaniesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-44 rounded-lg border border-outline-variant/30 bg-surface',
+                cm.w(44),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
             <select
@@ -242,7 +280,10 @@ export function CompaniesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg border border-outline-variant/30 bg-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             >
               <option value="">{t('form.size', {}, { defaultValue: 'Size' })}</option>
@@ -253,7 +294,7 @@ export function CompaniesPage() {
               ))}
             </select>
           </div>
-          <div className={cm.cn(cm.flex(), 'gap-3 flex-wrap')}>
+          <div className={cm.cn(cm.flex(), cm.gap(3), cm.flexWrap('wrap'))}>
             <input
               data-mol-id="companies-form-phone"
               placeholder={t('form.phone', {}, { defaultValue: 'Phone' }) as string}
@@ -263,7 +304,11 @@ export function CompaniesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'w-44 rounded-lg border border-outline-variant/30 bg-surface',
+                cm.w(44),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
             <input
@@ -275,7 +320,12 @@ export function CompaniesPage() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'flex-1 min-w-[200px] rounded-lg border border-outline-variant/30 bg-surface',
+                cm.flexFactor(1),
+                cm.minW({ px: 200 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface'),
               )}
             />
             <button
@@ -287,7 +337,10 @@ export function CompaniesPage() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-lg disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -299,7 +352,7 @@ export function CompaniesPage() {
       )}
 
       {loading ? (
-        <div data-mol-id="companies-loading" className="text-on-surface-variant">
+        <div data-mol-id="companies-loading" className={cm.textColor('on-surface-variant')}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
       ) : filtered.length === 0 ? (
@@ -307,7 +360,12 @@ export function CompaniesPage() {
           data-mol-id="companies-empty"
           className={cm.cn(
             cm.sp('p', 8),
-            'text-center text-on-surface-variant rounded-xl border border-dashed border-outline-variant/30',
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           {companies.length === 0
@@ -326,25 +384,37 @@ export function CompaniesPage() {
         <div
           data-mol-id="companies-table"
           className={cm.cn(
-            'rounded-xl border border-outline-variant/15 bg-surface-container-lowest overflow-x-auto',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.bgColor('surface-container-lowest'),
+            cm.overflow('auto', 'x'),
           )}
         >
-          <table className="w-full text-sm">
-            <thead className="bg-surface-container-low text-on-surface-variant text-xs uppercase tracking-wider">
+          <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
+            <thead
+              className={cm.cn(
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+              )}
+            >
               <tr>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('form.name', {}, { defaultValue: 'Name' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('companies.col.domain', {}, { defaultValue: 'Domain' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('companies.col.industry', {}, { defaultValue: 'Industry' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('form.size', {}, { defaultValue: 'Size' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('nav.actions', {}, { defaultValue: 'Actions' })}
                 </th>
               </tr>
@@ -355,23 +425,47 @@ export function CompaniesPage() {
                   key={c.id}
                   data-mol-id="companies-row"
                   data-company-id={c.id}
-                  className="border-t border-outline-variant/10"
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'top'),
+                    cm.borderColor('outline-variant', undefined, 10),
+                  )}
                 >
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('semibold'))}>
-                    <Link to={`/companies/${c.id}`} className="hover:text-primary">
+                    <Link
+                      to={`/companies/${c.id}`}
+                      className={cm.when({ on: 'hover' }).textColor('primary')}
+                    >
                       {c.name}
                     </Link>
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {c.domain || '—'}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {c.industry || '—'}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {c.size || '—'}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                     <ConfirmButton
                       data-mol-id="companies-delete"
                       label={t('common.delete', {}, { defaultValue: 'Delete' })}

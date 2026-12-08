@@ -38,17 +38,28 @@ export function AgentDashboardShowingsCard({ showings = [] }: { showings?: Showi
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.sp('p', 6),
-        'col-span-12 lg:col-span-4 bg-surface-container-lowest rounded-xl shadow-sm border border-border',
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(4),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
       )}
       data-mol-id="showings_card"
     >
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
-        <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-success')}>
+        <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textColor('success'))}>
           {t('showingsCard.title', {}, { defaultValue: 'Upcoming Showings' })}
         </h3>
         <Link
           to="/admin/showings"
-          className={cm.cn('text-xs font-semibold text-secondary hover:underline')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('semibold'),
+            cm.textColor('secondary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('showingsCard.viewCalendar', {}, { defaultValue: 'View Calendar' })}
         </Link>
@@ -60,7 +71,7 @@ export function AgentDashboardShowingsCard({ showings = [] }: { showings?: Showi
               cm.textSize('sm'),
               cm.textCenter,
               cm.sp('py', 6),
-              'text-foreground-tertiary',
+              cm.textColor('foreground-tertiary'),
             )}
           >
             {t('showingsCard.emptyState', {}, { defaultValue: 'No upcoming showings' })}
@@ -78,23 +89,37 @@ export function AgentDashboardShowingsCard({ showings = [] }: { showings?: Showi
                   cm.flex({ align: 'start', gap: 'md' }),
                   cm.sp('p', 3),
                   cm.cursorPointer,
-                  'w-full text-left rounded-lg hover:bg-surface-secondary transition-colors group',
+                  cm.w('full'),
+                  cm.textAlign('left'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                  cm.transition('colors'),
+                  'group',
                 )}
               >
                 <div
                   className={cm.cn(
                     isFirst
-                      ? 'bg-tertiary-fixed text-tertiary'
-                      : 'bg-surface-secondary text-foreground-secondary',
+                      ? cm.cn(cm.bgColor('tertiary-fixed'), cm.textColor('tertiary'))
+                      : cm.cn(
+                          cm.bgColor('surface-secondary'),
+                          cm.textColor('foreground-secondary'),
+                        ),
                     cm.sp('px', 2),
                     cm.sp('py', 1),
-                    'rounded-md',
+                    cm.cornerRadius('md'),
                     cm.flex({ direction: 'col', align: 'center' }),
-                    'min-w-[50px]',
+                    cm.minW({ px: 50 }),
                   )}
                 >
                   <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'))}>{month}</span>
-                  <span className={cm.cn(cm.textSize('lg'), 'font-black leading-tight')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('black'),
+                      cm.lineHeight('tight'),
+                    )}
+                  >
                     {day}
                   </span>
                 </div>
@@ -103,12 +128,15 @@ export function AgentDashboardShowingsCard({ showings = [] }: { showings?: Showi
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('bold'),
-                      'block text-foreground group-hover:text-success transition-colors',
+                      cm.display('block'),
+                      cm.textColor('foreground'),
+                      cm.when({ group: 'hover' }).textColor('success'),
+                      cm.transition('colors'),
                     )}
                   >
                     {showing.property_title}
                   </span>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
                     {t(
                       'showingsCard.meta',
                       { time: showing.time, client: showing.client_name },
@@ -119,7 +147,8 @@ export function AgentDashboardShowingsCard({ showings = [] }: { showings?: Showi
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'material-symbols-outlined text-foreground-tertiary',
+                    cm.iconGlyphFont,
+                    cm.textColor('foreground-tertiary'),
                   )}
                 >
                   chevron_right

@@ -22,7 +22,13 @@ export function WorkbenchLayout({ children, maxWidth = '1440px' }: WorkbenchLayo
   return (
     <SpreadsheetShell>
       <div
-        className={cm.cn(cm.sp('px', 4), 'md:px-8 md:py-10 py-6', cm.stack(8))}
+        className={cm.cn(
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('px', 8),
+          cm.when({ from: 'md' }).sp('py', 10),
+          cm.sp('py', 6),
+          cm.stack(8),
+        )}
         style={{ maxWidth }}
       >
         {children}

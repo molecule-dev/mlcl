@@ -20,18 +20,41 @@ export function AuthShell({ children }: AuthShellProps) {
   const cm = getClassMap()
 
   return (
-    <AuthShellContainer layout="column" className={cm.cn('bg-surface text-on-surface')}>
+    <AuthShellContainer
+      layout="column"
+      className={cm.cn(cm.bgColor('surface'), cm.textColor('on-surface'))}
+    >
       <AuthShellDecoration>
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -top-40 -left-40 w-[800px] h-[800px] bg-gradient-to-br from-primary/15 to-tertiary/10 rounded-full blur-[120px] pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('top', -40),
+            cm.offset('left', -40),
+            cm.w({ px: 800 }),
+            cm.h({ px: 800 }),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary', 15),
+            cm.gradientTo('tertiary', 10),
+            cm.cornerRadius('full'),
+            cm.blur({ px: 120 }),
+            cm.pointerEvents('none'),
           )}
         />
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -bottom-40 -right-40 w-[600px] h-[600px] bg-gradient-to-tr from-tertiary/10 to-primary/10 rounded-full blur-[120px] pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('bottom', -40),
+            cm.offset('right', -40),
+            cm.w({ px: 600 }),
+            cm.h({ px: 600 }),
+            cm.gradientDirection('tr'),
+            cm.gradientFrom('tertiary', 10),
+            cm.gradientTo('primary', 10),
+            cm.cornerRadius('full'),
+            cm.blur({ px: 120 }),
+            cm.pointerEvents('none'),
           )}
         />
       </AuthShellDecoration>
@@ -41,13 +64,14 @@ export function AuthShell({ children }: AuthShellProps) {
           cm.flex1,
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('p', 6),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
-        <div className={cm.cn(cm.w('full'), 'max-w-[440px]')}>{children}</div>
+        <div className={cm.cn(cm.w('full'), cm.maxW({ px: 440 }))}>{children}</div>
       </main>
 
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <Footer />
       </div>
     </AuthShellContainer>

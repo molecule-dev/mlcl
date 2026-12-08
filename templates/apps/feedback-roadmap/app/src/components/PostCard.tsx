@@ -38,7 +38,13 @@ export function PostCard({ post, onVote, votingDisabled, href }: PostCardProps) 
       className={cm.cn(
         cm.flex({ align: 'stretch', gap: 'sm' }),
         cm.sp('p', 4),
-        'bg-surface rounded-xl border border-outline-variant/40 hover:border-primary/40 hover:shadow-sm transition-all',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.when({ on: 'hover' }).shadow('sm'),
+        cm.transition('all'),
       )}
     >
       <VoteButton
@@ -47,8 +53,8 @@ export function PostCard({ post, onVote, votingDisabled, href }: PostCardProps) 
         onVote={onVote ? () => onVote(post) : undefined}
         disabled={votingDisabled}
       />
-      <div className={cm.cn(cm.flex1, cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0')}>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex1, cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0))}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           <StatusBadge status={status} label={post.roadmap_label} />
           {post.board && (
             <Link
@@ -57,7 +63,11 @@ export function PostCard({ post, onVote, votingDisabled, href }: PostCardProps) 
                 cm.flex({ align: 'center' }),
                 cm.fontWeight('semibold'),
                 cm.textSize('xs'),
-                'rounded-full px-2.5 min-h-[24px] hover:opacity-80 transition-opacity',
+                cm.cornerRadius('full'),
+                cm.sp('px', 2.5),
+                cm.minH({ px: 24 }),
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('opacity'),
               )}
               style={{
                 backgroundColor: post.board.color
@@ -77,17 +87,26 @@ export function PostCard({ post, onVote, votingDisabled, href }: PostCardProps) 
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.textSize('base'),
-            'leading-snug text-on-surface',
+            cm.lineHeight('snug'),
+            cm.textColor('on-surface'),
           )}
         >
-          <Link to={titleHref} className="hover:text-primary transition-colors">
+          <Link
+            to={titleHref}
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+          >
             {post.title}
           </Link>
         </h3>
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'text-on-surface-variant leading-relaxed line-clamp-2',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+            cm.lineClamp(2),
           )}
         >
           {excerptOf(post)}
@@ -97,7 +116,8 @@ export function PostCard({ post, onVote, votingDisabled, href }: PostCardProps) 
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'flex-wrap text-on-surface-variant',
+            cm.flexWrap('wrap'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span className={cm.cn(cm.fontWeight('semibold'))}>{authorName(post.author)}</span>

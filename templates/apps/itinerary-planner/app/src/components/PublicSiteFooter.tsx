@@ -23,7 +23,11 @@ export function PublicSiteFooter() {
   return (
     <footer
       data-mol-id="public-site-footer"
-      className={cm.cn('bg-surface border-t border-outline-variant/40')}
+      className={cm.cn(
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 40),
+      )}
     >
       <div className={cm.cn(cm.maxW('7xl'), cm.sp('px', 6), cm.sp('py', 12), cm.mxAuto)}>
         <div
@@ -37,24 +41,44 @@ export function PublicSiteFooter() {
                 on phones (20px-tall text links fail the ~40px target rule). */}
             <Link
               to="/about"
-              className={'inline-block py-2 text-on-surface-variant hover:text-primary'}
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.sp('py', 2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+              )}
             >
               {t('nav.about', {}, { defaultValue: 'About' })}
             </Link>
             <Link
               to="/login"
-              className={'inline-block py-2 text-on-surface-variant hover:text-primary'}
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.sp('py', 2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+              )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>
             <Link
               to="/signup"
-              className={'inline-block py-2 text-on-surface-variant hover:text-primary'}
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.sp('py', 2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+              )}
             >
               {t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
             </Link>
             <LegalModalLinks
-              linkClassName={'inline-block py-2 text-on-surface-variant hover:text-primary'}
+              linkClassName={cm.cn(
+                cm.display('inline-block'),
+                cm.sp('py', 2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+              )}
               appName={APP_NAME}
               loadContent={loadContent}
               privacyLabel={t('nav.privacy', {}, { defaultValue: 'Privacy' })}
@@ -67,7 +91,7 @@ export function PublicSiteFooter() {
             cm.textSize('xs'),
             cm.sp('mt', 8),
             cm.textCenter,
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(

@@ -231,7 +231,7 @@ export function MeetingDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.sp('p', 8), cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('p', 8), cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t('common.loading', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -243,7 +243,7 @@ export function MeetingDetail() {
         className={cm.cn(cm.sp('p', 8), cm.stack(4), cm.textCenter)}
         data-testid="meeting-not-found"
       >
-        <h1 className={cm.cn('text-2xl font-bold')}>
+        <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
           {t('meetingDetail.notFound', {}, { defaultValue: 'Meeting not found' })}
         </h1>
         <button
@@ -256,7 +256,8 @@ export function MeetingDetail() {
             cm.fontWeight('semibold'),
             cm.roundedFull,
             cm.mxAuto,
-            'bg-primary text-on-primary',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
           )}
         >
           {t('common.back', {}, { defaultValue: 'Back' })}
@@ -274,29 +275,41 @@ export function MeetingDetail() {
           cm.flex({ align: 'center', gap: 1 }),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'text-on-surface-variant hover:text-primary transition-colors',
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
-        <span className={'material-symbols-outlined text-base'}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('nav.schedule', {}, { defaultValue: 'Schedule' })}
       </button>
 
       <header
-        className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 6 }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'start', justify: 'between', gap: 6 }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div className={cm.stack(3)}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('meetingDetail.title', {}, { defaultValue: 'Meeting details' })}
           </span>
           <h1
             data-testid="meeting-title"
-            className={cm.cn('text-4xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {meeting.title}
           </h1>
@@ -304,21 +317,21 @@ export function MeetingDetail() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 4 }),
               cm.textSize('sm'),
-              'text-on-surface-variant',
-              'flex-wrap',
+              cm.textColor('on-surface-variant'),
+              cm.flexWrap('wrap'),
             )}
           >
             <span className={cm.flex({ align: 'center', gap: 1 })}>
-              <span className={'material-symbols-outlined text-base'}>calendar_today</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>calendar_today</span>
               {startsAtLabel}
             </span>
             <span className={cm.flex({ align: 'center', gap: 1 })}>
-              <span className={'material-symbols-outlined text-base'}>schedule</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>schedule</span>
               {durationLabel}
             </span>
             {meeting.join_code && (
               <span className={cm.flex({ align: 'center', gap: 1 })}>
-                <span className={'material-symbols-outlined text-base'}>link</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>link</span>
                 <span data-testid="meeting-code">{meeting.join_code}</span>
               </span>
             )}
@@ -335,7 +348,10 @@ export function MeetingDetail() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.roundedFull,
-              'bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors',
+              cm.bgColor('surface-container'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             {editing
@@ -352,10 +368,18 @@ export function MeetingDetail() {
               cm.textSize('sm'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'bg-gradient-to-r from-primary to-secondary text-on-primary shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/40 transition-all',
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 25),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'hover' }).shadowColor('primary', 40),
+              cm.transition('all'),
             )}
           >
-            <span className={'material-symbols-outlined text-lg'}>videocam</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>videocam</span>
             {t('meetingDetail.startNow', {}, { defaultValue: 'Start now' })}
           </button>
         </div>
@@ -367,14 +391,18 @@ export function MeetingDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
           )}
         >
           <h3
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('meetingDetail.editForm', {}, { defaultValue: 'Edit meeting' })}
@@ -384,7 +412,9 @@ export function MeetingDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.title', {}, { defaultValue: 'Title' })}
@@ -397,7 +427,14 @@ export function MeetingDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </label>
@@ -406,7 +443,9 @@ export function MeetingDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('schedule.fieldStart', {}, { defaultValue: 'Starts at' })}
@@ -420,7 +459,14 @@ export function MeetingDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </label>
@@ -429,7 +475,9 @@ export function MeetingDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('schedule.fieldDuration', {}, { defaultValue: 'Duration (minutes)' })}
@@ -445,12 +493,19 @@ export function MeetingDetail() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </label>
           {saveError && (
-            <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {saveError}
             </p>
           )}
@@ -466,7 +521,10 @@ export function MeetingDetail() {
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {saving
@@ -477,25 +535,31 @@ export function MeetingDetail() {
         </section>
       )}
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'xl:grid-cols-3')}>
-        <div className={cm.cn(cm.stack(6), 'xl:col-span-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'xl' }).gridColumns(3))}
+      >
+        <div className={cm.cn(cm.stack(6), cm.when({ from: 'xl' }).columnSpan(2))}>
           <section
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.description', {}, { defaultValue: 'Description' })}
             </h3>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
               {meeting.description ??
                 t('meetingDetail.noDescription', {}, { defaultValue: 'No description provided.' })}
             </p>
@@ -505,14 +569,18 @@ export function MeetingDetail() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('meetingDetail.recordingSettings', {}, { defaultValue: 'Recording settings' })}
@@ -530,7 +598,9 @@ export function MeetingDetail() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(4),
-            'bg-surface-container-lowest rounded-2xl shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -538,7 +608,9 @@ export function MeetingDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('meetingDetail.attendees', {}, { defaultValue: 'Attendees' })} ·{' '}
@@ -551,7 +623,8 @@ export function MeetingDetail() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               + {t('meetingDetail.invite', {}, { defaultValue: 'Invite' })}
@@ -569,11 +642,18 @@ export function MeetingDetail() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg bg-surface-container border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               />
               {inviteError && (
-                <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+                <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
                   {inviteError}
                 </p>
               )}
@@ -581,7 +661,7 @@ export function MeetingDetail() {
                 <p
                   role="status"
                   data-testid="invite-success"
-                  className={cm.cn(cm.textSize('xs'), 'text-success')}
+                  className={cm.cn(cm.textSize('xs'), cm.textColor('success'))}
                 >
                   {inviteSuccess}
                 </p>
@@ -597,7 +677,11 @@ export function MeetingDetail() {
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
                   cm.roundedFull,
-                  'self-end bg-primary text-on-primary hover:bg-primary-dark disabled:opacity-50',
+                  cm.alignSelf('end'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {inviting
@@ -614,13 +698,24 @@ export function MeetingDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 3 }),
                     cm.sp('py', 2),
-                    'border-b border-outline-variant/40 last:border-0',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.when({ last: true }).borderWidth(0),
                   )}
                 >
                   <div
-                    className={
-                      'w-9 h-9 rounded-full bg-primary-container flex items-center justify-center text-sm font-bold text-on-primary-container'
-                    }
+                    className={cm.cn(
+                      cm.w(9),
+                      cm.h(9),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary-container'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-primary-container'),
+                    )}
                   >
                     {(p.guest_name ?? '?').charAt(0).toUpperCase()}
                   </div>
@@ -628,18 +723,20 @@ export function MeetingDetail() {
                     <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                       {p.guest_name ?? p.user_id ?? 'Guest'}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{p.role}</p>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                      {p.role}
+                    </p>
                   </div>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t('meetingDetail.noAttendees', {}, { defaultValue: 'No attendees yet.' })}
             </p>
           )}
           {cancelError && (
-            <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+            <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
               {cancelError}
             </p>
           )}
@@ -656,10 +753,13 @@ export function MeetingDetail() {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.stack(3),
-                'rounded-xl bg-error/5 border border-error/30',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error', 5),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
               )}
             >
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                 {t(
                   'meetingDetail.confirmCancelBody',
                   {},
@@ -677,7 +777,9 @@ export function MeetingDetail() {
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
-                    'bg-surface-container text-on-surface hover:bg-surface-container-high',
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                   )}
                 >
                   {t('meetingDetail.keepMeeting', {}, { defaultValue: 'Keep meeting' })}
@@ -693,7 +795,10 @@ export function MeetingDetail() {
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
                     cm.roundedFull,
-                    'bg-error text-on-error hover:bg-error-active disabled:opacity-50',
+                    cm.bgColor('error'),
+                    cm.textColor('on-error'),
+                    cm.when({ on: 'hover' }).bgColor('error-active'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {cancelling
@@ -713,7 +818,11 @@ export function MeetingDetail() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'w-full bg-error/10 text-error hover:bg-error/20 transition-colors',
+                cm.w('full'),
+                cm.bgColor('error', 10),
+                cm.textColor('error'),
+                cm.when({ on: 'hover' }).bgColor('error', 20),
+                cm.transition('colors'),
               )}
             >
               {t('meetingDetail.cancel', {}, { defaultValue: 'Cancel meeting' })}
@@ -729,7 +838,7 @@ function SettingRow({ label, enabled }: { label: string; enabled: boolean }) {
   const cm = getClassMap()
   return (
     <div className={cm.flex({ align: 'center', justify: 'between' })}>
-      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>{label}</span>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>{label}</span>
       <span
         className={cm.cn(
           cm.sp('px', 3),
@@ -737,8 +846,11 @@ function SettingRow({ label, enabled }: { label: string; enabled: boolean }) {
           cm.textSize('xs'),
           cm.fontWeight('bold'),
           cm.roundedFull,
-          'uppercase tracking-widest',
-          enabled ? 'bg-success/15 text-success' : 'bg-surface-container text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          enabled
+            ? cm.cn(cm.bgColor('success', 15), cm.textColor('success'))
+            : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
         )}
       >
         {enabled ? 'On' : 'Off'}

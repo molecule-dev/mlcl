@@ -8,14 +8,25 @@ export function AgentProfileHero({ agent }: { agent: PublicAgentProfile }) {
   const { t } = useTranslation()
   return (
     <section
-      className={cm.cn(cm.grid({ gap: 'xl', cols: 1 }), 'lg:grid-cols-12 items-center mb-24')}
+      className={cm.cn(
+        cm.grid({ gap: 'xl', cols: 1 }),
+        cm.when({ from: 'lg' }).gridColumns(12),
+        cm.alignItems('center'),
+        cm.sp('mb', 24),
+      )}
     >
       <div
-        className={cm.cn('lg:col-span-5 aspect-[4/5] overflow-hidden rounded-lg ambient-shadow')}
+        className={cm.cn(
+          cm.when({ from: 'lg' }).columnSpan(5),
+          cm.aspectRatio([4, 5]),
+          cm.overflow('hidden'),
+          cm.cornerRadius('lg'),
+          'ambient-shadow',
+        )}
       >
         <img
           alt={agent.name || t('agentProfileHero.nameFallback', {}, { defaultValue: 'Agent' })}
-          className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+          className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
           data-alt="Professional portrait of a male real estate agent in a dark tailored suit, standing in a bright modern office with warm natural light."
           src={
             agent.photo ||
@@ -25,12 +36,19 @@ export function AgentProfileHero({ agent }: { agent: PublicAgentProfile }) {
           }
         />
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', align: 'start' }), 'lg:col-span-7')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', align: 'start' }),
+          cm.when({ from: 'lg' }).columnSpan(7),
+        )}
+      >
         <span
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.sp('mb', 4),
-            'text-secondary font-label tracking-wide',
+            cm.textColor('secondary'),
+            cm.fontFamily('label'),
+            cm.letterSpacing('wide'),
           )}
         >
           {agent.badge ||
@@ -40,7 +58,11 @@ export function AgentProfileHero({ agent }: { agent: PublicAgentProfile }) {
           className={cm.cn(
             cm.sp('mb', 2),
             cm.textPrimary,
-            'text-6xl lg:text-7xl font-headline font-extrabold tracking-tighter',
+            cm.textSize('6xl'),
+            cm.when({ from: 'lg' }).textSize('7xl'),
+            cm.fontFamily('headline'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
           )}
         >
           {agent.name || t('agentProfileHero.nameFallback', {}, { defaultValue: 'Agent' })}
@@ -50,7 +72,7 @@ export function AgentProfileHero({ agent }: { agent: PublicAgentProfile }) {
             cm.textSize('xl'),
             cm.fontWeight('medium'),
             cm.sp('mb', 6),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {agent.title ||
@@ -71,7 +93,13 @@ export function AgentProfileHero({ agent }: { agent: PublicAgentProfile }) {
               cm.sp('py', 4),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'sm' }),
-              'btn-gradient text-on-primary rounded-lg font-headline transition-all hover:scale-[1.02] active:scale-100',
+              'btn-gradient',
+              cm.textColor('on-primary'),
+              cm.cornerRadius('lg'),
+              cm.fontFamily('headline'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.when({ on: 'active' }).scale(100),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} data-icon="call">
@@ -86,7 +114,13 @@ export function AgentProfileHero({ agent }: { agent: PublicAgentProfile }) {
               cm.sp('py', 4),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'sm' }),
-              'bg-secondary text-on-secondary rounded-lg font-headline transition-all hover:scale-[1.02] active:scale-100',
+              cm.bgColor('secondary'),
+              cm.textColor('on-secondary'),
+              cm.cornerRadius('lg'),
+              cm.fontFamily('headline'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.when({ on: 'active' }).scale(100),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} data-icon="mail">
@@ -106,7 +140,12 @@ export function AgentProfileHero({ agent }: { agent: PublicAgentProfile }) {
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textPrimary,
-              'bg-surface-container-highest rounded-lg font-headline transition-all hover:scale-[1.02] active:scale-100',
+              cm.bgColor('surface-container-highest'),
+              cm.cornerRadius('lg'),
+              cm.fontFamily('headline'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+              cm.when({ on: 'active' }).scale(100),
             )}
           >
             <span className={cm.cn('material-symbols-outlined')} data-icon="chat">

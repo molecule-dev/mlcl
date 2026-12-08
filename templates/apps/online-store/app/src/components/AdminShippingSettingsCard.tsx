@@ -17,20 +17,32 @@ function AdminShippingSettingsCard({
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <section className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}>
+    <section
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>local_shipping</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>local_shipping</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('adminShippingSettingsCard.title', {}, { defaultValue: 'Shipping Settings' })}
         </h2>
       </div>
       <div className={cm.grid({ cols: 2, gap: 'md' })}>
-        <div className={cm.cn('col-span-2')}>
+        <div className={cm.cn(cm.columnSpan(2))}>
           <label
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t(
@@ -39,11 +51,15 @@ function AdminShippingSettingsCard({
               { defaultValue: 'Free Shipping Threshold' },
             )}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               {t('common.currencySymbol', {}, { defaultValue: '$' })}
@@ -54,7 +70,12 @@ function AdminShippingSettingsCard({
                 cm.sp('p', 3),
                 cm.sp('pl', 8),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500 tabular-nums',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
+                cm.tabularNumbers,
               )}
               data-mol-id="input-shipping-threshold"
               type="text"
@@ -70,16 +91,24 @@ function AdminShippingSettingsCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t('adminShippingSettingsCard.standardRate', {}, { defaultValue: 'Standard Rate' })}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               {t('common.currencySymbol', {}, { defaultValue: '$' })}
@@ -90,7 +119,12 @@ function AdminShippingSettingsCard({
                 cm.sp('p', 3),
                 cm.sp('pl', 8),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500 tabular-nums',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
+                cm.tabularNumbers,
               )}
               data-mol-id="input-standard-rate"
               type="text"
@@ -106,16 +140,24 @@ function AdminShippingSettingsCard({
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t('adminShippingSettingsCard.expressRate', {}, { defaultValue: 'Express Rate' })}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               {t('common.currencySymbol', {}, { defaultValue: '$' })}
@@ -126,7 +168,12 @@ function AdminShippingSettingsCard({
                 cm.sp('p', 3),
                 cm.sp('pl', 8),
                 cm.textSize('sm'),
-                'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500 tabular-nums',
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
+                cm.tabularNumbers,
               )}
               data-mol-id="input-express-rate"
               type="text"
@@ -137,12 +184,16 @@ function AdminShippingSettingsCard({
             />
           </div>
         </div>
-        <div className={cm.cn('col-span-2')}>
+        <div className={cm.cn(cm.columnSpan(2))}>
           <label
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'block text-foreground-secondary uppercase tracking-wider mb-1.5',
+              cm.display('block'),
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.sp('mb', 1.5),
             )}
           >
             {t(
@@ -156,7 +207,11 @@ function AdminShippingSettingsCard({
               cm.w('full'),
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500',
+              cm.bgColor('surface-secondary'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('green-500'),
             )}
             data-mol-id="input-delivery-time"
             type="text"

@@ -75,13 +75,16 @@ export function BookingTimelineEntry({
   const { t } = useTranslation()
 
   const inner = (
-    <div className={cm.cn(cm.flex({ gap: 'md' }), 'relative group')}>
-      <div className={cm.cn(cm.shrink0, cm.flex({ direction: 'col', align: 'center' }), 'w-14')}>
+    <div className={cm.cn(cm.flex({ gap: 'md' }), cm.position('relative'), 'group')}>
+      <div className={cm.cn(cm.shrink0, cm.flex({ direction: 'col', align: 'center' }), cm.w(14))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'tabular-nums uppercase tracking-widest text-on-surface-variant',
+            cm.tabularNumbers,
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
           style={{ fontFamily: 'var(--mol-font-mono)' }}
         >
@@ -89,14 +92,25 @@ export function BookingTimelineEntry({
         </p>
         {timeLabel && (
           <p
-            className={cm.cn(cm.textSize('xs'), 'tabular-nums text-on-surface-variant/70')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface-variant', 70),
+            )}
             style={{ fontFamily: 'var(--mol-font-mono)' }}
           >
             {timeLabel}
           </p>
         )}
         <div
-          className={cm.cn(cm.sp('mt', 2), cm.w(3), cm.h(3), cm.roundedFull, 'shrink-0 z-10')}
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.w(3),
+            cm.h(3),
+            cm.roundedFull,
+            cm.flexShrink(0),
+            cm.zIndex(10),
+          )}
           style={{ backgroundColor: STATUS_COLOR[status] }}
           aria-hidden="true"
         />
@@ -105,7 +119,10 @@ export function BookingTimelineEntry({
             className={cm.cn(
               cm.flex1,
               cm.w(0),
-              'border-l-2 border-outline-variant/40 mt-1 min-h-12',
+              cm.borderWidth(2, 'left'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('mt', 1),
+              cm.minH(12),
             )}
             aria-hidden="true"
           />
@@ -117,7 +134,10 @@ export function BookingTimelineEntry({
           cm.flex1,
           cm.sp('p', 5),
           cm.sp('mb', 4),
-          'rounded-xl bg-surface-container-lowest hover:shadow-md transition-all',
+          cm.cornerRadius('xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.when({ on: 'hover' }).shadow('md'),
+          cm.transition('all'),
           cm.accentCard({ tone: 'custom' }),
         )}
         style={{ ['--mol-accent' as string]: STATUS_COLOR[status] }}
@@ -130,7 +150,7 @@ export function BookingTimelineEntry({
         >
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
             <span
-              className={cm.cn('material-symbols-outlined text-base')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
               style={{ color: STATUS_COLOR[status] }}
               aria-hidden="true"
             >
@@ -141,7 +161,12 @@ export function BookingTimelineEntry({
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'px-2.5 py-1 text-[10px] uppercase tracking-widest rounded-full',
+              cm.sp('px', 2.5),
+              cm.sp('py', 1),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
             )}
             style={{
               backgroundColor: 'color-mix(in srgb, ' + STATUS_COLOR[status] + ' 14%, white)',
@@ -159,7 +184,9 @@ export function BookingTimelineEntry({
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
             cm.sp('mb', 2),
           )}
         >
@@ -171,13 +198,15 @@ export function BookingTimelineEntry({
               )
             : providerName}
         </p>
-        {summary && <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>{summary}</p>}
+        {summary && (
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>{summary}</p>
+        )}
       </article>
     </div>
   )
 
   return id ? (
-    <Link to={`/bookings/${id}`} className={cm.cn('block')}>
+    <Link to={`/bookings/${id}`} className={cm.cn(cm.display('block'))}>
       {inner}
     </Link>
   ) : (

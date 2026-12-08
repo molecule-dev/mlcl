@@ -34,3 +34,21 @@
 @theme {
   --font-display: 'Inter Tight', 'Inter', system-ui, sans-serif;
 }
+
+@utility share-stage-glow {
+  background-image:
+    radial-gradient(circle at 30% 30%, rgba(124, 58, 237, 0.5), transparent 55%),
+    radial-gradient(circle at 75% 60%, rgba(6, 182, 212, 0.45), transparent 60%);
+}
+
+@utility record-stage-glow {
+  background-image:
+    radial-gradient(circle at 30% 40%, rgba(124, 58, 237, 0.6), transparent 60%),
+    radial-gradient(circle at 70% 60%, rgba(6, 182, 212, 0.5), transparent 60%);
+}
+
+@utility detail-stage-glow {
+  background-image:
+    radial-gradient(circle at 30% 30%, rgba(124, 58, 237, 0.45), transparent 55%),
+    radial-gradient(circle at 75% 60%, rgba(6, 182, 212, 0.4), transparent 60%);
+}

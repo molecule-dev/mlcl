@@ -53,13 +53,21 @@ function ResetPassword() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, 'font-body text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.surface,
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       {/* Shell Suppression: This is a focused reset-password page, so TopNavBar/SideNav are excluded as per Shell Visibility & Relevance */}
       <main
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('p', 6),
-          'min-h-screen bg-surface',
+          cm.minH('screen'),
+          cm.bgColor('surface'),
         )}
       >
         <div
@@ -67,7 +75,11 @@ function ResetPassword() {
             cm.w('full'),
             cm.maxW('md'),
             cm.sp('p', 12),
-            'bg-surface-container-lowest scholar-shadow rounded-xl relative overflow-hidden',
+            cm.bgColor('surface-container-lowest'),
+            'scholar-shadow',
+            cm.cornerRadius('xl'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
           {/* Branding Section */}
@@ -77,11 +89,13 @@ function ResetPassword() {
                 cm.w(10),
                 cm.h(10),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'scholar-gradient rounded-lg shadow-md',
+                'scholar-gradient',
+                cm.cornerRadius('lg'),
+                cm.shadow('md'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-white')}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('white'))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
                 school
@@ -90,7 +104,10 @@ function ResetPassword() {
             <h1
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'font-headline text-[1.75rem] text-on-surface tracking-tight',
+                cm.fontFamily('headline'),
+                cm.textSize({ rem: 1.75 }),
+                cm.textColor('on-surface'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('common.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -102,12 +119,20 @@ function ResetPassword() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.sp('mb', 4),
-                  'font-headline text-[1.75rem] text-on-surface',
+                  cm.fontFamily('headline'),
+                  cm.textSize({ rem: 1.75 }),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('resetPassword.successTitle', {}, { defaultValue: 'Password reset!' })}
               </h2>
-              <p className={cm.cn(cm.sp('mb', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.sp('mb', 6),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'resetPassword.successMessage',
                   {},
@@ -118,7 +143,9 @@ function ResetPassword() {
                 className={cm.cn(
                   cm.fontWeight('semibold'),
                   cm.textPrimary,
-                  'hover:underline decoration-2 underline-offset-4',
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.decorationThickness(2),
+                  cm.underlineOffset(4),
                 )}
                 to="/login"
               >
@@ -133,7 +160,9 @@ function ResetPassword() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.sp('mb', 2),
-                    'font-headline text-[1.75rem] text-on-surface',
+                    cm.fontFamily('headline'),
+                    cm.textSize({ rem: 1.75 }),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {t(
@@ -142,7 +171,7 @@ function ResetPassword() {
                     { defaultValue: 'Set new password' },
                   )}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'resetPassword.subtitle',
                     {},
@@ -157,7 +186,10 @@ function ResetPassword() {
                     cm.sp('mb', 6),
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl bg-error-container text-on-error-container text-[0.8125rem]',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
+                    cm.textSize({ rem: 0.8125 }),
                   )}
                 >
                   {error}
@@ -171,20 +203,31 @@ function ResetPassword() {
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.sp('mb', 2),
-                      'block text-[0.6875rem] text-on-surface-variant tracking-[0.05em] font-label',
+                      cm.display('block'),
+                      cm.textSize({ rem: 0.6875 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.letterSpacing({ em: 0.05 }),
+                      cm.fontFamily('label'),
                     )}
                     htmlFor="password"
                   >
                     {t('resetPassword.newPassword', {}, { defaultValue: 'NEW PASSWORD' })}
                   </label>
-                  <div className={cm.cn('relative')}>
+                  <div className={cm.cn(cm.position('relative'))}>
                     <input
                       className={cm.cn(
                         cm.w('full'),
                         cm.sp('py', 4),
                         cm.sp('px', 5),
                         cm.textSize('sm'),
-                        'bg-surface-container-low border-none rounded-xl text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 transition-all',
+                        cm.bgColor('surface-container-low'),
+                        cm.borderStyle('none'),
+                        cm.cornerRadius('xl'),
+                        cm.textColor('on-surface'),
+                        cm.when({ part: 'placeholder' }).textColor('outline'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('primary', 20),
+                        cm.transition('all'),
                       )}
                       autoComplete="new-password"
                       id="password"
@@ -210,20 +253,31 @@ function ResetPassword() {
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.sp('mb', 2),
-                      'block text-[0.6875rem] text-on-surface-variant tracking-[0.05em] font-label',
+                      cm.display('block'),
+                      cm.textSize({ rem: 0.6875 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.letterSpacing({ em: 0.05 }),
+                      cm.fontFamily('label'),
                     )}
                     htmlFor="confirm-password"
                   >
                     {t('resetPassword.confirmPassword', {}, { defaultValue: 'CONFIRM PASSWORD' })}
                   </label>
-                  <div className={cm.cn('relative')}>
+                  <div className={cm.cn(cm.position('relative'))}>
                     <input
                       className={cm.cn(
                         cm.w('full'),
                         cm.sp('py', 4),
                         cm.sp('px', 5),
                         cm.textSize('sm'),
-                        'bg-surface-container-low border-none rounded-xl text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 transition-all',
+                        cm.bgColor('surface-container-low'),
+                        cm.borderStyle('none'),
+                        cm.cornerRadius('xl'),
+                        cm.textColor('on-surface'),
+                        cm.when({ part: 'placeholder' }).textColor('outline'),
+                        cm.when({ on: 'focus' }).ring(2),
+                        cm.when({ on: 'focus' }).ringColor('primary', 20),
+                        cm.transition('all'),
                       )}
                       autoComplete="new-password"
                       id="confirm-password"
@@ -250,7 +304,17 @@ function ResetPassword() {
                     cm.fontWeight('semibold'),
                     cm.sp('py', 4),
                     cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-                    'scholar-gradient text-on-primary rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all group disabled:opacity-60 disabled:pointer-events-none',
+                    'scholar-gradient',
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('xl'),
+                    cm.shadow('lg'),
+                    cm.shadowColor('primary', 20),
+                    cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                    cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                    cm.transition('all'),
+                    'group',
+                    cm.when({ on: 'disabled' }).opacity(60),
+                    cm.when({ on: 'disabled' }).pointerEvents('none'),
                   )}
                   type="submit"
                   disabled={loading}
@@ -264,7 +328,10 @@ function ResetPassword() {
                     <span
                       aria-hidden="true"
                       className={cm.cn(
-                        'material-symbols-outlined text-[1.2rem] group-hover:translate-x-1 transition-transform',
+                        cm.iconGlyphFont,
+                        cm.textSize({ rem: 1.2 }),
+                        cm.when({ group: 'hover' }).translateX(1),
+                        cm.transition('transform'),
                       )}
                     >
                       arrow_forward
@@ -274,7 +341,7 @@ function ResetPassword() {
               </form>
               {/* Secondary Action */}
               <div className={cm.cn(cm.sp('mt', 10), cm.textCenter)}>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'resetPassword.rememberPassword',
                     {},
@@ -285,7 +352,9 @@ function ResetPassword() {
                       cm.fontWeight('semibold'),
                       cm.sp('ml', 1),
                       cm.textPrimary,
-                      'hover:underline decoration-2 underline-offset-4',
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.decorationThickness(2),
+                      cm.underlineOffset(4),
                     )}
                     to="/login"
                   >
@@ -305,11 +374,19 @@ function ResetPassword() {
           cm.sp('px', 8),
           cm.flex({ direction: 'col', align: 'center', justify: 'between', gap: 4 }),
           cm.mxAuto,
-          'bg-surface-secondary md:flex-row max-w-screen-2xl',
+          cm.bgColor('surface-secondary'),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.maxW('screen-2xl'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 6 }))}>
-          <span className={cm.cn(cm.textSize('sm'), "text-foreground-secondary font-['Inter']")}>
+          <span
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('foreground-secondary'),
+              cm.fontFamily('Inter'),
+            )}
+          >
             {t(
               'footer.copyright',
               { year: new Date().getFullYear(), appName: APP_NAME },
@@ -321,7 +398,11 @@ function ResetPassword() {
           <LegalModalLinks
             linkClassName={cm.cn(
               cm.textSize('sm'),
-              "text-foreground-secondary font-['Inter'] hover:text-foreground dark:hover:text-white transition-all",
+              cm.textColor('foreground-secondary'),
+              cm.fontFamily('Inter'),
+              cm.when({ on: 'hover' }).textColor('foreground'),
+              cm.when({ dark: true, on: 'hover' }).textColor('white'),
+              cm.transition('all'),
             )}
             appName={APP_NAME}
             loadContent={loadContent}
@@ -331,7 +412,11 @@ function ResetPassword() {
           <Link
             className={cm.cn(
               cm.textSize('sm'),
-              "text-foreground-secondary font-['Inter'] hover:text-foreground dark:hover:text-white transition-all",
+              cm.textColor('foreground-secondary'),
+              cm.fontFamily('Inter'),
+              cm.when({ on: 'hover' }).textColor('foreground'),
+              cm.when({ dark: true, on: 'hover' }).textColor('white'),
+              cm.transition('all'),
             )}
             to="/help"
           >

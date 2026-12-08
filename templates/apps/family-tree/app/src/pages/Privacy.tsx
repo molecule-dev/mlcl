@@ -37,7 +37,10 @@ export function Privacy() {
   ]
 
   const h2 = (text: string, anchor?: string) => (
-    <h2 id={anchor} className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}>
+    <h2
+      id={anchor}
+      className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+    >
       {text}
     </h2>
   )
@@ -63,7 +66,15 @@ export function Privacy() {
         {/* Covenant Sections — on-page index */}
         <section data-mol-id="privacy-sections" className={cm.cn(cm.stack(2))}>
           {h2(t('privacy.sectionsTitle', {}, { defaultValue: 'Covenant Sections' }), 'sections')}
-          <ul className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 sm:grid-cols-2 list-none p-0')}>
+          <ul
+            className={cm.cn(
+              cm.grid({ gap: 'sm' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.listStyle('none'),
+              cm.sp('p', 0),
+            )}
+          >
             {sections.map((s) => (
               <li key={s.id}>
                 <a
@@ -71,7 +82,8 @@ export function Privacy() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'text-primary hover:underline',
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
                   )}
                 >
                   {t(s.key, {}, { defaultValue: s.def })}
@@ -86,7 +98,7 @@ export function Privacy() {
             t('privacy.covenantTitle', {}, { defaultValue: 'The Core Archival Covenant' }),
             'covenant',
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.covenantIntro',
               { app: APP_NAME },
@@ -95,7 +107,15 @@ export function Privacy() {
               },
             )}
           </p>
-          <ul className={cm.cn(cm.stack(2), cm.prose, 'text-on-surface-variant', 'list-disc pl-6')}>
+          <ul
+            className={cm.cn(
+              cm.stack(2),
+              cm.prose,
+              cm.textColor('on-surface-variant'),
+              cm.listStyle('disc'),
+              cm.sp('pl', 6),
+            )}
+          >
             <li>
               {t(
                 'privacy.covenant1',
@@ -132,7 +152,7 @@ export function Privacy() {
 
         <section data-mol-id="privacy-custody" className={cm.cn(cm.stack(2))}>
           {h2(t('privacy.custodyTitle', {}, { defaultValue: 'What We Custody & Why' }), 'custody')}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.custodyBody',
               {},
@@ -149,7 +169,7 @@ export function Privacy() {
             t('privacy.bioTitle', {}, { defaultValue: 'Biometrics, DNA & Oral Audio Policy' }),
             'bio',
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.bioBody',
               {},
@@ -170,7 +190,7 @@ export function Privacy() {
             ),
             'infrastructure',
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.infrastructureBody',
               {},
@@ -187,7 +207,7 @@ export function Privacy() {
             t('privacy.controlsTitle', {}, { defaultValue: 'Kinship Circle Permission Controls' }),
             'controls',
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.controlsBody',
               {},
@@ -204,7 +224,7 @@ export function Privacy() {
             t('privacy.exportTitle', {}, { defaultValue: 'Export Rights & Portability' }),
             'export',
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.exportBody',
               {},
@@ -225,7 +245,7 @@ export function Privacy() {
             ),
             'fade',
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.fadeBody',
               {},
@@ -242,7 +262,7 @@ export function Privacy() {
             t('privacy.stewardsTitle', {}, { defaultValue: 'Contact Our Data Stewards' }),
             'stewards',
           )}
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.stewardsBody',
               {},
@@ -255,12 +275,17 @@ export function Privacy() {
         </section>
 
         <section
-          className={cm.cn(cm.sp('p', 8), 'rounded-2xl text-center')}
+          className={cm.cn(cm.sp('p', 8), cm.cornerRadius('2xl'), cm.textAlign('center'))}
           style={{ background: 'color-mix(in srgb, var(--color-forest) 92%, transparent)' }}
           data-mol-id="privacy-cta"
         >
           <h2
-            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display text-white')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('bold'),
+              cm.fontFamily('display'),
+              cm.textColor('white'),
+            )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
             {t(
@@ -276,7 +301,12 @@ export function Privacy() {
             to="/signup"
             data-mol-id="privacy-cta-start"
             className={cm.cn(
-              'inline-block rounded-xl font-bold transition-all hover:shadow-lg text-white',
+              cm.display('inline-block'),
+              cm.cornerRadius('xl'),
+              cm.fontWeight('bold'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.textColor('white'),
               cm.textSize('sm'),
               cm.sp('px', 6),
               cm.sp('py', 3),

@@ -225,3 +225,7 @@
   --color-run-running-dot: #06b6d4;
 }
 /* polish-v2:landing-scope:end */
+
+@utility fade-bottom-mask {
+  mask-image: linear-gradient(to bottom, white, transparent);
+}

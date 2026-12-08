@@ -89,21 +89,25 @@ export function OrderRow({ order, showLink = true }: OrderRowProps) {
         cm.sp('px', 4),
         cm.sp('py', 3),
         cm.accentCard({ tone: 'custom' }),
-        'transition-colors hover:bg-background-secondary',
+        cm.transition('colors'),
+        cm.when({ on: 'hover' }).bgColor('background-secondary'),
       )}
       style={{ ['--mol-accent' as string]: priority.color }}
     >
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 flex-1')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0), cm.flexFactor(1))}>
         <span
           className={cm.cn(
-            'inline-flex h-9 w-9 rounded-full',
+            cm.display('inline-flex'),
+            cm.h(9),
+            cm.w(9),
+            cm.cornerRadius('full'),
             cm.flex({ align: 'center', justify: 'center' }),
           )}
           style={{ backgroundColor: priority.bg, color: priority.color }}
           aria-hidden="true"
         >
           <span
-            className={cm.cn('material-symbols-outlined text-[18px]')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
             data-icon={
               order.priority === 'rush'
                 ? 'bolt'
@@ -119,50 +123,75 @@ export function OrderRow({ order, showLink = true }: OrderRowProps) {
                 : 'inventory_2'}
           </span>
         </span>
-        <div className={cm.cn('min-w-0 flex-1', cm.stack(1))}>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1), cm.stack(1))}>
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
             <span
-              className={cm.cn('font-mono text-[12px] font-bold tracking-wide')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 12 }),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('wide'),
+              )}
               style={{ color: 'var(--color-sku)' }}
             >
               {order.orderNumber}
             </span>
-            <span className={cm.cn('text-on-surface-variant')}>·</span>
+            <span className={cm.cn(cm.textColor('on-surface-variant'))}>·</span>
             <span
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'truncate text-on-surface',
+                cm.textTruncate,
+                cm.textColor('on-surface'),
               )}
             >
               {order.customerName}
             </span>
           </div>
-          <p className={cm.cn('truncate text-[11px] text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textTruncate,
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             <span
-              className={cm.cn(cm.fontWeight('semibold'), 'uppercase tracking-wider')}
+              className={cm.cn(
+                cm.fontWeight('semibold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+              )}
               style={{ color: priority.color }}
             >
               {t(priority.labelKey, {}, { defaultValue: priority.labelDefault })}
             </span>
-            <span className={cm.cn('px-1.5')}>·</span>
-            <span className={cm.cn('tabular-nums')}>
+            <span className={cm.cn(cm.sp('px', 1.5))}>·</span>
+            <span className={cm.cn(cm.tabularNumbers)}>
               {t(
                 'orderRow.itemCount',
                 { count: order.itemCount },
                 { defaultValue: '{{count}} items' },
               )}
             </span>
-            <span className={cm.cn('px-1.5')}>·</span>
-            <span className={cm.cn('tabular-nums')}>{order.weightLb.toFixed(1)} lb</span>
-            <span className={cm.cn('px-1.5')}>·</span>
+            <span className={cm.cn(cm.sp('px', 1.5))}>·</span>
+            <span className={cm.cn(cm.tabularNumbers)}>{order.weightLb.toFixed(1)} lb</span>
+            <span className={cm.cn(cm.sp('px', 1.5))}>·</span>
             <span>{order.shippingMethod}</span>
           </p>
         </div>
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'xs' }), 'shrink-0')}>
+      <div
+        className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 'xs' }), cm.flexShrink(0))}
+      >
         <OrderStatusBadge status={order.status} />
-        <span className={cm.cn('text-[10px] uppercase tracking-wider text-on-surface-variant')}>
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {formatRelative(order.createdAt)}
         </span>
       </div>
@@ -170,7 +199,7 @@ export function OrderRow({ order, showLink = true }: OrderRowProps) {
   )
 
   return showLink ? (
-    <Link to={href} className={cm.cn('block')}>
+    <Link to={href} className={cm.cn(cm.display('block'))}>
       {Inner}
     </Link>
   ) : (

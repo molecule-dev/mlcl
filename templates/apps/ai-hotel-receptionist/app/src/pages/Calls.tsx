@@ -25,17 +25,45 @@ interface CallRow {
  * informational outcomes stay neutral surface.
  */
 function outcomeChipClass(outcome: string): string {
+  const cm = getClassMap()
   if (outcome === 'booked') {
-    return 'bg-secondary/10 border border-secondary/30 text-secondary'
+    return cm.cn(
+      cm.bgColor('secondary', 10),
+      cm.borderWidth(),
+      cm.borderColor('secondary', undefined, 30),
+      cm.textColor('secondary'),
+    )
   }
   if (outcome === 'in progress') {
-    return 'bg-tertiary-fixed/40 border border-tertiary-fixed text-on-tertiary-fixed-variant'
+    return cm.cn(
+      cm.bgColor('tertiary-fixed', 40),
+      cm.borderWidth(),
+      cm.borderColor('tertiary-fixed'),
+      cm.textColor('on-tertiary-fixed-variant'),
+    )
   }
-  return 'bg-surface-container border border-outline-variant text-on-surface'
+  return cm.cn(
+    cm.bgColor('surface-container'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.textColor('on-surface'),
+  )
 }
 
 /** Decorative live-waveform heights (design's gold call-card bars). */
-const WAVE_HEIGHTS = ['h-2', 'h-3', 'h-4', 'h-3', 'h-5', 'h-4', 'h-2', 'h-4', 'h-3', 'h-4', 'h-2']
+const WAVE_HEIGHTS = [
+  () => getClassMap().h(2),
+  () => getClassMap().h(3),
+  () => getClassMap().h(4),
+  () => getClassMap().h(3),
+  () => getClassMap().h(5),
+  () => getClassMap().h(4),
+  () => getClassMap().h(2),
+  () => getClassMap().h(4),
+  () => getClassMap().h(3),
+  () => getClassMap().h(4),
+  () => getClassMap().h(2),
+] as const
 const WAVE_VARIANTS = ['', 'sb-wave-bar-2', 'sb-wave-bar-3', 'sb-wave-bar-4']
 
 export function Calls() {
@@ -102,7 +130,9 @@ export function Calls() {
       <div
         className={cm.cn(
           cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }),
-          'border-b border-outline-variant/60 pb-6',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('pb', 6),
         )}
       >
         <div>
@@ -111,25 +141,46 @@ export function Calls() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>{t('calls.eyebrow', {}, { defaultValue: 'Switchboard autonomous ledger' })}</span>
-            <span className="sb-icon flex h-3 w-3 items-center justify-center" aria-hidden="true">
+            <span
+              className={cm.cn(
+                'sb-icon',
+                cm.display('flex'),
+                cm.h(3),
+                cm.w(3),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
+              aria-hidden="true"
+            >
               <span className="material-symbols-outlined">chevron_right</span>
             </span>
-            <span className="text-secondary">
+            <span className={cm.textColor('secondary')}>
               {t('calls.eyebrowAudit', {}, { defaultValue: 'Telephony audit' })}
             </span>
           </p>
           <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md', wrap: 'wrap' }))}>
             <h1
-              className={cm.cn('sb-serif mt-1 text-3xl font-normal tracking-tight text-primary')}
+              className={cm.cn(
+                'sb-serif',
+                cm.sp('mt', 1),
+                cm.textSize('3xl'),
+                cm.fontWeight('normal'),
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
+              )}
               data-mol-id="calls-heading"
             >
               {t('calls.heading', {}, { defaultValue: 'Calls' })}
             </h1>
-            <span className={cm.cn(cm.textSize('sm'), 'italic text-on-surface-variant')}>
+            <span
+              className={cm.cn(cm.textSize('sm'), cm.italic, cm.textColor('on-surface-variant'))}
+            >
               {t(
                 'calls.tagline',
                 {},
@@ -147,10 +198,26 @@ export function Calls() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-lg border border-secondary/40 bg-secondary/10 text-secondary hover:bg-secondary/20 transition-colors',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('secondary', undefined, 40),
+            cm.bgColor('secondary', 10),
+            cm.textColor('secondary'),
+            cm.when({ on: 'hover' }).bgColor('secondary', 20),
+            cm.transition('colors'),
           )}
         >
-          <span className="sb-icon flex h-4 w-4 items-center justify-center" aria-hidden="true">
+          <span
+            className={cm.cn(
+              'sb-icon',
+              cm.display('flex'),
+              cm.h(4),
+              cm.w(4),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+            )}
+            aria-hidden="true"
+          >
             <span className="material-symbols-outlined">phone_in_talk</span>
           </span>
           <span>{t('calls.openSimulator', {}, { defaultValue: 'Simulate a call' })}</span>
@@ -164,7 +231,11 @@ export function Calls() {
             cm.sp('mt', 4),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-lg bg-error/10 text-error border border-error/30',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -174,26 +245,62 @@ export function Calls() {
       {/* Telephony KPI strip — the design's three bento cards, fed by the
           fetched ledger (volume, resolution, language distribution). */}
       {calls !== null && calls.length > 0 ? (
-        <div className={cm.cn(cm.sp('mt', 6), 'grid grid-cols-1 sm:grid-cols-3 gap-4')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 6),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.gap(4),
+          )}
+        >
           <div
             data-mol-id="calls-kpi-volume"
-            className="sb-card-shadow rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-4"
+            className={cm.cn(
+              'sb-card-shadow',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
+              cm.sp('p', 4),
+            )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.textSize('xs'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span className={cm.fontWeight('semibold')}>
                 {t('calls.kpiVolume', {}, { defaultValue: 'Total inbound volume' })}
               </span>
-              <span className="sb-icon flex h-4 w-4 items-center justify-center" aria-hidden="true">
+              <span
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(4),
+                  cm.w(4),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
+                aria-hidden="true"
+              >
                 <span className="material-symbols-outlined">phone_callback</span>
               </span>
             </div>
-            <p className="sb-serif mt-2 text-2xl font-medium tracking-tight text-primary">
+            <p
+              className={cm.cn(
+                'sb-serif',
+                cm.sp('mt', 2),
+                cm.textSize('2xl'),
+                cm.fontWeight('medium'),
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
+              )}
+            >
               {t(
                 'calls.kpiVolumeValue',
                 { count: kpis.total },
@@ -203,23 +310,51 @@ export function Calls() {
           </div>
           <div
             data-mol-id="calls-kpi-resolution"
-            className="sb-card-shadow rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-4"
+            className={cm.cn(
+              'sb-card-shadow',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
+              cm.sp('p', 4),
+            )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.textSize('xs'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span className={cm.fontWeight('semibold')}>
                 {t('calls.kpiResolution', {}, { defaultValue: 'Ledger resolution' })}
               </span>
-              <span className="sb-icon flex h-4 w-4 items-center justify-center" aria-hidden="true">
+              <span
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(4),
+                  cm.w(4),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
+                aria-hidden="true"
+              >
                 <span className="material-symbols-outlined">smart_toy</span>
               </span>
             </div>
-            <p className="sb-serif mt-2 text-2xl font-medium tracking-tight text-primary">
+            <p
+              className={cm.cn(
+                'sb-serif',
+                cm.sp('mt', 2),
+                cm.textSize('2xl'),
+                cm.fontWeight('medium'),
+                cm.letterSpacing('tight'),
+                cm.textColor('primary'),
+              )}
+            >
               {kpis.booked > 0
                 ? t(
                     'calls.kpiResolutionBooked',
@@ -228,7 +363,13 @@ export function Calls() {
                   )
                 : t('calls.kpiResolutionOpen', {}, { defaultValue: 'No bookings yet' })}
             </p>
-            <p className={cm.cn(cm.sp('mt', 1), cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'calls.kpiResolutionMeta',
                 { info: kpis.total - kpis.booked - kpis.inProgress, live: kpis.inProgress },
@@ -238,19 +379,38 @@ export function Calls() {
           </div>
           <div
             data-mol-id="calls-kpi-languages"
-            className="sb-card-shadow rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-4"
+            className={cm.cn(
+              'sb-card-shadow',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
+              cm.sp('p', 4),
+            )}
           >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.textSize('xs'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <span className={cm.fontWeight('semibold')}>
                 {t('calls.kpiLanguages', {}, { defaultValue: 'Multilingual distribution' })}
               </span>
-              <span className="sb-icon flex h-4 w-4 items-center justify-center" aria-hidden="true">
+              <span
+                className={cm.cn(
+                  'sb-icon',
+                  cm.display('flex'),
+                  cm.h(4),
+                  cm.w(4),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
+                aria-hidden="true"
+              >
                 <span className="material-symbols-outlined">translate</span>
               </span>
             </div>
@@ -263,7 +423,12 @@ export function Calls() {
             <div
               className={cm.cn(
                 cm.sp('mt', 2),
-                'flex h-1.5 w-full overflow-hidden rounded-full bg-surface-variant',
+                cm.display('flex'),
+                cm.h(1.5),
+                cm.w('full'),
+                cm.overflow('hidden'),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-variant'),
                 cm.flex({ gap: 'xs' }),
               )}
               aria-hidden="true"
@@ -273,10 +438,10 @@ export function Calls() {
                   key={lang}
                   className={
                     i === 0
-                      ? 'h-full rounded-full bg-primary'
+                      ? cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.bgColor('primary'))
                       : i === 1
-                        ? 'h-full rounded-full bg-secondary'
-                        : 'h-full rounded-full bg-outline'
+                        ? cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.bgColor('secondary'))
+                        : cm.cn(cm.h('full'), cm.cornerRadius('full'), cm.bgColor('outline'))
                   }
                   style={{ width: Math.round((n / Math.max(1, kpis.total)) * 100) + '%' }}
                 />
@@ -292,7 +457,11 @@ export function Calls() {
           className={cm.cn(
             cm.sp('mt', 6),
             cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
-            'rounded-lg border border-outline-variant/60 bg-surface-container-lowest p-3',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('p', 3),
           )}
         >
           <button
@@ -307,13 +476,19 @@ export function Calls() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'rounded-full bg-primary text-on-primary',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
                   )
                 : cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded-full bg-surface-container text-on-surface hover:bg-surface-variant transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                    cm.transition('colors'),
                   )
             }
           >
@@ -338,19 +513,33 @@ export function Calls() {
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
                       cm.flex({ align: 'center', gap: 'xs' }),
-                      'rounded-full bg-primary text-on-primary',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
                     )
                   : cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.flex({ align: 'center', gap: 'xs' }),
-                      'rounded-full bg-surface-container text-on-surface hover:bg-surface-variant transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                      cm.transition('colors'),
                     )
               }
             >
               {outcome === 'in progress' ? (
-                <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+                <span
+                  className={cm.cn(
+                    cm.h(1.5),
+                    cm.w(1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('success'),
+                  )}
+                  aria-hidden="true"
+                />
               ) : null}
               <span>
                 {t('callOutcome.' + outcome, {}, { defaultValue: outcome })} ({n})
@@ -365,7 +554,7 @@ export function Calls() {
         className={cm.cn(
           cm.sp('mt', 6),
           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-          'px-1',
+          cm.sp('px', 1),
         )}
       >
         <p
@@ -373,7 +562,9 @@ export function Calls() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>{t('calls.streamLabel', {}, { defaultValue: 'Synchronized inbound stream' })}</span>
@@ -382,7 +573,12 @@ export function Calls() {
               className={cm.cn(
                 cm.sp('px', 2),
                 cm.sp('py', 1),
-                'rounded bg-tertiary-fixed text-on-tertiary-fixed text-[10px] font-bold tracking-wide',
+                cm.cornerRadius('default'),
+                cm.bgColor('tertiary-fixed'),
+                cm.textColor('on-tertiary-fixed'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('wide'),
               )}
             >
               {t('calls.liveFeed', {}, { defaultValue: 'LIVE TELEPHONY FEED' })}
@@ -390,7 +586,7 @@ export function Calls() {
           ) : null}
         </p>
         {calls !== null ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'calls.showingOf',
               { shown: visibleCalls.length, total: calls.length },
@@ -402,7 +598,7 @@ export function Calls() {
 
       <ul className={cm.cn(cm.sp('mt', 3), cm.flex({ direction: 'col', gap: 'sm' }))}>
         {calls === null ? (
-          <li data-mol-id="calls-loading" className="text-on-surface-variant">
+          <li data-mol-id="calls-loading" className={cm.textColor('on-surface-variant')}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </li>
         ) : visibleCalls.length === 0 ? (
@@ -410,7 +606,11 @@ export function Calls() {
             data-mol-id="calls-empty"
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 60),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {calls.length === 0
@@ -432,7 +632,14 @@ export function Calls() {
                   data-mol-id={'call-row-' + call.id}
                   className={cm.cn(
                     cm.sp('p', 5),
-                    'block rounded-lg border border-outline-variant/60 bg-surface-container-lowest hover:border-outline sb-card-shadow transition-colors',
+                    cm.display('block'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 60),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.when({ on: 'hover' }).borderColor('outline'),
+                    'sb-card-shadow',
+                    cm.transition('colors'),
                   )}
                 >
                   <div
@@ -442,7 +649,7 @@ export function Calls() {
                   >
                     <div className={cm.flex({ direction: 'col', gap: 'xs' })}>
                       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
-                        <span className={cm.cn(cm.fontWeight('bold'), 'text-primary')}>
+                        <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}>
                           {call.voice_agent_name ??
                             t('common.voiceAgent', {}, { defaultValue: 'Voice agent' })}
                         </span>
@@ -452,7 +659,12 @@ export function Calls() {
                               cm.sp('px', 2),
                               cm.sp('py', 1),
                               cm.textSize('xs'),
-                              'rounded border border-outline-variant/60 bg-surface-container-low font-mono text-primary',
+                              cm.cornerRadius('default'),
+                              cm.borderWidth(),
+                              cm.borderColor('outline-variant', undefined, 60),
+                              cm.bgColor('surface-container-low'),
+                              cm.fontFamily('mono'),
+                              cm.textColor('primary'),
                             )}
                           >
                             {call.detected_language.toUpperCase()}
@@ -466,31 +678,43 @@ export function Calls() {
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
                             cm.flex({ align: 'center', gap: 'xs' }),
-                            'rounded',
+                            cm.cornerRadius('default'),
                             outcomeChipClass(outcome),
                           )}
                         >
                           {outcome === 'in progress' ? (
                             <span
-                              className="h-1.5 w-1.5 rounded-full bg-success"
+                              className={cm.cn(
+                                cm.h(1.5),
+                                cm.w(1.5),
+                                cm.cornerRadius('full'),
+                                cm.bgColor('success'),
+                              )}
                               aria-hidden="true"
                             />
                           ) : null}
-                          <span className="uppercase tracking-wider">{outcome}</span>
+                          <span
+                            className={cm.cn(
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('wider'),
+                            )}
+                          >
+                            {outcome}
+                          </span>
                         </span>
                       </div>
                       <div
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
                           cm.textSize('sm'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
-                        <span className="font-mono text-primary">
+                        <span className={cm.cn(cm.fontFamily('mono'), cm.textColor('primary'))}>
                           {languageLabel(call.detected_language)}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono">{formatTime(call.started_at)}</span>
+                        <span className={cm.fontFamily('mono')}>{formatTime(call.started_at)}</span>
                         <span aria-hidden="true">·</span>
                         <span>
                           {t(
@@ -507,7 +731,12 @@ export function Calls() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'xs' }),
                           cm.sp('px', 2),
-                          'h-6 items-center rounded border border-outline-variant/40 bg-surface-container-low',
+                          cm.h(6),
+                          cm.alignItems('center'),
+                          cm.cornerRadius('default'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.bgColor('surface-container-low'),
                         )}
                         aria-hidden="true"
                       >
@@ -515,14 +744,22 @@ export function Calls() {
                           <span
                             key={i}
                             className={cm.cn(
-                              'w-1 rounded-full bg-secondary',
-                              h,
+                              cm.w(1),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('secondary'),
+                              h(),
                               WAVE_VARIANTS[i % WAVE_VARIANTS.length],
                             )}
                           />
                         ))}
                       </div>
-                      <span className="font-mono text-xs text-on-surface-variant">
+                      <span
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {formatDuration(call.duration_seconds)}
                       </span>
                     </div>
@@ -534,10 +771,14 @@ export function Calls() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'rounded-lg border border-outline-variant/50 bg-surface-bright text-on-surface',
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 50),
+                        cm.bgColor('surface-bright'),
+                        cm.textColor('on-surface'),
                       )}
                     >
-                      <span className={cm.cn(cm.fontWeight('semibold'), 'text-primary')}>
+                      <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('primary'))}>
                         {t('calls.summaryLabel', {}, { defaultValue: 'Summary:' })}
                       </span>{' '}
                       {call.summary}

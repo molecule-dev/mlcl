@@ -34,10 +34,18 @@ export function LessonRow(props: LessonRowProps) {
   const cm = getClassMap()
   const { t } = useTranslation()
   const base = props.active
-    ? 'bg-primary-fixed border-l-[3px] border-primary text-on-primary-fixed'
+    ? cm.cn(
+        cm.bgColor('primary-fixed'),
+        cm.borderWidth({ px: 3 }, 'left'),
+        cm.borderColor('primary'),
+        cm.textColor('on-primary-fixed'),
+      )
     : props.completed
-      ? 'text-on-surface-variant hover:bg-surface-container-low'
-      : 'text-on-surface hover:bg-surface-container-low'
+      ? cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        )
+      : cm.cn(cm.textColor('on-surface'), cm.when({ on: 'hover' }).bgColor('surface-container-low'))
   return (
     <Link
       to={`/lesson/${props.lessonId}`}
@@ -46,28 +54,32 @@ export function LessonRow(props: LessonRowProps) {
         cm.flex({ align: 'center', gap: 3 }),
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'transition-colors',
+        cm.transition('colors'),
         base,
       )}
       aria-current={props.active ? 'page' : undefined}
     >
       <span
         className={cm.cn(
-          'material-symbols-outlined text-[18px]',
-          props.active ? 'text-primary' : 'text-on-surface-variant',
+          cm.iconGlyphFont,
+          cm.textSize({ px: 18 }),
+          props.active ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
         )}
         style={{ fontVariationSettings: props.completed ? "'FILL' 1" : "'FILL' 0" }}
         aria-hidden="true"
       >
         {props.completed ? 'check_circle' : kindIcon[props.kind]}
       </span>
-      <div className={cm.cn('flex-1 min-w-0')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <p
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight(props.active ? 'bold' : 'medium'),
-            'leading-tight truncate',
-            props.completed && !props.active && 'line-through opacity-70',
+            cm.lineHeight('tight'),
+            cm.textTruncate,
+            props.completed &&
+              !props.active &&
+              cm.cn(cm.textDecoration('line-through'), cm.opacity(70)),
           )}
         >
           {t(
@@ -80,7 +92,9 @@ export function LessonRow(props: LessonRowProps) {
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant tabular-nums whitespace-nowrap',
+          cm.textColor('on-surface-variant'),
+          cm.tabularNumbers,
+          cm.whiteSpace('nowrap'),
         )}
       >
         {props.durationLabel}

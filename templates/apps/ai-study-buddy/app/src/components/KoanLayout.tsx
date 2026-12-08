@@ -82,7 +82,7 @@ function MobileDrawerNav({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
 
   return (
     <div
-      className={cm.cn('fixed inset-0 z-50')}
+      className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50))}
       data-mol-id="mobile-drawer"
       role="dialog"
       aria-modal="true"
@@ -92,13 +92,30 @@ function MobileDrawerNav({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
       <button
         type="button"
         aria-label={t('koanLayout.closeMenu', {}, { defaultValue: 'Close menu' })}
-        className={cm.cn('absolute inset-0 h-full w-full cursor-default bg-black/50')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.h('full'),
+          cm.w('full'),
+          cm.cursor('default'),
+          cm.bgColor('black', 50),
+        )}
         onClick={onClose}
       />
       <div
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'absolute top-0 bottom-0 left-0 w-72 max-w-[85vw] overflow-y-auto border-r border-outline-variant bg-surface shadow-xl',
+          cm.position('absolute'),
+          cm.offset('top', 0),
+          cm.offset('bottom', 0),
+          cm.offset('left', 0),
+          cm.w(72),
+          cm.maxW({ vw: 85 }),
+          cm.overflow('auto', 'y'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
+          cm.shadow('xl'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('p', 4))}>
@@ -109,7 +126,11 @@ function MobileDrawerNav({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
             aria-label={t('koanLayout.closeMenu', {}, { defaultValue: 'Close menu' })}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-11 w-11 rounded-full transition-colors hover:bg-surface-container',
+              cm.h(11),
+              cm.w(11),
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
             data-mol-id="mobile-drawer-close"
           >
@@ -135,10 +156,20 @@ function MobileDrawerNav({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 3),
-                  'min-h-[44px] rounded-xl text-sm transition-colors',
+                  cm.minH({ px: 44 }),
+                  cm.cornerRadius('xl'),
+                  cm.textSize('sm'),
+                  cm.transition('colors'),
                   isActive
-                    ? 'bg-primary-container font-semibold text-on-primary-container'
-                    : 'text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(
+                        cm.bgColor('primary-container'),
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-primary-container'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {item.icon ? (
@@ -171,7 +202,14 @@ function MobileTopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 3),
-        'sticky top-0 z-40 h-14 border-b border-outline-variant bg-surface/95 backdrop-blur',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.h(14),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface', 95),
+        cm.backdropBlur(),
       )}
       data-mol-id="mobile-topbar"
     >
@@ -184,7 +222,13 @@ function MobileTopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
         data-mol-id="mobile-menu-btn"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          '-ml-2 h-11 w-11 shrink-0 rounded-full transition-colors hover:bg-surface-container',
+          cm.sp('ml', -2),
+          cm.h(11),
+          cm.w(11),
+          cm.flexShrink(0),
+          cm.cornerRadius('full'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
         )}
       >
         <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -196,12 +240,15 @@ function MobileTopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
         className={cm.cn(
           cm.textSize('lg'),
           cm.fontWeight('bold'),
-          'min-w-0 shrink-0 truncate tracking-tight',
+          cm.minW(0),
+          cm.flexShrink(0),
+          cm.textTruncate,
+          cm.letterSpacing('tight'),
         )}
       >
         <BrandWordmark as="span" size="sm" />
       </Link>
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'shrink-0 gap-1')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.flexShrink(0), cm.gap(1))}>
         <ThemeToggle />
       </div>
     </header>
@@ -240,7 +287,13 @@ export function KoanLayout() {
 
   if (isMobile) {
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-h-screen bg-background')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col' }),
+          cm.minH('screen'),
+          cm.bgColor('background'),
+        )}
+      >
         <MobileTopBar onOpenMenu={() => setDrawerOpen(true)} />
         {drawerOpen ? <MobileDrawerNav isOpen onClose={() => setDrawerOpen(false)} /> : null}
         <main className={cm.flex1}>
@@ -265,16 +318,32 @@ export function KoanLayout() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('koanLayout.theme', {}, { defaultValue: 'Theme' })}
             </span>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
-          <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+          <div
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
+            )}
+          >
             <UserMenu />
           </div>
         </div>

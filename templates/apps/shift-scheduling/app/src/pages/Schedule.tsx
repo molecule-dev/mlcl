@@ -242,11 +242,25 @@ export function Schedule() {
   }
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.stack(6))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.stack(6),
+      )}
+    >
       <header className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
-            className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+            )}
           >
             {t('schedule.eyebrow', {}, { defaultValue: 'Roster' })}
           </p>
@@ -254,12 +268,20 @@ export function Schedule() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('schedule.heading', {}, { defaultValue: 'Weekly schedule' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.sp('mt', 1),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t(
               'schedule.subheading',
               {},
@@ -277,10 +299,19 @@ export function Schedule() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               {composing ? 'close' : 'add'}
             </span>
             {composing
@@ -297,18 +328,35 @@ export function Schedule() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-xl border transition-all disabled:opacity-50',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
               allPublished
-                ? 'border-outline-variant/30 text-on-surface-variant hover:bg-surface-container-low'
-                : 'bg-[color:var(--color-published)] text-white border-transparent shadow-md hover:opacity-90',
+                ? cm.cn(
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  )
+                : cm.cn(
+                    cm.bgColor({ var: '--color-published' }),
+                    cm.textColor('white'),
+                    cm.borderColor('transparent'),
+                    cm.shadow('md'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                  ),
             )}
           >
             {/* 'unpublish' is not in the shared icon-font subset (renders as
                 literal text) — reuse the proven 'publish' glyph, flipped. */}
             <span
               className={cm.cn(
-                'material-symbols-outlined text-[18px]',
-                allPublished ? 'rotate-180' : '',
+                cm.iconGlyphFont,
+                cm.textSize({ px: 18 }),
+                allPublished ? cm.rotate(180) : '',
               )}
               aria-hidden="true"
             >
@@ -326,17 +374,32 @@ export function Schedule() {
           data-mol-id="schedule-compose"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('schedule.compose.heading', {}, { defaultValue: 'New shift' })}
           </h2>
           <div className={cm.cn(cm.sp('mt', 4), cm.grid({ cols: 5, gap: 'md' }))}>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('schedule.compose.assignee', {}, { defaultValue: 'Assign to' })}
@@ -347,7 +410,15 @@ export function Schedule() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 <option value="">
@@ -363,7 +434,11 @@ export function Schedule() {
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.role', {}, { defaultValue: 'Role' })}
@@ -376,7 +451,15 @@ export function Schedule() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
               <datalist id="schedule-roles">
@@ -389,7 +472,11 @@ export function Schedule() {
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('form.date', {}, { defaultValue: 'Date' })}
@@ -403,14 +490,26 @@ export function Schedule() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('schedule.compose.start', {}, { defaultValue: 'Starts' })}
@@ -422,14 +521,26 @@ export function Schedule() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
             <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('schedule.compose.end', {}, { defaultValue: 'Ends' })}
@@ -441,14 +552,26 @@ export function Schedule() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
-            <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'col-span-5')}>
+            <label className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.columnSpan(5))}>
               <span
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('schedule.compose.notes', {}, { defaultValue: 'Notes (optional)' })}
@@ -460,7 +583,15 @@ export function Schedule() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'rounded-xl border border-outline-variant/30 bg-surface-container-low focus:border-primary outline-none text-sm font-medium text-on-surface',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.bgColor('surface-container-low'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
@@ -468,7 +599,12 @@ export function Schedule() {
           {submitError ? (
             <p
               data-mol-id="schedule-compose-error"
-              className={cm.cn(cm.sp('mt', 3), 'text-error text-sm font-semibold')}
+              className={cm.cn(
+                cm.sp('mt', 3),
+                cm.textColor('error'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+              )}
             >
               {submitError}
             </p>
@@ -483,7 +619,14 @@ export function Schedule() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity disabled:opacity-50',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {submitting
@@ -497,7 +640,11 @@ export function Schedule() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
         )}
       >
         <header
@@ -515,7 +662,14 @@ export function Schedule() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant/30 text-on-surface-variant hover:bg-surface-container-low transition-colors material-symbols-outlined text-[20px]',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
               )}
             >
               chevron_left
@@ -524,7 +678,11 @@ export function Schedule() {
               data-mol-id="schedule-week-label"
               className={cm.cn(
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface tabular-nums px-2',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
+                cm.sp('px', 2),
               )}
             >
               {t('schedule.weekRange', label, { defaultValue: '{{start}} – {{end}}' })}
@@ -537,7 +695,14 @@ export function Schedule() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant/30 text-on-surface-variant hover:bg-surface-container-low transition-colors material-symbols-outlined text-[20px]',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.iconGlyphFont,
+                cm.textSize({ px: 20 }),
               )}
             >
               chevron_right
@@ -552,7 +717,13 @@ export function Schedule() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors uppercase tracking-widest',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('schedule.thisWeek', {}, { defaultValue: 'Today' })}
@@ -565,10 +736,18 @@ export function Schedule() {
                 cm.sp('py', 1),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full uppercase tracking-wider',
+                cm.cornerRadius('full'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
                 allPublished
-                  ? 'bg-[color:var(--color-published-bg)] text-[color:var(--color-published)]'
-                  : 'bg-[color:var(--color-draft-bg)] text-[color:var(--color-draft)]',
+                  ? cm.cn(
+                      cm.bgColor({ var: '--color-published-bg' }),
+                      cm.textColor({ var: '--color-published' }),
+                    )
+                  : cm.cn(
+                      cm.bgColor({ var: '--color-draft-bg' }),
+                      cm.textColor({ var: '--color-draft' }),
+                    ),
               )}
               data-mol-id="schedule-publish-state"
             >
@@ -580,7 +759,13 @@ export function Schedule() {
                     { defaultValue: 'Draft · {{count}} unpublished' },
                   )}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'schedule.shiftCount',
                 { count: shifts.length },
@@ -591,15 +776,15 @@ export function Schedule() {
         </header>
 
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
           <LoadErrorBanner message={error} onRetry={refresh} />
         ) : (
-          <div className={cm.cn('overflow-x-auto')}>
+          <div className={cm.cn(cm.overflow('auto', 'x'))}>
             <table
-              className={cm.cn('w-full min-w-[900px] border-separate')}
+              className={cm.cn(cm.w('full'), cm.minW({ px: 900 }), cm.tableBorders('separate'))}
               style={{ borderSpacing: '0 2px' }}
             >
               <thead>
@@ -609,7 +794,13 @@ export function Schedule() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'text-left text-[10px] font-black uppercase tracking-widest text-on-surface-variant w-44',
+                      cm.textAlign('left'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.w(44),
                     )}
                   >
                     {t('schedule.staffColumn', {}, { defaultValue: 'Staff' })}
@@ -621,11 +812,16 @@ export function Schedule() {
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 2),
-                        'text-left text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textAlign('left'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(`schedule.weekday.${DAY_KEYS[i]}`, {}, { defaultValue: DAY_LABELS[i] })}{' '}
-                      <span className="tabular-nums font-semibold">
+                      <span className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
                         {new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, {
                           day: 'numeric',
                           timeZone: 'UTC',
@@ -639,24 +835,36 @@ export function Schedule() {
                 {rows.map((row) => (
                   <tr
                     key={row.key}
-                    className={cm.cn(row.id == null ? 'bg-surface-container-low/60' : '')}
+                    className={cm.cn(row.id == null ? cm.bgColor('surface-container-low', 60) : '')}
                   >
                     <th
                       scope="row"
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 2),
-                        'text-left align-middle rounded-l-xl',
-                        row.id == null ? 'bg-primary/5' : '',
+                        cm.textAlign('left'),
+                        cm.verticalAlign('middle'),
+                        cm.cornerRadius('xl', 'left'),
+                        row.id == null ? cm.bgColor('primary', 5) : '',
                       )}
                     >
                       <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                         <span
                           className={cm.cn(
-                            'grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold',
+                            cm.display('grid'),
+                            cm.h(8),
+                            cm.w(8),
+                            cm.flexShrink(0),
+                            cm.placeItems('center'),
+                            cm.cornerRadius('full'),
+                            cm.textSize('xs'),
+                            cm.fontWeight('bold'),
                             row.id == null
-                              ? 'bg-primary/10 text-primary-dark'
-                              : 'bg-surface-container-low text-on-surface-variant',
+                              ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary-dark'))
+                              : cm.cn(
+                                  cm.bgColor('surface-container-low'),
+                                  cm.textColor('on-surface-variant'),
+                                ),
                           )}
                         >
                           {row.initial}
@@ -665,7 +873,9 @@ export function Schedule() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            row.id == null ? 'text-primary-dark' : 'text-on-surface',
+                            row.id == null
+                              ? cm.textColor('primary-dark')
+                              : cm.textColor('on-surface'),
                           )}
                         >
                           {row.name}
@@ -682,7 +892,8 @@ export function Schedule() {
                           className={cm.cn(
                             cm.sp('px', 1),
                             cm.sp('py', 1),
-                            'align-top rounded-r-xl',
+                            cm.verticalAlign('top'),
+                            cm.cornerRadius('xl', 'right'),
                           )}
                         >
                           <div className={cm.cn(cm.stack(1))}>
@@ -695,18 +906,29 @@ export function Schedule() {
                                 className={cm.cn(
                                   cm.sp('px', 2),
                                   cm.sp('py', 2),
-                                  'block rounded-lg text-[11px] font-bold tracking-tight truncate',
+                                  cm.display('block'),
+                                  cm.cornerRadius('lg'),
+                                  cm.textSize({ px: 11 }),
+                                  cm.fontWeight('bold'),
+                                  cm.letterSpacing('tight'),
+                                  cm.textTruncate,
                                   s.is_open
-                                    ? 'border border-dashed border-outline-variant/60 text-on-surface-variant bg-surface-container-lowest'
-                                    : 'text-on-primary',
-                                  !s.published ? 'opacity-60' : '',
+                                    ? cm.cn(
+                                        cm.borderWidth(),
+                                        cm.borderStyle('dashed'),
+                                        cm.borderColor('outline-variant', undefined, 60),
+                                        cm.textColor('on-surface-variant'),
+                                        cm.bgColor('surface-container-lowest'),
+                                      )
+                                    : cm.textColor('on-primary'),
+                                  !s.published ? cm.opacity(60) : '',
                                 )}
                                 style={
                                   s.is_open ? undefined : { backgroundColor: roleColor(s.role) }
                                 }
                               >
                                 {s.availability_warning ? (
-                                  <span aria-hidden="true" className="mr-1">
+                                  <span aria-hidden="true" className={cm.sp('mr', 1)}>
                                     ⚠
                                   </span>
                                 ) : null}

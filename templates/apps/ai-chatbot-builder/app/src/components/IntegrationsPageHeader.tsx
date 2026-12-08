@@ -12,7 +12,9 @@ function IntegrationsPageHeader({ search, onSearchChange }: Props) {
     <section
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
-        'md:flex-row md:items-end gap-6',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
+        cm.gap(6),
       )}
       data-mol-id="header-section"
     >
@@ -21,12 +23,15 @@ function IntegrationsPageHeader({ search, onSearchChange }: Props) {
           className={cm.cn(
             cm.textSize('4xl'),
             cm.sp('mb', 3),
-            'font-extrabold font-headline tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('integrationsPageHeader.heading', {}, { defaultValue: 'Connect your workflow' })}
         </h2>
-        <p className={cm.cn('text-on-surface-variant leading-relaxed')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'), cm.lineHeight('relaxed'))}>
           {t(
             'integrationsPageHeader.description',
             {},
@@ -37,16 +42,29 @@ function IntegrationsPageHeader({ search, onSearchChange }: Props) {
           )}
         </p>
       </div>
-      <div className={cm.cn(cm.w('full'), 'relative md:w-80 group')}>
+      <div
+        className={cm.cn(
+          cm.w('full'),
+          cm.position('relative'),
+          cm.when({ from: 'md' }).w(80),
+          'group',
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ align: 'center' }),
-            'absolute inset-y-0 left-4 pointer-events-none',
+            cm.position('absolute'),
+            cm.inset(0, 'y'),
+            cm.offset('left', 4),
+            cm.pointerEvents('none'),
           )}
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-on-surface-variant group-focus-within:text-primary transition-colors',
+              cm.iconGlyphFont,
+              cm.textColor('on-surface-variant'),
+              cm.when({ group: 'focus-within' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             search
@@ -58,7 +76,14 @@ function IntegrationsPageHeader({ search, onSearchChange }: Props) {
             cm.sp('pl', 12),
             cm.sp('pr', 4),
             cm.textSize('sm'),
-            'bg-surface-container-high border-none rounded-2xl py-3.5 focus:ring-4 focus:ring-primary/10 transition-all placeholder:text-on-surface-variant/50',
+            cm.bgColor('surface-container-high'),
+            cm.borderStyle('none'),
+            cm.cornerRadius('2xl'),
+            cm.sp('py', 3.5),
+            cm.when({ on: 'focus' }).ring(4),
+            cm.when({ on: 'focus' }).ringColor('primary', 10),
+            cm.transition('all'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 50),
           )}
           placeholder={t(
             'integrationsPageHeader.searchPlaceholder',

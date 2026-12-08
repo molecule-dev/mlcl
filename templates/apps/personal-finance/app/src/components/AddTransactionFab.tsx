@@ -16,7 +16,13 @@ function AddTransactionFab({ onClick }: AddTransactionFabProps = {}) {
     cm.h(14),
     cm.roundedFull,
     cm.cursorPointer,
-    'bg-primary text-white shadow-2xl shadow-primary/40 hover:scale-110 transition-transform group',
+    cm.bgColor('primary'),
+    cm.textColor('white'),
+    cm.shadow('2xl'),
+    cm.shadowColor('primary', 40),
+    cm.when({ on: 'hover' }).scale(110),
+    cm.transition('transform'),
+    'group',
   )
   const label = (
     <span
@@ -24,14 +30,34 @@ function AddTransactionFab({ onClick }: AddTransactionFabProps = {}) {
         cm.sp('mr', 4),
         cm.sp('px', 3),
         cm.fontWeight('bold'),
-        'absolute right-full py-1.5 bg-inverse-surface text-inverse-on-surface text-[10px] uppercase tracking-widest rounded-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none',
+        cm.position('absolute'),
+        cm.offset('right', 'full'),
+        cm.sp('py', 1.5),
+        cm.bgColor('inverse-surface'),
+        cm.textColor('inverse-on-surface'),
+        cm.textSize({ px: 10 }),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.cornerRadius('md'),
+        cm.opacity(0),
+        cm.when({ group: 'hover' }).opacity(100),
+        cm.transition('opacity'),
+        cm.whiteSpace('nowrap'),
+        cm.pointerEvents('none'),
       )}
     >
       {t('addTransactionFab.tooltip', {}, { defaultValue: 'Quick Add' })}
     </span>
   )
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'fixed bottom-10 right-10')}>
+    <div
+      className={cm.cn(
+        cm.flex({ direction: 'col', gap: 'md' }),
+        cm.position('fixed'),
+        cm.offset('bottom', 10),
+        cm.offset('right', 10),
+      )}
+    >
       {onClick ? (
         <button type="button" className={className} onClick={onClick}>
           <span className={cm.cn('material-symbols-outlined')} data-weight="fill">

@@ -124,16 +124,35 @@ export function Analytics() {
   const isEmpty = data.totalRecordings === 0
 
   return (
-    <div data-mol-id="analytics-page" className={cm.cn(cm.stack(8), cm.maxW('2xl'), 'mx-auto')}>
+    <div
+      data-mol-id="analytics-page"
+      className={cm.cn(cm.stack(8), cm.maxW('2xl'), cm.sp('mx', 'auto'))}
+    >
       <header className={cm.stack(2)}>
         <span
           className={cm.cn(
-            'inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-3 py-1 text-[10px] font-bold uppercase tracking-[0.25em] text-on-surface-variant w-fit',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('px', 3),
+            cm.sp('py', 1),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('on-surface-variant'),
+            cm.w('fit'),
           )}
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-base text-[var(--color-brand-gradient-to)]',
+              cm.iconGlyphFont,
+              cm.textSize('base'),
+              cm.textColor({ var: '--color-brand-gradient-to' }),
             )}
           >
             insights
@@ -143,7 +162,12 @@ export function Analytics() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl md:text-5xl tracking-tight leading-[1.05] font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('analytics.title', {}, { defaultValue: 'How your screencasts travel' })}
@@ -154,7 +178,13 @@ export function Analytics() {
         <p
           data-mol-id="analytics-error"
           role="alert"
-          className={cm.cn('rounded-2xl bg-error-light text-error p-3 text-sm')}
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.sp('p', 3),
+            cm.textSize('sm'),
+          )}
         >
           {error}
         </p>
@@ -168,10 +198,12 @@ export function Analytics() {
         weeklyChangePercent={data.weeklyChangePercent}
       />
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(3))}
+      >
         <KpiCard
           accent="var(--color-brand-gradient-from)"
-          tile="bg-violet-50 text-violet-600"
+          tile={cm.cn(cm.bgColor('violet-50'), cm.textColor('violet-600'))}
           icon="visibility"
           label={t('analytics.kpi.viewsToday', {}, { defaultValue: 'Views today' })}
           value={String(data.viewsToday)}
@@ -179,7 +211,7 @@ export function Analytics() {
         />
         <KpiCard
           accent="var(--color-brand-gradient-to)"
-          tile="bg-cyan-50 text-cyan-600"
+          tile={cm.cn(cm.bgColor('cyan-50'), cm.textColor('cyan-600'))}
           icon="schedule"
           label={t('analytics.kpi.avgWatchTime', {}, { defaultValue: 'Avg watch time' })}
           value={formatDuration(data.avgWatchSeconds)}
@@ -187,7 +219,7 @@ export function Analytics() {
         />
         <KpiCard
           accent="var(--color-emerald-500)"
-          tile="bg-success-light text-success"
+          tile={cm.cn(cm.bgColor('success-light'), cm.textColor('success'))}
           icon="forum"
           label={t('analytics.kpi.commentsThisWeek', {}, { defaultValue: 'Comments this week' })}
           value={String(data.commentsThisWeek)}
@@ -200,19 +232,26 @@ export function Analytics() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(4),
-          'rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-sm uppercase tracking-widest text-on-surface-variant',
+              cm.textSize('sm'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('analytics.heatmap.title', {}, { defaultValue: 'Viewer attention heatmap' })}
           </h2>
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'analytics.heatmap.subtitle',
               {},
@@ -220,14 +259,19 @@ export function Analytics() {
             )}
           </span>
         </header>
-        <div className={cm.cn(cm.flex({ align: 'end', gap: 1 }), 'h-32')}>
+        <div className={cm.cn(cm.flex({ align: 'end', gap: 1 }), cm.h(32))}>
           {data.heatmap.map((v, i) => {
             const heightPct = Math.max(8, (v / heatmapMax) * 100)
             return (
               <div
                 key={i}
                 className={cm.cn(
-                  'flex-1 rounded-t-md bg-gradient-to-t from-[var(--color-brand-gradient-from)]/40 via-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)]',
+                  cm.flexFactor(1),
+                  cm.cornerRadius('md', 'top'),
+                  cm.gradientDirection('t'),
+                  cm.gradientFrom({ var: '--color-brand-gradient-from' }, 40),
+                  cm.gradientVia({ var: '--color-brand-gradient-from' }),
+                  cm.gradientTo({ var: '--color-brand-gradient-to' }),
                 )}
                 style={{ height: `${heightPct}%` }}
                 aria-label={t(
@@ -243,7 +287,9 @@ export function Analytics() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.textSize('xs'),
-            'text-on-surface-variant font-mono tabular-nums',
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
           )}
         >
           <span>0%</span>
@@ -254,19 +300,28 @@ export function Analytics() {
         </div>
       </section>
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-2')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(2))}
+      >
         <div
           data-mol-id="analytics-top"
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(3),
-            'rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
         >
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-sm uppercase tracking-widest text-on-surface-variant',
+              cm.textSize('sm'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('analytics.top.title', {}, { defaultValue: 'Top recordings' })}
@@ -284,7 +339,9 @@ export function Analytics() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 3 }),
                     cm.sp('py', 2),
-                    'border-b border-outline-variant/40 last:border-b-0',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
                   )}
                 >
                   <div
@@ -293,22 +350,30 @@ export function Analytics() {
                       cm.w(8),
                       cm.h(8),
                       cm.fontWeight('bold'),
-                      'rounded-lg bg-gradient-to-br from-[var(--color-brand-gradient-from)]/15 to-[var(--color-brand-gradient-to)]/15 text-[var(--color-brand-gradient-from)] text-sm font-mono shrink-0',
+                      cm.cornerRadius('lg'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom({ var: '--color-brand-gradient-from' }, 15),
+                      cm.gradientTo({ var: '--color-brand-gradient-to' }, 15),
+                      cm.textColor({ var: '--color-brand-gradient-from' }),
+                      cm.textSize('sm'),
+                      cm.fontFamily('mono'),
+                      cm.flexShrink(0),
                     )}
                   >
                     {i + 1}
                   </div>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
                     <div
                       className={cm.cn(
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'text-on-surface truncate',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {rec.title}
                     </div>
-                    <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <div className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'analytics.top.viewsAndWatch',
                         { views: rec.views, percent: rec.watchPercent },
@@ -317,11 +382,21 @@ export function Analytics() {
                     </div>
                   </div>
                   <div
-                    className={cm.cn('w-24 h-2 rounded-full bg-surface-container overflow-hidden')}
+                    className={cm.cn(
+                      cm.w(24),
+                      cm.h(2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     <div
                       className={cm.cn(
-                        'h-full rounded-full bg-gradient-to-r from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)]',
+                        cm.h('full'),
+                        cm.cornerRadius('full'),
+                        cm.gradientDirection('r'),
+                        cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+                        cm.gradientTo({ var: '--color-brand-gradient-to' }),
                       )}
                       style={{ width: `${rec.watchPercent}%` }}
                     />
@@ -337,13 +412,20 @@ export function Analytics() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.stack(3),
-            'rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
           )}
         >
           <h2
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-sm uppercase tracking-widest text-on-surface-variant',
+              cm.textSize('sm'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('analytics.recent.title', {}, { defaultValue: 'Recent viewers' })}
@@ -367,7 +449,9 @@ export function Analytics() {
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 3 }),
                       cm.sp('py', 2),
-                      'border-b border-outline-variant/40 last:border-b-0',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                   >
                     <div
@@ -376,7 +460,13 @@ export function Analytics() {
                         cm.w(9),
                         cm.h(9),
                         cm.fontWeight('bold'),
-                        'rounded-full bg-gradient-to-br from-[var(--color-brand-gradient-from)] to-[var(--color-brand-gradient-to)] text-white text-xs shrink-0',
+                        cm.cornerRadius('full'),
+                        cm.gradientDirection('br'),
+                        cm.gradientFrom({ var: '--color-brand-gradient-from' }),
+                        cm.gradientTo({ var: '--color-brand-gradient-to' }),
+                        cm.textColor('white'),
+                        cm.textSize('xs'),
+                        cm.flexShrink(0),
                       )}
                     >
                       {v.name
@@ -387,17 +477,24 @@ export function Analytics() {
                         .slice(0, 2)
                         .toUpperCase()}
                     </div>
-                    <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                    <div className={cm.cn(cm.flex1, cm.minW(0))}>
                       <div
                         className={cm.cn(
                           cm.fontWeight('semibold'),
                           cm.textSize('sm'),
-                          'text-on-surface truncate',
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
                         )}
                       >
                         {v.name}
                       </div>
-                      <div className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                      <div
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                        )}
+                      >
                         {t(
                           'analytics.recent.watching',
                           { title: v.recordingTitle, percent: watchPercent },
@@ -408,7 +505,11 @@ export function Analytics() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'shrink-0 text-on-surface-variant uppercase tracking-widest font-bold',
+                        cm.flexShrink(0),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
                       )}
                     >
                       {formatRelative(v.watchedAt)}
@@ -469,7 +570,11 @@ function KpiCard({
         cm.sp('p', 5),
         cm.stack(2),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-2xl bg-surface-container-lowest shadow-sm hover:-translate-y-0.5 transition-transform',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('transform'),
       )}
       style={{ ['--mol-accent' as string]: accent }}
     >
@@ -479,16 +584,23 @@ function KpiCard({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(10),
             cm.h(10),
-            'rounded-xl',
+            cm.cornerRadius('xl'),
             tile,
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-xl')}>{icon}</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>{icon}</span>
         </div>
         <span className={cm.accentCardLabel({ tone: 'custom' })}>{label}</span>
       </div>
       <div className={cm.cn(cm.flex({ align: 'baseline', justify: 'between', gap: 2 }))}>
-        <span className={cm.cn('text-3xl font-extrabold tracking-tight text-on-surface')}>
+        <span
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {value}
         </span>
       </div>

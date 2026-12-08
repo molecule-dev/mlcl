@@ -45,12 +45,34 @@ const TABS = ['schema', 'sample', 'statistics', 'queries', 'lineage'] as const
 type Tab = (typeof TABS)[number]
 
 const TYPE_COLOR: Record<SchemaField['type'], string> = {
-  string: 'bg-info/15 text-info',
-  integer: 'bg-success/15 text-success',
+  get string() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get integer() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
   float: 'bg-success/15 text-success',
-  boolean: 'bg-warning/15 text-warning',
-  date: 'bg-secondary/15 text-secondary',
-  timestamp: 'bg-secondary/15 text-secondary',
+  get boolean() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get date() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get timestamp() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary'),
+    )
+  },
 }
 
 function fmtBytes(n: number): string {
@@ -122,7 +144,7 @@ export function DatasetDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -134,14 +156,21 @@ export function DatasetDetail() {
     )
   if (!dataset)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {t('datasetDetail.notFound', {}, { defaultValue: 'Dataset not found.' })}
       </div>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
-      <Link to="/datasets" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
+      <Link
+        to="/datasets"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('datasetDetail.back', {}, { defaultValue: 'Datasets' })}
       </Link>
 
@@ -149,9 +178,10 @@ export function DatasetDetail() {
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'uppercase tracking-wide',
-            'text-on-surface-variant',
-            'font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           {dataset.format} · {dataset.id}
@@ -159,7 +189,7 @@ export function DatasetDetail() {
         <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mt', 1))}>
           {dataset.name}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {dataset.description}
         </p>
         <dl className={cm.cn(cm.flex({ gap: 'lg' }), cm.sp('mt', 4), cm.textSize('sm'))}>
@@ -167,13 +197,14 @@ export function DatasetDetail() {
             <dt
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('datasetDetail.rows', {}, { defaultValue: 'Rows' })}
             </dt>
-            <dd className={cm.cn(cm.fontWeight('bold'), 'tabular-nums')}>
+            <dd className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
               {dataset.rows.toLocaleString()}
             </dd>
           </div>
@@ -181,13 +212,14 @@ export function DatasetDetail() {
             <dt
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('datasetDetail.cols', {}, { defaultValue: 'Columns' })}
             </dt>
-            <dd className={cm.cn(cm.fontWeight('bold'), 'tabular-nums')}>
+            <dd className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
               {dataset.schema.length}
             </dd>
           </div>
@@ -195,13 +227,14 @@ export function DatasetDetail() {
             <dt
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('form.size', {}, { defaultValue: 'Size' })}
             </dt>
-            <dd className={cm.cn(cm.fontWeight('bold'), 'tabular-nums')}>
+            <dd className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>
               {fmtBytes(dataset.size_bytes)}
             </dd>
           </div>
@@ -209,8 +242,22 @@ export function DatasetDetail() {
       </header>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8', cm.card(), 'overflow-hidden')}>
-          <nav className={'flex border-b border-outline-variant'} aria-label="Dataset tabs">
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.card(),
+            cm.overflow('hidden'),
+          )}
+        >
+          <nav
+            className={cm.cn(
+              cm.display('flex'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
+            )}
+            aria-label="Dataset tabs"
+          >
             {TABS.map((tk) => (
               <button
                 key={tk}
@@ -221,13 +268,13 @@ export function DatasetDetail() {
                   cm.sp('py', 3),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'border-b-2',
+                  cm.borderWidth(2, 'bottom'),
                   tab === tk
-                    ? cm.cn('border-primary', cm.textPrimary)
+                    ? cm.cn(cm.borderColor('primary'), cm.textPrimary)
                     : cm.cn(
-                        'border-transparent',
-                        'text-on-surface-variant',
-                        'hover:text-on-surface',
+                        cm.borderColor('transparent'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
                       ),
                 )}
               >
@@ -243,35 +290,36 @@ export function DatasetDetail() {
           {tab === 'schema' && (
             // overflow-x-auto: 5 columns don't fit a 390px phone — scroll
             // the table inside the card instead of clipping columns.
-            <div className={'overflow-x-auto'}>
-              <table className={'w-full'}>
+            <div className={cm.overflow('auto', 'x')}>
+              <table className={cm.w('full')}>
                 <thead
                   className={cm.cn(
-                    'bg-surface-container',
+                    cm.bgColor('surface-container'),
                     cm.textSize('xs'),
-                    'uppercase tracking-wide',
-                    'text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <tr>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                       {t('datasetDetail.col.name', {}, { defaultValue: 'Field' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                       {t('form.type', {}, { defaultValue: 'Type' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                       {t('datasetDetail.col.example', {}, { defaultValue: 'Example' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                       {t('datasetDetail.col.unique', {}, { defaultValue: 'Unique' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                       {t('datasetDetail.col.nullable', {}, { defaultValue: 'Nullable' })}
                     </th>
                   </tr>
                 </thead>
-                <tbody className={'divide-y divide-outline-variant'}>
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                   {dataset.schema.map((f) => (
                     <tr key={f.name}>
                       <td
@@ -279,7 +327,7 @@ export function DatasetDetail() {
                           cm.sp('px', 4),
                           cm.sp('py', 3),
                           cm.fontWeight('semibold'),
-                          'font-mono',
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {f.name}
@@ -302,8 +350,10 @@ export function DatasetDetail() {
                           cm.sp('px', 4),
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'text-on-surface-variant',
-                          'font-mono truncate max-w-xs',
+                          cm.textColor('on-surface-variant'),
+                          cm.fontFamily('mono'),
+                          cm.textTruncate,
+                          cm.maxW('xs'),
                         )}
                       >
                         {f.example}
@@ -312,8 +362,9 @@ export function DatasetDetail() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'text-right tabular-nums',
-                          'text-on-surface-variant',
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {f.unique_count.toLocaleString()}
@@ -323,7 +374,7 @@ export function DatasetDetail() {
                           cm.sp('px', 4),
                           cm.sp('py', 3),
                           cm.textSize('sm'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {f.nullable ? 'yes' : 'no'}
@@ -336,11 +387,15 @@ export function DatasetDetail() {
           )}
           {tab === 'sample' &&
             (previewLoading ? (
-              <p className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
+              >
                 {t('datasetDetail.sampleLoading', {}, { defaultValue: 'Loading preview…' })}
               </p>
             ) : previewReady && preview.length === 0 ? (
-              <p className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
+              >
                 {t(
                   'datasetDetail.sampleEmpty',
                   {},
@@ -348,29 +403,37 @@ export function DatasetDetail() {
                 )}
               </p>
             ) : (
-              <div className={'overflow-x-auto'}>
-                <table className={'w-full'}>
+              <div className={cm.overflow('auto', 'x')}>
+                <table className={cm.w('full')}>
                   <thead
                     className={cm.cn(
-                      'bg-surface-container',
+                      cm.bgColor('surface-container'),
                       cm.textSize('xs'),
-                      'uppercase tracking-wide',
-                      'text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wide'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     <tr>
-                      <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>#</th>
+                      <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
+                        #
+                      </th>
                       {dataset.schema.map((f) => (
                         <th
                           key={f.name}
-                          className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left font-mono')}
+                          className={cm.cn(
+                            cm.sp('px', 4),
+                            cm.sp('py', 3),
+                            cm.textAlign('left'),
+                            cm.fontFamily('mono'),
+                          )}
                         >
                           {f.name}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className={'divide-y divide-outline-variant'}>
+                  <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                     {preview.map((r) => (
                       <tr key={r.row_index}>
                         <td
@@ -378,7 +441,8 @@ export function DatasetDetail() {
                             cm.sp('px', 4),
                             cm.sp('py', 2),
                             cm.textSize('xs'),
-                            'tabular-nums text-on-surface-variant',
+                            cm.tabularNumbers,
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {r.row_index + 1}
@@ -394,7 +458,9 @@ export function DatasetDetail() {
                                 cm.sp('px', 4),
                                 cm.sp('py', 2),
                                 cm.textSize('xs'),
-                                'font-mono truncate max-w-[14rem]',
+                                cm.fontFamily('mono'),
+                                cm.textTruncate,
+                                cm.maxW({ rem: 14 }),
                               )}
                             >
                               {display}
@@ -408,59 +474,75 @@ export function DatasetDetail() {
               </div>
             ))}
           {tab === 'statistics' && (
-            <div className={'overflow-x-auto'}>
-              <table className={'w-full'}>
+            <div className={cm.overflow('auto', 'x')}>
+              <table className={cm.w('full')}>
                 <thead
                   className={cm.cn(
-                    'bg-surface-container',
+                    cm.bgColor('surface-container'),
                     cm.textSize('xs'),
-                    'uppercase tracking-wide',
-                    'text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   <tr>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                       {t('datasetDetail.col.name', {}, { defaultValue: 'Field' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                       {t('datasetDetail.stat.min', {}, { defaultValue: 'Min' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                       {t('datasetDetail.stat.max', {}, { defaultValue: 'Max' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                       {t('datasetDetail.stat.mean', {}, { defaultValue: 'Mean' })}
                     </th>
-                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                    <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                       {t('datasetDetail.stat.nullPct', {}, { defaultValue: 'Null %' })}
                     </th>
                   </tr>
                 </thead>
-                <tbody className={'divide-y divide-outline-variant'}>
+                <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                   {dataset.statistics.map((s) => (
                     <tr key={s.field}>
                       <td
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'font-mono',
+                          cm.fontFamily('mono'),
                           cm.fontWeight('semibold'),
                         )}
                       >
                         {s.field}
                       </td>
                       <td
-                        className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right tabular-nums')}
+                        className={cm.cn(
+                          cm.sp('px', 4),
+                          cm.sp('py', 3),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                        )}
                       >
                         {s.min}
                       </td>
                       <td
-                        className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right tabular-nums')}
+                        className={cm.cn(
+                          cm.sp('px', 4),
+                          cm.sp('py', 3),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                        )}
                       >
                         {s.max}
                       </td>
                       <td
-                        className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right tabular-nums')}
+                        className={cm.cn(
+                          cm.sp('px', 4),
+                          cm.sp('py', 3),
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                        )}
                       >
                         {s.mean ?? '—'}
                       </td>
@@ -468,8 +550,9 @@ export function DatasetDetail() {
                         className={cm.cn(
                           cm.sp('px', 4),
                           cm.sp('py', 3),
-                          'text-right tabular-nums',
-                          'text-on-surface-variant',
+                          cm.textAlign('right'),
+                          cm.tabularNumbers,
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {s.null_pct.toFixed(1)}%
@@ -481,7 +564,7 @@ export function DatasetDetail() {
             </div>
           )}
           {tab === 'queries' && (
-            <p className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
               {t(
                 'datasetDetail.queriesEmpty',
                 {},
@@ -490,7 +573,7 @@ export function DatasetDetail() {
             </p>
           )}
           {tab === 'lineage' && (
-            <p className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
               {t(
                 'datasetDetail.lineageEmpty',
                 {},
@@ -502,29 +585,35 @@ export function DatasetDetail() {
 
         <aside
           className={cm.cn(
-            'col-span-12 lg:col-span-4',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
             cm.card(),
             cm.sp('p', 5),
-            'space-y-3 sticky top-24',
+            cm.spaceBetween(3, 'vertical'),
+            cm.position('sticky'),
+            cm.offset('top', 24),
           )}
         >
           <h2 className={cm.sectionHeading}>
             ✨ {t('datasetDetail.aiHeading', {}, { defaultValue: 'AI insights' })}
           </h2>
-          <ul className={'space-y-3'}>
+          <ul className={cm.spaceBetween(3, 'vertical')}>
             {dataset.ai_insights.map((ix, i) => (
               <li
                 key={i}
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'bg-secondary-container text-on-secondary-container rounded-md',
+                  cm.bgColor('secondary-container'),
+                  cm.textColor('on-secondary-container'),
+                  cm.cornerRadius('md'),
                 )}
               >
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'uppercase tracking-wide',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                   )}
                 >
                   {ix.type}

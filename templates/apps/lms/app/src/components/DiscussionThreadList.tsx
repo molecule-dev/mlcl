@@ -23,7 +23,9 @@ function DiscussionThreadList({
             className={cm.cn(
               cm.sp('p', 6),
               cm.h(32),
-              'bg-surface-container-lowest rounded-xl animate-pulse',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.animation('pulse'),
             )}
             aria-hidden="true"
           />
@@ -37,7 +39,7 @@ function DiscussionThreadList({
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.sp('py', 12),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span className={cm.cn(cm.textSize('5xl'), cm.sp('mb', 4), 'material-symbols-outlined')}>
@@ -53,14 +55,16 @@ function DiscussionThreadList({
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
           cm.sp('py', 16),
-          'bg-surface-container-lowest rounded-xl',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
         )}
       >
         <span
           className={cm.cn(
             cm.textSize('5xl'),
             cm.sp('mb', 4),
-            'material-symbols-outlined text-on-surface-variant',
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
           )}
         >
           forum
@@ -70,12 +74,12 @@ function DiscussionThreadList({
             cm.textSize('base'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           {t('discussionThreadList.emptyTitle', {}, { defaultValue: 'No discussions yet' })}
         </p>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'discussionThreadList.emptySubtitle',
             {},

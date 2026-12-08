@@ -166,12 +166,20 @@ export function Landing() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-on-surface antialiased',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       {/* Top nav — sticky, blurred */}
       <header
-        className={cm.cn('sticky top-0 z-50 backdrop-blur-md', cm.sp('px', 8))}
+        className={cm.cn(
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(50),
+          cm.backdropBlur('md'),
+          cm.sp('px', 8),
+        )}
         style={{
           background:
             'color-mix(in srgb, var(--color-surface, var(--mol-color-surface)) 80%, transparent)',
@@ -191,7 +199,13 @@ export function Landing() {
                 the default `as="link"` would nest <a> inside <a> here. */}
             <BrandWordmark as="span" />
           </Link>
-          <nav className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'hidden md:flex')}>
+          <nav
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'xs' }),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+            )}
+          >
             {navLinks.map((l) =>
               l.to.startsWith('#') ? (
                 <a
@@ -199,7 +213,9 @@ export function Landing() {
                   href={l.to}
                   className={cm.cn(
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant transition-colors hover:text-primary',
+                    cm.textColor('on-surface-variant'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
                   )}
                   style={{ padding: '8px 12px', borderRadius: '8px', textDecoration: 'none' }}
                 >
@@ -211,7 +227,9 @@ export function Landing() {
                   to={l.to}
                   className={cm.cn(
                     cm.fontWeight('medium'),
-                    'text-on-surface-variant transition-colors hover:text-primary',
+                    cm.textColor('on-surface-variant'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
                   )}
                   style={{ padding: '8px 12px', borderRadius: '8px', textDecoration: 'none' }}
                 >
@@ -225,7 +243,7 @@ export function Landing() {
             {isAuthenticated ? (
               <Link
                 to="/dashboard"
-                className={cm.cn(cm.fontWeight('semibold'), 'text-on-primary')}
+                className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-primary'))}
                 style={{
                   background: 'var(--mol-color-primary)',
                   padding: '8px 16px',
@@ -241,7 +259,11 @@ export function Landing() {
                   to="/login"
                   className={cm.cn(
                     cm.fontWeight('medium'),
-                    'hidden md:inline text-on-surface-variant transition-colors hover:text-primary',
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('inline'),
+                    cm.textColor('on-surface-variant'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
                   )}
                   style={{ textDecoration: 'none' }}
                 >
@@ -249,7 +271,7 @@ export function Landing() {
                 </Link>
                 <Link
                   to="/signup"
-                  className={cm.cn(cm.fontWeight('semibold'), 'text-on-primary')}
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-primary'))}
                   style={{
                     background: 'var(--mol-color-primary)',
                     padding: '8px 16px',
@@ -315,7 +337,7 @@ export function Landing() {
           {/* Left: content */}
           <div style={{ maxWidth: '576px' }}>
             <h1
-              className={cm.cn(cm.fontWeight('extrabold'), 'tracking-tight')}
+              className={cm.cn(cm.fontWeight('extrabold'), cm.letterSpacing('tight'))}
               style={{
                 fontSize: 'clamp(40px, 5vw, 60px)',
                 lineHeight: 1.1,
@@ -346,7 +368,7 @@ export function Landing() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('mt', 8),
-                'flex-wrap',
+                cm.flexWrap('wrap'),
               )}
             >
               <Link
@@ -502,7 +524,7 @@ export function Landing() {
             style={{ maxWidth: '768px' }}
           >
             <h2
-              className={cm.cn(cm.fontWeight('bold'), 'tracking-tight')}
+              className={cm.cn(cm.fontWeight('bold'), cm.letterSpacing('tight'))}
               style={{ fontSize: 'clamp(28px, 3.5vw, 36px)', color: 'var(--mol-color-text)' }}
             >
               {t(
@@ -538,7 +560,9 @@ export function Landing() {
                 key={f.title}
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'transition-transform duration-200 hover:-translate-y-1',
+                  cm.transition('transform'),
+                  cm.duration(200),
+                  cm.when({ on: 'hover' }).translateY(-1),
                 )}
                 style={{
                   background: 'var(--mol-color-surface)',
@@ -566,13 +590,17 @@ export function Landing() {
                   </span>
                 </div>
                 <h3
-                  className={cm.cn(cm.fontWeight('bold'), 'text-xl tracking-tight')}
+                  className={cm.cn(
+                    cm.fontWeight('bold'),
+                    cm.textSize('xl'),
+                    cm.letterSpacing('tight'),
+                  )}
                   style={{ color: 'var(--mol-color-text)' }}
                 >
                   {f.title}
                 </h3>
                 <p
-                  className={cm.cn(cm.sp('mt', 3), 'leading-relaxed')}
+                  className={cm.cn(cm.sp('mt', 3), cm.lineHeight('relaxed'))}
                   style={{ color: 'var(--mol-color-text-secondary)' }}
                 >
                   {f.body}
@@ -592,7 +620,7 @@ export function Landing() {
         <div className={cm.cn(cm.mxAuto)} style={{ maxWidth: '1280px' }}>
           <div className={cm.cn(cm.textCenter, cm.sp('mb', 16))}>
             <h2
-              className={cm.cn(cm.fontWeight('bold'), 'tracking-tight')}
+              className={cm.cn(cm.fontWeight('bold'), cm.letterSpacing('tight'))}
               style={{ fontSize: 'clamp(28px, 3.5vw, 36px)', color: 'var(--mol-color-text)' }}
             >
               {t('landing.how.headline', {}, { defaultValue: 'How it works' })}
@@ -611,7 +639,7 @@ export function Landing() {
           <div style={{ position: 'relative' }}>
             <div
               aria-hidden
-              className="hidden md:block"
+              className={cm.cn(cm.display('hidden'), cm.when({ from: 'md' }).display('block'))}
               style={{
                 position: 'absolute',
                 top: '32px',
@@ -658,7 +686,7 @@ export function Landing() {
                     {s.n}
                   </div>
                   <h3
-                    className={cm.cn(cm.fontWeight('bold'), 'text-xl')}
+                    className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'))}
                     style={{ color: 'var(--mol-color-text)', marginBottom: '8px' }}
                   >
                     {s.title}
@@ -811,7 +839,7 @@ export function Landing() {
           style={{ maxWidth: '896px', position: 'relative' }}
         >
           <h2
-            className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 8), 'tracking-tight')}
+            className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 8), cm.letterSpacing('tight'))}
             style={{
               fontSize: 'clamp(28px, 3.5vw, 40px)',
               lineHeight: 1.15,
@@ -826,7 +854,7 @@ export function Landing() {
           </h2>
           <Link
             to="/signup"
-            className={cm.cn(cm.fontWeight('bold'), 'inline-block')}
+            className={cm.cn(cm.fontWeight('bold'), cm.display('inline-block'))}
             style={{
               background: 'var(--mol-color-surface)',
               color: 'var(--mol-color-primary)',
@@ -863,7 +891,7 @@ export function Landing() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'lg' }),
             cm.mxAuto,
-            'flex-wrap',
+            cm.flexWrap('wrap'),
           )}
           style={{ maxWidth: '1280px' }}
         >
@@ -888,7 +916,10 @@ export function Landing() {
               <Link
                 key={l.label}
                 to={l.to}
-                className="transition-colors hover:text-primary"
+                className={cm.cn(
+                  cm.transition('colors'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                )}
                 style={{
                   color: 'var(--mol-color-text-secondary)',
                   textDecoration: 'underline',

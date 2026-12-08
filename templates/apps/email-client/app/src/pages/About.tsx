@@ -14,7 +14,7 @@ export function About() {
   return (
     <div
       data-mol-id="page-about"
-      className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface')}
+      className={cm.cn(cm.minH('screen'), cm.bgColor('background'), cm.textColor('on-surface'))}
     >
       <Header />
       <main className={cm.cn(cm.container({ size: 'md' }), cm.sp('py', 12))}>
@@ -23,7 +23,9 @@ export function About() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('about.eyebrow', { appName: APP_NAME }, { defaultValue: 'About {{appName}}' })}
@@ -32,12 +34,15 @@ export function About() {
             className={cm.cn(
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('about.title', { app: APP_NAME }, { defaultValue: 'Email for focused work' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+          >
             {t(
               'about.subtitle',
               { app: APP_NAME },
@@ -137,7 +142,14 @@ export function About() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-lg hover:shadow-xl transition-shadow',
+              cm.cornerRadius('full'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.when({ on: 'hover' }).shadow('xl'),
+              cm.transition('shadow'),
             )}
           >
             {t('about.cta.signup', { appName: APP_NAME }, { defaultValue: 'Try {{appName}} free' })}
@@ -150,7 +162,12 @@ export function About() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('about.cta.help', {}, { defaultValue: 'Browse help articles' })}

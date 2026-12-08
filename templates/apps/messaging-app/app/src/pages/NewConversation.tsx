@@ -83,10 +83,22 @@ export function NewConversation() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/inbox"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('newConversation.backLink', {}, { defaultValue: 'Back to inbox' })}
       </Link>
@@ -95,7 +107,7 @@ export function NewConversation() {
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('newConversation.heading', {}, { defaultValue: 'New conversation' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'newConversation.subheading',
             {},
@@ -116,18 +128,21 @@ export function NewConversation() {
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
 
-      {error && <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>}
+      {error && <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
-        <ul className={'space-y-1'}>
+        <ul className={cm.spaceBetween(1, 'vertical')}>
           {visible.map((c) => (
             <li key={c.id}>
               <button
@@ -137,8 +152,13 @@ export function NewConversation() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('px', 3),
                   cm.sp('py', 3),
-                  'block w-full rounded text-left',
-                  selected?.id === c.id ? 'bg-primary-container' : 'hover:bg-surface-container',
+                  cm.display('block'),
+                  cm.w('full'),
+                  cm.cornerRadius('default'),
+                  cm.textAlign('left'),
+                  selected?.id === c.id
+                    ? cm.bgColor('primary-container')
+                    : cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
                 <div
@@ -146,7 +166,8 @@ export function NewConversation() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.h(11),
                     cm.w(11),
-                    'rounded-full text-white',
+                    cm.cornerRadius('full'),
+                    cm.textColor('white'),
                     cm.fontWeight('semibold'),
                   )}
                   style={{ backgroundColor: AVATAR_BG[c.avatar_index % AVATAR_BG.length] }}
@@ -157,7 +178,10 @@ export function NewConversation() {
                   {c.name}
                 </span>
                 {selected?.id === c.id && (
-                  <span className="material-symbols-outlined text-primary" aria-hidden="true">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
+                    aria-hidden="true"
+                  >
                     check_circle
                   </span>
                 )}
@@ -178,8 +202,10 @@ export function NewConversation() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
-              starting && 'opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              starting && cm.opacity(50),
             )}
           >
             {starting

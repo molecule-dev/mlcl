@@ -54,7 +54,8 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
         cm.flex({ direction: 'col', gap: 'xs' }),
         cm.fontWeight('medium'),
         cm.textSize('sm'),
-        'font-body tracking-tight',
+        cm.fontFamily('body'),
+        cm.letterSpacing('tight'),
       )}
     >
       {items.map((item) => {
@@ -65,14 +66,25 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 3),
-                'min-h-[44px] rounded border-l-2 py-2 transition-colors duration-200',
+                cm.minH({ px: 44 }),
+                cm.cornerRadius('default'),
+                cm.borderWidth(2, 'left'),
+                cm.sp('py', 2),
+                cm.transition('colors'),
+                cm.duration(200),
                 isActive
                   ? cm.cn(
                       cm.sp('pl', 4),
-                      'border-primary bg-surface/5 font-bold text-tertiary-fixed',
+                      cm.borderColor('primary'),
+                      cm.bgColor('surface', 5),
+                      cm.fontWeight('bold'),
+                      cm.textColor('tertiary-fixed'),
                     )
                   : cm.cn(
-                      'border-transparent text-foreground-secondary hover:bg-surface/5 hover:text-foreground-tertiary',
+                      cm.borderColor('transparent'),
+                      cm.textColor('foreground-secondary'),
+                      cm.when({ on: 'hover' }).bgColor('surface', 5),
+                      cm.when({ on: 'hover' }).textColor('foreground-tertiary'),
                     ),
               )}
               data-mol-id={`nav-${item.path.replace(/^\//, '').replace(/\//g, '-')}`}
@@ -80,7 +92,7 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
               to={safeTarget(item.path)}
             >
               <span
-                className={cm.cn('material-symbols-outlined shrink-0')}
+                className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0))}
                 style={{ fontSize: 20 }}
                 aria-hidden="true"
               >
@@ -95,8 +107,19 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
   )
 
   const brand = (
-    <Link to={safeTarget('/dashboard')} data-mol-id="nav-brand" className={cm.cn('block')}>
-      <h1 className={cm.cn(cm.textSize('xl'), 'font-black text-tertiary-fixed tracking-widest')}>
+    <Link
+      to={safeTarget('/dashboard')}
+      data-mol-id="nav-brand"
+      className={cm.cn(cm.display('block'))}
+    >
+      <h1
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('black'),
+          cm.textColor('tertiary-fixed'),
+          cm.letterSpacing('widest'),
+        )}
+      >
         {t(
           'sideNav.brandName',
           { appName: APP_NAME.toUpperCase() },
@@ -107,7 +130,10 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
         className={cm.cn(
           cm.textSize('xs'),
           cm.sp('mt', 1),
-          'font-mono uppercase tracking-wider text-foreground-secondary',
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textColor('foreground-secondary'),
         )}
       >
         {t('sideNav.brandVersion', {}, { defaultValue: 'V2.0.4' })}
@@ -124,7 +150,11 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
       className={cm.cn(
         cm.fontWeight('bold'),
         cm.textSize('sm'),
-        'truncate font-mono uppercase tracking-wider text-violet-400',
+        cm.textTruncate,
+        cm.fontFamily('mono'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
+        cm.textColor('violet-400'),
       )}
     >
       {title}
@@ -140,7 +170,10 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
   const isDesktop = useIsDesktop()
 
   return (
-    <ResponsiveAppShell sidebarWidth={260} className="bg-surface-container-lowest text-on-surface">
+    <ResponsiveAppShell
+      sidebarWidth={260}
+      className={cm.cn(cm.bgColor('surface-container-lowest'), cm.textColor('on-surface'))}
+    >
       {/*
         Top bar (mobile only): the shell renders the 44px menu trigger
         itself below 768px. Carries the page title + the former TopAppBar
@@ -150,7 +183,7 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
         mobileOnly
         brand={pageTitle}
         actions={topBarActions}
-        className="bg-surface-container-lowest/80 backdrop-blur-xl"
+        className={cm.cn(cm.bgColor('surface-container-lowest', 80), cm.backdropBlur('xl'))}
       />
 
       {/*
@@ -159,7 +192,12 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
       */}
       <ResponsiveAppShell.Sidebar
         navLabel={navAriaLabel}
-        className="bg-on-tertiary-fixed border-r border-outline-variant/15 dark:bg-surface-container-lowest"
+        className={cm.cn(
+          cm.bgColor('on-tertiary-fixed'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.when({ dark: true }).bgColor('surface-container-lowest'),
+        )}
         dataMolId="side-nav-bar"
       >
         <div className={cm.cn(cm.sp('px', 2), cm.sp('pb', 6))}>{brand}</div>
@@ -173,7 +211,12 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
       <ResponsiveAppShell.Drawer
         navLabel={navAriaLabel}
         header={brand}
-        className="bg-on-tertiary-fixed border-r border-outline-variant/15 dark:bg-surface-container-lowest"
+        className={cm.cn(
+          cm.bgColor('on-tertiary-fixed'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.when({ dark: true }).bgColor('surface-container-lowest'),
+        )}
       >
         {nav}
       </ResponsiveAppShell.Drawer>
@@ -183,14 +226,21 @@ export function NeuronLayout({ title, ctaLabel, ctaTo }: NeuronLayoutProps): Rea
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 3 }),
-              'h-12 shrink-0 items-center border-b border-surface/5 bg-surface-container-lowest/80 px-6 backdrop-blur-xl',
+              cm.h(12),
+              cm.flexShrink(0),
+              cm.alignItems('center'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('surface', undefined, 5),
+              cm.bgColor('surface-container-lowest', 80),
+              cm.sp('px', 6),
+              cm.backdropBlur('xl'),
             )}
           >
             {pageTitle}
             {topBarActions}
           </div>
         )}
-        <div className={cm.cn(cm.sp('p', 6), cm.minH('screen'), 'bg-surface-container')}>
+        <div className={cm.cn(cm.sp('p', 6), cm.minH('screen'), cm.bgColor('surface-container'))}>
           <Outlet />
         </div>
       </ResponsiveAppShell.Content>

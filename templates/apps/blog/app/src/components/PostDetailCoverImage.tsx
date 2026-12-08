@@ -10,14 +10,20 @@ function PostDetailCoverImage() {
   const cover = post?.cover_image_url
   if (!cover) return null
   return (
-    <div className={cm.cn('max-w-[960px]', cm.mxAuto, cm.sp('mb', 16))}>
+    <div className={cm.cn(cm.maxW({ px: 960 }), cm.mxAuto, cm.sp('mb', 16))}>
       <figure>
         <img
           alt={
             post?.title ??
             t('postDetailCoverImage.imageAlt', {}, { defaultValue: 'Article cover image' })
           }
-          className={cm.cn(cm.w('full'), 'aspect-video object-cover rounded-lg shadow-sm')}
+          className={cm.cn(
+            cm.w('full'),
+            cm.aspectRatio('video'),
+            cm.objectFit('cover'),
+            cm.cornerRadius('lg'),
+            cm.shadow('sm'),
+          )}
           src={cover}
           data-mol-id="post-cover-image"
         />
@@ -27,7 +33,9 @@ function PostDetailCoverImage() {
               cm.sp('mt', 4),
               cm.textCenter,
               cm.textSize('xs'),
-              'font-label text-on-surface-variant tracking-wide',
+              cm.fontFamily('label'),
+              cm.textColor('on-surface-variant'),
+              cm.letterSpacing('wide'),
             )}
           >
             {post.title}

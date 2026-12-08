@@ -113,10 +113,30 @@ const STATUS_LABEL: Record<StudioVideo['status'], string> = {
 }
 
 const STATUS_TINT: Record<StudioVideo['status'], string> = {
-  published: 'bg-emerald-500/20 text-success',
-  draft: 'bg-surface-container text-on-surface-variant',
-  scheduled: 'bg-amber-500/20 text-warning',
-  processing: 'bg-violet-500/20 text-violet-700',
+  get published() {
+    return getClassMap().cn(
+      getClassMap().bgColor('emerald-500', 20),
+      getClassMap().textColor('success'),
+    )
+  },
+  get draft() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get scheduled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('amber-500', 20),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get processing() {
+    return getClassMap().cn(
+      getClassMap().bgColor('violet-500', 20),
+      getClassMap().textColor('violet-700'),
+    )
+  },
 }
 
 function fmt(n: number): string {
@@ -165,14 +185,36 @@ export function Studio() {
   }, [http])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
-        <div className={cm.cn('space-y-2')}>
-          <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+        <div className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('studio.eyebrow', {}, { defaultValue: 'Creator studio' })}
           </p>
           <h1
-            className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 1.05 }),
+            )}
           >
             {t('studio.heading', {}, { defaultValue: 'Channel analytics' })}
           </h1>
@@ -180,11 +222,24 @@ export function Studio() {
         <Link
           to="/upload"
           className={cm.cn(
-            'inline-flex items-center gap-2 px-6 h-12 rounded-full text-sm font-bold uppercase tracking-widest text-white shadow hover:opacity-90 transition-opacity',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 6),
+            cm.h(12),
+            cm.cornerRadius('full'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('white'),
+            cm.shadow(),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
           style={{ background: `linear-gradient(135deg, ${BRAND_COLOR}, ${ACCENT_COLOR})` }}
         >
-          <span className={cm.cn('material-symbols-outlined text-[18px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             add
           </span>
           {t('studio.uploadCta', {}, { defaultValue: 'Upload video' })}
@@ -193,44 +248,111 @@ export function Studio() {
 
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-white p-8 md:p-10 shadow-2xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 10),
+          cm.shadow('2xl'),
         )}
         style={{ background: `linear-gradient(135deg, ${BRAND_COLOR} 0%, ${ACCENT_COLOR} 100%)` }}
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center')}>
-          <div className={cm.cn('lg:col-span-7 space-y-3')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(6),
+            cm.alignItems('center'),
+          )}
+        >
+          <div
+            className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7), cm.spaceBetween(3, 'vertical'))}
+          >
             <span
               className={cm.cn(
-                'px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-surface/20 backdrop-blur-md inline-block',
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.display('inline-block'),
               )}
             >
               {t('studio.heroEyebrow', {}, { defaultValue: 'Last 28 days' })}
             </span>
             <p
-              className={cm.cn('text-6xl md:text-7xl font-extrabold tracking-tighter tabular-nums')}
+              className={cm.cn(
+                cm.textSize('6xl'),
+                cm.when({ from: 'md' }).textSize('7xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+              )}
             >
               {fmt(stats.total_views)}
             </p>
-            <p className={cm.cn('text-sm md:text-base text-white/85')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.when({ from: 'md' }).textSize('base'),
+                cm.textColor('white', 85),
+              )}
+            >
               {t(
                 'studio.heroDescription',
                 {},
                 { defaultValue: 'Total views across all your published videos.' },
               )}
             </p>
-            <div className={cm.cn('flex items-center gap-3 mt-2')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.sp('mt', 2),
+              )}
+            >
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   trending_up
                 </span>
                 {t(
@@ -241,15 +363,35 @@ export function Studio() {
               </span>
             </div>
           </div>
-          <div className={cm.cn('lg:col-span-5 flex justify-center lg:justify-end')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(5),
+              cm.display('flex'),
+              cm.justifyContent('center'),
+              cm.when({ from: 'lg' }).justifyContent('end'),
+            )}
+          >
             <div
               className={cm.cn(
-                'w-48 h-48 rounded-2xl shadow-2xl shadow-black/30 flex items-center justify-center',
+                cm.w(48),
+                cm.h(48),
+                cm.cornerRadius('2xl'),
+                cm.shadow('2xl'),
+                cm.shadowColor('black', 30),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
               style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)' }}
               aria-hidden="true"
             >
-              <span className={cm.cn('material-symbols-outlined text-[120px] text-white/85')}>
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 120 }),
+                  cm.textColor('white', 85),
+                )}
+              >
                 analytics
               </span>
             </div>
@@ -257,23 +399,45 @@ export function Studio() {
         </div>
       </section>
 
-      <ul className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 md:grid-cols-4')}>
+      <ul
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+        )}
+      >
         <li
           className={cm.cn(
-            'bg-surface-container-lowest rounded-2xl p-5 hover:-translate-y-0.5 transition-transform',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.sp('p', 5),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('transform'),
             cm.accentCard({ tone: 'primary' }),
           )}
         >
           <p className={cm.accentCardLabel({ tone: 'primary' })}>
             {t('studio.kpiWatch', {}, { defaultValue: 'Watch time' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
+              cm.sp('mt', 1),
+            )}
+          >
             {fmt(stats.watch_time_hours)}h
           </p>
         </li>
         <li
           className={cm.cn(
-            'bg-surface-container-lowest rounded-2xl p-5 hover:-translate-y-0.5 transition-transform',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.sp('p', 5),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('transform'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-rose-500)' }}
@@ -281,10 +445,26 @@ export function Studio() {
           <p className={cm.accentCardLabel({ tone: 'custom' })}>
             {t('nav.subscribers', {}, { defaultValue: 'Subscribers' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
+              cm.sp('mt', 1),
+            )}
+          >
             {fmt(stats.subscribers)}
           </p>
-          <p className={cm.cn('text-[11px] font-bold text-success tabular-nums mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textColor('success'),
+              cm.tabularNumbers,
+              cm.sp('mt', 1),
+            )}
+          >
             {t(
               'studio.kpiSubscribersDelta',
               { count: fmt(stats.subscribers_delta_7d) },
@@ -294,7 +474,11 @@ export function Studio() {
         </li>
         <li
           className={cm.cn(
-            'bg-surface-container-lowest rounded-2xl p-5 hover:-translate-y-0.5 transition-transform',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.sp('p', 5),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('transform'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-emerald-500)' }}
@@ -302,10 +486,26 @@ export function Studio() {
           <p className={cm.accentCardLabel({ tone: 'custom' })}>
             {t('studio.kpiRevenue', {}, { defaultValue: 'Revenue (mo)' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
+              cm.sp('mt', 1),
+            )}
+          >
             {fmtCurrency(stats.revenue_cents)}
           </p>
-          <p className={cm.cn('text-[11px] font-bold text-success tabular-nums mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textColor('success'),
+              cm.tabularNumbers,
+              cm.sp('mt', 1),
+            )}
+          >
             {t(
               'studio.kpiRevenueDelta',
               { pct: stats.revenue_delta_pct.toFixed(1) },
@@ -315,7 +515,11 @@ export function Studio() {
         </li>
         <li
           className={cm.cn(
-            'bg-surface-container-lowest rounded-2xl p-5 hover:-translate-y-0.5 transition-transform',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.sp('p', 5),
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.transition('transform'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-amber-500)' }}
@@ -323,21 +527,41 @@ export function Studio() {
           <p className={cm.accentCardLabel({ tone: 'custom' })}>
             {t('studio.kpiCtr', {}, { defaultValue: 'CTR' })}
           </p>
-          <p className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
+              cm.sp('mt', 1),
+            )}
+          >
             {stats.ctr_pct.toFixed(1)}%
           </p>
-          <p className={cm.cn('text-[11px] text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+            )}
+          >
             {t('studio.kpiCtrSub', {}, { defaultValue: 'Impression → click' })}
           </p>
         </li>
       </ul>
 
-      <section className={cm.cn('space-y-4')}>
+      <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('studio.videosHeading', {}, { defaultValue: 'Your videos' })}
           </h2>
-          <span className={cm.cn('text-xs text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'studio.videosSub',
               { count: videos.length },
@@ -345,61 +569,125 @@ export function Studio() {
             )}
           </span>
         </div>
-        <div className={cm.cn('overflow-hidden rounded-2xl bg-surface-container-lowest')}>
+        <div
+          className={cm.cn(
+            cm.overflow('hidden'),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+          )}
+        >
           <div
             className={cm.cn(
-              'hidden md:flex items-center gap-4 px-5 py-3 border-b border-outline-variant text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.alignItems('center'),
+              cm.gap(4),
+              cm.sp('px', 5),
+              cm.sp('py', 3),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className={cm.cn('flex-1')}>
+            <span className={cm.cn(cm.flexFactor(1))}>
               {t('studio.colVideo', {}, { defaultValue: 'Video' })}
             </span>
-            <span className={cm.cn('w-28')}>{t('nav.status', {}, { defaultValue: 'Status' })}</span>
-            <span className={cm.cn('w-24 text-right')}>
+            <span className={cm.cn(cm.w(28))}>
+              {t('nav.status', {}, { defaultValue: 'Status' })}
+            </span>
+            <span className={cm.cn(cm.w(24), cm.textAlign('right'))}>
               {t('studio.colViews', {}, { defaultValue: 'Views' })}
             </span>
-            <span className={cm.cn('w-24 text-right')}>
+            <span className={cm.cn(cm.w(24), cm.textAlign('right'))}>
               {t('studio.colLikes', {}, { defaultValue: 'Likes' })}
             </span>
-            <span className={cm.cn('w-32 text-right')}>
+            <span className={cm.cn(cm.w(32), cm.textAlign('right'))}>
               {t('studio.colComments', {}, { defaultValue: 'Comments' })}
             </span>
           </div>
-          <ul className={cm.cn('divide-y divide-outline-variant/40')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
             {videos.map((v) => {
               const grad = COVER_GRADIENTS[v.cover_index % COVER_GRADIENTS.length]
               return (
                 <li
                   key={v.id}
                   className={cm.cn(
-                    'flex items-center gap-4 px-5 py-4 hover:bg-surface-container transition-colors',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(4),
+                    cm.sp('px', 5),
+                    cm.sp('py', 4),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    cm.transition('colors'),
                   )}
                 >
                   <div
                     className={cm.cn(
-                      'relative w-32 aspect-video rounded-xl shrink-0 flex items-center justify-center overflow-hidden',
+                      cm.position('relative'),
+                      cm.w(32),
+                      cm.aspectRatio('video'),
+                      cm.cornerRadius('xl'),
+                      cm.flexShrink(0),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.overflow('hidden'),
                     )}
                     style={{ background: grad }}
                     aria-hidden="true"
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[28px] text-white/40')}>
+                    <span
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 28 }),
+                        cm.textColor('white', 40),
+                      )}
+                    >
                       play_circle
                     </span>
                     {v.duration_seconds > 0 && (
                       <span
                         className={cm.cn(
-                          'absolute bottom-1 right-1 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums bg-foreground/75 text-white',
+                          cm.position('absolute'),
+                          cm.offset('bottom', 1),
+                          cm.offset('right', 1),
+                          cm.sp('px', 1.5),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('default'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontFamily('mono'),
+                          cm.tabularNumbers,
+                          cm.bgColor('foreground', 75),
+                          cm.textColor('white'),
                         )}
                       >
                         {fmtDuration(v.duration_seconds)}
                       </span>
                     )}
                   </div>
-                  <div className={cm.cn('flex-1 min-w-0')}>
-                    <h3 className={cm.cn('text-sm font-bold tracking-tight line-clamp-1')}>
+                  <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                    <h3
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.letterSpacing('tight'),
+                        cm.lineClamp(1),
+                      )}
+                    >
                       {v.title}
                     </h3>
-                    <p className={cm.cn('text-xs text-on-surface-variant tabular-nums mt-0.5')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                        cm.sp('mt', 0.5),
+                      )}
+                    >
                       {v.status === 'scheduled'
                         ? t(
                             'studio.scheduledFor',
@@ -411,19 +699,49 @@ export function Studio() {
                   </div>
                   <span
                     className={cm.cn(
-                      'w-28 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest text-center',
+                      cm.w(28),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textAlign('center'),
                       STATUS_TINT[v.status],
                     )}
                   >
                     {t(`studio.status.${v.status}`, {}, { defaultValue: STATUS_LABEL[v.status] })}
                   </span>
-                  <span className={cm.cn('w-24 text-right text-sm font-bold tabular-nums')}>
+                  <span
+                    className={cm.cn(
+                      cm.w(24),
+                      cm.textAlign('right'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {fmt(v.views)}
                   </span>
-                  <span className={cm.cn('w-24 text-right text-sm tabular-nums')}>
+                  <span
+                    className={cm.cn(
+                      cm.w(24),
+                      cm.textAlign('right'),
+                      cm.textSize('sm'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {fmt(v.likes)}
                   </span>
-                  <span className={cm.cn('w-32 text-right text-sm tabular-nums')}>
+                  <span
+                    className={cm.cn(
+                      cm.w(32),
+                      cm.textAlign('right'),
+                      cm.textSize('sm'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {fmt(v.comments)}
                   </span>
                 </li>

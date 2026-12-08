@@ -23,25 +23,58 @@ export function NotFound() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
         cm.textCenter,
-        'bg-background text-on-surface',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
       )}
     >
       <div
-        className={cm.cn('w-32 h-32 rounded-full flex items-center justify-center shadow-xl mb-8')}
+        className={cm.cn(
+          cm.w(32),
+          cm.h(32),
+          cm.cornerRadius('full'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.shadow('xl'),
+          cm.sp('mb', 8),
+        )}
         style={{ background: HERO_GRADIENT }}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-[64px] text-white')}>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 64 }), cm.textColor('white'))}>
           image_search
         </span>
       </div>
-      <p className={cm.cn('text-[11px] font-black uppercase tracking-widest text-primary mb-3')}>
+      <p
+        className={cm.cn(
+          cm.textSize({ px: 11 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
+          cm.sp('mb', 3),
+        )}
+      >
         {t('notFound.eyebrow', {}, { defaultValue: 'Off-feed' })}
       </p>
-      <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight md:text-5xl')}>
+      <h1
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.when({ from: 'md' }).textSize('5xl'),
+        )}
+      >
         {t('notFound.heading', {}, { defaultValue: 'This page took a hiatus' })}
       </h1>
-      <p className={cm.cn('text-base text-on-surface-variant max-w-md mt-3')}>
+      <p
+        className={cm.cn(
+          cm.textSize('base'),
+          cm.textColor('on-surface-variant'),
+          cm.maxW('md'),
+          cm.sp('mt', 3),
+        )}
+      >
         {t(
           'notFound.body',
           { app: APP_NAME },
@@ -51,13 +84,21 @@ export function NotFound() {
           },
         )}
       </p>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), 'mt-8')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }), cm.sp('mt', 8))}>
         <Link
           to="/feed"
           className={cm.cn(
-            'inline-flex items-center gap-2',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
             cm.sp('px', 6),
-            'py-3 rounded-full font-bold text-sm text-white hover:shadow-lg transition-all',
+            cm.sp('py', 3),
+            cm.cornerRadius('full'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
           )}
           style={{ background: HERO_GRADIENT }}
         >
@@ -67,7 +108,14 @@ export function NotFound() {
           to="/"
           className={cm.cn(
             cm.sp('px', 6),
-            'py-3 rounded-full font-bold text-sm border border-outline-variant hover:bg-surface-container-low transition-colors',
+            cm.sp('py', 3),
+            cm.cornerRadius('full'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
           {t('notFound.homeCta', {}, { defaultValue: 'Go home' })}

@@ -31,9 +31,10 @@ export function CampaignProgressBar({
   const overflow = ratio > 1
   const widthCss = `${(pct * 100).toFixed(1)}%`
 
-  const heightClass = size === 'hero' ? 'h-3.5' : size === 'standard' ? 'h-2.5' : 'h-1.5'
+  const heightClass = size === 'hero' ? cm.h(3.5) : size === 'standard' ? cm.h(2.5) : cm.h(1.5)
 
-  const fillColor = ratio >= 1 ? 'bg-success' : ratio >= 0.8 ? 'bg-accent' : 'bg-primary'
+  const fillColor =
+    ratio >= 1 ? cm.bgColor('success') : ratio >= 0.8 ? cm.bgColor('accent') : cm.bgColor('primary')
 
   const pctText = `${Math.round(ratio * 100)}%`
   const fundedText = t('campaignProgressBar.funded', {}, { defaultValue: 'Funded' })
@@ -48,7 +49,9 @@ export function CampaignProgressBar({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {labelText}
@@ -57,7 +60,7 @@ export function CampaignProgressBar({
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            ratio >= 1 ? 'text-success' : 'text-on-surface',
+            ratio >= 1 ? cm.textColor('success') : cm.textColor('on-surface'),
           )}
         >
           {pctText}
@@ -68,7 +71,8 @@ export function CampaignProgressBar({
           cm.w('full'),
           heightClass,
           cm.roundedFull,
-          'bg-surface-container overflow-hidden',
+          cm.bgColor('surface-container'),
+          cm.overflow('hidden'),
         )}
         role="progressbar"
         aria-valuemin={0}
@@ -81,7 +85,9 @@ export function CampaignProgressBar({
             heightClass,
             cm.roundedFull,
             fillColor,
-            'transition-all duration-500 ease-out',
+            cm.transition('all'),
+            cm.duration(500),
+            cm.ease('out'),
           )}
           style={{ width: widthCss }}
         />

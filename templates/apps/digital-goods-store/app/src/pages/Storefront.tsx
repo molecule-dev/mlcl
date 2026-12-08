@@ -95,15 +95,25 @@ export function Storefront() {
     )
 
   return (
-    <div className={cm.cn(cm.page, cm.flex({ direction: 'col' }), 'min-h-screen')}>
+    <div className={cm.cn(cm.page, cm.flex({ direction: 'col' }), cm.minH('screen'))}>
       <Header />
-      <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), cm.sp('py', 12), 'w-full max-w-[1200px]')}>
+      <main
+        className={cm.cn(
+          cm.mxAuto,
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+          cm.w('full'),
+          cm.maxW({ px: 1200 }),
+        )}
+      >
         <div className={cm.cn(cm.sp('mb', 10))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('storefront.eyebrow', {}, { defaultValue: 'Storefront' })}
@@ -113,7 +123,7 @@ export function Storefront() {
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 2),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
             {t('storefront.title', {}, { defaultValue: 'Discover handmade digital goods' })}
@@ -122,7 +132,8 @@ export function Storefront() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.sp('mt', 2),
-              'text-on-surface-variant max-w-2xl',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
             )}
           >
             {t(
@@ -137,13 +148,22 @@ export function Storefront() {
         </div>
 
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('mb', 8), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'md' }),
+            cm.sp('mb', 8),
+            cm.flexWrap('wrap'),
+          )}
         >
-          <div className={cm.cn('relative flex-1 min-w-[240px]')}>
+          <div className={cm.cn(cm.position('relative'), cm.flexFactor(1), cm.minW({ px: 240 }))}>
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               search
@@ -164,13 +184,18 @@ export function Storefront() {
                 cm.sp('py', 3),
                 cm.w('full'),
                 cm.roundedFull,
-                'bg-bg-secondary border border-border placeholder:text-on-surface-variant focus:outline-none focus:border-primary',
+                cm.bgColor('bg-secondary'),
+                cm.borderWidth(),
+                cm.borderColor('border'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
           </div>
         </div>
 
-        <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.sp('mb', 10), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.sp('mb', 10), cm.flexWrap('wrap'))}>
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
@@ -182,10 +207,20 @@ export function Storefront() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.roundedFull,
-                'transition-colors',
+                cm.transition('colors'),
                 activeCategory === cat
-                  ? 'bg-primary text-on-primary shadow-sm shadow-primary/30'
-                  : 'bg-bg-secondary text-on-surface-variant hover:bg-primary-light hover:text-primary',
+                  ? cm.cn(
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.shadow('sm'),
+                      cm.shadowColor('primary', 30),
+                    )
+                  : cm.cn(
+                      cm.bgColor('bg-secondary'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('primary-light'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    ),
               )}
             >
               {t(
@@ -198,15 +233,15 @@ export function Storefront() {
         </div>
 
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
         ) : filtered.length === 0 ? (
-          <div className={cm.cn(cm.sp('py', 16), 'text-center')}>
+          <div className={cm.cn(cm.sp('py', 16), cm.textAlign('center'))}>
             <span
-              className="material-symbols-outlined text-on-surface-variant"
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
               style={{ fontSize: 56 }}
             >
               inventory_2
@@ -216,12 +251,18 @@ export function Storefront() {
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
                 cm.sp('mt', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
               {t('storefront.empty', {}, { defaultValue: 'Nothing matches yet' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'storefront.emptyHint',
                 {},
@@ -231,7 +272,12 @@ export function Storefront() {
           </div>
         ) : (
           <div
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
           >
             {filtered.map((p) => (
               <TroveProductCard key={p.id} product={toCardProps(p)} />

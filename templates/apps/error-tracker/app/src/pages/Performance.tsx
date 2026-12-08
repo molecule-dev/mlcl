@@ -91,10 +91,26 @@ export function Performance() {
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8))}>
-      <header className={cm.cn('flex items-start justify-between gap-6 flex-wrap mb-8')}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('start'),
+          cm.justifyContent('between'),
+          cm.gap(6),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 8),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+            )}
             style={{ color: BRAND_COLOR }}
           >
             {t(
@@ -104,7 +120,7 @@ export function Performance() {
             )}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             style={{ color: 'var(--color-text)' }}
           >
             {t('performance.heading', {}, { defaultValue: 'Performance' })}
@@ -125,14 +141,22 @@ export function Performance() {
       {error ? (
         <p
           role="alert"
-          className={cm.cn('mb-4 font-mono text-xs')}
+          className={cm.cn(cm.sp('mb', 4), cm.fontFamily('mono'), cm.textSize('xs'))}
           style={{ color: 'var(--color-severity-critical)' }}
         >
           {error}
         </p>
       ) : null}
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-4 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(4),
+          cm.sp('mb', 8),
+        )}
+      >
         <StatsCounterCard
           eyebrow="P50"
           value={fmtMs(summary.p50)}
@@ -168,18 +192,25 @@ export function Performance() {
       </section>
 
       <section
-        className={cm.cn('mb-8 rounded-2xl p-5')}
+        className={cm.cn(cm.sp('mb', 8), cm.cornerRadius('2xl'), cm.sp('p', 5))}
         style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
       >
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 3),
+          )}
           style={{ color: 'var(--color-text-secondary)' }}
         >
           {t('performance.timeline', {}, { defaultValue: '// p95 timeline · last 72 minutes' })}
         </p>
         {timeline.length === 0 ? (
           <p
-            className={cm.cn('font-mono text-xs')}
+            className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t(
@@ -196,22 +227,29 @@ export function Performance() {
             color={BRAND_COLOR}
             spikeColor="var(--color-severity-error)"
             mode="bar"
-            className={cm.cn('w-full h-auto')}
+            className={cm.cn(cm.w('full'), cm.h('auto'))}
             ariaLabel={t('performance.timelineAria', {}, { defaultValue: 'p95 over time' })}
           />
         )}
       </section>
 
-      <section className={cm.cn('grid gap-6 grid-cols-1 mb-4')}>
+      <section className={cm.cn(cm.display('grid'), cm.gap(6), cm.gridColumns(1), cm.sp('mb', 4))}>
         <div
-          className={cm.cn('rounded-2xl p-5')}
+          className={cm.cn(cm.cornerRadius('2xl'), cm.sp('p', 5))}
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
           }}
         >
           <p
-            className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 3),
+            )}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t('performance.slowEndpoints', {}, { defaultValue: '// slow endpoints' })}
@@ -219,7 +257,7 @@ export function Performance() {
           {worst.length === 0 ? (
             <p
               data-testid="performance-empty"
-              className={cm.cn('font-mono text-xs')}
+              className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('performance.empty', {}, { defaultValue: 'No transactions captured yet.' })}
@@ -227,17 +265,33 @@ export function Performance() {
           ) : (
             <ul
               data-testid="performance-worst"
-              className={cm.cn('divide-y')}
+              className={cm.cn(cm.divider('y'))}
               style={{ borderColor: 'var(--color-border-subtle)' }}
             >
               {worst.map((e) => {
                 const method = methodOf(e.name)
                 const path = pathOf(e.name)
                 return (
-                  <li key={e.name} className={cm.cn('flex items-center gap-4 py-3')}>
+                  <li
+                    key={e.name}
+                    className={cm.cn(
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(4),
+                      cm.sp('py', 3),
+                    )}
+                  >
                     <span
                       className={cm.cn(
-                        'font-mono text-[11px] font-black uppercase tracking-widest px-2 py-0.5 rounded shrink-0',
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 11 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('default'),
+                        cm.flexShrink(0),
                       )}
                       style={{
                         backgroundColor:
@@ -253,20 +307,38 @@ export function Performance() {
                       {method}
                     </span>
                     <span
-                      className={cm.cn('font-mono text-sm font-bold flex-1 truncate')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.flexFactor(1),
+                        cm.textTruncate,
+                      )}
                       style={{ color: 'var(--color-text)' }}
                     >
                       {path}
                     </span>
                     <span
-                      className={cm.cn('font-mono text-xs tabular-nums w-20 text-right')}
+                      className={cm.cn(
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.tabularNumbers,
+                        cm.w(20),
+                        cm.textAlign('right'),
+                      )}
                       style={{ color: 'var(--color-severity-warning)' }}
                     >
                       p95 {fmtMs(e.p95)}
                     </span>
                     <span
                       className={cm.cn(
-                        'font-mono text-xs tabular-nums w-16 text-right hidden md:inline',
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.tabularNumbers,
+                        cm.w(16),
+                        cm.textAlign('right'),
+                        cm.display('hidden'),
+                        cm.when({ from: 'md' }).display('inline'),
                       )}
                       style={{ color: 'var(--color-severity-critical)' }}
                     >
@@ -274,7 +346,13 @@ export function Performance() {
                     </span>
                     <span
                       className={cm.cn(
-                        'font-mono text-xs tabular-nums w-20 text-right hidden lg:inline',
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.tabularNumbers,
+                        cm.w(20),
+                        cm.textAlign('right'),
+                        cm.display('hidden'),
+                        cm.when({ from: 'lg' }).display('inline'),
                       )}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >

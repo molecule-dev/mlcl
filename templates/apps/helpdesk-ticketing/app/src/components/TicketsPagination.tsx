@@ -43,13 +43,21 @@ function TicketsPagination({
     cm.h(10),
     cm.flex({ align: 'center', justify: 'center' }),
     cm.fontWeight('bold'),
-    'rounded-lg bg-primary text-on-primary shadow-md shadow-primary/20',
+    cm.cornerRadius('lg'),
+    cm.bgColor('primary'),
+    cm.textColor('on-primary'),
+    cm.shadow('md'),
+    cm.shadowColor('primary', 20),
   )
   const inactiveClass = cm.cn(
     cm.w(10),
     cm.h(10),
     cm.flex({ align: 'center', justify: 'center' }),
-    'rounded-lg bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high transition-colors',
+    cm.cornerRadius('lg'),
+    cm.bgColor('surface-container-low'),
+    cm.textColor('on-surface-variant'),
+    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+    cm.transition('colors'),
   )
 
   const pages = visiblePages(currentPage, totalPages)
@@ -59,7 +67,7 @@ function TicketsPagination({
       className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}
       data-mol-id="pagination"
     >
-      <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'ticketsPagination.showingRange',
           { start: startItem, end: endItem, total: totalItems },
@@ -80,7 +88,7 @@ function TicketsPagination({
           p === 'ellipsis' ? (
             <span
               key={`e-${i}`}
-              className={cm.cn(inactiveClass, 'cursor-default opacity-60')}
+              className={cm.cn(inactiveClass, cm.cursor('default'), cm.opacity(60))}
               aria-hidden
             >
               <span className={cm.cn('material-symbols-outlined')}>more_horiz</span>

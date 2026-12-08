@@ -105,9 +105,19 @@ export function IncidentCard({ incident, linked = true }: IncidentCardProps) {
   const body = (
     <article
       className={cm.cn(
-        'group relative overflow-hidden rounded-xl p-5 transition-all',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('xl'),
+        cm.sp('p', 5),
+        cm.transition('all'),
         cm.accentCard({ tone: 'custom' }),
-        linked && 'hover:-translate-y-0.5 hover:shadow-lg cursor-pointer',
+        linked &&
+          cm.cn(
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.cursor('pointer'),
+          ),
       )}
       style={{
         backgroundColor: 'var(--color-surface-raised)',
@@ -117,16 +127,27 @@ export function IncidentCard({ incident, linked = true }: IncidentCardProps) {
       data-mol-id={`incident-card-${incident.id}`}
     >
       <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' })}>
-        <div className={cm.cn('flex items-center gap-2 min-w-0')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2), cm.minW(0))}>
           <span
             className={cm.cn(
-              'font-mono text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('incidentCard.id', { id: incident.id }, { defaultValue: 'INC-{{id}}' })}
           </span>
           <span
-            className={cm.cn('font-mono text-[10px] font-extrabold uppercase tracking-widest')}
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('extrabold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: accent }}
           >
             {t(
@@ -152,30 +173,55 @@ export function IncidentCard({ incident, linked = true }: IncidentCardProps) {
         />
       </div>
 
-      <h3 className={cm.cn('mt-2 text-lg font-extrabold tracking-tight text-on-surface')}>
+      <h3
+        className={cm.cn(
+          cm.sp('mt', 2),
+          cm.textSize('lg'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {incident.title}
       </h3>
 
       {incident.message ? (
-        <p className={cm.cn('mt-1.5 text-sm text-on-surface-variant leading-relaxed')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1.5),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {incident.message}
         </p>
       ) : null}
 
       {incident.affected_components && incident.affected_components.length > 0 ? (
-        <div className={cm.cn('mt-3 flex flex-wrap gap-1.5')}>
+        <div
+          className={cm.cn(cm.sp('mt', 3), cm.display('flex'), cm.flexWrap('wrap'), cm.gap(1.5))}
+        >
           {incident.affected_components.map((c) => (
             <span
               key={c}
               className={cm.cn(
-                'inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[10px] font-medium',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.cornerRadius('md'),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('medium'),
               )}
               style={{
                 backgroundColor: 'var(--color-border-card)',
                 color: 'var(--color-chip-text)',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-[11px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 11 }))} aria-hidden="true">
                 lan
               </span>
               {c}
@@ -185,25 +231,39 @@ export function IncidentCard({ incident, linked = true }: IncidentCardProps) {
       ) : null}
 
       <footer
-        className={cm.cn('mt-4 pt-3 border-t flex items-center justify-between gap-3 text-xs')}
+        className={cm.cn(
+          cm.sp('mt', 4),
+          cm.sp('pt', 3),
+          cm.borderWidth(undefined, 'top'),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.gap(3),
+          cm.textSize('xs'),
+        )}
         style={{ borderColor: 'var(--color-border-card)' }}
       >
-        <span className={cm.cn('font-mono text-on-surface-variant')}>
+        <span className={cm.cn(cm.fontFamily('mono'), cm.textColor('on-surface-variant'))}>
           {fmtTimestamp(incident.created_at)}
         </span>
-        <span className={cm.cn('flex items-center gap-2')}>
+        <span className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
           <span
-            className={cm.cn('inline-block h-1.5 w-1.5 rounded-full')}
+            className={cm.cn(
+              cm.display('inline-block'),
+              cm.h(1.5),
+              cm.w(1.5),
+              cm.cornerRadius('full'),
+            )}
             style={{ backgroundColor: STATUS_COLOR[incident.status] }}
             aria-hidden="true"
           />
           <span
-            className={cm.cn('font-mono font-extrabold')}
+            className={cm.cn(cm.fontFamily('mono'), cm.fontWeight('extrabold'))}
             style={{ color: STATUS_TEXT_COLOR[incident.status] }}
           >
             {duration}
           </span>
-          <span className={cm.cn('font-mono text-on-surface-variant')}>
+          <span className={cm.cn(cm.fontFamily('mono'), cm.textColor('on-surface-variant'))}>
             {resolved
               ? t('incidentCard.totalDuration', {}, { defaultValue: 'total' })
               : t('incidentCard.elapsed', {}, { defaultValue: 'elapsed' })}

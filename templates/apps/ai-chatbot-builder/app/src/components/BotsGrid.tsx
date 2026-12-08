@@ -24,12 +24,19 @@ function BotsGrid({
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'md' }).gridColumns(2))}
+      >
         {[0, 1, 2, 3].map((i) => (
           <div
             key={i}
             data-mol-id="bots-grid-skeleton"
-            className={cm.cn(cm.h(48), 'bg-surface-container-lowest rounded-xl animate-pulse')}
+            className={cm.cn(
+              cm.h(48),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.animation('pulse'),
+            )}
           />
         ))}
       </div>
@@ -38,7 +45,9 @@ function BotsGrid({
 
   if (bots.length > 0) {
     return (
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'md' }).gridColumns(2))}
+      >
         {bots.map((bot) => (
           <BotCard
             key={bot.id}
@@ -62,20 +71,32 @@ function BotsGrid({
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 12),
         cm.stack(4),
-        'bg-surface-container-lowest rounded-2xl border border-dashed border-outline-variant/30 text-center',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderStyle('dashed'),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.textAlign('center'),
       )}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('material-symbols-outlined text-primary')}
+        className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
         style={{ fontSize: '3rem', fontVariationSettings: "'FILL' 1" }}
       >
         smart_toy
       </span>
-      <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+      <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
         {t('botsGrid.emptyTitle', {}, { defaultValue: 'No bots yet' })}
       </h3>
-      <p className={cm.cn(cm.textSize('sm'), 'max-w-sm text-on-surface-variant leading-relaxed')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.maxW('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
+        )}
+      >
         {t(
           'botsGrid.emptyBody',
           {},
@@ -92,7 +113,11 @@ function BotsGrid({
           cm.sp('px', 6),
           cm.sp('py', 3),
           cm.fontWeight('bold'),
-          'bg-primary text-on-primary rounded-xl hover:opacity-90 transition-opacity',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('xl'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.transition('opacity'),
         )}
       >
         {t('botsGrid.createCta', {}, { defaultValue: 'Create your first bot' })}

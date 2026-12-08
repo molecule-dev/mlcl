@@ -36,9 +36,21 @@ const STATUS_DEFAULT_LABEL: Record<ActionItem['status'], string> = {
 }
 
 const STATUS_COLOR: Record<ActionItem['status'], string> = {
-  open: 'bg-info/15 text-info',
-  in_progress: 'bg-warning/15 text-warning',
-  done: 'bg-success/15 text-success',
+  get open() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get done() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
 }
 
 function fmtDate(iso?: string | null): string {
@@ -96,12 +108,12 @@ export function ActionItems() {
   }, [items, filter])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('actions.heading', {}, { defaultValue: 'Action items' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'actions.subheading',
             {},
@@ -123,11 +135,11 @@ export function ActionItems() {
               cm.fontWeight('medium'),
               cm.roundedFull,
               filter === f
-                ? cm.cn('bg-primary text-on-primary')
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
                 : cm.cn(
-                    'bg-surface-container',
-                    'text-on-surface-variant',
-                    'hover:bg-surface-container-high',
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                   ),
             )}
           >
@@ -137,17 +149,17 @@ export function ActionItems() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : filtered.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('actions.empty', {}, { defaultValue: 'No action items match.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {filtered.map((a) => (
             <li
               key={a.id}
@@ -157,12 +169,15 @@ export function ActionItems() {
                 cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.minW(0))}>
                 <span
                   className={cm.cn(
-                    'h-9 w-9',
+                    cm.h(9),
+                    cm.w(9),
                     cm.roundedFull,
-                    'bg-primary-container grid place-items-center',
+                    cm.bgColor('primary-container'),
+                    cm.display('grid'),
+                    cm.placeItems('center'),
                     cm.fontWeight('bold'),
                     cm.textPrimary,
                     cm.shrink0,
@@ -170,11 +185,14 @@ export function ActionItems() {
                 >
                   {a.owner_initial}
                 </span>
-                <div className={'min-w-0'}>
+                <div className={cm.minW(0)}>
                   <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{a.text}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {a.owner} ·{' '}
-                    <Link to={`/meetings/${a.meeting_id}`} className={'hover:underline'}>
+                    <Link
+                      to={`/meetings/${a.meeting_id}`}
+                      className={cm.when({ on: 'hover' }).textDecoration('underline')}
+                    >
                       {a.meeting_title}
                     </Link>
                   </p>
@@ -188,8 +206,8 @@ export function ActionItems() {
                       cm.textSize('xs'),
                       cm.fontWeight('medium'),
                       cm.roundedFull,
-                      'bg-surface-container',
-                      'text-on-surface-variant',
+                      cm.bgColor('surface-container'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {fmtDate(a.due_date)}
@@ -211,7 +229,9 @@ export function ActionItems() {
                     cm.fontWeight('semibold'),
                     cm.roundedFull,
                     STATUS_COLOR[a.status],
-                    'hover:opacity-80 transition-opacity cursor-pointer',
+                    cm.when({ on: 'hover' }).opacity(80),
+                    cm.transition('opacity'),
+                    cm.cursor('pointer'),
                   )}
                 >
                   {t(

@@ -33,31 +33,75 @@ export function ForjaAuthShell({ heading, subheading, footer, children }: ForjaA
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-surface text-on-surface antialiased flex')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.display('flex'),
+      )}
+    >
       <aside
         className={cm.cn(
-          'hidden lg:flex w-1/2 bg-gradient-to-br from-accent-container to-accent relative overflow-hidden items-center justify-center flex-col p-12',
+          cm.display('hidden'),
+          cm.when({ from: 'lg' }).display('flex'),
+          cm.w('1/2'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('accent-container'),
+          cm.gradientTo('accent'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.flexDirection('col'),
+          cm.sp('p', 12),
         )}
         aria-hidden="true"
       >
         <div
           className={cm.cn(
-            'absolute -top-32 -right-32 w-[500px] h-[500px] rounded-full bg-primary/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('top', -32),
+            cm.offset('right', -32),
+            cm.w({ px: 500 }),
+            cm.h({ px: 500 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 30),
+            cm.blur('3xl'),
           )}
         />
         <div
           className={cm.cn(
-            'absolute -bottom-32 -left-32 w-[500px] h-[500px] rounded-full bg-primary/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('bottom', -32),
+            cm.offset('left', -32),
+            cm.w({ px: 500 }),
+            cm.h({ px: 500 }),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 15),
+            cm.blur('3xl'),
           )}
         />
 
         <svg
-          className={cm.cn('absolute inset-0 w-full h-full opacity-15')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.w('full'),
+            cm.h('full'),
+            cm.opacity(15),
+          )}
           viewBox="0 0 400 400"
           preserveAspectRatio="xMidYMid slice"
           aria-hidden="true"
         >
-          <g stroke="currentColor" strokeWidth="2" fill="none" className={cm.cn('text-white')}>
+          <g
+            stroke="currentColor"
+            strokeWidth="2"
+            fill="none"
+            className={cm.cn(cm.textColor('white'))}
+          >
             <line x1="80" y1="200" x2="320" y2="200" strokeWidth="6" />
             <rect x="60" y="170" width="20" height="60" rx="3" fill="currentColor" />
             <rect x="320" y="170" width="20" height="60" rx="3" fill="currentColor" />
@@ -68,14 +112,28 @@ export function ForjaAuthShell({ heading, subheading, footer, children }: ForjaA
 
         <div
           className={cm.cn(
-            'absolute top-12 left-12 text-white/30 text-[10px] font-black tracking-[0.4em] uppercase',
+            cm.position('absolute'),
+            cm.offset('top', 12),
+            cm.offset('left', 12),
+            cm.textColor('white', 30),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.letterSpacing({ em: 0.4 }),
+            cm.textTransform('uppercase'),
           )}
         >
           {t('forja.auth.markTop', {}, { defaultValue: 'Forged · Vol I' })}
         </div>
         <div
           className={cm.cn(
-            'absolute bottom-12 left-12 text-white/30 text-[10px] font-black tracking-[0.4em] uppercase',
+            cm.position('absolute'),
+            cm.offset('bottom', 12),
+            cm.offset('left', 12),
+            cm.textColor('white', 30),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.letterSpacing({ em: 0.4 }),
+            cm.textTransform('uppercase'),
           )}
         >
           {t('forja.auth.markBottom', {}, { defaultValue: 'Iron · Discipline · Volume' })}
@@ -88,16 +146,21 @@ export function ForjaAuthShell({ heading, subheading, footer, children }: ForjaA
           tabIndex={-1}
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center' }),
-            'relative z-10 text-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.textAlign('center'),
           )}
         >
-          <span className={cm.cn('mb-4 block')}>
+          <span className={cm.cn(cm.sp('mb', 4), cm.display('block'))}>
             <BrandWordmark as="span" size="display" invert />
           </span>
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'text-white/70 font-bold tracking-[0.32em] uppercase',
+              cm.textColor('white', 70),
+              cm.fontWeight('bold'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textTransform('uppercase'),
             )}
           >
             {t('forja.auth.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -108,44 +171,74 @@ export function ForjaAuthShell({ heading, subheading, footer, children }: ForjaA
       <main
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-full lg:w-1/2 bg-surface p-6 sm:p-12',
+          cm.w('full'),
+          cm.when({ from: 'lg' }).w('1/2'),
+          cm.bgColor('surface'),
+          cm.sp('p', 6),
+          cm.when({ from: 'sm' }).sp('p', 12),
         )}
       >
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'w-full max-w-[440px]')}>
-          <Link to="/" className={cm.cn('lg:hidden text-center mb-2 block')}>
-            <span className={cm.cn('block')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'lg' }),
+            cm.w('full'),
+            cm.maxW({ px: 440 }),
+          )}
+        >
+          <Link
+            to="/"
+            className={cm.cn(
+              cm.hiddenFrom('lg'),
+              cm.textAlign('center'),
+              cm.sp('mb', 2),
+              cm.display('block'),
+            )}
+          >
+            <span className={cm.cn(cm.display('block'))}>
               <BrandWordmark as="span" size="xl" />
             </span>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant mt-2 block uppercase tracking-[0.32em] font-bold',
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 2),
+                cm.display('block'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.32 }),
+                cm.fontWeight('bold'),
               )}
             >
               {t('forja.auth.tagline', {}, { defaultValue: APP_TAGLINE })}
             </span>
           </Link>
 
-          <header className={cm.cn(cm.textCenter, 'lg:text-left')}>
+          <header className={cm.cn(cm.textCenter, cm.when({ from: 'lg' }).textAlign('left'))}>
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
-                'text-3xl text-on-surface leading-tight tracking-tight',
+                cm.textSize('3xl'),
+                cm.textColor('on-surface'),
+                cm.lineHeight('tight'),
+                cm.letterSpacing('tight'),
               )}
             >
               {heading}
             </h2>
             {subheading ? (
-              <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>{subheading}</p>
+              <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
+                {subheading}
+              </p>
             ) : null}
           </header>
 
           {children}
 
           {footer ? (
-            <footer className={cm.cn(cm.textCenter, 'mt-2')}>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{footer}</p>
+            <footer className={cm.cn(cm.textCenter, cm.sp('mt', 2))}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                {footer}
+              </p>
             </footer>
           ) : null}
         </div>

@@ -45,41 +45,77 @@ export function AuthBrandPanel({ quote, attribution }: AuthBrandPanelProps) {
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 12),
-        'relative hidden w-1/2 overflow-hidden bg-gradient-to-br from-sidebar-bg via-[var(--mol-color-primary-dark)] to-[var(--mol-color-primary)] text-white lg:flex',
+        cm.position('relative'),
+        cm.display('hidden'),
+        cm.w('1/2'),
+        cm.overflow('hidden'),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('sidebar-bg'),
+        cm.gradientVia({ var: '--mol-color-primary-dark' }),
+        cm.gradientTo({ var: '--mol-color-primary' }),
+        cm.textColor('white'),
+        cm.when({ from: 'lg' }).display('flex'),
       )}
     >
       <div
         aria-hidden="true"
-        className={
-          'pointer-events-none absolute -right-24 -top-32 h-80 w-80 rounded-full bg-[var(--color-status-pending)]/15 blur-3xl'
-        }
+        className={cm.cn(
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', -32),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.bgColor({ var: '--color-status-pending' }, 15),
+          cm.blur('3xl'),
+        )}
       />
       <div
         aria-hidden="true"
-        className={
-          'pointer-events-none absolute -left-20 -bottom-32 h-80 w-80 rounded-full bg-surface/5 blur-3xl'
-        }
+        className={cm.cn(
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('left', -20),
+          cm.offset('bottom', -32),
+          cm.h(80),
+          cm.w(80),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 5),
+          cm.blur('3xl'),
+        )}
       />
 
-      <div className="relative z-10">
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <BrandWordmark as="span" size="lg" invert />
-        <p className={cm.cn(cm.sp('mt', 3), cm.textSize('xl'), 'text-white/80')}>
+        <p className={cm.cn(cm.sp('mt', 3), cm.textSize('xl'), cm.textColor('white', 80))}>
           {t('authBrandPanel.tagline', { tagline: APP_TAGLINE }, { defaultValue: '{{tagline}}.' })}
         </p>
       </div>
 
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'relative z-10 flex-1')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'center' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flexFactor(1),
+        )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-44 w-44 rounded-full bg-[var(--color-status-pending)]/20 ring-1 ring-[var(--color-status-pending)]/40 backdrop-blur-md',
+            cm.h(44),
+            cm.w(44),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--color-status-pending' }, 20),
+            cm.ring(1),
+            cm.ringColor({ var: '--color-status-pending' }, 40),
+            cm.backdropBlur('md'),
           )}
           aria-hidden="true"
         >
           <span
-            className={'material-symbols-outlined text-[var(--color-status-pending)]'}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor({ var: '--color-status-pending' }))}
             style={{ fontSize: '4rem' }}
           >
             workspace_premium
@@ -87,8 +123,15 @@ export function AuthBrandPanel({ quote, attribution }: AuthBrandPanelProps) {
         </div>
       </div>
 
-      <div className="relative z-10">
-        <p className={cm.cn(cm.textSize('lg'), 'italic leading-relaxed text-white/90')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.italic,
+            cm.lineHeight('relaxed'),
+            cm.textColor('white', 90),
+          )}
+        >
           {resolvedQuote}
         </p>
         <p
@@ -96,7 +139,7 @@ export function AuthBrandPanel({ quote, attribution }: AuthBrandPanelProps) {
             cm.sp('mt', 3),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-[var(--color-status-pending)]',
+            cm.textColor({ var: '--color-status-pending' }),
           )}
         >
           {resolvedAttribution}

@@ -147,15 +147,21 @@ export function Rooms() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('rooms.eyebrow', {}, { defaultValue: 'House' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('rooms.heading', {}, { defaultValue: 'Rooms' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'rooms.subheading',
               {},
@@ -176,7 +182,11 @@ export function Rooms() {
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.roundedFull,
-            'uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
           )}
         >
           {showNew
@@ -192,14 +202,18 @@ export function Rooms() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'bg-surface-container-lowest rounded-2xl',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
           )}
         >
           <label
             htmlFor="room-name"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('rooms.new.name', {}, { defaultValue: 'Room name' })}
@@ -220,7 +234,15 @@ export function Rooms() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'flex-1 min-w-[240px] rounded-xl bg-surface text-on-surface border border-outline-variant focus:border-primary focus:outline-none',
+                cm.flexFactor(1),
+                cm.minW({ px: 240 }),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
             <button
@@ -233,7 +255,12 @@ export function Rooms() {
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
                 cm.roundedFull,
-                'uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {creating
@@ -242,7 +269,7 @@ export function Rooms() {
             </button>
           </div>
           {createError ? (
-            <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+            <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
               {createError}
             </p>
           ) : null}
@@ -254,7 +281,10 @@ export function Rooms() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'bg-warning-container text-on-warning-container rounded-xl text-sm',
+            cm.bgColor('warning-container'),
+            cm.textColor('on-warning-container'),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -262,7 +292,7 @@ export function Rooms() {
       ) : null}
 
       {loading && rooms === null ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('rooms.loading', {}, { defaultValue: 'Loading rooms…' })}
         </p>
       ) : null}
@@ -270,9 +300,14 @@ export function Rooms() {
       {merged.length === 0 ? (
         <div
           data-testid="rooms-empty"
-          className={cm.cn(cm.sp('p', 8), cm.textCenter, 'bg-surface-container-lowest rounded-2xl')}
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.textCenter,
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+          )}
         >
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'rooms.empty',
               {},

@@ -15,7 +15,9 @@ export function NotFound() {
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 6),
         cm.minH('screen'),
-        'bg-surface-container-low/40 font-body text-on-surface',
+        cm.bgColor('surface-container-low', 40),
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
       )}
     >
       <div
@@ -24,17 +26,25 @@ export function NotFound() {
           cm.sp('p', 10),
           cm.maxW('lg'),
           cm.textCenter,
-          'bg-surface rounded-3xl shadow-lg shadow-primary-light/40 border border-primary-light/30 relative overflow-hidden',
+          cm.bgColor('surface'),
+          cm.cornerRadius('3xl'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary-light', 40),
+          cm.borderWidth(),
+          cm.borderColor('primary-light', undefined, 30),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
         <div
           className={cm.cn(
-            'relative z-10',
+            cm.position('relative'),
+            cm.zIndex(10),
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
           )}
         >
           <span
-            className={cm.cn(cm.textSize('4xl'), 'material-symbols-outlined text-primary')}
+            className={cm.cn(cm.textSize('4xl'), cm.iconGlyphFont, cm.textColor('primary'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-hidden="true"
           >
@@ -44,7 +54,9 @@ export function NotFound() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             404 · {t('notFound.eyebrow', {}, { defaultValue: 'Lost in the vault' })}
@@ -53,13 +65,19 @@ export function NotFound() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('notFound.heading', {}, { defaultValue: 'That entry is sealed shut.' })}
           </h1>
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md leading-relaxed')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('md'),
+              cm.lineHeight('relaxed'),
+            )}
           >
             {t(
               'notFound.body',
@@ -74,7 +92,10 @@ export function NotFound() {
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'relative z-10 flex-wrap justify-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.flexWrap('wrap'),
+            cm.justifyContent('center'),
           )}
         >
           <Link
@@ -84,10 +105,15 @@ export function NotFound() {
               cm.sp('px', 5),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg py-2 bg-primary text-white hover:bg-primary-hover transition-colors',
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               home
             </span>
             {t('auth.backToLanding', {}, { defaultValue: 'Back to landing' })}
@@ -99,10 +125,17 @@ export function NotFound() {
               cm.sp('px', 5),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg py-2 bg-surface border border-primary-light/40 text-primary hover:bg-primary-light transition-colors',
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('primary-light', undefined, 40),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               inventory_2
             </span>
             {t('notFound.vault', {}, { defaultValue: 'Open vault' })}
@@ -110,13 +143,27 @@ export function NotFound() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-emerald-300/20 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('emerald-300', 20),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-10 -top-10 w-40 h-40 rounded-full bg-primary/10 blur-2xl',
+            cm.position('absolute'),
+            cm.offset('left', -10),
+            cm.offset('top', -10),
+            cm.w(40),
+            cm.h(40),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary', 10),
+            cm.blur('2xl'),
           )}
           aria-hidden="true"
         />

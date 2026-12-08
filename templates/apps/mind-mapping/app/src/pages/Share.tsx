@@ -24,9 +24,24 @@ interface MapDetail {
 }
 
 const ROLE_BADGE: Record<Collaborator['role'], string> = {
-  editor: 'bg-tertiary-fixed text-on-tertiary-fixed',
-  commenter: 'bg-primary-fixed text-on-primary-fixed',
-  viewer: 'bg-surface-container-high text-on-surface-variant',
+  get editor() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-fixed'),
+      getClassMap().textColor('on-tertiary-fixed'),
+    )
+  },
+  get commenter() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-fixed'),
+      getClassMap().textColor('on-primary-fixed'),
+    )
+  },
+  get viewer() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 const initialsFor = (input: string | null): string => {
@@ -167,7 +182,7 @@ export function Share() {
   }
 
   return (
-    <div className={cm.cn(cm.stack(8), 'max-w-3xl')}>
+    <div className={cm.cn(cm.stack(8), cm.maxW('3xl'))}>
       <header className={cm.stack(2)}>
         <Link
           to={id ? `/maps/${id}` : '/maps'}
@@ -175,17 +190,29 @@ export function Share() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'text-primary uppercase tracking-widest hover:underline',
+            cm.textColor('primary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>arrow_back</span>
           {t('share.backToMap', {}, { defaultValue: 'Back to map' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('share.title', {}, { defaultValue: 'Share this map' })}
         </h1>
         {map?.title && (
-          <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>{map.title}</p>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
+            {map.title}
+          </p>
         )}
       </header>
 
@@ -195,7 +222,11 @@ export function Share() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/30 text-on-error-container border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -207,7 +238,11 @@ export function Share() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-tertiary-container/30 text-on-tertiary-container border border-tertiary/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('tertiary-container', 30),
+            cm.textColor('on-tertiary-container'),
+            cm.borderWidth(),
+            cm.borderColor('tertiary', undefined, 30),
           )}
         >
           {info}
@@ -218,13 +253,24 @@ export function Share() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(4),
-          'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('share.invite.title', {}, { defaultValue: 'Invite by email' })}
         </h2>
-        <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
           <input
             type="email"
             value={inviteEmail}
@@ -240,7 +286,14 @@ export function Share() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'min-w-[240px] rounded-xl bg-surface-container-low border-0 outline-none focus:ring-2 focus:ring-primary/30 transition-all',
+              cm.minW({ px: 240 }),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(0),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.transition('all'),
             )}
           />
           <select
@@ -252,7 +305,12 @@ export function Share() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-xl bg-surface-container-low border-0 outline-none focus:ring-2 focus:ring-primary/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(0),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
             )}
           >
             <option value="editor">{t('nav.editor', {}, { defaultValue: 'Editor' })}</option>
@@ -270,7 +328,14 @@ export function Share() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-md disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
             {inviting
@@ -284,10 +349,21 @@ export function Share() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(4),
-          'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('share.collaborators.title', {}, { defaultValue: 'People with access' })}
         </h2>
         {loading ? (
@@ -315,10 +391,12 @@ export function Share() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                   cm.sp('p', 3),
-                  'rounded-xl hover:bg-surface-container-low transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
@@ -326,23 +404,27 @@ export function Share() {
                       cm.h(10),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'rounded-full bg-primary text-on-primary shrink-0',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.flexShrink(0),
                     )}
                   >
                     {initialsFor(c.email)}
                   </span>
-                  <div className={cm.cn('space-y-1 min-w-0')}>
+                  <div className={cm.cn(cm.spaceBetween(1, 'vertical'), cm.minW(0))}>
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'text-on-surface truncate',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {c.email ??
                         t('share.unnamedCollaborator', {}, { defaultValue: 'Pending invite' })}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {c.accepted_at
                         ? t('share.accepted', {}, { defaultValue: 'Accepted' })
                         : t('share.pending', {}, { defaultValue: 'Pending invite' })}
@@ -359,7 +441,15 @@ export function Share() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest rounded-full border-0 outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-60',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(0),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary', 30),
+                      cm.when({ on: 'disabled' }).opacity(60),
                       ROLE_BADGE[c.role],
                     )}
                   >
@@ -384,7 +474,10 @@ export function Share() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.w(8),
                       cm.h(8),
-                      'rounded-full hover:bg-error-container/40 text-on-surface-variant disabled:opacity-60',
+                      cm.cornerRadius('full'),
+                      cm.when({ on: 'hover' }).bgColor('error-container', 40),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'disabled' }).opacity(60),
                     )}
                   >
                     <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -402,11 +495,22 @@ export function Share() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.stack(4),
-          'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <div className={cm.flex({ justify: 'between', align: 'center' })}>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('share.link.title', {}, { defaultValue: 'Public link' })}
           </h2>
           <button
@@ -419,17 +523,27 @@ export function Share() {
               cm.flex({ align: 'center' }),
               cm.w(11),
               cm.h(6),
-              'rounded-full transition-colors',
-              map?.is_public ? 'bg-primary justify-end' : 'bg-surface-container-high justify-start',
+              cm.cornerRadius('full'),
+              cm.transition('colors'),
+              map?.is_public
+                ? cm.cn(cm.bgColor('primary'), cm.justifyContent('end'))
+                : cm.cn(cm.bgColor('surface-container-high'), cm.justifyContent('start')),
             )}
           >
             <span
-              className={cm.cn(cm.w(5), cm.h(5), 'rounded-full bg-on-primary shadow-md mx-0.5')}
+              className={cm.cn(
+                cm.w(5),
+                cm.h(5),
+                cm.cornerRadius('full'),
+                cm.bgColor('on-primary'),
+                cm.shadow('md'),
+                cm.sp('mx', 0.5),
+              )}
             />
           </button>
         </div>
         {map?.is_public ? (
-          <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+          <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
             <input
               type="text"
               readOnly
@@ -440,7 +554,12 @@ export function Share() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'min-w-[240px] rounded-xl bg-surface-container-low border-0 outline-none font-mono',
+                cm.minW({ px: 240 }),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.outline('none'),
+                cm.fontFamily('mono'),
               )}
             />
             <button
@@ -453,7 +572,11 @@ export function Share() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-xl bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
               )}
             >
               <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>

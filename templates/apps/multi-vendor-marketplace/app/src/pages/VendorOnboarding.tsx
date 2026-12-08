@@ -134,13 +134,14 @@ export function VendorOnboarding() {
   }
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface')}>
+    <div className={cm.cn(cm.minH('screen'), cm.bgColor('background'), cm.textColor('on-surface'))}>
       <header
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 8),
           cm.sp('py', 4),
-          'border-b border-outline-variant',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
         )}
       >
         <Link
@@ -154,7 +155,11 @@ export function VendorOnboarding() {
           <ThemeToggle />
           <Link
             to="/"
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant hover:text-primary')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+            )}
           >
             {t('vendorOnboarding.exit', {}, { defaultValue: 'Save & continue later' })}
           </Link>
@@ -162,16 +167,29 @@ export function VendorOnboarding() {
       </header>
 
       <main
-        className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1100px] space-y-8')}
+        className={cm.cn(
+          cm.maxW('full'),
+          cm.mxAuto,
+          cm.sp('p', 8),
+          cm.maxW({ px: 1100 }),
+          cm.spaceBetween(8, 'vertical'),
+        )}
       >
         {/* Hero */}
         <section
           className={cm.cn(
             cm.sp('p', 10),
-            'relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary-container to-info text-on-primary',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius('3xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientVia('primary-container'),
+            cm.gradientTo('info'),
+            cm.textColor('on-primary'),
           )}
         >
-          <div className="relative z-10 max-w-2xl">
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('2xl'))}>
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
@@ -180,7 +198,12 @@ export function VendorOnboarding() {
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.roundedFull,
-                'inline-flex items-center uppercase tracking-widest bg-surface/15 backdrop-blur-md',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('surface', 15),
+                cm.backdropBlur('md'),
               )}
             >
               {t(
@@ -192,12 +215,23 @@ export function VendorOnboarding() {
             <h1
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-4xl md:text-5xl tracking-tight leading-[1.05] font-extrabold',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight({ ratio: 1.05 }),
+                cm.fontWeight('extrabold'),
               )}
             >
               {APP_TAGLINE}
             </h1>
-            <p className={cm.cn(cm.sp('mt', 4), cm.textSize('lg'), 'opacity-85 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.textSize('lg'),
+                cm.opacity(85),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'vendorOnboarding.heroBody',
                 {},
@@ -209,9 +243,16 @@ export function VendorOnboarding() {
             </p>
           </div>
           <div
-            className={
-              'absolute -right-24 -top-24 w-[26rem] h-[26rem] rounded-full bg-surface/15 blur-3xl'
-            }
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('right', -24),
+              cm.offset('top', -24),
+              cm.w({ rem: 26 }),
+              cm.h({ rem: 26 }),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.blur('3xl'),
+            )}
             aria-hidden
           />
         </section>
@@ -227,10 +268,16 @@ export function VendorOnboarding() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'h-9 w-9 rounded-full transition-colors',
+                    cm.h(9),
+                    cm.w(9),
+                    cm.cornerRadius('full'),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container-high text-on-surface-variant',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-high'),
+                          cm.textColor('on-surface-variant'),
+                        ),
                   )}
                 >
                   {i + 1}
@@ -239,14 +286,20 @@ export function VendorOnboarding() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
-                    active ? 'text-on-surface' : 'text-on-surface-variant',
+                    active ? cm.textColor('on-surface') : cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(`vendorOnboarding.step.${s}.label`, {}, { defaultValue: STEP_META[s].label })}
                 </span>
                 {i < STEPS.length - 1 && (
                   <span
-                    className={cm.cn('mx-2 h-0 w-10 border-t border-outline-variant')}
+                    className={cm.cn(
+                      cm.sp('mx', 2),
+                      cm.h(0),
+                      cm.w(10),
+                      cm.borderWidth(undefined, 'top'),
+                      cm.borderColor('outline-variant'),
+                    )}
                     aria-hidden
                   />
                 )}
@@ -258,7 +311,11 @@ export function VendorOnboarding() {
         <article
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-3xl border border-outline-variant bg-surface space-y-6',
+            cm.cornerRadius('3xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.bgColor('surface'),
+            cm.spaceBetween(6, 'vertical'),
           )}
         >
           <div className={cm.cn(cm.stack(1))}>
@@ -266,7 +323,10 @@ export function VendorOnboarding() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-orange-700 dark:text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('orange-700'),
+                cm.when({ dark: true }).textColor('primary'),
               )}
             >
               {t(
@@ -278,7 +338,10 @@ export function VendorOnboarding() {
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-2xl tracking-tight font-extrabold text-on-surface',
+                cm.textSize('2xl'),
+                cm.letterSpacing('tight'),
+                cm.fontWeight('extrabold'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -290,7 +353,12 @@ export function VendorOnboarding() {
           </div>
 
           {step === 'shop' && (
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'md' }),
+                cm.when({ from: 'md' }).gridColumns(2),
+              )}
+            >
               {[
                 { id: 'shopName' as const, label: 'Shop name', placeholder: 'Mira & Co. Ceramics' },
                 {
@@ -310,7 +378,9 @@ export function VendorOnboarding() {
                 },
               ].map((field) => (
                 <label key={field.id} className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-                  <span className="font-semibold text-on-surface-variant">
+                  <span
+                    className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                  >
                     {t(`vendorOnboarding.field.${field.id}`, {}, { defaultValue: field.label })}
                   </span>
                   <input
@@ -323,13 +393,27 @@ export function VendorOnboarding() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'focus' }).borderColor('primary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.transition('colors'),
                     )}
                   />
                 </label>
               ))}
-              <label className={cm.cn(cm.stack(1), cm.textSize('sm'), 'md:col-span-2')}>
-                <span className="font-semibold text-on-surface-variant">
+              <label
+                className={cm.cn(
+                  cm.stack(1),
+                  cm.textSize('sm'),
+                  cm.when({ from: 'md' }).columnSpan(2),
+                )}
+              >
+                <span
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                >
                   {t('vendorOnboarding.about', {}, { defaultValue: 'Tell us about your shop' })}
                 </span>
                 <textarea
@@ -346,7 +430,14 @@ export function VendorOnboarding() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors resize-none',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.transition('colors'),
+                    cm.resize('none'),
                   )}
                 />
               </label>
@@ -355,7 +446,7 @@ export function VendorOnboarding() {
 
           {step === 'categories' && (
             <div className={cm.cn(cm.stack(4))}>
-              <p className={'text-on-surface-variant text-sm'}>
+              <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
                 {t(
                   'vendorOnboarding.categoriesHint',
                   {},
@@ -377,10 +468,19 @@ export function VendorOnboarding() {
                         cm.sp('px', 4),
                         cm.sp('py', 2),
                         cm.roundedFull,
-                        'border transition-colors',
+                        cm.borderWidth(),
+                        cm.transition('colors'),
                         active
-                          ? 'bg-primary text-on-primary border-primary'
-                          : 'border-outline-variant text-on-surface hover:border-primary',
+                          ? cm.cn(
+                              cm.bgColor('primary'),
+                              cm.textColor('on-primary'),
+                              cm.borderColor('primary'),
+                            )
+                          : cm.cn(
+                              cm.borderColor('outline-variant'),
+                              cm.textColor('on-surface'),
+                              cm.when({ on: 'hover' }).borderColor('primary'),
+                            ),
                       )}
                     >
                       {t(`catalog.category.${cat.slug}`, {}, { defaultValue: cat.label })}
@@ -389,7 +489,9 @@ export function VendorOnboarding() {
                 })}
               </div>
               <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-                <span className="font-semibold text-on-surface-variant">
+                <span
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                >
                   {t(
                     'vendorOnboarding.samplesLabel',
                     {},
@@ -402,7 +504,13 @@ export function VendorOnboarding() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.transition('colors'),
                   )}
                 />
               </label>
@@ -412,7 +520,9 @@ export function VendorOnboarding() {
           {step === 'payouts' && (
             <div className={cm.cn(cm.stack(4))}>
               <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-                <span className="font-semibold text-on-surface-variant">
+                <span
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                >
                   {t('vendorOnboarding.bankLabel', {}, { defaultValue: 'Bank account / IBAN' })}
                 </span>
                 <input
@@ -425,12 +535,20 @@ export function VendorOnboarding() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.transition('colors'),
                   )}
                 />
               </label>
               <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-                <span className="font-semibold text-on-surface-variant">
+                <span
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                >
                   {t('vendorOnboarding.taxIdLabel', {}, { defaultValue: 'Tax ID' })}
                 </span>
                 <input
@@ -443,12 +561,20 @@ export function VendorOnboarding() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.transition('colors'),
                   )}
                 />
               </label>
               <label className={cm.cn(cm.stack(1), cm.textSize('sm'))}>
-                <span className="font-semibold text-on-surface-variant">
+                <span
+                  className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface-variant'))}
+                >
                   {t('vendorOnboarding.currencyLabel', {}, { defaultValue: 'Settle in currency' })}
                 </span>
                 <select
@@ -459,7 +585,13 @@ export function VendorOnboarding() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary focus:outline-none transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.transition('colors'),
                   )}
                 >
                   {['EUR', 'GBP', 'USD', 'BRL', 'INR'].map((c) => (
@@ -474,7 +606,7 @@ export function VendorOnboarding() {
 
           {step === 'review' && (
             <div className={cm.cn(cm.stack(4))}>
-              <p className="text-on-surface-variant">
+              <p className={cm.textColor('on-surface-variant')}>
                 {t(
                   'vendorOnboarding.reviewBody',
                   {},
@@ -488,7 +620,12 @@ export function VendorOnboarding() {
                 className={cm.cn(
                   cm.grid({ cols: 1, gap: 'sm' }),
                   cm.sp('p', 4),
-                  'rounded-2xl border border-outline-variant bg-surface-container-low text-sm md:grid-cols-2',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-low'),
+                  cm.textSize('sm'),
+                  cm.when({ from: 'md' }).gridColumns(2),
                 )}
                 data-testid="vendor-onboarding-review-summary"
               >
@@ -554,12 +691,25 @@ export function VendorOnboarding() {
                   },
                 ].map(({ key, label, value }) => (
                   <div key={key} className={cm.cn(cm.stack(0))}>
-                    <dt className="text-on-surface-variant font-semibold">{label}</dt>
-                    <dd className="text-on-surface">{value}</dd>
+                    <dt
+                      className={cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.fontWeight('semibold'),
+                      )}
+                    >
+                      {label}
+                    </dt>
+                    <dd className={cm.textColor('on-surface')}>{value}</dd>
                   </div>
                 ))}
               </dl>
-              <ul className={cm.cn(cm.stack(2), cm.textSize('sm'), 'text-on-surface-variant')}>
+              <ul
+                className={cm.cn(
+                  cm.stack(2),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {[
                   t(
                     'vendorOnboarding.review.point1',
@@ -582,7 +732,7 @@ export function VendorOnboarding() {
                 ].map((line) => (
                   <li key={line} className={cm.cn(cm.flex({ align: 'start', gap: 'xs' }))}>
                     <span
-                      className="material-symbols-outlined text-success"
+                      className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}
                       style={{ fontSize: '20px', fontVariationSettings: "'FILL' 1" }}
                       aria-hidden
                     >
@@ -602,7 +752,11 @@ export function VendorOnboarding() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-xl border border-error/40 bg-error-container/30 text-error',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 40),
+                cm.bgColor('error-container', 30),
+                cm.textColor('error'),
               )}
             >
               {error}
@@ -615,7 +769,11 @@ export function VendorOnboarding() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-xl border border-success/40 bg-success-container/30 text-success',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('success', undefined, 40),
+                cm.bgColor('success-container', 30),
+                cm.textColor('success'),
               )}
             >
               {t(
@@ -638,7 +796,10 @@ export function VendorOnboarding() {
               className={cm.cn(
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'text-on-surface-variant hover:text-primary disabled:opacity-40 disabled:cursor-not-allowed',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.when({ on: 'disabled' }).opacity(40),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
               ← {t('common.back', {}, { defaultValue: 'Back' })}
@@ -653,7 +814,14 @@ export function VendorOnboarding() {
                 cm.sp('px', 6),
                 cm.sp('py', 3),
                 cm.roundedFull,
-                'bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-md shadow-primary/20 disabled:opacity-60 disabled:cursor-not-allowed',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
               {submitting

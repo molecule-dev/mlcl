@@ -50,11 +50,27 @@ export function CategoryCard({ category, href }: CategoryCardProps) {
       to={href ?? `/c/${category.slug}`}
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'group relative overflow-hidden rounded-xl border border-outline-variant/40 bg-surface hover:bg-surface-container-low/40 hover:border-primary/30 hover:shadow-sm transition-all',
+        'group',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.bgColor('surface'),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low', 40),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+        cm.when({ on: 'hover' }).shadow('sm'),
+        cm.transition('all'),
       )}
     >
       <span
-        className={cm.cn('absolute top-0 left-0 right-0 h-1')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', 0),
+          cm.offset('left', 0),
+          cm.offset('right', 0),
+          cm.h(1),
+        )}
         style={{ backgroundColor: accent }}
         aria-hidden="true"
       />
@@ -66,7 +82,8 @@ export function CategoryCard({ category, href }: CategoryCardProps) {
             cm.h(12),
             cm.roundedFull,
             cm.fontWeight('bold'),
-            'shrink-0 text-xl',
+            cm.flexShrink(0),
+            cm.textSize('xl'),
           )}
           style={{
             backgroundColor: accentHex
@@ -80,12 +97,15 @@ export function CategoryCard({ category, href }: CategoryCardProps) {
             <span className="material-symbols-outlined">{category.icon ?? 'forum'}</span>
           )}
         </div>
-        <div className={cm.cn(cm.flex1, cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0')}>
+        <div className={cm.cn(cm.flex1, cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0))}>
           <span
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('base'),
-              'text-on-surface group-hover:text-primary transition-colors truncate',
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.textTruncate,
             )}
           >
             {t('categoryCard.namePrefix', {}, { defaultValue: 'c/' })}
@@ -94,7 +114,9 @@ export function CategoryCard({ category, href }: CategoryCardProps) {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant leading-snug line-clamp-2',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('snug'),
+              cm.lineClamp(2),
             )}
           >
             {category.description}
@@ -108,7 +130,10 @@ export function CategoryCard({ category, href }: CategoryCardProps) {
           cm.sp('py', 3),
           cm.textSize('xs'),
           cm.fontWeight('medium'),
-          'border-t border-outline-variant/30 bg-surface-container-low/40 text-on-surface-variant',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-low', 40),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
@@ -122,7 +147,7 @@ export function CategoryCard({ category, href }: CategoryCardProps) {
         {typeof category.activeNow === 'number' && (
           <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
             <span
-              className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, 'inline-block')}
+              className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, cm.display('inline-block'))}
               style={{ backgroundColor: 'var(--color-resolved, var(--color-resolved))' }}
               aria-hidden="true"
             />

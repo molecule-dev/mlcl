@@ -66,18 +66,41 @@ export function Signup() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-gradient-to-br from-primary-container/60 via-background to-surface text-on-surface font-body relative overflow-hidden',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary-container', 60),
+        cm.gradientVia('background'),
+        cm.gradientTo('surface'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
         className={cm.cn(
-          'absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary/20 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('left', -32),
+          cm.w(96),
+          cm.h(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 20),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-secondary/20 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('right', -32),
+          cm.w(96),
+          cm.h(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary', 20),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
@@ -87,7 +110,8 @@ export function Signup() {
           cm.flex({ align: 'center', justify: 'center' }),
           cm.flex1,
           cm.sp('p', 6),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <div className={cm.cn(cm.w('full'), cm.maxW('md'))}>
@@ -95,16 +119,33 @@ export function Signup() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xl' }),
               cm.sp('p', 10),
-              'rounded-3xl bg-surface-container-lowest shadow-2xl shadow-primary/10 border border-outline-variant/30',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('2xl'),
+              cm.shadowColor('primary', 10),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <AuthBrandHeader />
 
             <div className={cm.cn(cm.textCenter)}>
-              <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('signup.heading', { appName: APP_NAME }, { defaultValue: 'Join {{appName}}' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 1),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'signup.subheading',
                   {},
@@ -123,7 +164,9 @@ export function Signup() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.sp('ml', 1),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                   htmlFor="name"
                 >
@@ -133,14 +176,21 @@ export function Signup() {
                   className={cm.cn(
                     cm.flex({ align: 'center' }),
                     cm.sp('px', 4),
-                    'bg-surface-container-low rounded-2xl py-3.5 ring-2 ring-transparent focus-within:ring-primary transition-all',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('2xl'),
+                    cm.sp('py', 3.5),
+                    cm.ring(2),
+                    cm.ringColor('transparent'),
+                    cm.when({ on: 'focus-within' }).ringColor('primary'),
+                    cm.transition('all'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.sp('mr', 3),
                       cm.textSize('xl'),
-                      'material-symbols-outlined text-primary',
+                      cm.iconGlyphFont,
+                      cm.textColor('primary'),
                     )}
                     aria-hidden="true"
                   >
@@ -161,7 +211,11 @@ export function Signup() {
                       cm.w('full'),
                       cm.sp('p', 0),
                       cm.fontWeight('medium'),
-                      'bg-transparent border-none focus:ring-0 focus:outline-none placeholder:text-on-surface-variant/60',
+                      cm.bgColor('transparent'),
+                      cm.borderStyle('none'),
+                      cm.when({ on: 'focus' }).ring(0),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
                     )}
                   />
                 </div>
@@ -173,7 +227,9 @@ export function Signup() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.sp('ml', 1),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                   htmlFor="email"
                 >
@@ -183,14 +239,21 @@ export function Signup() {
                   className={cm.cn(
                     cm.flex({ align: 'center' }),
                     cm.sp('px', 4),
-                    'bg-surface-container-low rounded-2xl py-3.5 ring-2 ring-transparent focus-within:ring-primary transition-all',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('2xl'),
+                    cm.sp('py', 3.5),
+                    cm.ring(2),
+                    cm.ringColor('transparent'),
+                    cm.when({ on: 'focus-within' }).ringColor('primary'),
+                    cm.transition('all'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.sp('mr', 3),
                       cm.textSize('xl'),
-                      'material-symbols-outlined text-primary',
+                      cm.iconGlyphFont,
+                      cm.textColor('primary'),
                     )}
                     aria-hidden="true"
                   >
@@ -212,7 +275,11 @@ export function Signup() {
                       cm.w('full'),
                       cm.sp('p', 0),
                       cm.fontWeight('medium'),
-                      'bg-transparent border-none focus:ring-0 focus:outline-none placeholder:text-on-surface-variant/60',
+                      cm.bgColor('transparent'),
+                      cm.borderStyle('none'),
+                      cm.when({ on: 'focus' }).ring(0),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
                     )}
                   />
                 </div>
@@ -224,7 +291,9 @@ export function Signup() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.sp('ml', 1),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                   htmlFor="password"
                 >
@@ -234,14 +303,21 @@ export function Signup() {
                   className={cm.cn(
                     cm.flex({ align: 'center' }),
                     cm.sp('px', 4),
-                    'bg-surface-container-low rounded-2xl py-3.5 ring-2 ring-transparent focus-within:ring-primary transition-all',
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('2xl'),
+                    cm.sp('py', 3.5),
+                    cm.ring(2),
+                    cm.ringColor('transparent'),
+                    cm.when({ on: 'focus-within' }).ringColor('primary'),
+                    cm.transition('all'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.sp('mr', 3),
                       cm.textSize('xl'),
-                      'material-symbols-outlined text-primary',
+                      cm.iconGlyphFont,
+                      cm.textColor('primary'),
                     )}
                     aria-hidden="true"
                   >
@@ -263,7 +339,11 @@ export function Signup() {
                       cm.w('full'),
                       cm.sp('p', 0),
                       cm.fontWeight('medium'),
-                      'bg-transparent border-none focus:ring-0 focus:outline-none placeholder:text-on-surface-variant/60',
+                      cm.bgColor('transparent'),
+                      cm.borderStyle('none'),
+                      cm.when({ on: 'focus' }).ring(0),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
                     )}
                   />
                 </div>
@@ -275,7 +355,9 @@ export function Signup() {
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
                     cm.sp('ml', 1),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -284,7 +366,7 @@ export function Signup() {
                     { defaultValue: 'Pick a language to start' },
                   )}
                 </span>
-                <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-3')}>
+                <div className={cm.cn(cm.grid({ gap: 'sm' }), cm.gridColumns(3))}>
                   {POPULAR_LANGUAGES.map((lang) => (
                     <button
                       key={lang.code}
@@ -294,10 +376,19 @@ export function Signup() {
                       className={cm.cn(
                         cm.sp('p', 3),
                         cm.flex({ direction: 'col', align: 'center', gap: 'xs' }),
-                        'rounded-2xl border-2 transition-all',
+                        cm.cornerRadius('2xl'),
+                        cm.borderWidth(2),
+                        cm.transition('all'),
                         targetLang === lang.code
-                          ? 'border-primary bg-primary-container/40 text-primary'
-                          : 'border-outline-variant/40 hover:border-primary',
+                          ? cm.cn(
+                              cm.borderColor('primary'),
+                              cm.bgColor('primary-container', 40),
+                              cm.textColor('primary'),
+                            )
+                          : cm.cn(
+                              cm.borderColor('outline-variant', undefined, 40),
+                              cm.when({ on: 'hover' }).borderColor('primary'),
+                            ),
                       )}
                     >
                       <span className={cm.cn(cm.textSize('2xl'))} aria-hidden="true">
@@ -319,7 +410,9 @@ export function Signup() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.textCenter,
-                    'bg-error-container text-on-error-container rounded-2xl',
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
+                    cm.cornerRadius('2xl'),
                   )}
                 >
                   {error.message}
@@ -335,7 +428,16 @@ export function Signup() {
                   cm.textSize('lg'),
                   cm.sp('mt', 2),
                   cm.fontWeight('bold'),
-                  'bg-gradient-to-r from-primary to-primary-dark text-on-primary shadow-lg shadow-primary/30 hover:shadow-xl active:scale-[0.98] transition-all disabled:opacity-60',
+                  cm.gradientDirection('r'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-dark'),
+                  cm.textColor('on-primary'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('primary', 30),
+                  cm.when({ on: 'hover' }).shadow('xl'),
+                  cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {isSigningUp
@@ -352,7 +454,7 @@ export function Signup() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -365,7 +467,10 @@ export function Signup() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textPrimary,
-                  'hover:underline decoration-2 underline-offset-4 ml-1',
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.decorationThickness(2),
+                  cm.underlineOffset(4),
+                  cm.sp('ml', 1),
                 )}
               >
                 {t('signup.signIn', {}, { defaultValue: 'Sign in →' })}

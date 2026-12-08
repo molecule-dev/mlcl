@@ -69,7 +69,13 @@ function Budgets() {
     <FinanceShell>
       <TopNavBar month={month} year={year} onPrev={prevMonth} onNext={nextMonth} />
       <div
-        className={cm.cn(cm.sp('px', 12), cm.surface, 'text-on-surface pt-8 pb-12')}
+        className={cm.cn(
+          cm.sp('px', 12),
+          cm.surface,
+          cm.textColor('on-surface'),
+          cm.sp('pt', 8),
+          cm.sp('pb', 12),
+        )}
         data-mol-id="main-content"
       >
         {error && (
@@ -78,7 +84,9 @@ function Budgets() {
               cm.sp('mb', 6),
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'bg-error-light text-error rounded-xl',
+              cm.bgColor('error-light'),
+              cm.textColor('error'),
+              cm.cornerRadius('xl'),
             )}
             role="alert"
           >
@@ -100,7 +108,8 @@ function Budgets() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xl'),
-              'font-headline text-on-surface',
+              cm.fontFamily('headline'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('budgets.categoriesHeading', {}, { defaultValue: 'Category budgets' })}
@@ -114,7 +123,9 @@ function Budgets() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.cursorPointer,
-              'bg-primary text-on-primary rounded-xl',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('xl'),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -124,7 +135,9 @@ function Budgets() {
           </button>
         </div>
         {budgets.length === 0 && !loading && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 6))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 6))}
+          >
             {t(
               'budgets.empty',
               {},
@@ -133,7 +146,11 @@ function Budgets() {
           </p>
         )}
         <section
-          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
           data-mol-id="category-grid"
         >
           {loading
@@ -142,7 +159,9 @@ function Budgets() {
                   key={i}
                   className={cm.cn(
                     cm.sp('p', 6),
-                    'bg-surface-container-lowest rounded-2xl animate-pulse',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.animation('pulse'),
                   )}
                   style={{ minHeight: 200 }}
                   aria-hidden="true"

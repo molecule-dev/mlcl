@@ -29,7 +29,7 @@ export function RenderQueueCard({ jobs, loading, error }: RenderQueueCardProps) 
 
   return (
     <section
-      className={cm.cn(cm.sp('p', 5), cm.stack(4), 'rounded-xl')}
+      className={cm.cn(cm.sp('p', 5), cm.stack(4), cm.cornerRadius('xl'))}
       style={{
         backgroundColor: 'var(--anim-surface)',
         border: '1px solid var(--anim-border)',
@@ -43,7 +43,12 @@ export function RenderQueueCard({ jobs, loading, error }: RenderQueueCardProps) 
           {t('renderQueueCard.title', {}, { defaultValue: 'Active render queue' })}
         </h3>
         <span
-          className={cm.cn('font-mono text-[10px] uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--anim-secondary)' }}
         >
           {t(
@@ -56,7 +61,13 @@ export function RenderQueueCard({ jobs, loading, error }: RenderQueueCardProps) 
 
       {loading && (
         <p
-          className={cm.cn(cm.textSize('xs'), cm.textMuted, 'font-mono uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textMuted,
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
         >
           {t('renderQueueCard.loading', {}, { defaultValue: 'Polling render daemon…' })}
         </p>
@@ -65,7 +76,12 @@ export function RenderQueueCard({ jobs, loading, error }: RenderQueueCardProps) 
       {error && (
         <p
           role="alert"
-          className={cm.cn(cm.textSize('xs'), 'font-mono uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--anim-danger)' }}
         >
           {error}
@@ -95,24 +111,34 @@ export function RenderQueueCard({ jobs, loading, error }: RenderQueueCardProps) 
                 )}
               >
                 <span
-                  className={cm.cn('truncate pr-2 font-mono')}
+                  className={cm.cn(cm.textTruncate, cm.sp('pr', 2), cm.fontFamily('mono'))}
                   style={{ color: 'var(--anim-text)' }}
                 >
                   {job.filename}
                 </span>
                 <span
-                  className={cm.cn('font-mono')}
+                  className={cm.cn(cm.fontFamily('mono'))}
                   style={{ color: 'var(--anim-text-secondary)' }}
                 >
                   {queued ? t('status.queued', {}, { defaultValue: 'Queued' }) : `${pct}%`}
                 </span>
               </div>
               <div
-                className={cm.cn('h-1.5 w-full rounded-full overflow-hidden')}
+                className={cm.cn(
+                  cm.h(1.5),
+                  cm.w('full'),
+                  cm.cornerRadius('full'),
+                  cm.overflow('hidden'),
+                )}
                 style={{ backgroundColor: 'var(--anim-background)' }}
               >
                 <div
-                  className={cm.cn('h-full rounded-full transition-[width] duration-500')}
+                  className={cm.cn(
+                    cm.h('full'),
+                    cm.cornerRadius('full'),
+                    cm.transition('width'),
+                    cm.duration(500),
+                  )}
                   style={{
                     width: `${pct}%`,
                     background:
@@ -122,7 +148,13 @@ export function RenderQueueCard({ jobs, loading, error }: RenderQueueCardProps) 
               </div>
               {job.eta && (
                 <span
-                  className={cm.cn('font-mono text-[10px] text-right uppercase tracking-widest')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textAlign('right'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                  )}
                   style={{ color: 'var(--anim-text-muted)' }}
                 >
                   {t('renderQueueCard.eta', { eta: job.eta }, { defaultValue: 'Est. {{eta}}' })}

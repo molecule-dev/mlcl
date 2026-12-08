@@ -10,7 +10,7 @@ function ProductStockBadge({ inStock = true }: { inStock?: boolean }) {
         cm.flex({ align: 'center', gap: 2 }),
         cm.sp('mb', 8),
         cm.fontWeight('semibold'),
-        inStock ? 'text-success' : 'text-error',
+        inStock ? cm.textColor('success') : cm.textColor('error'),
       )}
     >
       <span className={cm.cn('material-symbols-outlined', cm.textSize('lg'))}>

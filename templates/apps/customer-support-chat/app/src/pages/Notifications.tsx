@@ -31,17 +31,41 @@ interface NotificationEntry {
 }
 
 const TYPE_META: Record<NotificationEntry['type'], { icon: string; bg: string; text: string }> = {
-  assignment: { icon: 'assignment_ind', bg: 'bg-primary/15', text: 'text-primary-dark' },
-  open: { icon: 'forum', bg: 'bg-secondary/15', text: 'text-secondary' },
+  assignment: {
+    icon: 'assignment_ind',
+    get bg() {
+      return getClassMap().bgColor('primary', 15)
+    },
+    get text() {
+      return getClassMap().textColor('primary-dark')
+    },
+  },
+  open: {
+    icon: 'forum',
+    get bg() {
+      return getClassMap().bgColor('secondary', 15)
+    },
+    get text() {
+      return getClassMap().textColor('secondary')
+    },
+  },
   urgent: {
     icon: 'schedule',
-    bg: 'bg-[var(--color-status-error-bg)]',
-    text: 'text-[var(--color-status-error-text)]',
+    get bg() {
+      return getClassMap().bgColor({ var: '--color-status-error-bg' })
+    },
+    get text() {
+      return getClassMap().textColor({ var: '--color-status-error-text' })
+    },
   },
   resolved: {
     icon: 'check_circle',
-    bg: 'bg-[var(--color-status-resolved-bg)]',
-    text: 'text-[var(--color-status-resolved-text)]',
+    get bg() {
+      return getClassMap().bgColor({ var: '--color-status-resolved-bg' })
+    },
+    get text() {
+      return getClassMap().textColor({ var: '--color-status-resolved-text' })
+    },
   },
 }
 
@@ -187,15 +211,25 @@ function NotificationsBody() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-primary-dark',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('nav.activityFeed', {}, { defaultValue: 'Activity feed' })}
         </span>
-        <h1 className={cm.cn(cm.textSize('2xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'notifications.subheading',
             {},
@@ -211,18 +245,22 @@ function NotificationsBody() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg border border-[color:var(--color-border)] bg-[color:var(--color-error-container)] text-[color:var(--color-on-error-container)]',
+            cm.cornerRadius('lg'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+            cm.bgColor({ var: '--color-error-container' }),
+            cm.textColor({ var: '--color-on-error-container' }),
           )}
         >
           {error}
         </div>
       ) : null}
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : entries.length === 0 ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'notifications.empty',
             {},
@@ -243,28 +281,38 @@ function NotificationsBody() {
                   cm.roundedFull,
                   meta.bg,
                   meta.text,
-                  'shrink-0',
+                  cm.flexShrink(0),
                 )}
               >
                 <span className="material-symbols-outlined" style={{ fontSize: 20 }}>
                   {meta.icon}
                 </span>
               </div>
-              <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.flex1, 'min-w-0')}>
+              <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.flex1, cm.minW(0))}>
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 2 }))}>
-                  <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface truncate')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {entry.title}
                   </span>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant shrink-0 tabular-nums',
+                      cm.textColor('on-surface-variant'),
+                      cm.flexShrink(0),
+                      cm.tabularNumbers,
                     )}
                   >
                     {entry.timestamp}
                   </span>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{entry.body}</p>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                  {entry.body}
+                </p>
                 {entry.unread && (
                   <StatusPill
                     variant="unread"
@@ -277,7 +325,12 @@ function NotificationsBody() {
           const className = cm.cn(
             cm.flex({ align: 'start', gap: 3 }),
             cm.sp('p', 4),
-            'rounded-xl bg-surface border border-[color:var(--color-border)] hover:border-primary/40 transition-colors',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor({ var: '--color-border' }),
+            cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+            cm.transition('colors'),
           )
           return (
             <li key={entry.id}>

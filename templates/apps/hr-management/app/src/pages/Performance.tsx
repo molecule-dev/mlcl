@@ -24,9 +24,24 @@ interface Review {
 }
 
 const STATUS_PILL: Record<Review['status'], string> = {
-  not_started: 'bg-surface-container-low text-on-surface-variant',
-  in_progress: 'bg-warning/15 text-warning',
-  complete: 'bg-success/10 text-success',
+  get not_started() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-low'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get complete() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
 }
 
 const STATUS_LABEL: Record<Review['status'], string> = {
@@ -36,9 +51,21 @@ const STATUS_LABEL: Record<Review['status'], string> = {
 }
 
 const RATING_PILL: Record<NonNullable<Review['rating']>, string> = {
-  exceeds: 'bg-success/10 text-success',
-  meets: 'bg-primary/10 text-primary-dark',
-  below: 'bg-error/10 text-error',
+  get exceeds() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get meets() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary-dark'),
+    )
+  },
+  get below() {
+    return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+  },
 }
 
 const RATING_LABEL: Record<NonNullable<Review['rating']>, string> = {
@@ -85,19 +112,35 @@ export function Performance() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(6))}>
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary-dark')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
+          )}
+        >
           {t('performance.eyebrow', {}, { defaultValue: 'H1 2026 review cycle' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('performance.heading', {}, { defaultValue: 'Performance' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'performance.subheading',
             {},
@@ -107,7 +150,14 @@ export function Performance() {
       </header>
 
       {/* 2-up on phones, 4-up from md — see Dashboard for the rationale. */}
-      <div className={cm.cn('grid grid-cols-2 gap-4 md:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(2),
+          cm.gap(4),
+          cm.when({ from: 'md' }).gridColumns(4),
+        )}
+      >
         <KpiCard
           icon="group"
           label={t('performance.kpi.cycle', {}, { defaultValue: 'In cycle' })}
@@ -139,41 +189,54 @@ export function Performance() {
 
       <section
         className={cm.cn(
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm overflow-hidden',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
         )}
       >
         <header
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
-            'border-b border-outline-variant/20',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 20),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('performance.reviewsHeading', {}, { defaultValue: 'Review status' })}
           </h2>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('performance.due', {}, { defaultValue: 'Cycle ends May 15' })}
           </span>
         </header>
         {loading ? (
-          <p className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
           <LoadErrorBanner message={error} onRetry={load} />
         ) : reviews.length === 0 ? (
-          <p className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('performance.empty', {}, { defaultValue: 'No reviews scheduled.' })}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant/20')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 20))}>
             {reviews.map((r) => (
               <li
                 key={r.id}
@@ -186,16 +249,30 @@ export function Performance() {
               >
                 <span
                   className={cm.cn(
-                    'grid h-10 w-10 place-items-center rounded-full bg-primary/10 text-primary-dark font-bold shrink-0',
+                    cm.display('grid'),
+                    cm.h(10),
+                    cm.w(10),
+                    cm.placeItems('center'),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary-dark'),
+                    cm.fontWeight('bold'),
+                    cm.flexShrink(0),
                   )}
                 >
                   {r.employee_initial}
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
-                  <p className={cm.cn(cm.textSize('sm'), 'font-semibold text-on-surface')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                    )}
+                  >
                     {r.employee_name}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {r.role} ·{' '}
                     {t(
                       'performance.managerLabel',
@@ -204,12 +281,16 @@ export function Performance() {
                     )}
                   </p>
                 </div>
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+                <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
                   <span
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.sp('py', 1),
-                      'rounded-full text-[10px] font-black uppercase tracking-widest',
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       STATUS_PILL[r.status],
                     )}
                   >
@@ -224,7 +305,11 @@ export function Performance() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 1),
-                        'rounded-full text-[10px] font-black uppercase tracking-widest',
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                         RATING_PILL[r.rating],
                       )}
                     >
@@ -239,7 +324,13 @@ export function Performance() {
                       className={cm.cn(
                         cm.sp('px', 3),
                         cm.sp('py', 1),
-                        'rounded-full text-[10px] font-black uppercase tracking-widest text-on-surface-variant bg-surface-container-low',
+                        cm.cornerRadius('full'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.bgColor('surface-container-low'),
                       )}
                     >
                       {t('performance.rating.pending', {}, { defaultValue: 'Pending' })}
@@ -249,7 +340,8 @@ export function Performance() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface tabular-nums',
+                      cm.textColor('on-surface'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {t(

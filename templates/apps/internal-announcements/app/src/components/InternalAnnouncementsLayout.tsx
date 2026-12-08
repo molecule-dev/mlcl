@@ -167,20 +167,34 @@ export function InternalAnnouncementsLayout() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 3),
-          'gap-3 py-2.5 rounded-lg transition-colors border-l-4',
+          cm.gap(3),
+          cm.sp('py', 2.5),
+          cm.cornerRadius('lg'),
+          cm.transition('colors'),
+          cm.borderWidth(4, 'left'),
           active
-            ? 'border-primary bg-primary-container/20 text-primary font-semibold'
-            : 'border-transparent text-on-surface-variant hover:bg-surface-container-low/50 hover:text-on-surface',
+            ? cm.cn(
+                cm.borderColor('primary'),
+                cm.bgColor('primary-container', 20),
+                cm.textColor('primary'),
+                cm.fontWeight('semibold'),
+              )
+            : cm.cn(
+                cm.borderColor('transparent'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              ),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
           {item.icon}
         </span>
         <span
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight(active ? 'semibold' : 'medium'),
-            'tracking-wide',
+            cm.letterSpacing('wide'),
           )}
         >
           {t(item.labelKey, {}, { defaultValue: item.defaultLabel })}
@@ -202,7 +216,10 @@ export function InternalAnnouncementsLayout() {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.sp('px', 3),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('layout.channelsTitle', {}, { defaultValue: 'Channels' })}
@@ -220,21 +237,35 @@ export function InternalAnnouncementsLayout() {
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg transition-colors',
+                cm.cornerRadius('lg'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary-container/20 text-primary font-semibold'
-                  : 'text-on-surface-variant hover:bg-surface-container-low/50 hover:text-on-surface',
+                  ? cm.cn(
+                      cm.bgColor('primary-container', 20),
+                      cm.textColor('primary'),
+                      cm.fontWeight('semibold'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-base shrink-0')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.flexShrink(0))}
                 style={{ color: c.color }}
                 aria-hidden="true"
               >
                 {c.icon}
               </span>
               <span
-                className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'flex-1 truncate')}
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.flexFactor(1),
+                  cm.textTruncate,
+                )}
               >
                 {c.name}
               </span>
@@ -243,7 +274,11 @@ export function InternalAnnouncementsLayout() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-full text-[10px] min-w-[18px] h-[18px] px-1',
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 10 }),
+                    cm.minW({ px: 18 }),
+                    cm.h({ px: 18 }),
+                    cm.sp('px', 1),
                   )}
                   style={{
                     backgroundColor: 'var(--mol-color-primary, var(--color-priority-normal))',
@@ -263,7 +298,8 @@ export function InternalAnnouncementsLayout() {
           cm.sp('mt', 4),
           cm.sp('pt', 4),
           cm.flex({ direction: 'col', gap: 'xs' }),
-          'border-t border-outline-variant/30',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         {PROFILE_ITEMS.map(renderItem)}
@@ -294,17 +330,24 @@ export function InternalAnnouncementsLayout() {
         >
           {(user?.name ?? user?.email ?? 'C').slice(0, 1).toUpperCase()}
         </span>
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0 flex-1')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0), cm.flexFactor(1))}>
           <span
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'truncate text-on-surface',
+              cm.textTruncate,
+              cm.textColor('on-surface'),
             )}
           >
             {user?.name ?? t('layout.guestName', {}, { defaultValue: 'Team member' })}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'truncate text-on-surface-variant')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textTruncate,
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {user?.email ?? ''}
           </span>
         </div>
@@ -319,20 +362,45 @@ export function InternalAnnouncementsLayout() {
             cm.sp('py', 2),
             cm.flex1,
             cm.fontWeight('semibold'),
-            'rounded-lg text-left text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors',
+            cm.cornerRadius('lg'),
+            cm.textAlign('left'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('error'),
+            cm.when({ on: 'hover' }).bgColor('error', 10),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>logout</span>
-          <span className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest')}>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>logout</span>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
+          >
             {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
           </span>
         </button>
         {/* Styled cells so the menu + toggle don't render as bare browser
             controls inside the styled footer row (fleet chrome pattern). */}
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu side="left" />
         </div>
-        <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+        <div
+          className={cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+            cm.cornerRadius('lg'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+          )}
+        >
           <ThemeToggle />
         </div>
       </div>
@@ -356,7 +424,7 @@ export function InternalAnnouncementsLayout() {
         brand={
           <Link
             to="/feed"
-            className={cm.cn(cm.fontWeight('bold'), 'text-lg tracking-tight')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.letterSpacing('tight'))}
             style={{ color: 'var(--mol-color-primary, var(--color-priority-normal))' }}
           >
             <BrandWordmark as="span" size="sm" />
@@ -374,7 +442,7 @@ export function InternalAnnouncementsLayout() {
       {/* Mobile drawer (<768px) — same nav element, full dialog contract
           (focus trap, Escape/backdrop close, body-scroll lock). */}
       <ResponsiveAppShell.Drawer
-        className={cm.cn('h-full', cm.sp('p', 5))}
+        className={cm.cn(cm.h('full'), cm.sp('p', 5))}
         header={brandBlock}
         footer={userFooter}
       >
@@ -382,7 +450,7 @@ export function InternalAnnouncementsLayout() {
       </ResponsiveAppShell.Drawer>
 
       <ResponsiveAppShell.Content
-        className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), 'max-w-[920px] mx-auto')}
+        className={cm.cn(cm.sp('px', 6), cm.sp('py', 8), cm.maxW({ px: 920 }), cm.sp('mx', 'auto'))}
       >
         <Outlet />
       </ResponsiveAppShell.Content>

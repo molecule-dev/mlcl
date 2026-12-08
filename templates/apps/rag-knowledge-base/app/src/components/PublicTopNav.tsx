@@ -21,7 +21,13 @@ export function PublicTopNav() {
     <nav
       data-mol-id="public-top-nav"
       className={cm.cn(
-        'sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant/40',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <div
@@ -43,7 +49,10 @@ export function PublicTopNav() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'rounded-full text-white hover:opacity-90 transition-opacity',
+                cm.cornerRadius('full'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
               style={{ background: BRAND_GRADIENT }}
             >
@@ -56,7 +65,8 @@ export function PublicTopNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant hover:text-on-surface',
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -67,7 +77,10 @@ export function PublicTopNav() {
                   cm.sp('px', 5),
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
-                  'rounded-full text-white hover:opacity-90 transition-opacity',
+                  cm.cornerRadius('full'),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
                 )}
                 style={{ background: BRAND_GRADIENT }}
               >

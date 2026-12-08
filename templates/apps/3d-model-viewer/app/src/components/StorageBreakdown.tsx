@@ -79,10 +79,18 @@ function StorageBreakdown() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.sp('p', 8),
-        'bg-surface-container-low rounded-xl',
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('xl'),
       )}
     >
-      <h3 className={cm.cn(cm.textSize('lg'), cm.sp('mb', 6), 'font-headline text-on-surface')}>
+      <h3
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.sp('mb', 6),
+          cm.fontFamily('headline'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {t('storageBreakdown.title', {}, { defaultValue: 'Storage Breakdown' })}
       </h3>
       <div
@@ -92,14 +100,16 @@ function StorageBreakdown() {
         )}
       >
         <div
-          className={cm.cn(cm.roundedFull, cm.w(40), cm.h(40), 'relative')}
+          className={cm.cn(cm.roundedFull, cm.w(40), cm.h(40), cm.position('relative'))}
           style={{ background: conic }}
         >
           <div
             className={cm.cn(
               cm.roundedFull,
               cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-              'absolute inset-2 bg-surface-container-low',
+              cm.position('absolute'),
+              cm.inset(2),
+              cm.bgColor('surface-container-low'),
             )}
           >
             <span
@@ -107,7 +117,8 @@ function StorageBreakdown() {
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.fontWeight('semibold'),
-                'font-headline text-on-surface',
+                cm.fontFamily('headline'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -119,7 +130,9 @@ function StorageBreakdown() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant uppercase tracking-wider',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('storageBreakdown.usedLabel', {}, { defaultValue: 'Used' })}
@@ -130,12 +143,15 @@ function StorageBreakdown() {
       <div className={cm.cn(cm.stack(3), cm.sp('mt', 8))}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
           <div className={cm.flex({ align: 'center', gap: 2 })}>
-            <div className={cm.cn(cm.roundedFull, cm.w(3), cm.h(3), 'bg-primary')}></div>
-            <span className="text-on-surface">
+            <div className={cm.cn(cm.roundedFull, cm.w(3), cm.h(3), cm.bgColor('primary'))}></div>
+            <span className={cm.textColor('on-surface')}>
               {t('storageBreakdown.models3dCategory', {}, { defaultValue: '3D Models (GLB/OBJ)' })}
             </span>
           </div>
-          <span data-mol-id="storage-breakdown-models" className="font-mono text-secondary">
+          <span
+            data-mol-id="storage-breakdown-models"
+            className={cm.cn(cm.fontFamily('mono'), cm.textColor('secondary'))}
+          >
             {t(
               'storageBreakdown.modelsSize',
               { size: bytesToGB(byBucket.models).toFixed(2) },
@@ -145,12 +161,15 @@ function StorageBreakdown() {
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
           <div className={cm.flex({ align: 'center', gap: 2 })}>
-            <div className={cm.cn(cm.roundedFull, cm.w(3), cm.h(3), 'bg-tertiary')}></div>
-            <span className="text-on-surface">
+            <div className={cm.cn(cm.roundedFull, cm.w(3), cm.h(3), cm.bgColor('tertiary'))}></div>
+            <span className={cm.textColor('on-surface')}>
               {t('storageBreakdown.texturesCategory', {}, { defaultValue: 'Textures (PNG/JPG)' })}
             </span>
           </div>
-          <span data-mol-id="storage-breakdown-textures" className="font-mono text-secondary">
+          <span
+            data-mol-id="storage-breakdown-textures"
+            className={cm.cn(cm.fontFamily('mono'), cm.textColor('secondary'))}
+          >
             {t(
               'storageBreakdown.texturesSize',
               { size: bytesToGB(byBucket.textures).toFixed(2) },
@@ -160,12 +179,17 @@ function StorageBreakdown() {
         </div>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
           <div className={cm.flex({ align: 'center', gap: 2 })}>
-            <div className={cm.cn(cm.roundedFull, cm.w(3), cm.h(3), 'bg-inverse-primary')}></div>
-            <span className="text-on-surface">
+            <div
+              className={cm.cn(cm.roundedFull, cm.w(3), cm.h(3), cm.bgColor('inverse-primary'))}
+            ></div>
+            <span className={cm.textColor('on-surface')}>
               {t('storageBreakdown.otherCategory', {}, { defaultValue: 'Other Assets' })}
             </span>
           </div>
-          <span data-mol-id="storage-breakdown-other" className="font-mono text-secondary">
+          <span
+            data-mol-id="storage-breakdown-other"
+            className={cm.cn(cm.fontFamily('mono'), cm.textColor('secondary'))}
+          >
             {t(
               'storageBreakdown.otherSize',
               { size: bytesToGB(byBucket.other).toFixed(2) },

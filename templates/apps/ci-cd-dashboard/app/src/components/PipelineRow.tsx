@@ -88,8 +88,20 @@ export function PipelineRow({ pipeline, linked = true, dense = false }: Pipeline
     <div
       className={cm.cn(
         cm.accentCard({ tone: 'custom' }),
-        'group flex items-center gap-4 rounded-xl px-5 py-4 transition-all',
-        linked && 'hover:-translate-y-0.5 hover:shadow-lg cursor-pointer',
+        'group',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(4),
+        cm.cornerRadius('xl'),
+        cm.sp('px', 5),
+        cm.sp('py', 4),
+        cm.transition('all'),
+        linked &&
+          cm.cn(
+            cm.when({ on: 'hover' }).translateY(-0.5),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.cursor('pointer'),
+          ),
       )}
       style={{
         backgroundColor: 'rgba(30, 34, 53, 0.6)',
@@ -101,32 +113,61 @@ export function PipelineRow({ pipeline, linked = true, dense = false }: Pipeline
     >
       {/* Status + name + repo — positioned above later siblings so a
           squeezed pill can never be painted over by the branch chip. */}
-      <div className={'relative z-10 flex-1 min-w-0'}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.flexFactor(1), cm.minW(0))}>
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
           <StatusPill status={pipeline.status} />
-          <p className="font-mono text-[15px] font-bold text-on-surface truncate">
+          <p
+            className={cm.cn(
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 15 }),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+              cm.textTruncate,
+            )}
+          >
             {pipeline.name}
           </p>
         </div>
-        <p className={'mt-1.5 text-xs text-on-surface-variant truncate'}>
-          <span className="font-semibold">{pipeline.repository}</span>
-          <span className={'mx-1.5 opacity-50'}>·</span>
-          <span className="truncate">{pipeline.commit_message}</span>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1.5),
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.textTruncate,
+          )}
+        >
+          <span className={cm.fontWeight('semibold')}>{pipeline.repository}</span>
+          <span className={cm.cn(cm.sp('mx', 1.5), cm.opacity(50))}>·</span>
+          <span className={cm.textTruncate}>{pipeline.commit_message}</span>
         </p>
       </div>
 
       {/* Branch chip */}
-      <div className={'hidden md:block shrink-0'}>
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+          cm.flexShrink(0),
+        )}
+      >
         <span
-          className={
-            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md font-mono text-[11px] font-medium'
-          }
+          className={cm.cn(
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1.5),
+            cm.sp('px', 2.5),
+            cm.sp('py', 1),
+            cm.cornerRadius('md'),
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('medium'),
+          )}
           style={{
             backgroundColor: 'var(--color-surface-container)',
             color: 'var(--color-on-surface-variant)',
           }}
         >
-          <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
             fork_right
           </span>
           {pipeline.branch}
@@ -134,20 +175,66 @@ export function PipelineRow({ pipeline, linked = true, dense = false }: Pipeline
       </div>
 
       {/* Commit SHA */}
-      <div className={dense ? 'hidden' : 'hidden lg:flex shrink-0 flex-col items-end'}>
-        <span className="text-[9px] font-black uppercase tracking-widest text-on-surface-variant">
+      <div
+        className={
+          dense
+            ? cm.display('hidden')
+            : cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'lg' }).display('flex'),
+                cm.flexShrink(0),
+                cm.flexDirection('col'),
+                cm.alignItems('end'),
+              )
+        }
+      >
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('pipelineRow.commit', {}, { defaultValue: 'Commit' })}
         </span>
-        <span className={'font-mono text-xs font-semibold text-on-surface'}>{sha}</span>
+        <span
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
+          {sha}
+        </span>
       </div>
 
       {/* Duration */}
-      <div className={'hidden sm:flex shrink-0 flex-col items-end w-20'}>
-        <span className="text-[9px] font-black uppercase tracking-widest text-on-surface-variant">
+      <div
+        className={cm.cn(
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('flex'),
+          cm.flexShrink(0),
+          cm.flexDirection('col'),
+          cm.alignItems('end'),
+          cm.w(20),
+        )}
+      >
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('form.duration', {}, { defaultValue: 'Duration' })}
         </span>
         <span
-          className={'font-mono text-xs font-extrabold'}
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.fontWeight('extrabold'))}
           style={{
             color: isRunning ? 'var(--color-pill-running-text)' : 'var(--color-on-surface)',
           }}
@@ -157,19 +244,54 @@ export function PipelineRow({ pipeline, linked = true, dense = false }: Pipeline
       </div>
 
       {/* Started + author */}
-      <div className={dense ? 'hidden' : 'hidden xl:flex shrink-0 flex-col items-end'}>
-        <span className="text-[9px] font-black uppercase tracking-widest text-on-surface-variant">
+      <div
+        className={
+          dense
+            ? cm.display('hidden')
+            : cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'xl' }).display('flex'),
+                cm.flexShrink(0),
+                cm.flexDirection('col'),
+                cm.alignItems('end'),
+              )
+        }
+      >
+        <span
+          className={cm.cn(
+            cm.textSize({ px: 9 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('pipelineRow.started', {}, { defaultValue: 'Started' })}
         </span>
-        <span className={'font-mono text-xs text-on-surface-variant'}>
+        <span
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {fmtRelative(pipeline.started_at)}
         </span>
       </div>
 
       <div
-        className={
-          'shrink-0 hidden sm:flex h-8 w-8 items-center justify-center rounded-full font-bold text-xs'
-        }
+        className={cm.cn(
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('flex'),
+          cm.h(8),
+          cm.w(8),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.cornerRadius('full'),
+          cm.fontWeight('bold'),
+          cm.textSize('xs'),
+        )}
         style={{
           backgroundColor: 'var(--color-primary-container)',
           color: 'var(--color-on-primary-container)',
@@ -183,9 +305,15 @@ export function PipelineRow({ pipeline, linked = true, dense = false }: Pipeline
 
       {linked ? (
         <span
-          className={
-            'material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all text-base shrink-0'
-          }
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textColor('on-surface-variant'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.when({ group: 'hover' }).translateX(0.5),
+            cm.transition('all'),
+            cm.textSize('base'),
+            cm.flexShrink(0),
+          )}
           aria-hidden="true"
         >
           arrow_forward

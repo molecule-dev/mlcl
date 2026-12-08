@@ -48,7 +48,16 @@ function LoginForm() {
     cm.sp('pr', 3),
     cm.sp('py', 3),
     cm.textSize('sm'),
-    'block bg-surface-container-high border-0 rounded-xl text-on-surface font-body focus:ring-0 focus:outline-none transition-all duration-200',
+    cm.display('block'),
+    cm.bgColor('surface-container-high'),
+    cm.borderWidth(0),
+    cm.cornerRadius('xl'),
+    cm.textColor('on-surface'),
+    cm.fontFamily('body'),
+    cm.when({ on: 'focus' }).ring(0),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.transition('all'),
+    cm.duration(200),
   )
   const passwordInputClass = cm.cn(
     cm.w('full'),
@@ -56,29 +65,42 @@ function LoginForm() {
     cm.sp('pr', 10),
     cm.sp('py', 3),
     cm.textSize('sm'),
-    'block bg-surface-container-high border-0 rounded-xl text-on-surface font-body focus:ring-0 focus:outline-none transition-all duration-200',
+    cm.display('block'),
+    cm.bgColor('surface-container-high'),
+    cm.borderWidth(0),
+    cm.cornerRadius('xl'),
+    cm.textColor('on-surface'),
+    cm.fontFamily('body'),
+    cm.when({ on: 'focus' }).ring(0),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.transition('all'),
+    cm.duration(200),
   )
 
   return (
     <form className={cm.stack(5)} onSubmit={handleSubmit}>
       {/* Email Field */}
       <div>
-        <label className={'sr-only'} htmlFor="email">
+        <label className={cm.srOnly} htmlFor="email">
           {t('auth.emailAddress', {}, { defaultValue: 'Email address' })}
         </label>
-        <div className={'relative'}>
+        <div className={cm.position('relative')}>
           <div
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('pl', 3),
               cm.sp('pr', 3),
-              'absolute inset-y-0 left-0 pointer-events-none',
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('left', 0),
+              cm.pointerEvents('none'),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'material-symbols-outlined text-on-surface-variant/50',
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant', 50),
               )}
             >
               mail
@@ -99,22 +121,26 @@ function LoginForm() {
       </div>
       {/* Password Field */}
       <div>
-        <label className={'sr-only'} htmlFor="password">
+        <label className={cm.srOnly} htmlFor="password">
           {t('auth.login.password', {}, { defaultValue: 'Password' })}
         </label>
-        <div className={'relative'}>
+        <div className={cm.position('relative')}>
           <div
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('pl', 3),
               cm.sp('pr', 3),
-              'absolute inset-y-0 left-0 pointer-events-none',
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('left', 0),
+              cm.pointerEvents('none'),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('sm'),
-                'material-symbols-outlined text-on-surface-variant/50',
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant', 50),
               )}
             >
               lock
@@ -136,7 +162,12 @@ function LoginForm() {
               cm.flex({ align: 'center' }),
               cm.sp('pl', 3),
               cm.sp('pr', 3),
-              'absolute inset-y-0 right-0 text-on-surface-variant/50 hover:text-primary transition-colors',
+              cm.position('absolute'),
+              cm.inset(0, 'y'),
+              cm.offset('right', 0),
+              cm.textColor('on-surface-variant', 50),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
             type="button"
             onClick={() => setShowPassword((v) => !v)}
@@ -156,7 +187,7 @@ function LoginForm() {
         <p
           data-mol-id="login-error"
           role="alert"
-          className={cm.cn(cm.textSize('xs'), cm.sp('px', 1), 'text-error')}
+          className={cm.cn(cm.textSize('xs'), cm.sp('px', 1), cm.textColor('error'))}
         >
           {error}
         </p>
@@ -164,9 +195,15 @@ function LoginForm() {
       {/* Forgot Password */}
       <div className={cm.cn(cm.flex({ align: 'center', justify: 'end' }), cm.sp('mt', 2))}>
         <Link
-          className={
-            'text-sm font-medium text-primary hover:text-primary-container transition-colors duration-200 font-body'
-          }
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary-container'),
+            cm.transition('colors'),
+            cm.duration(200),
+            cm.fontFamily('body'),
+          )}
           to="/forgot-password"
         >
           {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}
@@ -182,7 +219,19 @@ function LoginForm() {
             cm.sp('px', 4),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'border border-transparent rounded-xl text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 focus:outline-none transition-all duration-200 shadow-sm font-body',
+            cm.borderWidth(),
+            cm.borderColor('transparent'),
+            cm.cornerRadius('xl'),
+            cm.textColor('on-primary'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.transition('all'),
+            cm.duration(200),
+            cm.shadow('sm'),
+            cm.fontFamily('body'),
           )}
           type="submit"
           disabled={loading}

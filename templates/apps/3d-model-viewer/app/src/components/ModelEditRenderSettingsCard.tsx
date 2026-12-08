@@ -33,21 +33,34 @@ function ModelEditRenderSettingsCard({
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-xl shadow-[0_12px_40px_rgba(15,15,35,0.06)] ghost-border lg:p-8',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow({ x: 0, y: 12, blur: 40, color: { rgb: [15, 15, 35], alpha: 0.06 } }),
+        'ghost-border',
+        cm.when({ from: 'lg' }).sp('p', 8),
       )}
     >
       <h2
-        className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 6), 'text-[1.375rem] text-on-surface')}
+        className={cm.cn(
+          cm.fontWeight('bold'),
+          cm.sp('mb', 6),
+          cm.textSize({ rem: 1.375 }),
+          cm.textColor('on-surface'),
+        )}
       >
         {t('modelEditRenderSettings.title', {}, { defaultValue: 'Render Settings' })}
       </h2>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 8 }), 'lg:grid-cols-3')}>
-        <div className="col-span-1">
+      <div className={cm.cn(cm.grid({ cols: 1, gap: 8 }), cm.when({ from: 'lg' }).gridColumns(3))}>
+        <div className={cm.columnSpan(1)}>
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 3),
-              'block text-[0.6875rem] tracking-[0.05em] uppercase text-on-surface-variant',
+              cm.display('block'),
+              cm.textSize({ rem: 0.6875 }),
+              cm.letterSpacing({ em: 0.05 }),
+              cm.textTransform('uppercase'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -60,7 +73,8 @@ function ModelEditRenderSettingsCard({
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 2 }),
               cm.sp('p', 2),
-              'bg-surface-container rounded-xl',
+              cm.bgColor('surface-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {VIEW_MODES.map(({ mode, icon, iconKey }) => (
@@ -76,7 +90,9 @@ function ModelEditRenderSettingsCard({
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
                         cm.textPrimary,
-                        'bg-surface-container-highest rounded-lg shadow-sm',
+                        cm.bgColor('surface-container-highest'),
+                        cm.cornerRadius('lg'),
+                        cm.shadow('sm'),
                       )
                     : cm.cn(
                         cm.flex({ align: 'center', justify: 'between' }),
@@ -84,13 +100,19 @@ function ModelEditRenderSettingsCard({
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'rounded-lg hover:bg-surface-container-high transition-colors',
+                        cm.cornerRadius('lg'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                        cm.transition('colors'),
                       )
                 }
               >
                 {mode}
                 <span
-                  className={`material-symbols-outlined text-[20px] ${viewMode === mode ? 'text-primary' : 'text-outline'}`}
+                  className={[
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 20 }),
+                    viewMode === mode ? cm.textColor('primary') : cm.textColor('outline'),
+                  ].join(' ')}
                   data-icon={iconKey}
                 >
                   {icon}
@@ -99,7 +121,13 @@ function ModelEditRenderSettingsCard({
             ))}
           </div>
         </div>
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 8 }), 'col-span-1 lg:col-span-2')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 8 }),
+            cm.columnSpan(1),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
+        >
           <div>
             <div
               className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), cm.sp('mb', 2))}
@@ -107,7 +135,11 @@ function ModelEditRenderSettingsCard({
               <label
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'block text-[0.6875rem] tracking-[0.05em] uppercase text-on-surface-variant',
+                  cm.display('block'),
+                  cm.textSize({ rem: 0.6875 }),
+                  cm.letterSpacing({ em: 0.05 }),
+                  cm.textTransform('uppercase'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t(
@@ -118,7 +150,11 @@ function ModelEditRenderSettingsCard({
               </label>
               <div className={cm.flex({ align: 'center', gap: 2 })}>
                 <span
-                  className="material-symbols-outlined text-error text-[16px]"
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('error'),
+                    cm.textSize({ px: 16 }),
+                  )}
                   data-icon="warning"
                 >
                   warning
@@ -127,7 +163,9 @@ function ModelEditRenderSettingsCard({
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'mono text-error tabular-nums',
+                    'mono',
+                    cm.textColor('error'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {polycount.toLocaleString()}
@@ -139,7 +177,10 @@ function ModelEditRenderSettingsCard({
                 cm.cursorPointer,
                 cm.h(2),
                 cm.w('full'),
-                'bg-surface-container-high rounded-lg appearance-none accent-primary',
+                cm.bgColor('surface-container-high'),
+                cm.cornerRadius('lg'),
+                cm.appearance,
+                cm.accentColor('primary'),
               )}
               max={100000}
               min={1000}
@@ -152,7 +193,8 @@ function ModelEditRenderSettingsCard({
                 cm.flex({ justify: 'between' }),
                 cm.sp('mt', 2),
                 cm.textSize('xs'),
-                'text-outline mono',
+                cm.textColor('outline'),
+                'mono',
               )}
             >
               <span>{t('modelEditRenderSettings.polycountMin', {}, { defaultValue: '1k' })}</span>
@@ -171,7 +213,11 @@ function ModelEditRenderSettingsCard({
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('mb', 3),
-                'block text-[0.6875rem] tracking-[0.05em] uppercase text-on-surface-variant',
+                cm.display('block'),
+                cm.textSize({ rem: 0.6875 }),
+                cm.letterSpacing({ em: 0.05 }),
+                cm.textTransform('uppercase'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -181,12 +227,16 @@ function ModelEditRenderSettingsCard({
               )}
             </label>
             <div className={cm.grid({ cols: 3, gap: 4 })}>
-              <div className="relative">
+              <div className={cm.position('relative')}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'absolute left-3 top-1/2 -translate-y-1/2 text-outline',
+                    cm.position('absolute'),
+                    cm.offset('left', 3),
+                    cm.offset('top', '1/2'),
+                    cm.translateY('-1/2'),
+                    cm.textColor('outline'),
                   )}
                 >
                   {t(
@@ -203,19 +253,32 @@ function ModelEditRenderSettingsCard({
                     cm.sp('pr', 4),
                     cm.textRight,
                     cm.w('full'),
-                    'bg-surface-container-low border border-outline-variant/20 rounded-xl mono tabular-nums focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent',
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.cornerRadius('xl'),
+                    'mono',
+                    cm.tabularNumbers,
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
+                    cm.when({ on: 'focus' }).borderColor('transparent'),
                   )}
                   type="text"
                   value={cameraPos.x}
                   onChange={(e) => setCameraPos({ ...cameraPos, x: e.target.value })}
                 />
               </div>
-              <div className="relative">
+              <div className={cm.position('relative')}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'absolute left-3 top-1/2 -translate-y-1/2 text-outline',
+                    cm.position('absolute'),
+                    cm.offset('left', 3),
+                    cm.offset('top', '1/2'),
+                    cm.translateY('-1/2'),
+                    cm.textColor('outline'),
                   )}
                 >
                   {t(
@@ -232,19 +295,32 @@ function ModelEditRenderSettingsCard({
                     cm.sp('pr', 4),
                     cm.textRight,
                     cm.w('full'),
-                    'bg-surface-container-low border border-outline-variant/20 rounded-xl mono tabular-nums focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent',
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.cornerRadius('xl'),
+                    'mono',
+                    cm.tabularNumbers,
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
+                    cm.when({ on: 'focus' }).borderColor('transparent'),
                   )}
                   type="text"
                   value={cameraPos.y}
                   onChange={(e) => setCameraPos({ ...cameraPos, y: e.target.value })}
                 />
               </div>
-              <div className="relative">
+              <div className={cm.position('relative')}>
                 <span
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'absolute left-3 top-1/2 -translate-y-1/2 text-outline',
+                    cm.position('absolute'),
+                    cm.offset('left', 3),
+                    cm.offset('top', '1/2'),
+                    cm.translateY('-1/2'),
+                    cm.textColor('outline'),
                   )}
                 >
                   {t(
@@ -261,7 +337,16 @@ function ModelEditRenderSettingsCard({
                     cm.sp('pr', 4),
                     cm.textRight,
                     cm.w('full'),
-                    'bg-surface-container-low border border-outline-variant/20 rounded-xl mono tabular-nums focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent',
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.cornerRadius('xl'),
+                    'mono',
+                    cm.tabularNumbers,
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary'),
+                    cm.when({ on: 'focus' }).borderColor('transparent'),
                   )}
                   type="text"
                   value={cameraPos.z}

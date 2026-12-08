@@ -29,11 +29,33 @@ interface MeridianMessageCardProps {
 }
 
 const ATTACHMENT_TONES: Record<NonNullable<MessageAttachment['tone']>, string> = {
-  pdf: 'bg-error-light text-error',
-  doc: 'bg-primary/10 text-primary-dark',
-  sheet: 'bg-success-light text-success',
-  image: 'bg-secondary/10 text-secondary',
-  generic: 'bg-surface-container text-on-surface-variant',
+  get pdf() {
+    return getClassMap().cn(getClassMap().bgColor('error-light'), getClassMap().textColor('error'))
+  },
+  get doc() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary-dark'),
+    )
+  },
+  get sheet() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get image() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 10),
+      getClassMap().textColor('secondary'),
+    )
+  },
+  get generic() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 /**
@@ -53,7 +75,12 @@ export function MeridianMessageCard({ message, contextLine }: MeridianMessageCar
     <article
       className={cm.cn(
         cm.flex({ direction: 'col' }),
-        'rounded-2xl bg-surface border border-outline-variant/50 shadow-sm overflow-hidden',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 50),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
       )}
     >
       <header
@@ -61,7 +88,9 @@ export function MeridianMessageCard({ message, contextLine }: MeridianMessageCar
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 4),
-          'border-b border-outline-variant/40 bg-surface-container-lowest',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-lowest'),
         )}
       >
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -73,27 +102,36 @@ export function MeridianMessageCard({ message, contextLine }: MeridianMessageCar
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'bg-gradient-to-br from-primary to-secondary text-white',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
             )}
             aria-hidden="true"
           >
             {initials}
           </span>
           <div>
-            <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {message.sender}{' '}
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('normal'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 &lt;{message.senderEmail}&gt;
               </span>
             </p>
             {message.recipients && (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'meridian.message.toLine',
                   { recipients: message.recipients },
@@ -108,13 +146,14 @@ export function MeridianMessageCard({ message, contextLine }: MeridianMessageCar
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant tabular-nums',
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
             )}
           >
             {message.timestamp}
           </span>
           {contextLine && (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {contextLine}
             </span>
           )}
@@ -127,7 +166,8 @@ export function MeridianMessageCard({ message, contextLine }: MeridianMessageCar
           cm.sp('px', 8),
           cm.sp('py', 6),
           cm.textSize('sm'),
-          'text-on-surface leading-relaxed',
+          cm.textColor('on-surface'),
+          cm.lineHeight('relaxed'),
         )}
       >
         {message.body.map((p, i) => (
@@ -141,7 +181,9 @@ export function MeridianMessageCard({ message, contextLine }: MeridianMessageCar
             cm.flex({ wrap: 'wrap', gap: 'sm' }),
             cm.sp('px', 6),
             cm.sp('py', 4),
-            'border-t border-outline-variant/40 bg-surface-container-lowest',
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           {message.attachments.map((a) => (
@@ -158,7 +200,12 @@ export function MeridianMessageCard({ message, contextLine }: MeridianMessageCar
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'min-w-[200px] rounded-xl bg-surface border border-outline-variant/40 text-left',
+                cm.minW({ px: 200 }),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.textAlign('left'),
               )}
             >
               <span
@@ -166,7 +213,8 @@ export function MeridianMessageCard({ message, contextLine }: MeridianMessageCar
                   cm.w(10),
                   cm.h(10),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'rounded-lg shrink-0',
+                  cm.cornerRadius('lg'),
+                  cm.flexShrink(0),
                   ATTACHMENT_TONES[a.tone ?? 'generic'],
                 )}
                 aria-hidden="true"
@@ -178,17 +226,24 @@ export function MeridianMessageCard({ message, contextLine }: MeridianMessageCar
                   {a.icon || 'description'}
                 </span>
               </span>
-              <span className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0 gap-0')}>
+              <span className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0), cm.gap(0))}>
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'truncate text-on-surface',
+                    cm.textTruncate,
+                    cm.textColor('on-surface'),
                   )}
                 >
                   {a.name}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {a.sizeLabel}
                 </span>
               </span>

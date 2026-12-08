@@ -221,3 +221,9 @@
   vertical-align: middle;
 }
 /* polish-v2:stitch-styles:end */
+
+@utility hide-summary-marker {
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+}

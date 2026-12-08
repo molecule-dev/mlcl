@@ -81,7 +81,7 @@ export function BrandWordmark({
       to="/"
       aria-label={APP_NAME}
       style={{ textDecoration: 'none' }}
-      className={cm.cn('group shrink-0')}
+      className={cm.cn('group', cm.flexShrink(0))}
     >
       {mark}
     </Link>

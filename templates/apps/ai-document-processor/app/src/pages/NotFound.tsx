@@ -15,7 +15,8 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'bg-background text-center',
+        cm.bgColor('background'),
+        cm.textAlign('center'),
       )}
     >
       <div
@@ -23,7 +24,10 @@ export function NotFound() {
           cm.w(16),
           cm.h(16),
           cm.flex({ align: 'center', justify: 'center' }),
-          'rounded-full text-white shadow-lg shadow-primary/30',
+          cm.cornerRadius('full'),
+          cm.textColor('white'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 30),
         )}
         style={{ background: BRAND_GRADIENT }}
       >
@@ -39,7 +43,10 @@ export function NotFound() {
         className={cm.cn(
           cm.textSize('xs'),
           cm.sp('mt', 6),
-          'uppercase tracking-widest text-on-surface-variant font-bold',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+          cm.fontWeight('bold'),
         )}
         style={{ fontSize: 10 }}
       >
@@ -50,12 +57,20 @@ export function NotFound() {
           cm.textSize('4xl'),
           cm.sp('mt', 2),
           cm.sp('mb', 3),
-          'font-extrabold tracking-tight',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
         )}
       >
         {t('notFound.title', {}, { defaultValue: 'That page is not on file' })}
       </h1>
-      <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 8), 'text-on-surface-variant max-w-md')}>
+      <p
+        className={cm.cn(
+          cm.textSize('base'),
+          cm.sp('mb', 8),
+          cm.textColor('on-surface-variant'),
+          cm.maxW('md'),
+        )}
+      >
         {t(
           'notFound.body',
           {},
@@ -72,7 +87,10 @@ export function NotFound() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'rounded-full text-white hover:opacity-90 transition-opacity',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
           )}
           style={{ background: BRAND_GRADIENT }}
         >
@@ -84,7 +102,11 @@ export function NotFound() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
           )}
         >
           {t('notFound.home', {}, { defaultValue: 'Open landing page' })}

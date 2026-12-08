@@ -47,7 +47,11 @@ export function Signup() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-gradient-to-br from-primary/5 via-surface to-secondary/5 text-on-surface',
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary', 5),
+        cm.gradientVia('surface'),
+        cm.gradientTo('secondary', 5),
+        cm.textColor('on-surface'),
       )}
     >
       <main
@@ -58,20 +62,31 @@ export function Signup() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'lg' }),
               cm.sp('p', 10),
-              'rounded-3xl bg-surface border border-outline-variant/40 shadow-2xl shadow-primary/10',
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('2xl'),
+              cm.shadowColor('primary', 10),
             )}
           >
             <MeridianBrandHeader />
 
             <div className={cm.cn(cm.textCenter, cm.flex({ direction: 'col', gap: 'xs' }))}>
-              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t(
                   'meridian.signup.heading',
                   { appName: APP_NAME },
                   { defaultValue: 'Create your {{appName}} inbox' },
                 )}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'meridian.signup.subtitle',
                   {},
@@ -92,7 +107,9 @@ export function Signup() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.sp('ml', 1),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('auth.signup.name', {}, { defaultValue: 'Your name' })}
@@ -101,13 +118,23 @@ export function Signup() {
                   className={cm.cn(
                     cm.flex({ align: 'center' }),
                     cm.sp('px', 4),
-                    'h-12 rounded-xl bg-surface-container-low border border-transparent focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary/20 transition-all',
+                    cm.h(12),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('transparent'),
+                    cm.when({ on: 'focus-within' }).borderColor('primary'),
+                    cm.when({ on: 'focus-within' }).bgColor('surface'),
+                    cm.when({ on: 'focus-within' }).ring(2),
+                    cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+                    cm.transition('all'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.sp('mr', 2),
-                      'material-symbols-outlined text-on-surface-variant',
+                      cm.iconGlyphFont,
+                      cm.textColor('on-surface-variant'),
                     )}
                     aria-hidden="true"
                   >
@@ -129,7 +156,12 @@ export function Signup() {
                       cm.flex1,
                       cm.sp('p', 0),
                       cm.fontWeight('medium'),
-                      'bg-transparent border-none outline-none focus:ring-0 placeholder:text-on-surface-variant/60 text-on-surface',
+                      cm.bgColor('transparent'),
+                      cm.borderStyle('none'),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(0),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                      cm.textColor('on-surface'),
                     )}
                   />
                 </div>
@@ -143,7 +175,9 @@ export function Signup() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.sp('ml', 1),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('auth.workEmail', {}, { defaultValue: 'Work email' })}
@@ -152,13 +186,23 @@ export function Signup() {
                   className={cm.cn(
                     cm.flex({ align: 'center' }),
                     cm.sp('px', 4),
-                    'h-12 rounded-xl bg-surface-container-low border border-transparent focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary/20 transition-all',
+                    cm.h(12),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('transparent'),
+                    cm.when({ on: 'focus-within' }).borderColor('primary'),
+                    cm.when({ on: 'focus-within' }).bgColor('surface'),
+                    cm.when({ on: 'focus-within' }).ring(2),
+                    cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+                    cm.transition('all'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.sp('mr', 2),
-                      'material-symbols-outlined text-on-surface-variant',
+                      cm.iconGlyphFont,
+                      cm.textColor('on-surface-variant'),
                     )}
                     aria-hidden="true"
                   >
@@ -180,7 +224,12 @@ export function Signup() {
                       cm.flex1,
                       cm.sp('p', 0),
                       cm.fontWeight('medium'),
-                      'bg-transparent border-none outline-none focus:ring-0 placeholder:text-on-surface-variant/60 text-on-surface',
+                      cm.bgColor('transparent'),
+                      cm.borderStyle('none'),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(0),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                      cm.textColor('on-surface'),
                     )}
                   />
                 </div>
@@ -194,7 +243,9 @@ export function Signup() {
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
                     cm.sp('ml', 1),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -203,13 +254,23 @@ export function Signup() {
                   className={cm.cn(
                     cm.flex({ align: 'center' }),
                     cm.sp('px', 4),
-                    'h-12 rounded-xl bg-surface-container-low border border-transparent focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-primary/20 transition-all',
+                    cm.h(12),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('transparent'),
+                    cm.when({ on: 'focus-within' }).borderColor('primary'),
+                    cm.when({ on: 'focus-within' }).bgColor('surface'),
+                    cm.when({ on: 'focus-within' }).ring(2),
+                    cm.when({ on: 'focus-within' }).ringColor('primary', 20),
+                    cm.transition('all'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.sp('mr', 2),
-                      'material-symbols-outlined text-on-surface-variant',
+                      cm.iconGlyphFont,
+                      cm.textColor('on-surface-variant'),
                     )}
                     aria-hidden="true"
                   >
@@ -232,7 +293,12 @@ export function Signup() {
                       cm.flex1,
                       cm.sp('p', 0),
                       cm.fontWeight('medium'),
-                      'bg-transparent border-none outline-none focus:ring-0 placeholder:text-on-surface-variant/60 text-on-surface',
+                      cm.bgColor('transparent'),
+                      cm.borderStyle('none'),
+                      cm.outline('none'),
+                      cm.when({ on: 'focus' }).ring(0),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                      cm.textColor('on-surface'),
                     )}
                   />
                   <button
@@ -245,7 +311,9 @@ export function Signup() {
                     }
                     className={cm.cn(
                       cm.sp('ml', 2),
-                      'text-on-surface-variant hover:text-primary transition-colors',
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                      cm.transition('colors'),
                     )}
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">
@@ -263,7 +331,9 @@ export function Signup() {
                     cm.sp('py', 3),
                     cm.textSize('sm'),
                     cm.textCenter,
-                    'rounded-xl bg-error-light text-error',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('error-light'),
+                    cm.textColor('error'),
                   )}
                 >
                   {error.message}
@@ -278,7 +348,18 @@ export function Signup() {
                   cm.fontWeight('bold'),
                   cm.textSize('base'),
                   cm.sp('mt', 2),
-                  'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 active:scale-[0.99] transition-all disabled:opacity-60',
+                  cm.cornerRadius('full'),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('secondary'),
+                  cm.textColor('white'),
+                  cm.shadow('lg'),
+                  cm.shadowColor('primary', 20),
+                  cm.when({ on: 'hover' }).shadow('xl'),
+                  cm.when({ on: 'hover' }).shadowColor('primary', 30),
+                  cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+                  cm.transition('all'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {isSubmitting
@@ -297,13 +378,19 @@ export function Signup() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
               <Link
                 to="/login"
-                className={'font-bold text-primary hover:underline decoration-2 underline-offset-4'}
+                className={cm.cn(
+                  cm.fontWeight('bold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                  cm.decorationThickness(2),
+                  cm.underlineOffset(4),
+                )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
               </Link>

@@ -60,14 +60,20 @@ export function GroceryDeliveryLayout() {
           cm.sp('py', 2),
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'min-h-[44px] rounded-full transition-colors',
+          cm.minH({ px: 44 }),
+          cm.cornerRadius('full'),
+          cm.transition('colors'),
           isActive
-            ? cm.cn('bg-primary-container text-on-primary-container')
-            : cm.cn(cm.textMuted, 'hover:bg-surface-container hover:text-on-surface'),
+            ? cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container'))
+            : cm.cn(
+                cm.textMuted,
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              ),
         )
       }
     >
-      <span className="material-symbols-outlined text-base" aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
         {item.icon}
       </span>
       <span>{item.label}</span>
@@ -83,7 +89,7 @@ export function GroceryDeliveryLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <Link to="/shop" className={cm.cn('shrink-0')}>
+          <Link to="/shop" className={cm.cn(cm.flexShrink(0))}>
             <BrandWordmark as="span" />
           </Link>
         }
@@ -107,18 +113,27 @@ export function GroceryDeliveryLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
-              <span className="inline-flex">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
+              <span className={cm.display('inline-flex')}>
                 <UserMenu side="left" />
               </span>
             </div>
           </div>
         }
       >
-        <Link to="/shop" className={cm.cn('block')}>
+        <Link to="/shop" className={cm.cn(cm.display('block'))}>
           <BrandWordmark as="span" />
         </Link>
         {nav}
@@ -128,11 +143,11 @@ export function GroceryDeliveryLayout() {
         Mobile drawer (< md): a full dialog panel (focus trap, Escape,
         backdrop click, body-scroll lock) over the same nav.
       */}
-      <ResponsiveAppShell.Drawer navLabel={navLabel} className="h-full">
+      <ResponsiveAppShell.Drawer navLabel={navLabel} className={cm.h('full')}>
         {nav}
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className="w-full overflow-y-auto">
+      <ResponsiveAppShell.Content className={cm.cn(cm.w('full'), cm.overflow('auto', 'y'))}>
         <Outlet />
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>

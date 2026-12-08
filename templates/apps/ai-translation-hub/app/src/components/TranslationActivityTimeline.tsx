@@ -29,12 +29,36 @@ const KIND_ICON: Record<ActivityKind, string> = {
 }
 
 const KIND_TINT: Record<ActivityKind, string> = {
-  approved: 'bg-success text-on-primary',
-  commented: 'bg-secondary text-on-secondary',
-  uploaded: 'bg-primary text-on-primary',
-  mt_pass: 'bg-tertiary-container text-tertiary',
-  review_requested: 'bg-tertiary text-on-tertiary',
-  glossary_updated: 'bg-secondary-container text-on-secondary-container',
+  get approved() {
+    return getClassMap().cn(getClassMap().bgColor('success'), getClassMap().textColor('on-primary'))
+  },
+  get commented() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary'),
+      getClassMap().textColor('on-secondary'),
+    )
+  },
+  get uploaded() {
+    return getClassMap().cn(getClassMap().bgColor('primary'), getClassMap().textColor('on-primary'))
+  },
+  get mt_pass() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container'),
+      getClassMap().textColor('tertiary'),
+    )
+  },
+  get review_requested() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary'),
+      getClassMap().textColor('on-tertiary'),
+    )
+  },
+  get glossary_updated() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary-container'),
+      getClassMap().textColor('on-secondary-container'),
+    )
+  },
 }
 
 /**
@@ -55,7 +79,7 @@ export function TranslationActivityTimeline({ events }: TranslationActivityTimel
           cm.textSize('sm'),
           cm.textCenter,
           cm.sp('py', 8),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('translationActivityTimeline.empty', {}, { defaultValue: 'No recent activity yet.' })}
@@ -65,17 +89,33 @@ export function TranslationActivityTimeline({ events }: TranslationActivityTimel
 
   return (
     <div
-      className={cm.cn('relative border-l-2 border-surface-container-highest ml-3 space-y-6 pb-4')}
+      className={cm.cn(
+        cm.position('relative'),
+        cm.borderWidth(2, 'left'),
+        cm.borderColor('surface-container-highest'),
+        cm.sp('ml', 3),
+        cm.spaceBetween(6, 'vertical'),
+        cm.sp('pb', 4),
+      )}
     >
       {events.map((ev) => (
-        <div key={ev.id} className={cm.cn('relative pl-6')}>
+        <div key={ev.id} className={cm.cn(cm.position('relative'), cm.sp('pl', 6))}>
           {ev.actor_initials ? (
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'absolute -left-[15px] top-0 w-7 h-7 rounded-full border-2 border-surface-container-high bg-primary text-on-primary',
+                cm.position('absolute'),
+                cm.offset('left', { px: -15 }),
+                cm.offset('top', 0),
+                cm.w(7),
+                cm.h(7),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('surface-container-high'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
               )}
             >
               {ev.actor_initials}
@@ -84,11 +124,18 @@ export function TranslationActivityTimeline({ events }: TranslationActivityTimel
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'absolute -left-[11px] top-1 w-5 h-5 rounded-full border-2 border-surface-container-high',
+                cm.position('absolute'),
+                cm.offset('left', { px: -11 }),
+                cm.offset('top', 1),
+                cm.w(5),
+                cm.h(5),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('surface-container-high'),
                 KIND_TINT[ev.kind],
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
                 {KIND_ICON[ev.kind]}
               </span>
             </span>
@@ -96,21 +143,34 @@ export function TranslationActivityTimeline({ events }: TranslationActivityTimel
           <div
             className={cm.cn(
               cm.sp('p', 3),
-              'bg-surface-container-lowest rounded-lg shadow-sm border border-surface-container-lowest/50',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('lg'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container-lowest', undefined, 50),
             )}
           >
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-background leading-tight mb-1')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-background'),
+                cm.lineHeight('tight'),
+                cm.sp('mb', 1),
+              )}
+            >
               <span className={cm.fontWeight('medium')}>{ev.actor}</span> {ev.text}
               {ev.project && (
                 <>
                   {' '}
-                  <span className={cm.cn(cm.fontWeight('medium'), 'text-primary')}>
+                  <span className={cm.cn(cm.fontWeight('medium'), cm.textColor('primary'))}>
                     {ev.project.name}
                   </span>
                 </>
               )}
             </p>
-            <p className={cm.cn(cm.textSize('xs'), 'text-outline font-mono')}>{ev.timestamp}</p>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('outline'), cm.fontFamily('mono'))}>
+              {ev.timestamp}
+            </p>
           </div>
         </div>
       ))}

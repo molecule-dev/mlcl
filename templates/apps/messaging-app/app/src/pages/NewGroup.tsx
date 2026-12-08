@@ -90,10 +90,22 @@ export function NewGroup() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('2xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/groups"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('newGroup.backLink', {}, { defaultValue: 'All groups' })}
       </Link>
@@ -104,10 +116,15 @@ export function NewGroup() {
         </h1>
       </header>
 
-      <form onSubmit={submit} className={'space-y-4'}>
-        <label className="block">
+      <form onSubmit={submit} className={cm.spaceBetween(4, 'vertical')}>
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('newGroup.nameLabel', {}, { defaultValue: 'Group name' })}
           </span>
@@ -119,14 +136,22 @@ export function NewGroup() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </label>
 
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('form.descriptionOptional', {}, { defaultValue: 'Description (optional)' })}
           </span>
@@ -137,12 +162,15 @@ export function NewGroup() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </label>
 
-        <fieldset className={'space-y-2'}>
+        <fieldset className={cm.spaceBetween(2, 'vertical')}>
           <legend className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.sp('mb', 1))}>
             {t(
               'newGroup.membersLabel',
@@ -158,16 +186,25 @@ export function NewGroup() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
               cm.sp('mb', 2),
             )}
           />
           {loading ? (
-            <p className={cm.cn(cm.textCenter, 'text-on-surface-variant', cm.sp('py', 4))}>
+            <p className={cm.cn(cm.textCenter, cm.textColor('on-surface-variant'), cm.sp('py', 4))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : (
-            <ul className={'space-y-1 max-h-64 overflow-y-auto'}>
+            <ul
+              className={cm.cn(
+                cm.spaceBetween(1, 'vertical'),
+                cm.maxH(64),
+                cm.overflow('auto', 'y'),
+              )}
+            >
               {visible.map((c) => {
                 const isSel = selected.has(c.id)
                 return (
@@ -179,8 +216,13 @@ export function NewGroup() {
                         cm.flex({ align: 'center', gap: 'sm' }),
                         cm.sp('px', 3),
                         cm.sp('py', 2),
-                        'block w-full rounded text-left',
-                        isSel ? 'bg-primary-container' : 'hover:bg-surface-container',
+                        cm.display('block'),
+                        cm.w('full'),
+                        cm.cornerRadius('default'),
+                        cm.textAlign('left'),
+                        isSel
+                          ? cm.bgColor('primary-container')
+                          : cm.when({ on: 'hover' }).bgColor('surface-container'),
                       )}
                     >
                       <input
@@ -194,7 +236,8 @@ export function NewGroup() {
                           cm.flex({ align: 'center', justify: 'center' }),
                           cm.h(8),
                           cm.w(8),
-                          'rounded-full text-white',
+                          cm.cornerRadius('full'),
+                          cm.textColor('white'),
                           cm.fontWeight('semibold'),
                         )}
                         style={{
@@ -214,7 +257,7 @@ export function NewGroup() {
         </fieldset>
 
         {error && (
-          <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+          <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
             {error}
           </p>
         )}
@@ -227,7 +270,9 @@ export function NewGroup() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -240,7 +285,10 @@ export function NewGroup() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving

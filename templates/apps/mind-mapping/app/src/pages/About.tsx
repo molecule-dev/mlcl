@@ -24,7 +24,10 @@ export function About() {
       title={t('about.pageTitle', { app: APP_NAME }, { defaultValue: 'About {{app}}' })}
     >
       <div className={cm.cn(cm.stack(6))}>
-        <p data-mol-id="about-intro" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-intro"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.intro',
             { app: APP_NAME },
@@ -38,7 +41,10 @@ export function About() {
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mt', 6))}>
           {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
         </h2>
-        <p data-mol-id="about-mission" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-mission"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.missionBody',
             {},
@@ -52,8 +58,11 @@ export function About() {
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mt', 6))}>
           {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
         </h2>
-        <ul data-mol-id="about-features" className={cm.cn(cm.stack(2), 'list-disc pl-6')}>
-          <li className={cm.cn('text-on-surface-variant')}>
+        <ul
+          data-mol-id="about-features"
+          className={cm.cn(cm.stack(2), cm.listStyle('disc'), cm.sp('pl', 6))}
+        >
+          <li className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t(
               'about.featureCanvas',
               {},
@@ -63,7 +72,7 @@ export function About() {
               },
             )}
           </li>
-          <li className={cm.cn('text-on-surface-variant')}>
+          <li className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t(
               'about.featureCollab',
               {},
@@ -73,7 +82,7 @@ export function About() {
               },
             )}
           </li>
-          <li className={cm.cn('text-on-surface-variant')}>
+          <li className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t(
               'about.featureTemplates',
               {},
@@ -83,7 +92,7 @@ export function About() {
               },
             )}
           </li>
-          <li className={cm.cn('text-on-surface-variant')}>
+          <li className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t(
               'about.featurePricing',
               {},
@@ -98,7 +107,10 @@ export function About() {
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mt', 6))}>
           {t('about.contactTitle', {}, { defaultValue: 'Talk to us' })}
         </h2>
-        <p data-mol-id="about-contact" className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+        <p
+          data-mol-id="about-contact"
+          className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}
+        >
           {t(
             'about.contactBody',
             {},

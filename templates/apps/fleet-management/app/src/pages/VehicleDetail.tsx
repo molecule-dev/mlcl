@@ -39,11 +39,36 @@ interface Trip {
 }
 
 const STATUS_COLOR: Record<Vehicle['status'], string> = {
-  operational: 'bg-success-container text-on-success-container',
-  in_transit: 'bg-info-container text-on-info-container',
-  idle: 'bg-warning-container text-on-warning-container',
-  alert: 'bg-error-container text-on-error-container',
-  offline: 'bg-surface-container text-on-surface',
+  get operational() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
+  get in_transit() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get idle() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get alert() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get offline() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface'),
+    )
+  },
 }
 
 export function VehicleDetail() {
@@ -78,16 +103,17 @@ export function VehicleDetail() {
     }
   }, [http, id, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!vehicle)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('vehicleDetail.notFound', {}, { defaultValue: 'Vehicle not found.' })}
       </p>
     )
@@ -110,10 +136,22 @@ export function VehicleDetail() {
     : ''
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <Link
         to="/vehicles"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        )}
       >
         ← {t('vehicleDetail.backLink', {}, { defaultValue: 'All vehicles' })}
       </Link>
@@ -124,9 +162,10 @@ export function VehicleDetail() {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
                 cm.fontWeight('medium'),
-                'uppercase tracking-wider',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t('vehicleDetail.label', {}, { defaultValue: 'Vehicle' })}
@@ -136,20 +175,26 @@ export function VehicleDetail() {
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'font-mono',
+                cm.fontFamily('mono'),
               )}
             >
               {vehicle.plate}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {vehicle.year} {vehicle.make} {vehicle.model} · {vehicle.vehicle_type}
             </p>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
                 cm.sp('mt', 1),
-                'font-mono',
+                cm.fontFamily('mono'),
               )}
             >
               {t('vehicleDetail.vinLabel', { vin: vehicle.vin }, { defaultValue: 'VIN: {{vin}}' })}
@@ -161,7 +206,7 @@ export function VehicleDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'rounded-full',
+              cm.cornerRadius('full'),
               STATUS_COLOR[vehicle.status],
             )}
           >
@@ -202,7 +247,11 @@ export function VehicleDetail() {
 
       {/* Map placeholder */}
       <div
-        className={'rounded relative overflow-hidden'}
+        className={cm.cn(
+          cm.cornerRadius('default'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+        )}
         style={{
           aspectRatio: '21/8',
           backgroundColor: 'var(--color-map-bg)',
@@ -211,7 +260,13 @@ export function VehicleDetail() {
         }}
       >
         <p
-          className={cm.cn(cm.textSize('xs'), 'absolute top-3 left-3 font-mono')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.position('absolute'),
+            cm.offset('top', 3),
+            cm.offset('left', 3),
+            cm.fontFamily('mono'),
+          )}
           style={{ color: '#cbd5e1' }}
         >
           {t(
@@ -238,24 +293,30 @@ export function VehicleDetail() {
 
       <section className={cm.grid({ cols: 2, gap: 'md' })}>
         {activeTrip ? (
-          <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+          <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}>
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
               <h2
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface',
+                  cm.textColor('on-surface'),
                 )}
               >
                 <span
                   aria-hidden="true"
-                  className={cm.cn('material-symbols-outlined text-primary text-base')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('base'))}
                 >
                   route
                 </span>
                 {t('vehicleDetail.currentTrip', {}, { defaultValue: 'Current trip' })}
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-mono')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontFamily('mono'),
+                  )}
+                >
                   #{activeTrip.id}
                 </span>
               </h2>
@@ -265,7 +326,11 @@ export function VehicleDetail() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'rounded uppercase tracking-wide bg-info-container text-on-info-container',
+                  cm.cornerRadius('default'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.bgColor('info-container'),
+                  cm.textColor('on-info-container'),
                 )}
               >
                 {t('vehicleDetail.trip.onSchedule', {}, { defaultValue: 'On schedule' })}
@@ -273,10 +338,16 @@ export function VehicleDetail() {
             </div>
             <div>
               <div
-                className={cm.cn('h-1.5 w-full bg-surface-container rounded-full overflow-hidden')}
+                className={cm.cn(
+                  cm.h(1.5),
+                  cm.w('full'),
+                  cm.bgColor('surface-container'),
+                  cm.cornerRadius('full'),
+                  cm.overflow('hidden'),
+                )}
               >
                 <div
-                  className={cm.cn('h-full bg-primary rounded-full')}
+                  className={cm.cn(cm.h('full'), cm.bgColor('primary'), cm.cornerRadius('full'))}
                   style={{ width: `${activePct}%` }}
                 />
               </div>
@@ -285,21 +356,21 @@ export function VehicleDetail() {
                   cm.flex({ justify: 'between' }),
                   cm.sp('mt', 2),
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span className={cm.cn('truncate')}>
+                <span className={cm.cn(cm.textTruncate)}>
                   {activeTrip.origin}
-                  <span className={cm.cn('block font-mono')}>
+                  <span className={cm.cn(cm.display('block'), cm.fontFamily('mono'))}>
                     {new Date(activeTrip.started_at).toLocaleTimeString(undefined, {
                       hour: '2-digit',
                       minute: '2-digit',
                     })}
                   </span>
                 </span>
-                <span className={cm.cn('truncate text-right')}>
+                <span className={cm.cn(cm.textTruncate, cm.textAlign('right'))}>
                   {activeTrip.destination}
-                  <span className={cm.cn('block font-mono')}>
+                  <span className={cm.cn(cm.display('block'), cm.fontFamily('mono'))}>
                     {t(
                       'vehicleDetail.trip.eta',
                       { time: activeEta },
@@ -310,19 +381,32 @@ export function VehicleDetail() {
               </div>
             </div>
             <div
-              className={cm.cn(cm.grid({ cols: 2, gap: 'md' }), 'border-t border-outline/40 pt-3')}
+              className={cm.cn(
+                cm.grid({ cols: 2, gap: 'md' }),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline', undefined, 40),
+                cm.sp('pt', 3),
+              )}
             >
               <div>
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant uppercase tracking-wide',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                     cm.sp('mb', 1),
                   )}
                 >
                   {t('vehicleDetail.trip.elapsed', {}, { defaultValue: 'Elapsed time' })}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'font-mono text-on-surface')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {Math.floor(activeElapsedMin / 60)}h {activeElapsedMin % 60}m
                 </p>
               </div>
@@ -330,15 +414,23 @@ export function VehicleDetail() {
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant uppercase tracking-wide',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wide'),
                     cm.sp('mb', 1),
                   )}
                 >
                   {t('vehicleDetail.trip.distance', {}, { defaultValue: 'Distance' })}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'font-mono text-on-surface')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {Math.round((activeTrip.miles * activePct) / 100)}{' '}
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     / {activeTrip.miles} mi
                   </span>
                 </p>
@@ -346,13 +438,14 @@ export function VehicleDetail() {
             </div>
           </div>
         ) : null}
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('vehicleDetail.assignedHeading', {}, { defaultValue: 'Assigned driver' })}
@@ -363,10 +456,11 @@ export function VehicleDetail() {
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('p', 2),
-                'rounded hover:bg-surface-container',
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
-              <span className="material-symbols-outlined text-primary" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))} aria-hidden="true">
                 badge
               </span>
               <span className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
@@ -374,30 +468,31 @@ export function VehicleDetail() {
               </span>
             </Link>
           ) : (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('vehicleDetail.noDriver', {}, { defaultValue: 'No driver assigned.' })}
             </p>
           )}
         </div>
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-2')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(2, 'vertical'))}>
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wider',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('vehicleDetail.maintenanceHeading', {}, { defaultValue: 'Maintenance' })}
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'vehicleDetail.nextService',
               { miles: vehicle.next_maintenance_miles.toLocaleString() },
               { defaultValue: 'Next service: {{miles}} mi' },
             )}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'vehicleDetail.dueIn',
               { miles: (vehicle.next_maintenance_miles - vehicle.odometer).toLocaleString() },
@@ -412,14 +507,15 @@ export function VehicleDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
           {t('vehicleDetail.recentTripsHeading', {}, { defaultValue: 'Recent trips' })}
         </h2>
-        <ul className={'space-y-1'}>
+        <ul className={cm.spaceBetween(1, 'vertical')}>
           {trips.map((t) => (
             <li
               key={t.id}
@@ -427,14 +523,16 @@ export function VehicleDetail() {
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded hover:bg-surface-container',
+                cm.cornerRadius('default'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
                 style={{ width: '120px' }}
               >
@@ -443,14 +541,15 @@ export function VehicleDetail() {
                   day: 'numeric',
                 })}
               </span>
-              <span className={cm.cn(cm.textSize('sm'), cm.flex1, 'truncate')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.flex1, cm.textTruncate)}>
                 {t.origin} → {t.destination}
               </span>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {t.miles} mi
@@ -458,8 +557,9 @@ export function VehicleDetail() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant',
-                  'shrink-0 font-mono',
+                  cm.textColor('on-surface-variant'),
+                  cm.flexShrink(0),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {Math.floor(t.duration_minutes / 60)}h {t.duration_minutes % 60}m
@@ -491,9 +591,10 @@ function Stat({
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}
@@ -503,13 +604,17 @@ function Stat({
           cm.textSize('3xl'),
           cm.fontWeight('bold'),
           cm.sp('mt', 1),
-          accent ? cm.textPrimary : warn ? 'text-error' : '',
+          accent ? cm.textPrimary : warn ? cm.textColor('error') : '',
         )}
       >
         {value}
         {unit ? (
           <span
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.fontWeight('normal'))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('normal'),
+            )}
           >
             {' '}
             {unit}

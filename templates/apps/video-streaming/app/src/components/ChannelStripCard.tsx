@@ -61,15 +61,35 @@ export function ChannelStripCard({ channel, layout = 'horizontal' }: ChannelStri
   const SubscribeButton = (
     <span
       className={cm.cn(
-        'inline-flex items-center gap-1.5 px-4 h-9 rounded-full text-xs font-bold uppercase tracking-widest transition-colors',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1.5),
+        cm.sp('px', 4),
+        cm.h(9),
+        cm.cornerRadius('full'),
+        cm.textSize('xs'),
+        cm.fontWeight('bold'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.transition('colors'),
         subscribed
-          ? 'bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container'
-          : 'bg-primary text-on-primary hover:bg-primary/90',
+          ? cm.cn(
+              cm.bgColor('surface-container-low'),
+              cm.textColor('on-surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+            )
+          : cm.cn(
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+            ),
       )}
     >
       {subscribed ? (
         <>
-          <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             check
           </span>
           {t('channelStripCard.subscribed', {}, { defaultValue: 'Subscribed' })}
@@ -85,25 +105,54 @@ export function ChannelStripCard({ channel, layout = 'horizontal' }: ChannelStri
       <Link
         to={`/channel/${channel.id}`}
         className={cm.cn(
-          'group block bg-surface-container-lowest rounded-2xl p-5 text-center hover:shadow-lg transition-all hover:-translate-y-0.5',
+          'group',
+          cm.display('block'),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 5),
+          cm.textAlign('center'),
+          cm.when({ on: 'hover' }).shadow('lg'),
+          cm.transition('all'),
+          cm.when({ on: 'hover' }).translateY(-0.5),
         )}
       >
-        <div className={cm.cn('relative inline-block')}>
+        <div className={cm.cn(cm.position('relative'), cm.display('inline-block'))}>
           <div
             className={cm.cn(
-              'w-20 h-20 mx-auto rounded-full flex items-center justify-center shadow-md',
+              cm.w(20),
+              cm.h(20),
+              cm.sp('mx', 'auto'),
+              cm.cornerRadius('full'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.shadow('md'),
             )}
             style={{ background: avatarGradient }}
             aria-hidden="true"
           >
-            <span className={cm.cn('material-symbols-outlined text-[36px] text-white/85')}>
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 36 }),
+                cm.textColor('white', 85),
+              )}
+            >
               person
             </span>
           </div>
           {channel.has_new && (
             <span
               className={cm.cn(
-                'absolute top-0 right-0 w-3 h-3 rounded-full bg-error border-2 border-surface-container-lowest',
+                cm.position('absolute'),
+                cm.offset('top', 0),
+                cm.offset('right', 0),
+                cm.w(3),
+                cm.h(3),
+                cm.cornerRadius('full'),
+                cm.bgColor('error'),
+                cm.borderWidth(2),
+                cm.borderColor('surface-container-lowest'),
               )}
               aria-hidden="true"
             />
@@ -111,19 +160,32 @@ export function ChannelStripCard({ channel, layout = 'horizontal' }: ChannelStri
         </div>
         <h3
           className={cm.cn(
-            'mt-3 text-sm font-extrabold tracking-tight truncate group-hover:text-primary transition-colors',
+            cm.sp('mt', 3),
+            cm.textSize('sm'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textTruncate,
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {channel.name}
         </h3>
-        <p className={cm.cn('text-[11px] text-on-surface-variant tabular-nums mt-0.5')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
+            cm.sp('mt', 0.5),
+          )}
+        >
           {t(
             'channelStripCard.subscribersCount',
             { count: fmtSubscribers(channel.subscriber_count) },
             { defaultValue: '{{count}} subscribers' },
           )}
         </p>
-        <div className={cm.cn('mt-3 inline-block')}>{SubscribeButton}</div>
+        <div className={cm.cn(cm.sp('mt', 3), cm.display('inline-block'))}>{SubscribeButton}</div>
       </Link>
     )
   }
@@ -132,38 +194,81 @@ export function ChannelStripCard({ channel, layout = 'horizontal' }: ChannelStri
     <Link
       to={`/channel/${channel.id}`}
       className={cm.cn(
-        'group flex items-center gap-4 p-4 rounded-2xl bg-surface-container-lowest hover:shadow-lg hover:shadow-on-surface/5 transition-all',
+        'group',
+        cm.display('flex'),
+        cm.alignItems('center'),
+        cm.gap(4),
+        cm.sp('p', 4),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
       )}
     >
       <div
         className={cm.cn(
-          'w-16 h-16 rounded-full shrink-0 flex items-center justify-center shadow-md relative',
+          cm.w(16),
+          cm.h(16),
+          cm.cornerRadius('full'),
+          cm.flexShrink(0),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.shadow('md'),
+          cm.position('relative'),
         )}
         style={{ background: avatarGradient }}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-[28px] text-white/85')}>person</span>
+        <span
+          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }), cm.textColor('white', 85))}
+        >
+          person
+        </span>
         {channel.has_new && (
           <span
             className={cm.cn(
-              'absolute top-0 right-0 w-3 h-3 rounded-full bg-error border-2 border-surface-container-lowest',
+              cm.position('absolute'),
+              cm.offset('top', 0),
+              cm.offset('right', 0),
+              cm.w(3),
+              cm.h(3),
+              cm.cornerRadius('full'),
+              cm.bgColor('error'),
+              cm.borderWidth(2),
+              cm.borderColor('surface-container-lowest'),
             )}
             aria-hidden="true"
           />
         )}
       </div>
-      <div className={cm.cn('flex-1 min-w-0')}>
+      <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
         <h3
           className={cm.cn(
-            'text-base font-extrabold tracking-tight truncate group-hover:text-primary transition-colors',
+            cm.textSize('base'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textTruncate,
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {channel.name}
         </h3>
-        <div className={cm.cn('flex items-center gap-1.5 mt-0.5 text-xs text-on-surface-variant')}>
-          <span className={cm.cn('truncate')}>@{channel.handle}</span>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1.5),
+            cm.sp('mt', 0.5),
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
+          <span className={cm.cn(cm.textTruncate)}>@{channel.handle}</span>
           <span aria-hidden="true">·</span>
-          <span className={cm.cn('tabular-nums shrink-0')}>
+          <span className={cm.cn(cm.tabularNumbers, cm.flexShrink(0))}>
             {t(
               'channelStripCard.subscribersCount',
               { count: fmtSubscribers(channel.subscriber_count) },
@@ -172,12 +277,19 @@ export function ChannelStripCard({ channel, layout = 'horizontal' }: ChannelStri
           </span>
         </div>
         {channel.description && (
-          <p className={cm.cn('text-xs text-on-surface-variant line-clamp-1 mt-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.lineClamp(1),
+              cm.sp('mt', 1),
+            )}
+          >
             {channel.description}
           </p>
         )}
       </div>
-      <div className={cm.cn('shrink-0')}>{SubscribeButton}</div>
+      <div className={cm.cn(cm.flexShrink(0))}>{SubscribeButton}</div>
     </Link>
   )
 }

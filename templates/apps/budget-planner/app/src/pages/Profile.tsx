@@ -293,22 +293,39 @@ export function Profile() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8 max-w-5xl mx-auto')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.spaceBetween(8, 'vertical'),
+        cm.maxW('5xl'),
+        cm.sp('mx', 'auto'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.fontWeight('extrabold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('settings.account', {}, { defaultValue: 'Account' })}
         </p>
         <h1
-          className={cm.cn(cm.fontWeight('extrabold'), 'text-3xl md:text-4xl tracking-tight mt-1')}
+          className={cm.cn(
+            cm.fontWeight('extrabold'),
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 1),
+          )}
         >
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'profile.subheading',
             { app: APP_NAME },
@@ -318,9 +335,18 @@ export function Profile() {
       </header>
 
       <div className={cm.grid({ cols: 12, gap: 'md' })}>
-        <SettingsSubNav className={cm.cn('col-span-12 md:col-span-3')} current="profile" />
+        <SettingsSubNav
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}
+          current="profile"
+        />
 
-        <div className={cm.cn('col-span-12 md:col-span-9 space-y-6')}>
+        <div
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(9),
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           {feedback ? (
             <div
               role={feedbackKind === 'error' ? 'alert' : 'status'}
@@ -328,10 +354,20 @@ export function Profile() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'rounded-xl',
+                cm.cornerRadius('xl'),
                 feedbackKind === 'success'
-                  ? 'bg-success/10 text-success border border-success/20'
-                  : 'bg-error/10 text-error border border-error/20',
+                  ? cm.cn(
+                      cm.bgColor('success', 10),
+                      cm.textColor('success'),
+                      cm.borderWidth(),
+                      cm.borderColor('success', undefined, 20),
+                    )
+                  : cm.cn(
+                      cm.bgColor('error', 10),
+                      cm.textColor('error'),
+                      cm.borderWidth(),
+                      cm.borderColor('error', undefined, 20),
+                    ),
               )}
             >
               {feedback}
@@ -343,14 +379,20 @@ export function Profile() {
             onSubmit={handleSave}
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl shadow-sm space-y-6',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.spaceBetween(6, 'vertical'),
             )}
           >
             <header>
               <p
                 className={cm.cn(
                   cm.fontWeight('extrabold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nav.identity', {}, { defaultValue: 'Identity' })}
@@ -366,7 +408,13 @@ export function Profile() {
                   cm.h(20),
                   cm.roundedFull,
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'bg-gradient-to-br from-primary to-primary-container text-white text-3xl font-extrabold tracking-tight',
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('primary'),
+                  cm.gradientTo('primary-container'),
+                  cm.textColor('white'),
+                  cm.textSize('3xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
                 )}
                 aria-hidden="true"
               >
@@ -380,7 +428,7 @@ export function Profile() {
                   {profile?.name || t('profile.unnamed', {}, { defaultValue: '(no name)' })}
                 </p>
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                   data-testid="profile-display-email"
                 >
                   {profile?.email || ''}
@@ -410,7 +458,13 @@ export function Profile() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'inline-flex rounded-full bg-primary text-white hover:bg-primary/90 disabled:opacity-60 transition-colors',
+                cm.display('inline-flex'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('white'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).opacity(60),
+                cm.transition('colors'),
               )}
             >
               {saving
@@ -421,13 +475,21 @@ export function Profile() {
 
           {/* Change password */}
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
           >
             <header className={cm.sp('mb', 6)}>
               <p
                 className={cm.cn(
                   cm.fontWeight('extrabold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nav.security', {}, { defaultValue: 'Security' })}
@@ -436,7 +498,7 @@ export function Profile() {
                 {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
               </h2>
             </header>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'profile.passwordBody',
                 { appName: APP_NAME },
@@ -446,7 +508,10 @@ export function Profile() {
                 },
               )}
             </p>
-            <form onSubmit={handleChangePassword} className={cm.cn(cm.sp('mt', 4), 'space-y-4')}>
+            <form
+              onSubmit={handleChangePassword}
+              className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(4, 'vertical'))}
+            >
               {pwError ? (
                 <div
                   role="alert"
@@ -454,7 +519,11 @@ export function Profile() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'rounded-xl bg-error/10 text-error border border-error/20',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('error', 10),
+                    cm.textColor('error'),
+                    cm.borderWidth(),
+                    cm.borderColor('error', undefined, 20),
                   )}
                 >
                   {pwError.message ||
@@ -497,7 +566,13 @@ export function Profile() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'inline-flex rounded-full bg-primary text-white hover:bg-primary/90 disabled:opacity-60 transition-colors',
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  cm.when({ on: 'disabled' }).opacity(60),
+                  cm.transition('colors'),
                 )}
               >
                 {pwStatus === 'pending'
@@ -506,7 +581,12 @@ export function Profile() {
               </button>
             </form>
             <div
-              className={cm.cn(cm.sp('mt', 6), cm.sp('pt', 6), 'border-t border-outline-variant')}
+              className={cm.cn(
+                cm.sp('mt', 6),
+                cm.sp('pt', 6),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant'),
+              )}
             >
               <div className={cm.flex({ align: 'center', justify: 'between', gap: 'md' })}>
                 <div>
@@ -518,7 +598,7 @@ export function Profile() {
                           cm.sp('ml', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'text-success',
+                          cm.textColor('success'),
                         )}
                       >
                         {t('settings.twoFactorOn', {}, { defaultValue: 'On' })}
@@ -526,7 +606,11 @@ export function Profile() {
                     ) : null}
                   </p>
                   <p
-                    className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('mt', 1),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'profile.twoFactorBody',
@@ -553,7 +637,13 @@ export function Profile() {
                       cm.sp('py', 2),
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'inline-flex shrink-0 rounded-full border border-outline hover:bg-surface-container transition-colors',
+                      cm.display('inline-flex'),
+                      cm.flexShrink(0),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('settings.twoFactorDisable', {}, { defaultValue: 'Disable' })}
@@ -568,7 +658,13 @@ export function Profile() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'inline-flex shrink-0 rounded-full bg-primary text-white hover:bg-primary/90 transition-colors',
+                      cm.display('inline-flex'),
+                      cm.flexShrink(0),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('white'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 90),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('settings.twoFactorEnable', {}, { defaultValue: 'Enable' })}
@@ -580,10 +676,12 @@ export function Profile() {
               className={cm.cn(
                 cm.sp('mt', 6),
                 cm.sp('pt', 6),
-                'border-t border-outline-variant space-y-3',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant'),
+                cm.spaceBetween(3, 'vertical'),
               )}
             >
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'profile.resetBody',
                   {},
@@ -600,7 +698,12 @@ export function Profile() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'inline-flex rounded-full border border-outline hover:bg-surface-container transition-colors',
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('profile.changePasswordCta', {}, { defaultValue: 'Send password reset email' })}
@@ -610,13 +713,21 @@ export function Profile() {
 
           {/* Devices */}
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
           >
             <header className={cm.sp('mb', 4)}>
               <p
                 className={cm.cn(
                   cm.fontWeight('extrabold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('nav.devices', {}, { defaultValue: 'Devices' })}
@@ -626,11 +737,11 @@ export function Profile() {
               </h2>
             </header>
             {devicesLoading ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : devices.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('settings.noDevices', {}, { defaultValue: 'No devices found.' })}
               </p>
             ) : (
@@ -640,7 +751,9 @@ export function Profile() {
                     key={d.id}
                     className={cm.cn(
                       cm.sp('py', 2),
-                      'border-b border-outline-variant last:border-0',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ last: true }).borderWidth(0),
                     )}
                   >
                     <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
@@ -654,7 +767,7 @@ export function Profile() {
                                 cm.sp('ml', 2),
                                 cm.textSize('xs'),
                                 cm.fontWeight('semibold'),
-                                'text-primary',
+                                cm.textColor('primary'),
                               )}
                             >
                               {t('settings.thisDevice', {}, { defaultValue: 'This device' })}
@@ -662,7 +775,9 @@ export function Profile() {
                           ) : null}
                         </span>
                         {d.updatedAt ? (
-                          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                          <p
+                            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                          >
                             {new Date(d.updatedAt).toLocaleDateString()}
                           </p>
                         ) : null}
@@ -678,7 +793,13 @@ export function Profile() {
                               cm.sp('py', 1),
                               cm.fontWeight('medium'),
                               cm.textSize('xs'),
-                              'inline-flex rounded-full border border-outline hover:bg-surface-container disabled:opacity-60 transition-colors',
+                              cm.display('inline-flex'),
+                              cm.cornerRadius('full'),
+                              cm.borderWidth(),
+                              cm.borderColor('outline'),
+                              cm.when({ on: 'hover' }).bgColor('surface-container'),
+                              cm.when({ on: 'disabled' }).opacity(60),
+                              cm.transition('colors'),
                             )}
                           >
                             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -693,7 +814,13 @@ export function Profile() {
                               cm.sp('py', 1),
                               cm.fontWeight('bold'),
                               cm.textSize('xs'),
-                              'inline-flex rounded-full bg-error text-white hover:bg-error/90 disabled:opacity-60 transition-colors',
+                              cm.display('inline-flex'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('error'),
+                              cm.textColor('white'),
+                              cm.when({ on: 'hover' }).bgColor('error', 90),
+                              cm.when({ on: 'disabled' }).opacity(60),
+                              cm.transition('colors'),
                             )}
                           >
                             {revokingId === d.id
@@ -711,7 +838,12 @@ export function Profile() {
                             cm.sp('py', 1),
                             cm.fontWeight('semibold'),
                             cm.textSize('xs'),
-                            'inline-flex rounded-full border border-outline hover:bg-surface-container transition-colors',
+                            cm.display('inline-flex'),
+                            cm.cornerRadius('full'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                            cm.transition('colors'),
                           )}
                         >
                           {t('settings.signOutDevice', {}, { defaultValue: 'Sign out' })}
@@ -723,7 +855,7 @@ export function Profile() {
                         className={cm.cn(
                           cm.sp('mt', 1),
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(
@@ -746,14 +878,21 @@ export function Profile() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl shadow-sm border border-error/30',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             <header className={cm.sp('mb', 4)}>
               <p
                 className={cm.cn(
                   cm.fontWeight('extrabold'),
-                  'text-[10px] uppercase tracking-widest text-error',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('error'),
                 )}
               >
                 {t('settings.dangerZone', {}, { defaultValue: 'Danger zone' })}
@@ -762,7 +901,7 @@ export function Profile() {
                 {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
               </h2>
             </header>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'settings.deleteAccountModal.warning',
                 {},
@@ -773,7 +912,10 @@ export function Profile() {
               )}
             </p>
             {showDeleteConfirm ? (
-              <form onSubmit={handleDelete} className={cm.cn(cm.sp('mt', 4), 'space-y-4')}>
+              <form
+                onSubmit={handleDelete}
+                className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(4, 'vertical'))}
+              >
                 <ProfileEditField
                   label={t(
                     'settings.deleteAccountModal.password',
@@ -794,7 +936,13 @@ export function Profile() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'inline-flex rounded-full bg-error text-white hover:bg-error/90 disabled:opacity-60 transition-colors',
+                      cm.display('inline-flex'),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('error'),
+                      cm.textColor('white'),
+                      cm.when({ on: 'hover' }).bgColor('error', 90),
+                      cm.when({ on: 'disabled' }).opacity(60),
+                      cm.transition('colors'),
                     )}
                     data-mol-id="user-menu-delete-account"
                   >
@@ -813,7 +961,12 @@ export function Profile() {
                       cm.sp('py', 2),
                       cm.fontWeight('medium'),
                       cm.textSize('sm'),
-                      'inline-flex rounded-full border border-outline hover:bg-surface-container transition-colors',
+                      cm.display('inline-flex'),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -830,7 +983,13 @@ export function Profile() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'inline-flex rounded-full border border-error text-error hover:bg-error/10 transition-colors',
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('error'),
+                  cm.textColor('error'),
+                  cm.when({ on: 'hover' }).bgColor('error', 10),
+                  cm.transition('colors'),
                 )}
               >
                 {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}
@@ -847,10 +1006,12 @@ export function Profile() {
             if (e.target === e.currentTarget) closeTwoFactor()
           }}
           className={cm.cn(
-            'fixed inset-0 z-50',
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.sp('p', 4),
-            'bg-black/50',
+            cm.bgColor('black', 50),
           )}
         >
           <div
@@ -859,7 +1020,12 @@ export function Profile() {
             aria-labelledby="profile-2fa-title"
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-surface-container-lowest rounded-2xl shadow-xl w-full max-w-md space-y-4',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('xl'),
+              cm.w('full'),
+              cm.maxW('md'),
+              cm.spaceBetween(4, 'vertical'),
             )}
           >
             <h2 id="profile-2fa-title" className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
@@ -882,20 +1048,24 @@ export function Profile() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-xl bg-error/10 text-error border border-error/20',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('error', 10),
+                  cm.textColor('error'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 20),
                 )}
               >
                 {tfError}
               </div>
             ) : null}
             {tfModal === 'enable' && tfLoading && !tfSetup ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
               </p>
             ) : null}
             {tfModal === 'enable' && tfSetup?.QRImageUrl ? (
               <div className={cm.stack(3)}>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'settings.twoFactorScan',
                     {},
@@ -908,13 +1078,15 @@ export function Profile() {
                 <img
                   src={tfSetup.QRImageUrl}
                   alt={t('settings.twoFactorQrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-                  className="mx-auto max-w-[12rem]"
+                  className={cm.cn(cm.sp('mx', 'auto'), cm.maxW({ rem: 12 }))}
                 />
                 {tfSetup.secret ? (
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant text-center break-all',
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('center'),
+                      cm.wordBreak('all'),
                     )}
                   >
                     {tfSetup.secret}
@@ -928,7 +1100,7 @@ export function Profile() {
                   e.preventDefault()
                   void submitTwoFactor(tfModal === 'disable' ? 'disable' : 'enable')
                 }}
-                className="space-y-4"
+                className={cm.spaceBetween(4, 'vertical')}
               >
                 <ProfileEditField
                   label={t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
@@ -946,10 +1118,17 @@ export function Profile() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'inline-flex rounded-full text-white disabled:opacity-60 transition-colors',
+                      cm.display('inline-flex'),
+                      cm.cornerRadius('full'),
+                      cm.textColor('white'),
+                      cm.when({ on: 'disabled' }).opacity(60),
+                      cm.transition('colors'),
                       tfModal === 'disable'
-                        ? 'bg-error hover:bg-error/90'
-                        : 'bg-primary hover:bg-primary/90',
+                        ? cm.cn(cm.bgColor('error'), cm.when({ on: 'hover' }).bgColor('error', 90))
+                        : cm.cn(
+                            cm.bgColor('primary'),
+                            cm.when({ on: 'hover' }).bgColor('primary', 90),
+                          ),
                     )}
                   >
                     {tfLoading
@@ -966,7 +1145,12 @@ export function Profile() {
                       cm.sp('py', 2),
                       cm.fontWeight('medium'),
                       cm.textSize('sm'),
-                      'inline-flex rounded-full border border-outline hover:bg-surface-container transition-colors',
+                      cm.display('inline-flex'),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -996,11 +1180,14 @@ function ProfileEditField({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block" htmlFor={id}>
+    <label className={cm.display('block')} htmlFor={id}>
       <span
         className={cm.cn(
           cm.fontWeight('extrabold'),
-          'text-[10px] uppercase tracking-widest text-on-surface-variant',
+          cm.textSize({ px: 10 }),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -1016,7 +1203,10 @@ function ProfileEditField({
           cm.sp('mt', 1),
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -1031,7 +1221,12 @@ function SettingsSubNav({ current, className }: { current: string; className?: s
       className={cm.cn(
         className,
         cm.sp('p', 2),
-        'bg-surface-container-lowest rounded-2xl shadow-sm self-start sticky top-6',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.alignSelf('start'),
+        cm.position('sticky'),
+        cm.offset('top', 6),
       )}
     >
       <ul className={cm.stack(1)}>
@@ -1047,10 +1242,14 @@ function SettingsSubNav({ current, className }: { current: string; className?: s
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-xl transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-on-surface hover:bg-surface-container-low',
+                    ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      ),
                 )}
               >
                 <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>

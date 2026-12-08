@@ -163,13 +163,19 @@ export function Settings() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.flex({ direction: 'col', gap: 'md' }),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.shadow('sm'),
             )}
           >
             <div className={cm.flex({ direction: 'col', gap: 'xs' })}>
-              <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>{title}</h2>
+              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{title}</h2>
               {description ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{description}</p>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                  {description}
+                </p>
               ) : null}
             </div>
             {children}
@@ -277,22 +283,40 @@ export function Settings() {
     cm.sp('px', 4),
     cm.sp('py', 3),
     cm.fontWeight('medium'),
-    'rounded-xl bg-surface-container-low border border-outline-variant focus:border-primary outline-none transition-colors',
+    cm.cornerRadius('xl'),
+    cm.bgColor('surface-container-low'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.when({ on: 'focus' }).borderColor('primary'),
+    cm.outline('none'),
+    cm.transition('colors'),
   )
 
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.subheading',
             { appName: APP_NAME },
@@ -313,12 +337,21 @@ export function Settings() {
             { defaultValue: 'Public to your team — shows up next to your questions.' },
           )}
         >
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
-            <label className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
+            <label className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 style={{ fontSize: 10 }}
               >
@@ -331,11 +364,14 @@ export function Settings() {
                 className={inputClass}
               />
             </label>
-            <label className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+            <label className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 style={{ fontSize: 10 }}
               >
@@ -360,7 +396,12 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary disabled:opacity-50 hover:opacity-90 transition-opacity',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               {profileSaving
@@ -370,7 +411,11 @@ export function Settings() {
             {profileSaved ? (
               <span
                 data-testid="settings-profile-saved"
-                className={cm.cn(cm.textSize('xs'), 'text-success font-semibold')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('success'),
+                  cm.fontWeight('semibold'),
+                )}
               >
                 {t('common.saved', {}, { defaultValue: 'Saved' })}
               </span>
@@ -378,7 +423,11 @@ export function Settings() {
             {profileError ? (
               <span
                 data-testid="settings-profile-error"
-                className={cm.cn(cm.textSize('xs'), 'text-error font-semibold')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('error'),
+                  cm.fontWeight('semibold'),
+                )}
               >
                 {profileError}
               </span>
@@ -396,12 +445,21 @@ export function Settings() {
             { defaultValue: 'These apply to every Q&A unless overridden in a specific space.' },
           )}
         >
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-3')}>
-            <label className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(3),
+            )}
+          >
+            <label className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 style={{ fontSize: 10 }}
               >
@@ -414,14 +472,17 @@ export function Settings() {
                 value={retrievalK}
                 onChange={(e) => setRetrievalK(parseInt(e.target.value, 10) || 0)}
                 data-testid="settings-retrieval-k"
-                className={cm.cn(inputClass, 'tabular-nums')}
+                className={cm.cn(inputClass, cm.tabularNumbers)}
               />
             </label>
-            <label className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+            <label className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 style={{ fontSize: 10 }}
               >
@@ -434,14 +495,17 @@ export function Settings() {
                 value={chunkSize}
                 onChange={(e) => setChunkSize(parseInt(e.target.value, 10) || 0)}
                 data-testid="settings-chunk-size"
-                className={cm.cn(inputClass, 'tabular-nums')}
+                className={cm.cn(inputClass, cm.tabularNumbers)}
               />
             </label>
-            <label className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+            <label className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 style={{ fontSize: 10 }}
               >
@@ -454,15 +518,18 @@ export function Settings() {
                 value={chunkOverlap}
                 onChange={(e) => setChunkOverlap(parseInt(e.target.value, 10) || 0)}
                 data-testid="settings-chunk-overlap"
-                className={cm.cn(inputClass, 'tabular-nums')}
+                className={cm.cn(inputClass, cm.tabularNumbers)}
               />
             </label>
           </div>
-          <label className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+          <label className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest font-bold text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
               )}
               style={{ fontSize: 10 }}
             >
@@ -492,7 +559,12 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary disabled:opacity-50 hover:opacity-90 transition-opacity',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               {prefsSaving
@@ -502,7 +574,11 @@ export function Settings() {
             {prefsSaved ? (
               <span
                 data-testid="settings-prefs-saved"
-                className={cm.cn(cm.textSize('xs'), 'text-success font-semibold')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('success'),
+                  cm.fontWeight('semibold'),
+                )}
               >
                 {t('common.saved', {}, { defaultValue: 'Saved' })}
               </span>
@@ -510,7 +586,11 @@ export function Settings() {
             {prefsError ? (
               <span
                 data-testid="settings-prefs-error"
-                className={cm.cn(cm.textSize('xs'), 'text-error font-semibold')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('error'),
+                  cm.fontWeight('semibold'),
+                )}
               >
                 {prefsError}
               </span>
@@ -554,12 +634,21 @@ export function Settings() {
         {newToken ? (
           <div
             data-testid="settings-token-display"
-            className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-success/10 border border-success/30')}
+            className={cm.cn(
+              cm.sp('p', 4),
+              cm.cornerRadius('xl'),
+              cm.bgColor('success', 10),
+              cm.borderWidth(),
+              cm.borderColor('success', undefined, 30),
+            )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-semibold text-success uppercase tracking-widest',
+                cm.fontWeight('semibold'),
+                cm.textColor('success'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t(
@@ -568,7 +657,15 @@ export function Settings() {
                 { defaultValue: 'Copy this — you won\u2019t see it again' },
               )}
             </p>
-            <code className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'block font-mono break-all')}>
+            <code
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 2),
+                cm.display('block'),
+                cm.fontFamily('mono'),
+                cm.wordBreak('all'),
+              )}
+            >
               {newToken}
             </code>
           </div>
@@ -586,7 +683,17 @@ export function Settings() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity inline-flex items-center gap-1 self-start shadow-md shadow-primary/20',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.alignSelf('start'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
             )}
           >
             <span
@@ -614,7 +721,7 @@ export function Settings() {
                 { defaultValue: 'Production / Staging / CI' },
               )}
               data-testid="settings-token-label"
-              className={cm.cn(inputClass, 'flex-1 min-w-[200px]')}
+              className={cm.cn(inputClass, cm.flexFactor(1), cm.minW({ px: 200 }))}
             />
             <button
               type="submit"
@@ -625,7 +732,17 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity inline-flex items-center gap-1 shadow-md shadow-primary/20 disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <span
@@ -650,7 +767,10 @@ export function Settings() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full text-on-surface-variant hover:bg-surface-container transition-colors',
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -658,24 +778,35 @@ export function Settings() {
           </form>
         )}
         {tokenError ? (
-          <p data-testid="settings-token-error" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+          <p
+            data-testid="settings-token-error"
+            className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
+          >
             {tokenError}
           </p>
         ) : null}
         {tokens.length > 0 ? (
           <div
             className={cm.cn(
-              'rounded-xl bg-surface-container-low border border-outline-variant/30 overflow-hidden',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.overflow('hidden'),
             )}
           >
-            <table className={cm.cn('w-full text-left')}>
-              <thead className={cm.cn('bg-surface-container')}>
+            <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
+              <thead className={cm.cn(cm.bgColor('surface-container'))}>
                 <tr>
                   <th
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.apiKeys.col.name', {}, { defaultValue: 'Label' })}
@@ -684,7 +815,11 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('settings.apiKeys.col.created', {}, { defaultValue: 'Created' })}
@@ -693,7 +828,12 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('right'),
                     )}
                   >
                     {t('settings.apiKeys.col.lastUsed', {}, { defaultValue: 'Last used' })}
@@ -702,7 +842,12 @@ export function Settings() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('right'),
                     )}
                   >
                     {t('nav.actions', {}, { defaultValue: 'Actions' })}
@@ -711,20 +856,23 @@ export function Settings() {
               </thead>
               <tbody
                 data-testid="settings-token-list"
-                className={cm.cn('divide-y divide-surface-container')}
+                className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}
               >
                 {tokens.map((k) => (
                   <tr
                     key={k.id}
                     data-testid={`settings-token-row-${k.id}`}
-                    className={cm.cn('hover:bg-surface-container transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'font-semibold',
+                        cm.fontWeight('semibold'),
                       )}
                     >
                       {k.label}
@@ -734,7 +882,8 @@ export function Settings() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'tabular-nums text-on-surface-variant',
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {new Date(k.created_at).toLocaleDateString()}
@@ -744,7 +893,9 @@ export function Settings() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'tabular-nums text-on-surface-variant text-right',
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
+                        cm.textAlign('right'),
                       )}
                     >
                       {k.last_used_at ? new Date(k.last_used_at).toLocaleDateString() : '\u2014'}
@@ -754,11 +905,11 @@ export function Settings() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-right',
+                        cm.textAlign('right'),
                       )}
                     >
                       {armedRevokeId === k.id ? (
-                        <span className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+                        <span className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
                           <button
                             type="button"
                             onClick={() => revokeToken(k.id)}
@@ -767,7 +918,10 @@ export function Settings() {
                               cm.sp('px', 3),
                               cm.sp('py', 1),
                               cm.textSize('xs'),
-                              'font-bold rounded-full bg-error text-white',
+                              cm.fontWeight('bold'),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('error'),
+                              cm.textColor('white'),
                             )}
                           >
                             {t('common.confirm', {}, { defaultValue: 'Confirm' })}
@@ -777,7 +931,9 @@ export function Settings() {
                             onClick={() => setArmedRevokeId(null)}
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'font-semibold text-on-surface-variant hover:underline',
+                              cm.fontWeight('semibold'),
+                              cm.textColor('on-surface-variant'),
+                              cm.when({ on: 'hover' }).textDecoration('underline'),
                             )}
                           >
                             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -790,7 +946,9 @@ export function Settings() {
                           data-testid={`settings-token-revoke-${k.id}`}
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'font-semibold text-error hover:underline',
+                            cm.fontWeight('semibold'),
+                            cm.textColor('error'),
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
                           )}
                         >
                           {t('common.revoke', {}, { defaultValue: 'Revoke' })}
@@ -805,7 +963,7 @@ export function Settings() {
         ) : (
           <p
             data-testid="settings-tokens-empty"
-            className={cm.cn(cm.sp('py', 4), cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.sp('py', 4), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
           >
             {t(
               'settings.apiKeys.empty',

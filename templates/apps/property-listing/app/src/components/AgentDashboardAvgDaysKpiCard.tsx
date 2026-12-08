@@ -9,7 +9,13 @@ export default function AgentDashboardAvgDaysKpiCard({ avgDays = 18 }: { avgDays
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'xs' }),
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-xl shadow-sm border border-border hover:shadow-md transition-shadow',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
       )}
       data-mol-id="kpi_4"
     >
@@ -17,13 +23,22 @@ export default function AgentDashboardAvgDaysKpiCard({ avgDays = 18 }: { avgDays
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'text-foreground-secondary uppercase tracking-wider',
+          cm.textColor('foreground-secondary'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {t('agentDashboardAvgDaysKpiCard.title', {}, { defaultValue: 'Avg Days on Market' })}
       </span>
       <div className={cm.flex({ align: 'end', justify: 'between' })}>
-        <span className={cm.cn(cm.textSize('3xl'), 'font-extrabold text-success tracking-tighter')}>
+        <span
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('success'),
+            cm.letterSpacing('tighter'),
+          )}
+        >
           {avgDays}
         </span>
         <span
@@ -33,7 +48,9 @@ export default function AgentDashboardAvgDaysKpiCard({ avgDays = 18 }: { avgDays
             cm.sp('py', 1),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'text-success bg-success-light rounded-md',
+            cm.textColor('success'),
+            cm.bgColor('success-light'),
+            cm.cornerRadius('md'),
           )}
         >
           {t(

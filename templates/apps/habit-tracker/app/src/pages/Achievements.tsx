@@ -67,21 +67,30 @@ export function Achievements() {
 
   const unlockedCount = achievements.filter((a) => a.unlocked).length
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('nav.achievements', {}, { defaultValue: 'Achievements' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'achievements.subheading',
             { unlocked: unlockedCount, total: achievements.length },
@@ -94,13 +103,14 @@ export function Achievements() {
         const items = grouped.get(tier) ?? []
         if (items.length === 0) return null
         return (
-          <section key={tier} className={cm.cn('space-y-3')}>
+          <section key={tier} className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant',
-                'uppercase tracking-wider',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -115,7 +125,12 @@ export function Achievements() {
                 return (
                   <li
                     key={a.id}
-                    className={cm.cn(cm.card(), cm.sp('p', 5), cm.textCenter, 'space-y-2')}
+                    className={cm.cn(
+                      cm.card(),
+                      cm.sp('p', 5),
+                      cm.textCenter,
+                      cm.spaceBetween(2, 'vertical'),
+                    )}
                   >
                     <div
                       className={cm.cn(
@@ -140,12 +155,12 @@ export function Achievements() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        a.unlocked ? '' : 'text-on-surface-variant',
+                        a.unlocked ? '' : cm.textColor('on-surface-variant'),
                       )}
                     >
                       {a.name}
                     </h3>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {a.description}
                     </p>
                     {a.unlocked ? (
@@ -167,7 +182,7 @@ export function Achievements() {
                     ) : (
                       <div>
                         <div
-                          className={cm.cn('w-full')}
+                          className={cm.cn(cm.w('full'))}
                           style={{
                             height: '4px',
                             backgroundColor: 'var(--color-heatmap-empty)',
@@ -186,7 +201,7 @@ export function Achievements() {
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                             cm.sp('mt', 1),
                           )}
                         >

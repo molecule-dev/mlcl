@@ -106,7 +106,16 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
     <article
       className={cm.cn(
         cm.flex({ align: 'stretch' }),
-        'group bg-surface rounded-lg border border-outline-variant/40 hover:border-primary/30 hover:shadow-sm transition-all overflow-hidden relative',
+        'group',
+        cm.bgColor('surface'),
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+        cm.when({ on: 'hover' }).shadow('sm'),
+        cm.transition('all'),
+        cm.overflow('hidden'),
+        cm.position('relative'),
       )}
     >
       <VoteColumn
@@ -120,7 +129,7 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
           cm.flex({ direction: 'col', gap: 'xs' }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'min-w-0',
+          cm.minW(0),
         )}
       >
         {status && (
@@ -128,7 +137,13 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
-              'self-start text-[10px] uppercase tracking-widest rounded-full px-2.5 py-0.5',
+              cm.alignSelf('start'),
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.sp('px', 2.5),
+              cm.sp('py', 0.5),
             )}
             style={{ backgroundColor: status.bg, color: status.fg }}
           >
@@ -142,13 +157,21 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
           className={cm.cn(
             cm.fontWeight('semibold'),
             cm.textSize('base'),
-            'leading-snug text-on-surface group-hover:text-primary transition-colors',
+            cm.lineHeight('snug'),
+            cm.textColor('on-surface'),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           <Link
             to={titleHref}
             className={cm.cn(
-              'after:absolute after:inset-0 after:content-[""] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              cm.when({ part: 'after' }).position('absolute'),
+              cm.when({ part: 'after' }).inset(0),
+              cm.when({ part: 'after' }).content(''),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus-visible' }).ring(2),
+              cm.when({ on: 'focus-visible' }).ringColor('primary'),
             )}
           >
             {thread.title}
@@ -158,7 +181,9 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant leading-relaxed line-clamp-2',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
+              cm.lineClamp(2),
             )}
           >
             {thread.excerpt}
@@ -169,13 +194,21 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'flex-wrap text-on-surface-variant relative z-10',
+            cm.flexWrap('wrap'),
+            cm.textColor('on-surface-variant'),
+            cm.position('relative'),
+            cm.zIndex(10),
           )}
         >
           <Link
             to={categoryHref}
             className={cm.cn(
-              'rounded-full px-2.5 py-1.5 hover:opacity-80 transition-opacity relative',
+              cm.cornerRadius('full'),
+              cm.sp('px', 2.5),
+              cm.sp('py', 1.5),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
+              cm.position('relative'),
             )}
             style={{
               backgroundColor: thread.categoryColor
@@ -193,7 +226,12 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
           {thread.flair && (
             <span
               className={cm.cn(
-                'rounded-full px-2.5 py-0.5 border border-outline-variant/40 text-on-surface-variant',
+                cm.cornerRadius('full'),
+                cm.sp('px', 2.5),
+                cm.sp('py', 0.5),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {thread.flair}
@@ -203,7 +241,11 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
             to={authorHref}
             className={cm.cn(
               cm.fontWeight('semibold'),
-              'relative inline-block py-1.5 -my-1.5 hover:underline',
+              cm.position('relative'),
+              cm.display('inline-block'),
+              cm.sp('py', 1.5),
+              cm.sp('my', -1.5),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
             style={{ color: 'var(--color-primary, var(--color-pinned))' }}
           >
@@ -214,7 +256,12 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'rounded-full px-1.5 py-0 text-[9px] uppercase tracking-widest',
+                cm.cornerRadius('full'),
+                cm.sp('px', 1.5),
+                cm.sp('py', 0),
+                cm.textSize({ px: 9 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'var(--color-moderator-light, var(--color-moderator-light))',
@@ -240,11 +287,13 @@ export function ThreadRow({ thread, onVote, href }: ThreadRowProps) {
         </div>
       </div>
       {thread.thumbnail && (
-        <div className={cm.cn(cm.sp('p', 3), 'shrink-0 relative z-10')}>
+        <div
+          className={cm.cn(cm.sp('p', 3), cm.flexShrink(0), cm.position('relative'), cm.zIndex(10))}
+        >
           <img
             src={thread.thumbnail}
             alt=""
-            className={cm.cn(cm.w(20), cm.h(20), 'rounded-md object-cover')}
+            className={cm.cn(cm.w(20), cm.h(20), cm.cornerRadius('md'), cm.objectFit('cover'))}
           />
         </div>
       )}

@@ -44,8 +44,13 @@ function safeTarget(to: string, pathname: string): string {
   return samePath ? `${to.replace(/\/$/, '')}#top` : to
 }
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mol-color-primary)]'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor({ var: '--mol-color-primary' }),
+  ].join(' ')
 
 export function PylonShell() {
   const cm = getClassMap()
@@ -85,8 +90,12 @@ export function PylonShell() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 3),
-              'min-h-[44px] rounded-lg py-2.5 text-sm font-medium',
-              FOCUS_RING,
+              cm.minH({ px: 44 }),
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2.5),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              FOCUS_RING(),
             )}
             style={
               isActive
@@ -100,7 +109,7 @@ export function PylonShell() {
                 : { color: 'var(--mol-color-text-secondary)' }
             }
           >
-            <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
               {item.icon}
             </span>
             {item.label}
@@ -136,13 +145,13 @@ export function PylonShell() {
         navLabel={navAriaLabel}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         header={brand}
       >
         {nav}
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className="overflow-y-auto">
+      <ResponsiveAppShell.Content className={cm.overflow('auto', 'y')}>
         <Outlet />
       </ResponsiveAppShell.Content>
     </ResponsiveAppShell>

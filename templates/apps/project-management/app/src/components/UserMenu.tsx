@@ -27,13 +27,27 @@ function UserMenuPanel() {
   const { user, logout } = useAuth<{ name?: string; email?: string }>()
 
   return (
-    <div className={cm.cn(cm.sp('p', 5), cm.stack(4), 'w-72')}>
-      <header className={cm.cn(cm.sp('pb', 4), 'border-b border-outline/30')}>
-        <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}>
+    <div className={cm.cn(cm.sp('p', 5), cm.stack(4), cm.w(72))}>
+      <header
+        className={cm.cn(
+          cm.sp('pb', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline', undefined, 30),
+        )}
+      >
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {user?.name ?? t('userMenu.guestName', {}, { defaultValue: 'Your account' })}
         </p>
         {user?.email ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{user.email}</p>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {user.email}
+          </p>
         ) : null}
       </header>
       <nav
@@ -47,7 +61,11 @@ function UserMenuPanel() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block rounded-lg text-on-surface hover:bg-primary-container/50 transition-colors',
+            cm.display('block'),
+            cm.cornerRadius('lg'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+            cm.transition('colors'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -59,7 +77,11 @@ function UserMenuPanel() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block rounded-lg text-on-surface hover:bg-primary-container/50 transition-colors',
+            cm.display('block'),
+            cm.cornerRadius('lg'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+            cm.transition('colors'),
           )}
         >
           {t('common.help', {}, { defaultValue: 'Help' })}

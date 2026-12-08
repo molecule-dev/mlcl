@@ -126,12 +126,20 @@ export function Bookings() {
         <div>
           <p
             className={cm.cn(
-              'text-[10px] font-bold uppercase tracking-widest text-primary-dark dark:text-primary mb-1',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
+              cm.when({ dark: true }).textColor('primary'),
+              cm.sp('mb', 1),
             )}
           >
             {t('bookings.eyebrow', {}, { defaultValue: 'Calendar' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('bookings.title', {}, { defaultValue: 'Bookings' })}
           </h1>
         </div>
@@ -143,7 +151,11 @@ export function Bookings() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-xl text-white hover:shadow-lg active:scale-95 transition-all',
+            cm.cornerRadius('xl'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.when({ on: 'active' }).scale(95),
+            cm.transition('all'),
           )}
           style={{
             background:
@@ -151,7 +163,7 @@ export function Bookings() {
           }}
           data-mol-id="bookings-new"
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>add</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>add</span>
           {t('bookings.newCta', {}, { defaultValue: 'New booking' })}
         </Link>
       </div>
@@ -160,7 +172,8 @@ export function Bookings() {
         className={cm.cn(
           cm.flex({ gap: 'xs' }),
           cm.sp('mb', 6),
-          'border-b border-outline-variant/30',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         {(['upcoming', 'past', 'all'] as const).map((k) => (
@@ -173,10 +186,15 @@ export function Bookings() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'transition-colors border-b-2',
+              cm.transition('colors'),
+              cm.borderWidth(2, 'bottom'),
               tab === k
-                ? 'text-primary border-primary'
-                : 'text-on-surface-variant border-transparent hover:text-on-surface',
+                ? cm.cn(cm.textColor('primary'), cm.borderColor('primary'))
+                : cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.borderColor('transparent'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                  ),
             )}
           >
             {t(`bookings.tab.${k}`, {}, { defaultValue: k.charAt(0).toUpperCase() + k.slice(1) })}
@@ -203,12 +221,22 @@ export function Bookings() {
         </p>
       ) : filtered.length === 0 ? (
         <div
-          className={cm.cn(cm.textCenter, cm.sp('py', 12), 'rounded-xl bg-surface-container-low')}
+          className={cm.cn(
+            cm.textCenter,
+            cm.sp('py', 12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+          )}
           data-mol-id="bookings-empty"
         >
           <span
             className={cm.cn(
-              'material-symbols-outlined text-6xl text-primary mb-2 block opacity-50',
+              cm.iconGlyphFont,
+              cm.textSize('6xl'),
+              cm.textColor('primary'),
+              cm.sp('mb', 2),
+              cm.display('block'),
+              cm.opacity(50),
             )}
           >
             event_available
@@ -216,7 +244,7 @@ export function Bookings() {
           <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
             {t('bookings.empty.title', {}, { defaultValue: 'Nothing booked' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'bookings.empty.body',
               {},
@@ -231,7 +259,9 @@ export function Bookings() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl text-white inline-flex',
+              cm.cornerRadius('xl'),
+              cm.textColor('white'),
+              cm.display('inline-flex'),
             )}
             style={{
               background:

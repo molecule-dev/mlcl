@@ -14,7 +14,11 @@ function TicketRelatedArticles({
       className={cm.cn(
         cm.sp('p', 6),
         cm.stack(4),
-        'bg-surface-container-lowest rounded-3xl shadow-sm border border-outline-variant/10',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('3xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
       )}
     >
       <h3
@@ -22,11 +26,11 @@ function TicketRelatedArticles({
           cm.textSize('sm'),
           cm.fontWeight('bold'),
           cm.flex({ align: 'center', gap: 2 }),
-          'text-on-surface',
+          cm.textColor('on-surface'),
         )}
       >
         <span
-          className={cm.cn(cm.textPrimary, 'material-symbols-outlined text-[20px]')}
+          className={cm.cn(cm.textPrimary, cm.iconGlyphFont, cm.textSize({ px: 20 }))}
           data-icon="lightbulb"
         >
           lightbulb
@@ -35,7 +39,7 @@ function TicketRelatedArticles({
       </h3>
       <div className={cm.stack(3)}>
         {articles.length === 0 ? (
-          <div className={cm.cn(cm.sp('p', 3), cm.textSize('xs'), 'text-outline')}>
+          <div className={cm.cn(cm.sp('p', 3), cm.textSize('xs'), cm.textColor('outline'))}>
             {t('ticketRelatedArticles.empty', {}, { defaultValue: 'No related articles.' })}
           </div>
         ) : (
@@ -44,7 +48,12 @@ function TicketRelatedArticles({
               key={article.id}
               className={cm.cn(
                 cm.sp('p', 3),
-                'group block rounded-2xl bg-surface hover:bg-surface-container transition-all',
+                'group',
+                cm.display('block'),
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('all'),
               )}
               data-mol-id={`kb-link-${article.id}`}
               to={`/knowledge-base/${article.id}`}
@@ -53,12 +62,21 @@ function TicketRelatedArticles({
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface group-hover:text-primary transition-colors',
+                  cm.textColor('on-surface'),
+                  cm.when({ group: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
                 {article.title}
               </div>
-              <div className={cm.cn(cm.sp('mt', 1), 'text-[10px] text-outline line-clamp-1')}>
+              <div
+                className={cm.cn(
+                  cm.sp('mt', 1),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('outline'),
+                  cm.lineClamp(1),
+                )}
+              >
                 {article.excerpt}
               </div>
             </Link>

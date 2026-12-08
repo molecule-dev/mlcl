@@ -38,14 +38,21 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn('font-bold tracking-tighter text-primary truncate leading-none', textSize)}
+      className={cm.cn(
+        cm.fontWeight('bold'),
+        cm.letterSpacing('tighter'),
+        cm.textColor('primary'),
+        cm.textTruncate,
+        cm.lineHeight('none'),
+        textSize,
+      )}
     >
       {APP_NAME}
     </span>
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn(cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

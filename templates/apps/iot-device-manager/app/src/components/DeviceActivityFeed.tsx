@@ -23,12 +23,49 @@ interface DeviceActivityFeedProps {
 }
 
 const STATUS_TINT: Record<FleetDevice['status'], { dot: string; pill: string; verb: string }> = {
-  online: { dot: 'bg-success', pill: 'bg-success/10 text-success', verb: 'streaming from' },
-  warning: { dot: 'bg-warning', pill: 'bg-warning/10 text-warning', verb: 'flapping at' },
-  critical: { dot: 'bg-error', pill: 'bg-error/10 text-error', verb: 'critical at' },
+  online: {
+    get dot() {
+      return getClassMap().bgColor('success')
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success', 10),
+        getClassMap().textColor('success'),
+      )
+    },
+    verb: 'streaming from',
+  },
+  warning: {
+    get dot() {
+      return getClassMap().bgColor('warning')
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning', 10),
+        getClassMap().textColor('warning'),
+      )
+    },
+    verb: 'flapping at',
+  },
+  critical: {
+    get dot() {
+      return getClassMap().bgColor('error')
+    },
+    get pill() {
+      return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+    },
+    verb: 'critical at',
+  },
   offline: {
-    dot: 'bg-on-surface-variant',
-    pill: 'bg-on-surface-variant/10 text-on-surface-variant',
+    get dot() {
+      return getClassMap().bgColor('on-surface-variant')
+    },
+    get pill() {
+      return getClassMap().cn(
+        getClassMap().bgColor('on-surface-variant', 10),
+        getClassMap().textColor('on-surface-variant'),
+      )
+    },
     verb: 'last seen',
   },
 }
@@ -45,14 +82,21 @@ export function DeviceActivityFeed({ devices }: DeviceActivityFeedProps) {
 
   if (devices.length === 0) {
     return (
-      <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant text-sm')}>
+      <p
+        className={cm.cn(
+          cm.sp('py', 8),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
+      >
         {t('deviceActivityFeed.empty', {}, { defaultValue: 'No active devices right now.' })}
       </p>
     )
   }
 
   return (
-    <ul className={cm.cn('space-y-1')}>
+    <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
       {devices.map((d) => {
         const tint = STATUS_TINT[d.status]
         const initial = d.name.charAt(0).toUpperCase()
@@ -64,57 +108,106 @@ export function DeviceActivityFeed({ devices }: DeviceActivityFeedProps) {
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'rounded-xl hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <div
                 className={cm.cn(
-                  'w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0',
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('white'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.flexShrink(0),
                   tint.dot,
                 )}
                 aria-hidden="true"
               >
                 {initial}
               </div>
-              <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                <p className={cm.cn('text-sm text-on-surface line-clamp-1')}>
-                  <span className={cm.cn('font-bold')}>{d.name}</span>{' '}
+              <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                <p
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'), cm.lineClamp(1))}
+                >
+                  <span className={cm.cn(cm.fontWeight('bold'))}>{d.name}</span>{' '}
                   <span
                     className={cm.cn(
-                      'font-medium',
+                      cm.fontWeight('medium'),
                       d.status === 'critical'
-                        ? 'text-error'
+                        ? cm.textColor('error')
                         : d.status === 'warning'
-                          ? 'text-warning'
-                          : 'text-on-surface-variant',
+                          ? cm.textColor('warning')
+                          : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(`deviceActivityFeed.verb.${d.status}`, {}, { defaultValue: tint.verb })}
                   </span>{' '}
-                  <span className={cm.cn('font-bold font-mono text-primary')}>
+                  <span
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('primary'),
+                    )}
+                  >
                     {d.serial_number ?? d.id.slice(0, 8)}
                   </span>
                 </p>
-                <div className={cm.cn('flex items-center gap-2 mt-1')}>
+                <div
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {d.firmware_version && (
                     <>
-                      <span className={cm.cn('text-[10px] font-mono text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize({ px: 10 }),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         v{d.firmware_version}
                       </span>
-                      <span className={cm.cn('text-[10px] text-on-surface-variant')}>·</span>
+                      <span
+                        className={cm.cn(
+                          cm.textSize({ px: 10 }),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
+                        ·
+                      </span>
                     </>
                   )}
                   {typeof d.metric_value === 'number' && (
                     <>
                       <span
                         className={cm.cn(
-                          'text-[10px] font-mono text-on-surface-variant tabular-nums',
+                          cm.textSize({ px: 10 }),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {d.metric_value}
                         {d.metric_unit ? ` ${d.metric_unit}` : ''}
                       </span>
-                      <span className={cm.cn('text-[10px] text-on-surface-variant')}>·</span>
+                      <span
+                        className={cm.cn(
+                          cm.textSize({ px: 10 }),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
+                        ·
+                      </span>
                     </>
                   )}
                   <SignalStrength bars={d.signal ?? 3} color="#0891b2" dim="#cbd5e1" />
@@ -122,7 +215,14 @@ export function DeviceActivityFeed({ devices }: DeviceActivityFeedProps) {
               </div>
               <span
                 className={cm.cn(
-                  'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest shrink-0',
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 9 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.flexShrink(0),
                   tint.pill,
                 )}
               >

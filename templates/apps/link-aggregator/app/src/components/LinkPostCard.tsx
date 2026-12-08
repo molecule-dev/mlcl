@@ -46,7 +46,10 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
   const titleClass = cm.cn(
     cm.fontWeight('semibold'),
     cm.textSize('lg'),
-    'text-on-surface group-hover:text-primary transition-colors leading-snug',
+    cm.textColor('on-surface'),
+    cm.when({ group: 'hover' }).textColor('primary'),
+    cm.transition('colors'),
+    cm.lineHeight('snug'),
   )
 
   return (
@@ -54,7 +57,14 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
       className={cm.cn(
         cm.flex({ align: 'start', gap: 'md' }),
         cm.sp('p', 4),
-        'rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary/40 hover:bg-primary/5 transition-all group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+        cm.when({ on: 'hover' }).bgColor('primary', 5),
+        cm.transition('all'),
+        'group',
       )}
     >
       {typeof rank === 'number' && (
@@ -62,7 +72,11 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'text-outline tabular-nums w-6 text-right pt-2',
+            cm.textColor('outline'),
+            cm.tabularNumbers,
+            cm.w(6),
+            cm.textAlign('right'),
+            cm.sp('pt', 2),
           )}
         >
           {rank}
@@ -74,8 +88,10 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
         size="md"
         onVote={(next) => onVote?.(post.id, next)}
       />
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'flex-1 min-w-0')}>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }), 'flex-wrap')}>
+      <div
+        className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.flexFactor(1), cm.minW(0))}
+      >
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {post.url ? (
             <a href={post.url} target="_blank" rel="noopener noreferrer" className={titleClass}>
               {post.title}
@@ -88,7 +104,9 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
             </Link>
           )}
           {post.domain && (
-            <span className={cm.cn(cm.textSize('xs'), 'text-outline font-mono')}>
+            <span
+              className={cm.cn(cm.textSize('xs'), cm.textColor('outline'), cm.fontFamily('mono'))}
+            >
               ({post.domain})
             </span>
           )}
@@ -97,7 +115,8 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.textSize('xs'),
-            'text-on-surface-variant flex-wrap',
+            cm.textColor('on-surface-variant'),
+            cm.flexWrap('wrap'),
           )}
         >
           {post.sub_slug && (
@@ -105,13 +124,16 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
               to={`/subs/${post.sub_slug}`}
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-primary hover:underline decoration-2 underline-offset-2',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.decorationThickness(2),
+                cm.underlineOffset(2),
               )}
             >
               {post.sub_name ? `c/${post.sub_name}` : `c/${post.sub_slug}`}
             </Link>
           )}
-          <span className="text-outline">·</span>
+          <span className={cm.textColor('outline')}>·</span>
           <span>
             {t(
               'linkPostCard.byUser',
@@ -119,10 +141,16 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
               { defaultValue: 'by {{user}}' },
             )}
           </span>
-          <span className="text-outline">·</span>
+          <span className={cm.textColor('outline')}>·</span>
           <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
-          <span className="text-outline">·</span>
-          <Link to={detailHref} className={cm.cn('hover:text-primary transition-colors')}>
+          <span className={cm.textColor('outline')}>·</span>
+          <Link
+            to={detailHref}
+            className={cm.cn(
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
+          >
             {t(
               'linkPostCard.commentsCount',
               { count: post.comment_count },
@@ -131,18 +159,19 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
           </Link>
           {onSave && (
             <>
-              <span className="text-outline">·</span>
+              <span className={cm.textColor('outline')}>·</span>
               <button
                 type="button"
                 onClick={() => onSave(post.id)}
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
-                  'hover:text-[color:var(--color-saved)] transition-colors',
+                  cm.when({ on: 'hover' }).textColor({ var: '--color-saved' }),
+                  cm.transition('colors'),
                 )}
                 aria-pressed={!!post.saved}
               >
                 <span
-                  className={'material-symbols-outlined text-base'}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                   style={{ fontVariationSettings: post.saved ? "'FILL' 1" : "'FILL' 0" }}
                 >
                   bookmark
@@ -155,7 +184,7 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
           )}
         </div>
         {post.tags.length > 0 && (
-          <div className={cm.cn(cm.flex({ gap: 'xs' }), 'flex-wrap mt-1')}>
+          <div className={cm.cn(cm.flex({ gap: 'xs' }), cm.flexWrap('wrap'), cm.sp('mt', 1))}>
             {post.tags.map((tag) => (
               <Link
                 key={tag}
@@ -165,7 +194,12 @@ export function LinkPostCard({ post, rank, onVote, onSave }: LinkPostCardProps) 
                   cm.roundedFull,
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'py-0.5 bg-primary/10 text-primary hover:bg-primary hover:text-on-primary transition-colors',
+                  cm.sp('py', 0.5),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('on-primary'),
+                  cm.transition('colors'),
                 )}
               >
                 #{tag}

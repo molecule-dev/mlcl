@@ -52,13 +52,16 @@ export function Reports() {
 
   if (loading)
     return (
-      <div data-mol-id="page-reports" className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div
+        data-mol-id="page-reports"
+        className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}
+      >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error || !data)
     return (
-      <div data-mol-id="page-reports" className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div data-mol-id="page-reports" className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('reports.empty', {}, { defaultValue: 'No data.' })}
       </div>
     )
@@ -73,20 +76,36 @@ export function Reports() {
   const maxStage = Math.max(...timeInStage.map((s) => s.days), 1)
 
   return (
-    <div data-mol-id="page-reports" className={cm.cn(cm.sp('py', 8), 'px-4 md:px-8 space-y-6')}>
+    <div
+      data-mol-id="page-reports"
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('nav.reports', {}, { defaultValue: 'Reports' })}
       </h1>
 
-      <div className={cm.cn('grid gap-4 sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         {kpi.map((k) => (
           <div key={k.label} className={cm.cn(cm.card(), cm.sp('p', 5))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {k.label}
@@ -96,13 +115,19 @@ export function Reports() {
                 cm.textSize('2xl'),
                 cm.fontWeight('bold'),
                 cm.sp('mt', 1),
-                'tabular-nums',
+                cm.tabularNumbers,
               )}
             >
               {k.value}
             </p>
             {k.sub ? (
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 1),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {k.sub}
               </p>
             ) : null}
@@ -111,11 +136,18 @@ export function Reports() {
       </div>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-7', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.funnelHeading', {}, { defaultValue: 'Funnel conversion' })}
           </h2>
-          <ul className={cm.cn('space-y-3')}>
+          <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
             {funnelConversion.map((f) => (
               <li key={`${f.from}->${f.to}`}>
                 <div
@@ -128,15 +160,20 @@ export function Reports() {
                   <span className={cm.fontWeight('medium')}>
                     {f.from} → {f.to}
                   </span>
-                  <span className={cm.cn('tabular-nums', cm.fontWeight('semibold'))}>
+                  <span className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>
                     {f.rate_pct.toFixed(0)}%
                   </span>
                 </div>
                 <div
-                  className={cm.cn('h-2', cm.roundedFull, 'bg-surface-container overflow-hidden')}
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.roundedFull,
+                    cm.bgColor('surface-container'),
+                    cm.overflow('hidden'),
+                  )}
                 >
                   <div
-                    className={cm.cn('h-full bg-primary', cm.roundedFull)}
+                    className={cm.cn(cm.h('full'), cm.bgColor('primary'), cm.roundedFull)}
                     style={{ width: `${f.rate_pct}%` }}
                   />
                 </div>
@@ -145,11 +182,18 @@ export function Reports() {
           </ul>
         </section>
 
-        <section className={cm.cn('col-span-12 lg:col-span-5', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.sourceHeading', {}, { defaultValue: 'Source breakdown' })}
           </h2>
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {sourceBreakdown.map((s) => {
               const pct = totalSource > 0 ? (s.count / totalSource) * 100 : 0
               return (
@@ -162,15 +206,20 @@ export function Reports() {
                     )}
                   >
                     <span className={cm.fontWeight('medium')}>{s.source}</span>
-                    <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                       {s.count} ({pct.toFixed(0)}%)
                     </span>
                   </div>
                   <div
-                    className={cm.cn('h-2', cm.roundedFull, 'bg-surface-container overflow-hidden')}
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.roundedFull,
+                      cm.bgColor('surface-container'),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     <div
-                      className={cm.cn('h-full', cm.roundedFull)}
+                      className={cm.cn(cm.h('full'), cm.roundedFull)}
                       style={{ width: `${pct}%`, backgroundColor: s.color }}
                     />
                   </div>
@@ -182,11 +231,18 @@ export function Reports() {
       </div>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-6', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.timeInStageHeading', {}, { defaultValue: 'Median time-in-stage (days)' })}
           </h2>
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {timeInStage.map((s) => (
               <li key={s.stage}>
                 <div
@@ -197,15 +253,20 @@ export function Reports() {
                   )}
                 >
                   <span className={cm.fontWeight('medium')}>{s.stage}</span>
-                  <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                     {s.days.toFixed(1)}d
                   </span>
                 </div>
                 <div
-                  className={cm.cn('h-2', cm.roundedFull, 'bg-surface-container overflow-hidden')}
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.roundedFull,
+                    cm.bgColor('surface-container'),
+                    cm.overflow('hidden'),
+                  )}
                 >
                   <div
-                    className={cm.cn('h-full bg-secondary', cm.roundedFull)}
+                    className={cm.cn(cm.h('full'), cm.bgColor('secondary'), cm.roundedFull)}
                     style={{ width: `${(s.days / maxStage) * 100}%` }}
                   />
                 </div>
@@ -214,52 +275,61 @@ export function Reports() {
           </ul>
         </section>
 
-        <section className={cm.cn('col-span-12 lg:col-span-6', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('reports.fairnessHeading', {}, { defaultValue: 'Fairness pulse' })}
           </h2>
-          <table className={cm.cn('w-full')}>
+          <table className={cm.cn(cm.w('full'))}>
             <thead
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
-                <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                   {t('reports.col.stage', {}, { defaultValue: 'Stage' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('reports.col.majority', {}, { defaultValue: 'Majority' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('reports.col.underrep', {}, { defaultValue: 'Underrepresented' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('reports.col.gap', {}, { defaultValue: 'Gap' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {fairness.map((f) => {
                 const gap = f.pass_rate_majority_pct - f.pass_rate_underrep_pct
                 const concerning = Math.abs(gap) > 10
                 return (
                   <tr key={f.stage}>
                     <td className={cm.cn(cm.sp('py', 2), cm.fontWeight('medium'))}>{f.stage}</td>
-                    <td className={cm.cn(cm.sp('py', 2), 'text-right tabular-nums')}>
+                    <td className={cm.cn(cm.sp('py', 2), cm.textAlign('right'), cm.tabularNumbers)}>
                       {f.pass_rate_majority_pct.toFixed(0)}%
                     </td>
-                    <td className={cm.cn(cm.sp('py', 2), 'text-right tabular-nums')}>
+                    <td className={cm.cn(cm.sp('py', 2), cm.textAlign('right'), cm.tabularNumbers)}>
                       {f.pass_rate_underrep_pct.toFixed(0)}%
                     </td>
                     <td
                       className={cm.cn(
                         cm.sp('py', 2),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
-                        concerning ? 'text-error' : 'text-on-surface-variant',
+                        concerning ? cm.textColor('error') : cm.textColor('on-surface-variant'),
                       )}
                     >
                       {gap >= 0 ? '+' : ''}
@@ -277,33 +347,34 @@ export function Reports() {
         <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
           {t('reports.topJobsHeading', {}, { defaultValue: 'Top performing requisitions' })}
         </h2>
-        <table className={cm.cn('w-full')}>
+        <table className={cm.cn(cm.w('full'))}>
           <thead
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-wide',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <tr>
-              <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+              <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                 {t('reports.col.jobTitle', {}, { defaultValue: 'Job title & dept' })}
               </th>
-              <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+              <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                 {t('reports.col.applicants', {}, { defaultValue: 'Applicants' })}
               </th>
-              <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+              <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                 {t('reports.col.inPipeline', {}, { defaultValue: 'In-pipeline %' })}
               </th>
-              <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+              <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                 {t('reports.col.avgScore', {}, { defaultValue: 'Avg score' })}
               </th>
-              <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+              <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                 {t('reports.col.daysOpen', {}, { defaultValue: 'Days open' })}
               </th>
             </tr>
           </thead>
-          <tbody className={cm.cn('divide-y divide-outline-variant')}>
+          <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
             {topJobs.map((j) => (
               <tr key={j.title}>
                 <td className={cm.cn(cm.sp('py', 2))}>
@@ -313,40 +384,59 @@ export function Reports() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.sp('mt', 1),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {j.department}
                     </p>
                   ) : null}
                 </td>
-                <td className={cm.cn(cm.sp('py', 2), 'text-right tabular-nums')}>{j.applicants}</td>
-                <td className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <td className={cm.cn(cm.sp('py', 2), cm.textAlign('right'), cm.tabularNumbers)}>
+                  {j.applicants}
+                </td>
+                <td className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   <span
-                    className={cm.cn('tabular-nums', cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.tabularNumbers,
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {(j.in_pipeline_pct ?? 0).toFixed(0)}%
                   </span>
                   <span
                     className={cm.cn(
-                      'inline-block align-middle w-16 h-1.5 ms-2 rounded-full bg-surface-container overflow-hidden',
+                      cm.display('inline-block'),
+                      cm.verticalAlign('middle'),
+                      cm.w(16),
+                      cm.h(1.5),
+                      cm.sp('ms', 2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container'),
+                      cm.overflow('hidden'),
                     )}
                     aria-hidden="true"
                   >
                     <span
-                      className={cm.cn('block h-full rounded-full bg-primary')}
+                      className={cm.cn(
+                        cm.display('block'),
+                        cm.h('full'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary'),
+                      )}
                       style={{ width: `${Math.min(100, Math.max(0, j.in_pipeline_pct ?? 0))}%` }}
                     />
                   </span>
                 </td>
-                <td className={cm.cn(cm.sp('py', 2), 'text-right tabular-nums')}>
+                <td className={cm.cn(cm.sp('py', 2), cm.textAlign('right'), cm.tabularNumbers)}>
                   {j.avg_score != null ? j.avg_score : '—'}
                 </td>
                 <td
                   className={cm.cn(
                     cm.sp('py', 2),
-                    'text-right tabular-nums',
-                    'text-on-surface-variant',
+                    cm.textAlign('right'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {j.days_open}

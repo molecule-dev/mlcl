@@ -158,7 +158,8 @@ export function Present() {
           data-testid="present-loading"
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'h-screen text-white/70',
+            cm.h('screen'),
+            cm.textColor('white', 70),
           )}
         >
           {t('present.loading', {}, { defaultValue: 'Loading deck…' })}
@@ -174,11 +175,20 @@ export function Present() {
           data-testid="present-not-found"
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-            'h-screen text-white/70 gap-3',
+            cm.h('screen'),
+            cm.textColor('white', 70),
+            cm.gap(3),
           )}
         >
           <span>{t('present.notFound', {}, { defaultValue: 'Deck not found.' })}</span>
-          <Link to="/decks" className={cm.cn('text-primary font-bold hover:underline')}>
+          <Link
+            to="/decks"
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('present.backToDecks', {}, { defaultValue: 'Back to decks' })}
           </Link>
         </div>
@@ -194,14 +204,19 @@ export function Present() {
       <div
         ref={containerRef}
         data-testid="present-container"
-        className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'text-white')}
+        className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.textColor('white'))}
         style={{ backgroundColor: 'var(--color-slide-canvas-deep)' }}
       >
         <header
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
             cm.sp('px', 4),
-            'md:px-8 md:py-5 py-3 flex-wrap border-b border-surface/10',
+            cm.when({ from: 'md' }).sp('px', 8),
+            cm.when({ from: 'md' }).sp('py', 5),
+            cm.sp('py', 3),
+            cm.flexWrap('wrap'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('surface', undefined, 10),
           )}
         >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
@@ -211,22 +226,27 @@ export function Present() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-white/70 hover:text-white',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
+                cm.when({ on: 'hover' }).textColor('white'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>arrow_back</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>arrow_back</span>
               {t('present.exit', {}, { defaultValue: 'Exit presenter' })}
             </Link>
-            <span className={cm.cn('h-5 w-px bg-surface/20')}></span>
+            <span className={cm.cn(cm.h(5), cm.w('px'), cm.bgColor('surface', 20))}></span>
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-white/70',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>co_present</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>co_present</span>
               {t('present.eyebrow', { title: deck.title }, { defaultValue: deck.title })}
             </span>
           </div>
@@ -239,11 +259,16 @@ export function Present() {
                 cm.sp('py', 2),
                 cm.roundedFull,
                 cm.fontWeight('bold'),
-                'text-lg md:text-2xl tabular-nums tracking-tighter text-white shrink-0',
+                cm.textSize('lg'),
+                cm.when({ from: 'md' }).textSize('2xl'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tighter'),
+                cm.textColor('white'),
+                cm.flexShrink(0),
               )}
               style={{ backgroundColor: 'var(--mol-color-success)' }}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')}>schedule</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>schedule</span>
               {fmtSeconds(elapsed)}
             </span>
             <button
@@ -257,10 +282,14 @@ export function Present() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-white/80 hover:bg-surface/10 rounded-lg',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 80),
+                cm.when({ on: 'hover' }).bgColor('surface', 10),
+                cm.cornerRadius('lg'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>fit_screen</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>fit_screen</span>
               {isFullscreen
                 ? t('present.exitFullscreen', {}, { defaultValue: 'Exit fullscreen' })
                 : t('present.fullscreen', {}, { defaultValue: 'Fullscreen' })}
@@ -269,7 +298,15 @@ export function Present() {
         </header>
 
         {error && (
-          <div role="alert" className={cm.cn(cm.sp('p', 3), 'bg-error/30 text-white text-sm')}>
+          <div
+            role="alert"
+            className={cm.cn(
+              cm.sp('p', 3),
+              cm.bgColor('error', 30),
+              cm.textColor('white'),
+              cm.textSize('sm'),
+            )}
+          >
             {error}
           </div>
         )}
@@ -283,13 +320,23 @@ export function Present() {
               cm.stack(3),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[40px] text-white/60')}>
+            <span
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize({ px: 40 }),
+                cm.textColor('white', 60),
+              )}
+            >
               slideshow
             </span>
             <span>{t('present.empty', {}, { defaultValue: 'No slides to present yet.' })}</span>
             <Link
               to={`/decks/${deck.id}/edit`}
-              className={cm.cn('text-primary font-bold hover:underline')}
+              className={cm.cn(
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('present.addSlides', {}, { defaultValue: 'Add slides' })}
             </Link>
@@ -297,10 +344,16 @@ export function Present() {
         ) : (
           <>
             <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }), cm.flex1, cm.sp('p', 8))}>
-              <div className={cm.cn('lg:col-span-8 col-span-12')}>
+              <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8), cm.columnSpan(12))}>
                 <div
                   data-testid="present-slide"
-                  className={cm.cn('relative w-full rounded-2xl overflow-hidden shadow-2xl')}
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.w('full'),
+                    cm.cornerRadius('2xl'),
+                    cm.overflow('hidden'),
+                    cm.shadow('2xl'),
+                  )}
                   style={{ aspectRatio: '16 / 9', backgroundColor: 'var(--color-slide-canvas)' }}
                 >
                   <div
@@ -310,14 +363,17 @@ export function Present() {
                       cm.h('full'),
                       cm.sp('p', 16),
                       cm.stack(4),
-                      'text-center',
+                      cm.textAlign('center'),
                     )}
                     style={{ animation: slideTransitionAnimation(active?.transition) }}
                   >
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-white/60',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('white', 60),
                       )}
                     >
                       {t(
@@ -328,7 +384,11 @@ export function Present() {
                     </span>
                     <h2
                       className={cm.cn(
-                        'text-6xl md:text-7xl font-extrabold tracking-tighter leading-[0.95]',
+                        cm.textSize('6xl'),
+                        cm.when({ from: 'md' }).textSize('7xl'),
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tighter'),
+                        cm.lineHeight({ ratio: 0.95 }),
                       )}
                       style={{ color: themeAccent }}
                       data-testid="present-slide-title"
@@ -345,7 +405,7 @@ export function Present() {
                         className={cm.cn(
                           cm.textSize('xl'),
                           cm.fontWeight('medium'),
-                          'text-white/85',
+                          cm.textColor('white', 85),
                         )}
                       >
                         {parseContent(active!.content).body}
@@ -357,10 +417,20 @@ export function Present() {
                       cm.flex({ align: 'center', gap: 'xs' }),
                       cm.sp('px', 3),
                       cm.sp('py', 1),
-                      'absolute bottom-5 right-5 bg-surface/10 backdrop-blur-md rounded-full text-[10px] uppercase tracking-widest font-bold text-white',
+                      cm.position('absolute'),
+                      cm.offset('bottom', 5),
+                      cm.offset('right', 5),
+                      cm.bgColor('surface', 10),
+                      cm.backdropBlur('md'),
+                      cm.cornerRadius('full'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('white'),
                     )}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-[14px]')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
                       filter_none
                     </span>
                     {String(activeIndex + 1).padStart(2, '0')} /{' '}
@@ -371,7 +441,8 @@ export function Present() {
 
               <div
                 className={cm.cn(
-                  'lg:col-span-4 col-span-12',
+                  cm.when({ from: 'lg' }).columnSpan(4),
+                  cm.columnSpan(12),
                   cm.flex({ direction: 'col' }),
                   cm.stack(4),
                 )}
@@ -381,13 +452,21 @@ export function Present() {
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest text-white/60',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('white', 60),
                       )}
                     >
                       {t('status.upNext', {}, { defaultValue: 'Up next' })}
                     </span>
                     <div
-                      className={cm.cn('relative w-full rounded-xl overflow-hidden')}
+                      className={cm.cn(
+                        cm.position('relative'),
+                        cm.w('full'),
+                        cm.cornerRadius('xl'),
+                        cm.overflow('hidden'),
+                      )}
                       style={{
                         aspectRatio: '16 / 9',
                         backgroundColor: 'var(--color-slide-canvas)',
@@ -399,14 +478,15 @@ export function Present() {
                           cm.h('full'),
                           cm.sp('p', 5),
                           cm.stack(2),
-                          'text-white opacity-80',
+                          cm.textColor('white'),
+                          cm.opacity(80),
                         )}
                       >
                         <h3
                           className={cm.cn(
                             cm.textSize('lg'),
                             cm.fontWeight('bold'),
-                            'tracking-tight',
+                            cm.letterSpacing('tight'),
                           )}
                           style={{ color: themeAccent }}
                         >
@@ -426,7 +506,10 @@ export function Present() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-white/60',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('white', 60),
                     )}
                   >
                     {t('present.notes', {}, { defaultValue: 'Speaker notes' })}
@@ -436,14 +519,19 @@ export function Present() {
                     className={cm.cn(
                       cm.sp('p', 5),
                       cm.stack(3),
-                      'rounded-xl bg-surface/5 border border-surface/10 flex-1',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface', 5),
+                      cm.borderWidth(),
+                      cm.borderColor('surface', undefined, 10),
+                      cm.flexFactor(1),
                     )}
                   >
                     <p
                       className={cm.cn(
                         cm.textSize('lg'),
                         cm.fontWeight('medium'),
-                        'text-white/95 leading-relaxed',
+                        cm.textColor('white', 95),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {active!.speaker_notes ||
@@ -458,10 +546,17 @@ export function Present() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                 cm.sp('px', 4),
-                'md:px-8 md:py-5 py-3 flex-wrap border-t border-surface/10',
+                cm.when({ from: 'md' }).sp('px', 8),
+                cm.when({ from: 'md' }).sp('py', 5),
+                cm.sp('py', 3),
+                cm.flexWrap('wrap'),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('surface', undefined, 10),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'overflow-x-auto')}>
+              <div
+                className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.overflow('auto', 'x'))}
+              >
                 {slides.map((s, i) => {
                   const isActive = i === activeIndex
                   return (
@@ -475,16 +570,24 @@ export function Present() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.stack(1),
-                        'rounded-lg text-left min-w-[160px]',
+                        cm.cornerRadius('lg'),
+                        cm.textAlign('left'),
+                        cm.minW({ px: 160 }),
                         isActive
-                          ? 'bg-surface text-foreground'
-                          : 'bg-surface/5 text-white/80 hover:bg-surface/10',
+                          ? cm.cn(cm.bgColor('surface'), cm.textColor('foreground'))
+                          : cm.cn(
+                              cm.bgColor('surface', 5),
+                              cm.textColor('white', 80),
+                              cm.when({ on: 'hover' }).bgColor('surface', 10),
+                            ),
                       )}
                     >
                       <span
                         className={cm.cn(
                           cm.fontWeight('bold'),
-                          'text-[10px] uppercase tracking-widest',
+                          cm.textSize({ px: 10 }),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                         )}
                       >
                         {String(i + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
@@ -493,7 +596,8 @@ export function Present() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'truncate w-[140px]',
+                          cm.textTruncate,
+                          cm.w({ px: 140 }),
                         )}
                       >
                         {parseContent(s.content).title ??
@@ -507,7 +611,7 @@ export function Present() {
                   )
                 })}
               </div>
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'shrink-0')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
                 <button
                   type="button"
                   data-testid="prev-slide"
@@ -517,11 +621,14 @@ export function Present() {
                     cm.w(11),
                     cm.h(11),
                     cm.roundedFull,
-                    'bg-surface/10 hover:bg-surface/20',
+                    cm.bgColor('surface', 10),
+                    cm.when({ on: 'hover' }).bgColor('surface', 20),
                   )}
                   aria-label={t('present.prev', {}, { defaultValue: 'Previous slide' })!}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[24px]')}>arrow_back</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}>
+                    arrow_back
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -532,12 +639,16 @@ export function Present() {
                     cm.w(14),
                     cm.h(14),
                     cm.roundedFull,
-                    'bg-surface text-foreground shadow-lg hover:scale-[1.05] transition-transform',
+                    cm.bgColor('surface'),
+                    cm.textColor('foreground'),
+                    cm.shadow('lg'),
+                    cm.when({ on: 'hover' }).scale({ ratio: 1.05 }),
+                    cm.transition('transform'),
                   )}
                   aria-label={t('present.next', {}, { defaultValue: 'Next slide' })!}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[28px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 28 }))}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
                     play_arrow

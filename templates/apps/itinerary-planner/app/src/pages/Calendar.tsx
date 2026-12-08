@@ -22,11 +22,58 @@ const STATUS_LABEL: Record<TripStatus, string> = {
 }
 
 const STATUS_PILL: Record<TripStatus, { bg: string; text: string }> = {
-  confirmed: { bg: 'bg-cyan-100 dark:bg-cyan-900/40', text: 'text-cyan-800 dark:text-cyan-200' },
-  in_progress: { bg: 'bg-success-light', text: 'text-success' },
-  tentative: { bg: 'bg-warning-light', text: 'text-warning' },
-  completed: { bg: 'bg-surface-secondary', text: 'text-foreground' },
-  cancelled: { bg: 'bg-rose-100 dark:bg-rose-900/40', text: 'text-rose-800 dark:text-rose-200' },
+  confirmed: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('cyan-100'),
+        getClassMap().when({ dark: true }).bgColor('cyan-900', 40),
+      )
+    },
+    get text() {
+      return getClassMap().cn(
+        getClassMap().textColor('cyan-800'),
+        getClassMap().when({ dark: true }).textColor('cyan-200'),
+      )
+    },
+  },
+  in_progress: {
+    get bg() {
+      return getClassMap().bgColor('success-light')
+    },
+    get text() {
+      return getClassMap().textColor('success')
+    },
+  },
+  tentative: {
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+  },
+  completed: {
+    get bg() {
+      return getClassMap().bgColor('surface-secondary')
+    },
+    get text() {
+      return getClassMap().textColor('foreground')
+    },
+  },
+  cancelled: {
+    get bg() {
+      return getClassMap().cn(
+        getClassMap().bgColor('rose-100'),
+        getClassMap().when({ dark: true }).bgColor('rose-900', 40),
+      )
+    },
+    get text() {
+      return getClassMap().cn(
+        getClassMap().textColor('rose-800'),
+        getClassMap().when({ dark: true }).textColor('rose-200'),
+      )
+    },
+  },
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -154,7 +201,9 @@ export function Calendar() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {t('calendar.eyebrow', {}, { defaultValue: 'The year ahead' })}
@@ -164,7 +213,8 @@ export function Calendar() {
               cm.textSize('4xl'),
               cm.fontWeight('extrabold'),
               cm.sp('mt', 2),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -175,7 +225,8 @@ export function Calendar() {
               cm.textSize('base'),
               cm.sp('mt', 2),
               cm.maxW('2xl'),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -193,7 +244,11 @@ export function Calendar() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface rounded-2xl shadow-sm border border-outline-variant/40',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         <header
@@ -206,7 +261,8 @@ export function Calendar() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('extrabold'),
-              'tabular-nums tracking-tight',
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
             )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
@@ -218,7 +274,11 @@ export function Calendar() {
               onClick={prevMonth}
               className={cm.cn(
                 cm.sp('p', 2),
-                'rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors',
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               aria-label={t('calendar.prevMonth', {}, { defaultValue: 'Previous month' })}
             >
@@ -234,7 +294,12 @@ export function Calendar() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest rounded-full bg-surface-container-low text-on-surface-variant hover:text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
               )}
             >
               {t('status.today', {}, { defaultValue: 'Today' })}
@@ -244,7 +309,11 @@ export function Calendar() {
               onClick={nextMonth}
               className={cm.cn(
                 cm.sp('p', 2),
-                'rounded-full text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors',
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               aria-label={t('calendar.nextMonth', {}, { defaultValue: 'Next month' })}
             >
@@ -258,10 +327,23 @@ export function Calendar() {
         {/* 7 columns × ~50px at phone width crushes the trip pills into
             single letters — give the grid a readable min width and let the
             phone swipe it, instead of truncating the data. */}
-        <div className={cm.cn(cm.sp('mt', 4), 'overflow-x-auto -mx-2 px-2')}>
+        <div
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.overflow('auto', 'x'),
+            cm.sp('mx', -2),
+            cm.sp('px', 2),
+          )}
+        >
           <div
             className={cm.cn(
-              'grid grid-cols-7 gap-px bg-outline-variant rounded-xl overflow-hidden min-w-[560px]',
+              cm.display('grid'),
+              cm.gridColumns(7),
+              cm.gap({ px: 1 }),
+              cm.bgColor('outline-variant'),
+              cm.cornerRadius('xl'),
+              cm.overflow('hidden'),
+              cm.minW({ px: 560 }),
             )}
           >
             {WEEKDAYS.map((label) => (
@@ -273,7 +355,10 @@ export function Calendar() {
                   cm.textCenter,
                   cm.textSize('xs'),
                   cm.fontWeight('extrabold'),
-                  'uppercase tracking-widest text-on-surface-variant bg-surface-container-low',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 {t(`calendar.weekday.${label.toLowerCase()}`, {}, { defaultValue: label })}
@@ -288,17 +373,21 @@ export function Calendar() {
                   key={k}
                   className={cm.cn(
                     cm.sp('p', 2),
-                    'min-h-[112px] bg-surface flex flex-col gap-1',
-                    cell.inMonth ? '' : 'opacity-50',
-                    isToday ? 'ring-2 ring-primary ring-inset' : '',
+                    cm.minH({ px: 112 }),
+                    cm.bgColor('surface'),
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.gap(1),
+                    cell.inMonth ? '' : cm.opacity(50),
+                    isToday ? cm.cn(cm.ring(2), cm.ringColor('primary'), cm.ringInset) : '',
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'tabular-nums',
-                      isToday ? 'text-primary' : 'text-on-surface-variant',
+                      cm.tabularNumbers,
+                      isToday ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
                     )}
                   >
                     {cell.date.getDate()}
@@ -314,7 +403,11 @@ export function Calendar() {
                           cm.sp('px', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'py-0.5 truncate rounded-md hover:opacity-90 transition-opacity',
+                          cm.sp('py', 0.5),
+                          cm.textTruncate,
+                          cm.cornerRadius('md'),
+                          cm.when({ on: 'hover' }).opacity(90),
+                          cm.transition('opacity'),
                           theme.bg,
                           theme.text,
                         )}
@@ -329,7 +422,8 @@ export function Calendar() {
                       className={cm.cn(
                         cm.textSize('xs'),
                         cm.fontWeight('bold'),
-                        'tabular-nums text-on-surface-variant',
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       +{tripsForCell.length - 2}
@@ -345,12 +439,24 @@ export function Calendar() {
       {visibleTrips.length > 0 ? (
         <section className={cm.flex({ direction: 'col', gap: 'sm' })}>
           <h2
-            className={cm.cn(cm.textSize('xl'), cm.fontWeight('extrabold'), 'tracking-tight')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ fontFamily: 'var(--font-headline)' }}
           >
             {t('calendar.legendHeading', {}, { defaultValue: 'Trips on this month' })}
           </h2>
-          <ul className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3')}>
+          <ul
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(3),
+            )}
+          >
             {visibleTrips.map((trip) => {
               const theme = STATUS_PILL[trip.status]
               return (
@@ -359,7 +465,12 @@ export function Calendar() {
                   className={cm.cn(
                     cm.sp('p', 4),
                     cm.flex({ align: 'center', gap: 'sm' }),
-                    'rounded-xl bg-surface border border-outline-variant/40 hover:border-primary transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.when({ on: 'hover' }).borderColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
@@ -367,7 +478,10 @@ export function Calendar() {
                       cm.sp('px', 2),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'py-0.5 uppercase tracking-widest rounded-full',
+                      cm.sp('py', 0.5),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.cornerRadius('full'),
                       theme.bg,
                       theme.text,
                     )}
@@ -383,7 +497,7 @@ export function Calendar() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'hover:text-primary',
+                      cm.when({ on: 'hover' }).textColor('primary'),
                     )}
                   >
                     {trip.destination}

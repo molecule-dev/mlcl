@@ -59,3 +59,11 @@
     var(--color-primary-hover) 100%
   );
 }
+
+@utility transform-none-flat {
+  transform: none;
+}
+
+@utility tilt-preview-card {
+  transform: perspective(1200px) rotateX(4deg);
+}

@@ -124,17 +124,40 @@ export function Settings() {
   }))
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
+    >
       <header>
         <p
-          className={cm.cn('text-[11px] font-black uppercase tracking-[0.28em] text-primary mb-2')}
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
+            cm.textColor('primary'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('settings.eyebrow', {}, { defaultValue: 'Personalize' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {loading
             ? t('settings.loading', {}, { defaultValue: 'Loading your preferences\u2026' })
             : t(
@@ -151,7 +174,7 @@ export function Settings() {
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t('settings.favoritesHeading', {}, { defaultValue: 'Favorite teams' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'settings.favoritesBody',
             {},
@@ -160,7 +183,7 @@ export function Settings() {
         </p>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
           {favorites.length === 0 && !loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.italic)}>
               {t(
                 'settings.noFavorites',
                 {},
@@ -179,28 +202,49 @@ export function Settings() {
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-full bg-surface border border-outline-variant/40 shadow-sm',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'inline-block w-5 h-5 rounded-md ring-1 ring-outline-variant/40',
+                    cm.display('inline-block'),
+                    cm.w(5),
+                    cm.h(5),
+                    cm.cornerRadius('md'),
+                    cm.ring(1),
+                    cm.ringColor('outline-variant', 40),
                   )}
                   style={{ backgroundColor: team.primary_color ?? 'var(--color-primary)' }}
                 />
-                <span className={cm.cn('text-sm font-bold tracking-tight')}>{team.name}</span>
+                <span
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
+                  {team.name}
+                </span>
                 <button
                   type="button"
                   onClick={() => removeFavorite(fav.id)}
-                  className={cm.cn('text-on-surface-variant hover:text-loss transition-colors')}
+                  className={cm.cn(
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('loss'),
+                    cm.transition('colors'),
+                  )}
                   aria-label={t(
                     'settings.removeFavorite',
                     { team: team.name },
                     { defaultValue: 'Remove {{team}} from favorites' },
                   )}
                 >
-                  <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+                  <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                     close
                   </span>
                 </button>
@@ -214,10 +258,16 @@ export function Settings() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'rounded-full border border-dashed border-outline-variant text-on-surface-variant hover:bg-surface-container-low font-bold',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.fontWeight('bold'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               add
             </span>
             {t('settings.addFavorite', {}, { defaultValue: 'Add team' })}
@@ -232,7 +282,13 @@ export function Settings() {
         <ul
           className={cm.cn(
             cm.flex({ direction: 'col' }),
-            'divide-y divide-outline-variant/40 rounded-2xl bg-surface border border-outline-variant/40 overflow-hidden',
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 40),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
           )}
         >
           {toggles.map((toggle) => (
@@ -248,7 +304,8 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('bold'),
-                    'text-on-surface tracking-tight',
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {t(`settings.toggle.${toggle.key}.title`, {}, { defaultValue: toggle.title })}
@@ -257,13 +314,21 @@ export function Settings() {
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.sp('mt', 1),
-                    'text-on-surface-variant leading-relaxed',
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
                   )}
                 >
                   {t(`settings.toggle.${toggle.key}.body`, {}, { defaultValue: toggle.body })}
                 </p>
                 {savedKey === toggle.key ? (
-                  <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-primary font-bold')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.sp('mt', 1),
+                      cm.textColor('primary'),
+                      cm.fontWeight('bold'),
+                    )}
+                  >
                     {t('settings.saved', {}, { defaultValue: 'Saved' })}
                   </p>
                 ) : null}
@@ -274,7 +339,7 @@ export function Settings() {
                   toggleNotification(toggle.key, (e.target as HTMLInputElement).checked)
                 }
                 testId={`toggle-${toggle.key}`}
-                className="shrink-0"
+                className={cm.flexShrink(0)}
               />
             </li>
           ))}
@@ -293,7 +358,13 @@ export function Settings() {
             cm.sp('py', 3),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-full bg-surface border border-outline-variant hover:bg-surface-container-low transition-colors w-fit',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
+            cm.w('fit'),
           )}
         >
           {t('settings.openAccount', {}, { defaultValue: 'Manage account, security, and devices' })}
@@ -305,7 +376,7 @@ export function Settings() {
         <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t('footer.language', {}, { defaultValue: 'Language' })}
         </h2>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'common.chooseTheLanguage',
             {},
@@ -314,12 +385,16 @@ export function Settings() {
         </p>
         <LanguagePicker />
       </section>
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'common.toggleLightDark',
               {},

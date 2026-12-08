@@ -63,10 +63,20 @@ export function ResetPassword() {
         },
       )}
       footer={
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant text-center')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('center'),
+          )}
+        >
           <Link
             to="/login"
-            className={cm.cn(cm.fontWeight('bold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
           </Link>
@@ -81,7 +91,9 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {confirmError.message}
@@ -90,7 +102,11 @@ export function ResetPassword() {
         <label className={cm.stack(2)}>
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -110,14 +126,26 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container-low border-0 text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/30 outline-none transition-all',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 70),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.outline('none'),
+              cm.transition('all'),
             )}
           />
         </label>
         <label className={cm.stack(2)}>
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.resetPassword.resetToken', {}, { defaultValue: 'Reset token' })}
@@ -136,14 +164,27 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container-low border-0 text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/30 outline-none transition-all font-mono',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 70),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.outline('none'),
+              cm.transition('all'),
+              cm.fontFamily('mono'),
             )}
           />
         </label>
         <label className={cm.stack(2)}>
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('resetPassword.newPassword', {}, { defaultValue: 'New password' })}
@@ -164,14 +205,26 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container-low border-0 text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/30 outline-none transition-all',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 70),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.outline('none'),
+              cm.transition('all'),
             )}
           />
         </label>
         <label className={cm.stack(2)}>
           <span
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.signup.confirmPassword', {}, { defaultValue: 'Confirm password' })}
@@ -192,11 +245,19 @@ export function ResetPassword() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-surface-container-low border-0 text-on-surface placeholder:text-on-surface-variant/70 focus:ring-2 focus:ring-primary/30 outline-none transition-all',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(0),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 70),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 30),
+              cm.outline('none'),
+              cm.transition('all'),
             )}
           />
           {!passwordsMatch && (
-            <span className={cm.cn(cm.textSize('xs'), 'text-error')}>
+            <span className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
               {t('resetPassword.mismatch', {}, { defaultValue: 'The passwords don’t match yet.' })}
             </span>
           )}
@@ -209,14 +270,25 @@ export function ResetPassword() {
             cm.fontWeight('bold'),
             cm.sp('py', 3),
             cm.sp('px', 5),
-            'w-full rounded-xl bg-gradient-to-r from-primary to-primary-dark text-on-primary shadow-lg shadow-primary/30 hover:scale-[1.01] active:scale-[0.99] transition-transform disabled:opacity-60',
+            cm.w('full'),
+            cm.cornerRadius('xl'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-dark'),
+            cm.textColor('on-primary'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
+            cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+            cm.transition('transform'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isSubmitting
             ? t('common.resettingEllipsis', {}, { defaultValue: 'Resetting…' })
             : t('auth.resetPassword.button', {}, { defaultValue: 'Reset password' })}
           {!isSubmitting && (
-            <span className={cm.cn('material-symbols-outlined text-[18px]')}>arrow_forward</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>arrow_forward</span>
           )}
         </button>
       </form>

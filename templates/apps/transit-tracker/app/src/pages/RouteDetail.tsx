@@ -104,7 +104,8 @@ export function RouteDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('stopBoard.backToNearby', {}, { defaultValue: 'Back to all stops' })}
@@ -132,7 +133,9 @@ export function RouteDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-[0.25em] text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.25 }),
+              cm.textColor('primary'),
             )}
           >
             {detail
@@ -147,7 +150,8 @@ export function RouteDetail() {
             className={cm.cn(
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
-              'leading-tight tracking-tight',
+              cm.lineHeight('tight'),
+              cm.letterSpacing('tight'),
               cm.flex({ align: 'center', gap: 'sm' }),
             )}
           >
@@ -158,7 +162,7 @@ export function RouteDetail() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('routeDetail.loading', {}, { defaultValue: 'Loading line…' })}
         </p>
       ) : detail ? (
@@ -168,7 +172,13 @@ export function RouteDetail() {
           </section>
 
           <section
-            className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4', cm.sp('mb', 8))}
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.gap(4),
+              cm.sp('mb', 8),
+            )}
             data-mol-id="line-schedules"
           >
             {([0, 1] as const).map((direction) => {
@@ -178,14 +188,19 @@ export function RouteDetail() {
                   key={direction}
                   className={cm.cn(
                     cm.sp('p', 5),
-                    'bg-surface rounded-2xl ring-1 ring-outline-variant/40',
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('2xl'),
+                    cm.ring(1),
+                    cm.ringColor('outline-variant', 40),
                   )}
                 >
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('routeDetail.towards', {}, { defaultValue: 'Towards' })}{' '}
@@ -196,13 +211,17 @@ export function RouteDetail() {
                       cm.textSize('lg'),
                       cm.fontWeight('bold'),
                       cm.sp('mt', 2),
-                      'tabular-nums',
+                      cm.tabularNumbers,
                     )}
                   >
                     {row ? `${row.first_departure} – ${row.last_departure}` : '—'}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {row
                       ? t(
@@ -227,18 +246,30 @@ export function RouteDetail() {
                 { defaultValue: 'Stringline & rolling stock telematics' },
               )}
             </h2>
-            <div className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(3),
+                cm.gap(4),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'bg-surface rounded-2xl ring-1 ring-outline-variant/40',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant', 40),
                 )}
               >
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('routeDetail.telematics.stringline', {}, { defaultValue: 'Stringline' })}
@@ -250,7 +281,13 @@ export function RouteDetail() {
                     { defaultValue: '{{count}} stations' },
                   )}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mt', 1),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'routeDetail.telematics.stringlineBody',
                     {},
@@ -264,14 +301,19 @@ export function RouteDetail() {
               <div
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'bg-surface rounded-2xl ring-1 ring-outline-variant/40',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant', 40),
                 )}
               >
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('routeDetail.telematics.headway', {}, { defaultValue: 'Headway control' })}
@@ -279,7 +321,13 @@ export function RouteDetail() {
                 <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mt', 1))}>
                   {firstSchedule ? formatHeadway(firstSchedule.headway_seconds) : '—'}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mt', 1),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'routeDetail.telematics.headwayBody',
                     {},
@@ -293,14 +341,19 @@ export function RouteDetail() {
               <div
                 className={cm.cn(
                   cm.sp('p', 4),
-                  'bg-surface rounded-2xl ring-1 ring-outline-variant/40',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('2xl'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant', 40),
                 )}
               >
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('routeDetail.telematics.rollingStock', {}, { defaultValue: 'Rolling stock' })}
@@ -319,7 +372,13 @@ export function RouteDetail() {
                     },
                   )}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mt', 1),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'routeDetail.telematics.rollingStockBody',
                     {},
@@ -344,10 +403,17 @@ export function RouteDetail() {
                     to={`/stops/${stop.code}`}
                     data-mol-id={`line-stop-link-${stop.code}`}
                     className={cm.cn(
-                      'flex items-center gap-3',
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.gap(3),
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'bg-surface rounded-xl ring-1 ring-outline-variant/40 hover:ring-primary/50 transition-colors',
+                      cm.bgColor('surface'),
+                      cm.cornerRadius('xl'),
+                      cm.ring(1),
+                      cm.ringColor('outline-variant', 40),
+                      cm.when({ on: 'hover' }).ringColor('primary', 50),
+                      cm.transition('colors'),
                     )}
                   >
                     <span
@@ -356,7 +422,11 @@ export function RouteDetail() {
                         cm.w(7),
                         cm.h(7),
                         cm.roundedFull,
-                        'text-white text-xs font-bold tabular-nums shrink-0',
+                        cm.textColor('white'),
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.tabularNumbers,
+                        cm.flexShrink(0),
                       )}
                       style={{ backgroundColor: detail.line.color }}
                     >
@@ -370,7 +440,11 @@ export function RouteDetail() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest rounded-full px-2.5 py-0.5',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.cornerRadius('full'),
+                          cm.sp('px', 2.5),
+                          cm.sp('py', 0.5),
                         )}
                         style={{
                           backgroundColor: 'var(--color-hub-light)',
@@ -383,7 +457,9 @@ export function RouteDetail() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'ml-auto text-on-surface-variant tabular-nums',
+                        cm.sp('ml', 'auto'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       +{Math.round(stop.offset_seconds_0 / 60)} min
@@ -396,7 +472,7 @@ export function RouteDetail() {
         </>
       ) : (
         <div className={cm.cn(cm.sp('py', 12), cm.textCenter)}>
-          <p className={'text-error'}>
+          <p className={cm.textColor('error')}>
             {t(
               'routeDetail.error',
               {},
@@ -412,7 +488,10 @@ export function RouteDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg text-primary hover:bg-primary/10 transition-colors',
+              cm.cornerRadius('lg'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 10),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}

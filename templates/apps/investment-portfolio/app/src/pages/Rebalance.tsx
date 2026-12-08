@@ -27,9 +27,21 @@ const ACTION_LABEL: Record<AllocationDrift['trade_action'], string> = {
 }
 
 const ACTION_PILL: Record<AllocationDrift['trade_action'], string> = {
-  buy: 'bg-success/15 text-success',
-  sell: 'bg-error/15 text-error',
-  hold: 'bg-surface-container text-on-surface-variant',
+  get buy() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get sell() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get hold() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 function num(v: unknown, fallback = 0): number {
@@ -136,14 +148,24 @@ export function Rebalance() {
   const sellCount = outOfBand.filter((r) => r.trade_action === 'sell').length
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       {/* Page header */}
       <header>
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'uppercase tracking-widest text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t(
@@ -156,13 +178,18 @@ export function Rebalance() {
           className={cm.cn(
             cm.flex({ align: 'start', justify: 'between', gap: 'lg' }),
             cm.sp('mt', 1),
-            'flex-wrap',
+            cm.flexWrap('wrap'),
           )}
         >
-          <div className={cm.cn('max-w-2xl')}>
+          <div className={cm.cn(cm.maxW('2xl'))}>
             <h1
               className={cm.cn(
-                'text-3xl sm:text-4xl font-extrabold tracking-tight break-words min-w-0',
+                cm.textSize('3xl'),
+                cm.when({ from: 'sm' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.wordBreak('words'),
+                cm.minW(0),
               )}
             >
               {t(
@@ -175,7 +202,8 @@ export function Rebalance() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.sp('mt', 2),
-                'text-on-surface-variant leading-relaxed',
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {t(
@@ -196,10 +224,19 @@ export function Rebalance() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.fontWeight('bold'),
-              'bg-primary text-on-primary rounded-full inline-flex items-center gap-2 hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.when({ on: 'hover' }).shadow('md'),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-lg')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
               play_arrow
             </span>
             {executing
@@ -215,7 +252,7 @@ export function Rebalance() {
           <p
             role="status"
             data-testid="rebalance-execute-status"
-            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.textColor('on-surface-variant'))}
           >
             {executeMsg}
           </p>
@@ -223,11 +260,20 @@ export function Rebalance() {
       </header>
 
       {/* Out-of-band summary stats */}
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 lg:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         <article
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
             cm.accentCard({ tone: 'warning' }),
           )}
         >
@@ -236,23 +282,39 @@ export function Rebalance() {
           </p>
           <p
             className={cm.cn(
-              'text-3xl font-extrabold tabular-nums tracking-tight text-on-surface mt-1',
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 1),
             )}
           >
             {outOfBand.length}
-            <span className={cm.cn('text-base font-bold text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {' '}
               / {rows.length}
             </span>
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t('rebalance.summary.driftSub', {}, { defaultValue: 'allocation rows' })}
           </p>
         </article>
         <article
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
             cm.accentCard({ tone: 'success' }),
           )}
         >
@@ -261,19 +323,29 @@ export function Rebalance() {
           </p>
           <p
             className={cm.cn(
-              'text-3xl font-extrabold tabular-nums tracking-tight text-success mt-1',
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
+              cm.textColor('success'),
+              cm.sp('mt', 1),
             )}
           >
             {buyCount}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t('rebalance.summary.buySub', {}, { defaultValue: 'positions to top up' })}
           </p>
         </article>
         <article
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
             cm.accentCard({ tone: 'error' }),
           )}
         >
@@ -281,18 +353,30 @@ export function Rebalance() {
             {t('rebalance.summary.sellLabel', {}, { defaultValue: 'Sells' })}
           </p>
           <p
-            className={cm.cn('text-3xl font-extrabold tabular-nums tracking-tight text-error mt-1')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
+              cm.textColor('error'),
+              cm.sp('mt', 1),
+            )}
           >
             {sellCount}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t('rebalance.summary.sellSub', {}, { defaultValue: 'positions to trim' })}
           </p>
         </article>
         <article
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface-container-lowest rounded-2xl border border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
             cm.accentCard({ tone: 'primary' }),
           )}
         >
@@ -301,12 +385,19 @@ export function Rebalance() {
           </p>
           <p
             className={cm.cn(
-              'text-3xl font-extrabold tabular-nums tracking-tight text-on-surface mt-1',
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.tabularNumbers,
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 1),
             )}
           >
             {fmtUsd(totalTradeAmount)}
           </p>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t('rebalance.summary.notionalSub', {}, { defaultValue: 'across suggested trades' })}
           </p>
         </article>
@@ -314,13 +405,13 @@ export function Rebalance() {
 
       {/* Drift cards */}
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : rows.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('rebalance.empty', {}, { defaultValue: 'No targets set yet.' })}
         </p>
       ) : (
@@ -330,7 +421,12 @@ export function Rebalance() {
               {t('rebalance.allocationHeading', {}, { defaultValue: 'Allocation drift' })}
             </h2>
             <div
-              className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3')}
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+                cm.when({ from: 'lg' }).gridColumns(3),
+              )}
             >
               {rows.map((r) => (
                 <RebalanceDriftCard
@@ -352,7 +448,10 @@ export function Rebalance() {
             <section
               className={cm.cn(
                 cm.sp('p', 8),
-                'bg-surface-container-lowest rounded-[2rem] border border-outline-variant/40',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <header
@@ -363,7 +462,9 @@ export function Rebalance() {
                     className={cm.cn(
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'uppercase tracking-widest text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('rebalance.planLabel', {}, { defaultValue: 'Suggested trade plan' })}
@@ -385,7 +486,8 @@ export function Rebalance() {
                       cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                       cm.sp('px', 5),
                       cm.sp('py', 4),
-                      'bg-surface-container-low rounded-2xl',
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('2xl'),
                     )}
                   >
                     <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -396,7 +498,8 @@ export function Rebalance() {
                           cm.roundedFull,
                           cm.textSize('xs'),
                           cm.fontWeight('bold'),
-                          'uppercase tracking-widest',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           ACTION_PILL[r.trade_action],
                         )}
                       >
@@ -407,13 +510,14 @@ export function Rebalance() {
                         )}
                       </span>
                       <div>
-                        <p className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+                        <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
                           {r.category}
                         </p>
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant tabular-nums',
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
                           )}
                         >
                           {t(
@@ -430,7 +534,9 @@ export function Rebalance() {
                     <p
                       className={cm.cn(
                         cm.fontWeight('bold'),
-                        'tabular-nums text-on-surface text-lg',
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface'),
+                        cm.textSize('lg'),
                       )}
                     >
                       {fmtUsd(r.trade_amount_cents)}

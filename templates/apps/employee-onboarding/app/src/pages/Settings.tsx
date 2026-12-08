@@ -15,15 +15,27 @@ export function Settings() {
     <div data-mol-id="page-settings" className={cm.flex({ direction: 'col', gap: 'lg' })}>
       <header>
         <p
-          className="text-[11px] font-black uppercase tracking-[0.3em]"
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.3 }),
+          )}
           style={{ color: 'var(--mol-color-primary)' }}
         >
           {t('settings.account', {}, { defaultValue: 'Account' })}
         </p>
-        <h1 className={cm.cn(cm.fontWeight('bold'), cm.sp('mt', 2), 'text-3xl tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.sp('mt', 2),
+            cm.textSize('3xl'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('settings.title', {}, { defaultValue: 'Settings & preferences.' })}
         </h1>
-        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), 'max-w-2xl')}>
+        <p className={cm.cn(cm.textMuted, cm.sp('mt', 2), cm.maxW('2xl'))}>
           {t(
             'settings.subtitle',
             {},
@@ -45,12 +57,16 @@ export function Settings() {
       >
         <SettingsPanel onClose={() => navigate('/dashboard')} />
       </section>
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.appearance.description',
               {},

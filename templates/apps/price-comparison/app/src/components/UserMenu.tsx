@@ -28,17 +28,25 @@ function UserMenuPanel() {
   const user = auth.user
 
   return (
-    <div className={cm.cn(cm.sp('p', 5), 'space-y-4 w-72')}>
-      <header className={cm.cn(cm.sp('pb', 4), 'border-b border-outline-variant')}>
+    <div className={cm.cn(cm.sp('p', 5), cm.spaceBetween(4, 'vertical'), cm.w(72))}>
+      <header
+        className={cm.cn(
+          cm.sp('pb', 4),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
+        )}
+      >
         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
           {user?.name ?? t('userMenu.guestName', {}, { defaultValue: 'Smart shopper' })}
         </p>
         {user?.email ? (
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{user.email}</p>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+            {user.email}
+          </p>
         ) : null}
       </header>
       <nav
-        className={cm.cn('space-y-1')}
+        className={cm.cn(cm.spaceBetween(1, 'vertical'))}
         aria-label={t('nav.accountMenu', {}, { defaultValue: 'Account menu' })}
       >
         <Link
@@ -48,7 +56,9 @@ function UserMenuPanel() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block rounded-md hover:bg-surface-container',
+            cm.display('block'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('nav.profile', {}, { defaultValue: 'Profile' })}
@@ -60,7 +70,9 @@ function UserMenuPanel() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block rounded-md hover:bg-surface-container',
+            cm.display('block'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -72,7 +84,9 @@ function UserMenuPanel() {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'block rounded-md hover:bg-surface-container',
+            cm.display('block'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('settings.billing', {}, { defaultValue: 'Billing' })}

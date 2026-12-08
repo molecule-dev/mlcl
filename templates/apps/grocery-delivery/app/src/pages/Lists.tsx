@@ -131,7 +131,7 @@ export function Lists() {
         cm.grid({ cols: 12, gap: 'lg' }),
       )}
     >
-      <div className={'col-span-12 lg:col-span-8'}>
+      <div className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8))}>
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 6))}>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('lists.heading', {}, { defaultValue: 'Your lists' })}
@@ -145,7 +145,10 @@ export function Lists() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
             )}
           >
             {showCreate
@@ -160,7 +163,9 @@ export function Lists() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.sp('mb', 4),
-              'bg-surface rounded-xl shadow-sm',
+              cm.bgColor('surface'),
+              cm.cornerRadius('xl'),
+              cm.shadow('sm'),
               cm.flex({ align: 'center', gap: 'sm' }),
             )}
           >
@@ -174,7 +179,10 @@ export function Lists() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'flex-1 border border-outline-variant rounded-md',
+                cm.flexFactor(1),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
               required
             />
@@ -186,19 +194,24 @@ export function Lists() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {creating
                 ? t('common.creatingEllipsis', {}, { defaultValue: 'Creating…' })
                 : t('common.create', {}, { defaultValue: 'Create' })}
             </button>
-            {createError ? <span className="text-error text-sm">{createError}</span> : null}
+            {createError ? (
+              <span className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}>{createError}</span>
+            ) : null}
           </form>
         ) : null}
 
         {error ? (
-          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+          <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
         ) : loading ? (
           <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -216,22 +229,30 @@ export function Lists() {
                 cm.sp('py', 3),
                 cm.sp('mt', 4),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
               )}
             >
               {t('lists.createCta', {}, { defaultValue: 'Create your first list' })}
             </button>
           </div>
         ) : (
-          <ul className={'space-y-3'} data-test="lists-grid">
+          <ul className={cm.spaceBetween(3, 'vertical')} data-test="lists-grid">
             {data.lists.map((list) => (
               <li
                 key={list.id}
-                className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}
+                className={cm.cn(
+                  cm.sp('p', 5),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
+                )}
                 data-test="list-card"
               >
                 <div className={cm.flex({ align: 'center', justify: 'between' })}>
-                  <div className={'min-w-0'}>
+                  <div className={cm.minW(0)}>
                     <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                       {list.name}
                     </h2>
@@ -252,7 +273,11 @@ export function Lists() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'bg-primary text-on-primary rounded-full hover:bg-primary-hover disabled:opacity-50',
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.cornerRadius('full'),
+                      cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {busyListId === list.id
@@ -280,18 +305,25 @@ export function Lists() {
         )}
       </div>
 
-      <aside className={'col-span-12 lg:col-span-4'}>
+      <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4))}>
         <div
           className={cm.cn(
             cm.sp('p', 5),
-            'bg-surface rounded-xl shadow-sm space-y-3 sticky top-24',
+            cm.bgColor('surface'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.spaceBetween(3, 'vertical'),
+            cm.position('sticky'),
+            cm.offset('top', 24),
           )}
         >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('lists.smartReorderHeading', {}, { defaultValue: 'Smart reorder' })}
@@ -302,13 +334,15 @@ export function Lists() {
                 key={item.product_id}
                 className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}
               >
-                <div className={'min-w-0'}>
+                <div className={cm.minW(0)}>
                   <Link
                     to={`/product/${item.product_id}`}
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'truncate block hover:underline',
+                      cm.textTruncate,
+                      cm.display('block'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
                     )}
                   >
                     {item.name}
@@ -326,7 +360,10 @@ export function Lists() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'bg-primary text-on-primary rounded-full disabled:opacity-50',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('full'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {busyProductId === item.product_id

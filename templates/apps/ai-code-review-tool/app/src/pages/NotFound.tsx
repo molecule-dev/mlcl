@@ -27,14 +27,32 @@ export function NotFound() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'relative font-body overflow-hidden',
+        cm.position('relative'),
+        cm.fontFamily('body'),
+        cm.overflow('hidden'),
       )}
       style={{ backgroundColor: 'var(--color-auth-dark)', color: 'var(--color-auth-text)' }}
     >
-      <div className="absolute inset-0 -z-10 pointer-events-none" style={gridBackground} />
       <div
         className={cm.cn(
-          'absolute top-1/3 left-1/2 -translate-x-1/2 -z-10 w-[60rem] h-[60rem] rounded-full pointer-events-none',
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.zIndex(-10),
+          cm.pointerEvents('none'),
+        )}
+        style={gridBackground}
+      />
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', '1/3'),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.zIndex(-10),
+          cm.w({ rem: 60 }),
+          cm.h({ rem: 60 }),
+          cm.cornerRadius('full'),
+          cm.pointerEvents('none'),
         )}
         style={{ background: BRAND_COLOR, filter: 'blur(140px)', opacity: 0.16 }}
       />
@@ -48,7 +66,7 @@ export function NotFound() {
               cm.flex({ direction: 'col', gap: 'xl' }),
               cm.sp('p', 10),
               cm.textCenter,
-              'rounded-xl',
+              cm.cornerRadius('xl'),
             )}
             style={{
               backgroundColor: 'var(--color-auth-panel)',
@@ -61,7 +79,13 @@ export function NotFound() {
             />
 
             <div
-              className="font-mono font-extrabold tracking-tight leading-none select-none"
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('none'),
+                cm.userSelect('none'),
+              )}
               style={{
                 fontSize: '7rem',
                 color: BRAND_COLOR,
@@ -80,7 +104,7 @@ export function NotFound() {
                 {t('notFound.heading', {}, { defaultValue: 'Page not found' })}
               </h2>
               <p
-                className={cm.cn(cm.textSize('sm'), 'leading-relaxed')}
+                className={cm.cn(cm.textSize('sm'), cm.lineHeight('relaxed'))}
                 style={{ color: 'var(--color-auth-muted)' }}
               >
                 {t(
@@ -99,7 +123,11 @@ export function NotFound() {
                   cm.sp('py', 4),
                   cm.textSize('base'),
                   cm.fontWeight('bold'),
-                  'rounded-lg text-white hover:shadow-lg active:scale-95 transition-all',
+                  cm.cornerRadius('lg'),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).shadow('lg'),
+                  cm.when({ on: 'active' }).scale(95),
+                  cm.transition('all'),
                 )}
                 style={{ background: submitGradient }}
               >
@@ -111,7 +139,9 @@ export function NotFound() {
                   cm.sp('py', 4),
                   cm.textSize('base'),
                   cm.fontWeight('bold'),
-                  'rounded-lg transition-all hover:opacity-80',
+                  cm.cornerRadius('lg'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).opacity(80),
                 )}
                 style={{
                   border: '1px solid var(--color-auth-border)',

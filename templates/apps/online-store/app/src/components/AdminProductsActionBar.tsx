@@ -30,18 +30,19 @@ function AdminProductsActionBar({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between', gap: 4 }),
         cm.sp('mb', 8),
-        'md:flex-row md:items-center',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('center'),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }))}>
-        <span className={cm.cn(cm.fontWeight('medium'), 'text-foreground-secondary')}>
+        <span className={cm.cn(cm.fontWeight('medium'), cm.textColor('foreground-secondary'))}>
           {t(
             'adminProductsActionBar.productCount',
             { count: totalProducts },
             { defaultValue: '{{count}} products' },
           )}
         </span>
-        <div className={cm.cn(cm.h(6), cm.w('[1px]'), 'bg-border-secondary')}></div>
+        <div className={cm.cn(cm.h(6), cm.w('[1px]'), cm.bgColor('border-secondary'))}></div>
         <div className={cm.cn(cm.flex({ gap: 2 }))}>
           <select
             aria-label={t(
@@ -58,7 +59,11 @@ function AdminProductsActionBar({
               cm.sp('pl', 3),
               cm.sp('pr', 10),
               cm.cursorPointer,
-              'bg-surface border-border rounded-md focus:ring-green-500 focus:border-green-500',
+              cm.bgColor('surface'),
+              cm.borderColor('border'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'focus' }).ringColor('green-500'),
+              cm.when({ on: 'focus' }).borderColor('green-500'),
             )}
             id="filter-category"
           >
@@ -86,7 +91,11 @@ function AdminProductsActionBar({
               cm.sp('pl', 3),
               cm.sp('pr', 10),
               cm.cursorPointer,
-              'bg-surface border-border rounded-md focus:ring-green-500 focus:border-green-500',
+              cm.bgColor('surface'),
+              cm.borderColor('border'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'focus' }).ringColor('green-500'),
+              cm.when({ on: 'focus' }).borderColor('green-500'),
             )}
           >
             <option value="">
@@ -114,7 +123,13 @@ function AdminProductsActionBar({
           cm.h(12),
           cm.fontWeight('semibold'),
           cm.cursorPointer,
-          'bg-primary hover:opacity-90 text-on-primary rounded-md shadow-sm transition-all active:scale-95',
+          cm.bgColor('primary'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('md'),
+          cm.shadow('sm'),
+          cm.transition('all'),
+          cm.when({ on: 'active' }).scale(95),
         )}
         id="btn-add-product"
         data-mol-id="admin-products-add-button"

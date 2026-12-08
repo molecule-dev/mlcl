@@ -96,15 +96,17 @@ export function AlertRule() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('alertRule.eyebrow', {}, { defaultValue: 'New rule' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('alertRule.heading', {}, { defaultValue: 'Catch the spike before it costs you' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'alertRule.subheading',
             {},
@@ -118,17 +120,27 @@ export function AlertRule() {
 
       <form
         onSubmit={handleSubmit}
-        className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl', cm.stack(6))}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.stack(6),
+        )}
       >
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
           <span
             aria-hidden="true"
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-9 h-9 rounded-full bg-primary-container text-on-primary-container shrink-0',
+              cm.w(9),
+              cm.h(9),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
+              cm.flexShrink(0),
             )}
           >
-            <span className={'material-symbols-outlined text-lg'}>tune</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))}>tune</span>
           </span>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('alertRule.basicsHeading', {}, { defaultValue: 'Rule basics' })}
@@ -138,7 +150,10 @@ export function AlertRule() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('alertRule.nameLabel', {}, { defaultValue: 'Rule name' })}
@@ -155,7 +170,13 @@ export function AlertRule() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 3),
-              'bg-surface rounded-xl border border-outline-variant focus:border-primary outline-none transition-colors',
+              cm.bgColor('surface'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.outline('none'),
+              cm.transition('colors'),
             )}
           />
         </label>
@@ -164,12 +185,21 @@ export function AlertRule() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('alertRule.typeLabel', {}, { defaultValue: 'Trigger type' })}
           </span>
-          <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'sm' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {ALERT_TYPES.map((typeOpt) => (
               <button
                 key={typeOpt.key}
@@ -180,16 +210,25 @@ export function AlertRule() {
                   cm.sp('p', 4),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-xl border-2 transition-all text-left',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(2),
+                  cm.transition('all'),
+                  cm.textAlign('left'),
                   type === typeOpt.key
-                    ? 'border-primary bg-primary/5'
-                    : 'border-outline-variant hover:border-primary/40 bg-surface',
+                    ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary', 5))
+                    : cm.cn(
+                        cm.borderColor('outline-variant'),
+                        cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                        cm.bgColor('surface'),
+                      ),
                 )}
               >
                 <span
                   className={cm.cn(
                     'material-symbols-outlined',
-                    type === typeOpt.key ? 'text-primary' : 'text-on-surface-variant',
+                    type === typeOpt.key
+                      ? cm.textColor('primary')
+                      : cm.textColor('on-surface-variant'),
                   )}
                   aria-hidden="true"
                 >
@@ -201,12 +240,21 @@ export function AlertRule() {
           </div>
         </div>
 
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
+        >
           <label className={cm.stack(2)}>
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('alertRule.comparisonLabel', {}, { defaultValue: 'Comparison' })}
@@ -217,7 +265,12 @@ export function AlertRule() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'bg-surface rounded-xl border border-outline-variant focus:border-primary outline-none',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.outline('none'),
               )}
             >
               {COMPARISONS.map((c) => (
@@ -231,7 +284,10 @@ export function AlertRule() {
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('alertRule.thresholdLabel', {}, { defaultValue: 'Threshold' })}
@@ -244,7 +300,15 @@ export function AlertRule() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'bg-surface rounded-xl border border-outline-variant focus:border-primary outline-none font-mono tabular-nums transition-colors',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.outline('none'),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
+                cm.transition('colors'),
               )}
             />
           </label>
@@ -254,7 +318,10 @@ export function AlertRule() {
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('alertRule.channelsLabel', {}, { defaultValue: 'Notification channels' })}
@@ -274,14 +341,20 @@ export function AlertRule() {
                     cm.roundedFull,
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'uppercase tracking-widest transition-all',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('all'),
                     on
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.bgColor('surface-container'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                        ),
                   )}
                   aria-pressed={on}
                 >
-                  <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     {c.icon}
                   </span>
                   {t(`alertRule.channel.${c.key}`, {}, { defaultValue: c.defaultLabel })}
@@ -296,7 +369,10 @@ export function AlertRule() {
             <span
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('alertRule.emailLabel', {}, { defaultValue: 'Email address' })}
@@ -313,7 +389,13 @@ export function AlertRule() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'bg-surface rounded-xl border border-outline-variant focus:border-primary outline-none transition-colors',
+                cm.bgColor('surface'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
@@ -324,7 +406,9 @@ export function AlertRule() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'bg-error-container text-on-error-container rounded-xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('xl'),
             )}
           >
             {error}
@@ -340,7 +424,11 @@ export function AlertRule() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline-variant hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -353,7 +441,12 @@ export function AlertRule() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-60',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 90),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
             {submitting

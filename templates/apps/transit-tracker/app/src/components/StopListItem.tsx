@@ -26,23 +26,35 @@ export function StopListItem({ stop }: { stop: StopSummary }) {
         to={`/stops/${stop.code}`}
         data-mol-id={`stop-item-${stop.code}`}
         className={cm.cn(
-          'block',
+          cm.display('block'),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'bg-surface rounded-xl ring-1 ring-outline-variant/40 hover:ring-primary/50 hover:bg-surface-hover transition-colors',
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.ring(1),
+          cm.ringColor('outline-variant', 40),
+          cm.when({ on: 'hover' }).ringColor('primary', 50),
+          cm.when({ on: 'hover' }).bgColor('surface-hover'),
+          cm.transition('colors'),
         )}
       >
         <div className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
           <div className={cm.flex({ align: 'center', gap: 'sm' })}>
             <span
-              className={'material-symbols-outlined text-on-surface-variant'}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
               aria-hidden="true"
             >
               {stop.hub ? 'transfer_within_a_station' : 'directions_bus'}
             </span>
             <div>
               <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>{stop.name}</p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {stop.code}
               </p>
             </div>
@@ -53,7 +65,11 @@ export function StopListItem({ stop }: { stop: StopSummary }) {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest rounded-full px-2.5 py-0.5',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.cornerRadius('full'),
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 0.5),
                 )}
                 style={{ backgroundColor: 'var(--color-hub-light)', color: 'var(--color-hub)' }}
               >

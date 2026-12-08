@@ -47,11 +47,16 @@ export function ArrivalsBoard({
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-on-surface-variant inline-flex items-center gap-2',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('on-surface-variant'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
           )}
         >
           <span
-            className={'material-symbols-outlined text-base'}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
             aria-hidden="true"
             style={{ color: 'var(--color-live)' }}
           >
@@ -61,7 +66,13 @@ export function ArrivalsBoard({
         </p>
         <div className={cm.flex({ align: 'center', gap: 'md' })}>
           {generatedAt ? (
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {t(
                 'arrivals.updatedAt',
                 { time: new Date(generatedAt).toLocaleTimeString() },
@@ -76,15 +87,27 @@ export function ArrivalsBoard({
             data-mol-id="board-refresh"
             aria-label={t('arrivals.refreshAriaLabel', {}, { defaultValue: 'Refresh arrivals' })}
             className={cm.cn(
-              'inline-flex items-center justify-center',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
               cm.w(9),
               cm.h(9),
-              'rounded-full bg-surface-container ring-1 ring-outline-variant text-on-surface-variant hover:bg-surface-container-high transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container'),
+              cm.ring(1),
+              cm.ringColor('outline-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('colors'),
               cm.touchTargetCompact,
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-lg', loading ? 'animate-spin' : '')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('lg'),
+                loading ? cm.animation('spin') : '',
+              )}
               aria-hidden="true"
             >
               refresh
@@ -96,7 +119,7 @@ export function ArrivalsBoard({
       {loading && arrivals.length === 0 ? (
         <p
           data-mol-id="arrivals-loading"
-          className={cm.cn(cm.sp('py', 10), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 10), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('arrivals.loading', {}, { defaultValue: 'Loading arrivals…' })}
         </p>
@@ -107,7 +130,11 @@ export function ArrivalsBoard({
             cm.sp('px', 4),
             cm.sp('py', 10),
             cm.textCenter,
-            'rounded-xl bg-surface-container-low text-on-surface-variant ring-1 ring-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('on-surface-variant'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 40),
           )}
         >
           {t(

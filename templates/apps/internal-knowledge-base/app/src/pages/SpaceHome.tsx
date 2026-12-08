@@ -169,7 +169,12 @@ export function SpaceHome() {
   if (loading && !space) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('spaceHome.loading', {}, { defaultValue: 'Opening this space\u2026' })}
       </div>
@@ -182,10 +187,18 @@ export function SpaceHome() {
         className={cm.cn(
           cm.sp('px', 8),
           cm.sp('py', 16),
-          'text-center text-on-surface-variant space-y-4',
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+          cm.spaceBetween(4, 'vertical'),
         )}
       >
-        <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('extrabold'), 'text-on-surface')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('spaceHome.notFound', {}, { defaultValue: 'Space not found' })}
         </p>
         <p>
@@ -197,7 +210,11 @@ export function SpaceHome() {
         </p>
         <Link
           to="/spaces"
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('spaceHome.backToSpaces', {}, { defaultValue: '\u2190 Back to spaces' })}
         </Link>
@@ -208,19 +225,25 @@ export function SpaceHome() {
   const accent = space.accent_color ?? '#0f766e'
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}>
-      <nav className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
-        <Link to="/spaces" className={cm.cn('hover:text-on-surface')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}>
+      <nav className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+        <Link to="/spaces" className={cm.cn(cm.when({ on: 'hover' }).textColor('on-surface'))}>
           {t('spaceHome.spaces', {}, { defaultValue: 'Spaces' })}
         </Link>
         <span className={cm.cn(cm.sp('px', 2))}>{'\u203a'}</span>
-        <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>{space.name}</span>
+        <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
+          {space.name}
+        </span>
       </nav>
 
       <section
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-[2rem] text-white shadow-xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.shadow('xl'),
         )}
         style={{
           background: `linear-gradient(135deg, ${accent} 0%, color-mix(in srgb, ${accent} 75%, white) 100%)`,
@@ -229,37 +252,68 @@ export function SpaceHome() {
         <div
           aria-hidden="true"
           className={cm.cn(
-            'pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-surface/20 blur-3xl',
+            cm.pointerEvents('none'),
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('top', -24),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 20),
+            cm.blur('3xl'),
           )}
         />
         <div
           aria-hidden="true"
           className={cm.cn(
-            'pointer-events-none absolute -left-16 -bottom-24 h-72 w-72 rounded-full bg-foreground/15 blur-3xl',
+            cm.pointerEvents('none'),
+            cm.position('absolute'),
+            cm.offset('left', -16),
+            cm.offset('bottom', -24),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 15),
+            cm.blur('3xl'),
           )}
         />
 
-        <div className={cm.cn('relative z-10', cm.flex({ align: 'start', gap: 'md' }))}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.flex({ align: 'start', gap: 'md' }),
+          )}
+        >
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-16 w-16 shrink-0 rounded-2xl bg-surface/15 backdrop-blur-md ring-1 ring-white/25',
+              cm.h(16),
+              cm.w(16),
+              cm.flexShrink(0),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.ring(1),
+              cm.ringColor('white', 25),
             )}
             aria-hidden="true"
           >
             <span
-              className={cm.cn('material-symbols-outlined text-white')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('white'))}
               style={{ fontSize: '2.25rem' }}
             >
               {space.icon}
             </span>
           </span>
-          <div className={cm.cn('min-w-0 flex-1')}>
+          <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('extrabold'),
-                'uppercase tracking-widest text-white/70',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 70),
               )}
             >
               {t('spaceHome.eyebrow', {}, { defaultValue: 'Knowledge space' })}
@@ -269,12 +323,19 @@ export function SpaceHome() {
                 cm.sp('mt', 1),
                 cm.textSize('4xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight',
+                cm.letterSpacing('tight'),
               )}
             >
               {space.name}
             </h1>
-            <p className={cm.cn(cm.sp('mt', 2), cm.textSize('lg'), 'text-white/85 max-w-2xl')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize('lg'),
+                cm.textColor('white', 85),
+                cm.maxW('2xl'),
+              )}
+            >
               {space.description}
             </p>
           </div>
@@ -284,7 +345,13 @@ export function SpaceHome() {
           <blockquote
             className={cm.cn(
               cm.sp('mt', 8),
-              'relative z-10 max-w-2xl text-2xl italic leading-snug text-white/95',
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.maxW('2xl'),
+              cm.textSize('2xl'),
+              cm.italic,
+              cm.lineHeight('snug'),
+              cm.textColor('white', 95),
             )}
             style={{ fontFamily: 'Georgia, "Iowan Old Style", serif' }}
           >
@@ -295,7 +362,9 @@ export function SpaceHome() {
                   cm.sp('mt', 4),
                   cm.textSize('xs'),
                   cm.fontWeight('extrabold'),
-                  'uppercase tracking-widest text-white/70',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('white', 70),
                 )}
               >
                 — {space.hero_attribution}
@@ -307,7 +376,8 @@ export function SpaceHome() {
         <div
           className={cm.cn(
             cm.sp('mt', 8),
-            'relative z-10',
+            cm.position('relative'),
+            cm.zIndex(10),
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
           )}
         >
@@ -322,7 +392,7 @@ export function SpaceHome() {
               )}
             </span>
             {space.editor_count === undefined ? null : (
-              <span className={cm.cn(cm.textSize('sm'), 'text-white/80')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80))}>
                 {t(
                   'spaceHome.editorCount',
                   { count: space.editor_count },
@@ -332,13 +402,23 @@ export function SpaceHome() {
             )}
           </div>
           {space.maintainers && space.maintainers.length > 0 ? (
-            <div className={cm.cn('flex -space-x-2')}>
+            <div className={cm.cn(cm.display('flex'), cm.spaceBetween(-2, 'horizontal'))}>
               {space.maintainers.slice(0, 5).map((m) => (
                 <span
                   key={m.id}
                   aria-hidden="true"
                   className={cm.cn(
-                    'inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-surface/40 text-xs font-extrabold text-white',
+                    cm.display('inline-flex'),
+                    cm.h(9),
+                    cm.w(9),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(2),
+                    cm.borderColor('surface', undefined, 40),
+                    cm.textSize('xs'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('white'),
                   )}
                   style={{ backgroundColor: m.color ?? accent }}
                 >
@@ -348,7 +428,19 @@ export function SpaceHome() {
               {space.maintainers.length > 5 ? (
                 <span
                   className={cm.cn(
-                    'inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-surface/40 bg-surface/15 text-xs font-extrabold text-white backdrop-blur-md',
+                    cm.display('inline-flex'),
+                    cm.h(9),
+                    cm.w(9),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.cornerRadius('full'),
+                    cm.borderWidth(2),
+                    cm.borderColor('surface', undefined, 40),
+                    cm.bgColor('surface', 15),
+                    cm.textSize('xs'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('white'),
+                    cm.backdropBlur('md'),
                   )}
                 >
                   +{space.maintainers.length - 5}
@@ -365,7 +457,9 @@ export function SpaceHome() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('spaceHome.sectionsHeading', {}, { defaultValue: 'Sections' })}
@@ -374,7 +468,8 @@ export function SpaceHome() {
             className={cm.cn(
               cm.sp('mt', 4),
               cm.grid({ cols: 1, gap: 'sm' }),
-              'sm:grid-cols-2 lg:grid-cols-5',
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(5),
             )}
           >
             {space.sections.map((sec) => (
@@ -384,13 +479,25 @@ export function SpaceHome() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'rounded-xl border border-outline-variant bg-surface-container-lowest shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-9 w-9 shrink-0 rounded-lg text-white',
+                    cm.h(9),
+                    cm.w(9),
+                    cm.flexShrink(0),
+                    cm.cornerRadius('lg'),
+                    cm.textColor('white'),
                   )}
                   style={{ backgroundColor: accent }}
                   aria-hidden="true"
@@ -402,17 +509,18 @@ export function SpaceHome() {
                     {sec.icon}
                   </span>
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                   <p
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('extrabold'),
-                      'truncate text-on-surface',
+                      cm.textTruncate,
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {sec.label}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'spaceHome.sectionMeta',
                       { count: sec.article_count },
@@ -432,7 +540,9 @@ export function SpaceHome() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('spaceHome.recentHeading', {}, { defaultValue: 'Recently updated in this space' })}
@@ -443,7 +553,8 @@ export function SpaceHome() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('spaceHome.searchSpace', {}, { defaultValue: 'Search this space \u2192' })}
@@ -455,7 +566,14 @@ export function SpaceHome() {
                 cm.sp('py', 2),
                 cm.fontWeight('extrabold'),
                 cm.textSize('xs'),
-                'rounded-full bg-gradient-to-br from-primary to-secondary text-white shadow-md transition-transform hover:-translate-y-0.5',
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
               )}
             >
               {t('spaceHome.newArticle', {}, { defaultValue: 'New article' })}
@@ -467,7 +585,9 @@ export function SpaceHome() {
             className={cm.cn(
               cm.sp('mt', 4),
               cm.sp('py', 12),
-              'text-center text-sm text-on-surface-variant',
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(
@@ -477,7 +597,7 @@ export function SpaceHome() {
             )}
           </p>
         ) : (
-          <div className={cm.cn(cm.sp('mt', 4), 'space-y-3')}>
+          <div className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(3, 'vertical'))}>
             {articles.map((a) => (
               <CairnArticleRow
                 key={a.id}

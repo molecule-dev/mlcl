@@ -36,16 +36,18 @@ export function BrandWordmark({
   footer?: boolean
 }) {
   const cm = getClassMap()
-  const glyphSize = size === 'sm' ? cm.textSize('xl') : size === 'lg' ? 'text-4xl' : 'text-2xl'
-  const textSize = size === 'sm' ? cm.textSize('lg') : size === 'lg' ? 'text-4xl' : 'text-2xl'
+  const glyphSize =
+    size === 'sm' ? cm.textSize('xl') : size === 'lg' ? cm.textSize('4xl') : cm.textSize('2xl')
+  const textSize =
+    size === 'sm' ? cm.textSize('lg') : size === 'lg' ? cm.textSize('4xl') : cm.textSize('2xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('material-symbols-outlined shrink-0', glyphSize)}
+        className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0), glyphSize)}
         style={{ fontVariationSettings: "'FILL' 0" }}
       >
         trip_origin
@@ -53,9 +55,12 @@ export function BrandWordmark({
       <span
         className={cm.cn(
           cm.fontWeight('medium'),
-          'font-headline tracking-tighter leading-none truncate',
+          cm.fontFamily('headline'),
+          cm.letterSpacing('tighter'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
           textSize,
-          invert ? 'text-surface' : 'text-primary',
+          invert ? cm.textColor('surface') : cm.textColor('primary'),
         )}
       >
         {APP_NAME}
@@ -64,7 +69,11 @@ export function BrandWordmark({
   )
   if (footer || as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('shrink-0 rounded')} aria-label={APP_NAME}>
+    <Link
+      to="/"
+      className={cm.cn(cm.flexShrink(0), cm.cornerRadius('default'))}
+      aria-label={APP_NAME}
+    >
       {mark}
     </Link>
   )

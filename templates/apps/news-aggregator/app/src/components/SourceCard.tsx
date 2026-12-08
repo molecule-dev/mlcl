@@ -50,7 +50,15 @@ export function SourceCard({ source, onToggleFollow }: SourceCardProps) {
         cm.flex({ direction: 'col', gap: 'md' }),
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface rounded-xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all border border-outline-variant/40 group',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        'group',
       )}
       style={{ ['--mol-accent' as string]: accent }}
     >
@@ -60,30 +68,48 @@ export function SourceCard({ source, onToggleFollow }: SourceCardProps) {
             cm.w(10),
             cm.h(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-lg bg-surface-container-low text-primary group-hover:scale-105 transition-transform overflow-hidden',
+            cm.cornerRadius('lg'),
+            cm.bgColor('surface-container-low'),
+            cm.textColor('primary'),
+            cm.when({ group: 'hover' }).scale(105),
+            cm.transition('transform'),
+            cm.overflow('hidden'),
           )}
         >
           {source.iconUrl ? (
-            <img src={source.iconUrl} alt="" className={'w-full h-full object-contain'} />
+            <img
+              src={source.iconUrl}
+              alt=""
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('contain'))}
+            />
           ) : (
             <span className="material-symbols-outlined" aria-hidden="true">
               rss_feed
             </span>
           )}
         </div>
-        <div className={'flex-1 min-w-0'}>
+        <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
           <Link
             to={`/sources/${source.slug}`}
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('bold'),
-              'font-headline text-on-surface hover:text-primary line-clamp-1',
+              cm.fontFamily('headline'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.lineClamp(1),
             )}
           >
             {source.name}
           </Link>
           {source.description && (
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant line-clamp-1')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.lineClamp(1),
+              )}
+            >
               {source.description}
             </p>
           )}
@@ -98,10 +124,21 @@ export function SourceCard({ source, onToggleFollow }: SourceCardProps) {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'min-h-[36px] uppercase tracking-widest transition-colors',
+              cm.minH({ px: 36 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               source.following
-                ? 'bg-primary text-on-primary hover:bg-primary/90'
-                : 'bg-surface-container-low text-on-surface hover:bg-surface-container',
+                ? cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
             aria-pressed={source.following}
           >
@@ -118,12 +155,22 @@ export function SourceCard({ source, onToggleFollow }: SourceCardProps) {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant uppercase tracking-widest font-bold',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
               )}
             >
               {t('sourceCard.factualLabel', {}, { defaultValue: 'Factual' })}
             </p>
-            <p className={cm.cn(cm.textSize('lg'), 'font-extrabold tabular-nums text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
+              )}
+            >
               {source.factualRating}%
             </p>
           </div>
@@ -133,12 +180,22 @@ export function SourceCard({ source, onToggleFollow }: SourceCardProps) {
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'text-on-surface-variant uppercase tracking-widest font-bold',
+                cm.textColor('on-surface-variant'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
               )}
             >
               {t('sourceCard.storiesLabel', {}, { defaultValue: 'Stories' })}
             </p>
-            <p className={cm.cn(cm.textSize('lg'), 'font-extrabold tabular-nums text-on-surface')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
+              )}
+            >
               {source.storyCount}
             </p>
           </div>

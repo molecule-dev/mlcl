@@ -65,7 +65,14 @@ export function Terms() {
       dataMolId="page-terms"
       header={
         <p className={cm.cn(cm.container({ size: 'md' }), cm.sp('px', 6), cm.sp('pt', 6))}>
-          <Link to="/" data-mol-id="terms-back" className={cm.cn('text-primary hover:underline')}>
+          <Link
+            to="/"
+            data-mol-id="terms-back"
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('terms.back', { app: APP_NAME }, { defaultValue: '← Back to {{app}}' })}
           </Link>
         </p>
@@ -84,10 +91,12 @@ export function Terms() {
       <div className={cm.cn(cm.stack(8))}>
         {SECTIONS.map((s) => (
           <section key={s.id} data-mol-id={`terms-${s.id}`} className={cm.cn(cm.stack(2))}>
-            <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+            <h2
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}
+            >
               {t(s.titleKey, {}, { defaultValue: s.titleDefault })}
             </h2>
-            <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
               {t(s.bodyKey, { app: APP_NAME }, { defaultValue: s.bodyDefault })}
             </p>
           </section>

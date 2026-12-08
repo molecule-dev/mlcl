@@ -23,10 +23,30 @@ const STATUSES = ['overdue', 'scheduled', 'in_progress', 'completed', 'all'] as 
 type Filter = (typeof STATUSES)[number]
 
 const STATUS_COLOR: Record<MaintenanceItem['status'], string> = {
-  scheduled: 'bg-info-container text-on-info-container',
-  in_progress: 'bg-warning-container text-on-warning-container',
-  overdue: 'bg-error-container text-on-error-container',
-  completed: 'bg-success-container text-on-success-container',
+  get scheduled() {
+    return getClassMap().cn(
+      getClassMap().bgColor('info-container'),
+      getClassMap().textColor('on-info-container'),
+    )
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-container'),
+      getClassMap().textColor('on-warning-container'),
+    )
+  },
+  get overdue() {
+    return getClassMap().cn(
+      getClassMap().bgColor('error-container'),
+      getClassMap().textColor('on-error-container'),
+    )
+  },
+  get completed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-container'),
+      getClassMap().textColor('on-success-container'),
+    )
+  },
 }
 
 const TYPE_LABEL: Record<MaintenanceItem['type'], string> = {
@@ -161,13 +181,23 @@ export function Maintenance() {
   const visible = filter === 'all' ? list : list.filter((m) => m.status === filter)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('maintenance.heading', {}, { defaultValue: 'Maintenance' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'maintenance.subheading',
               { count: visible.length },
@@ -183,7 +213,9 @@ export function Maintenance() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           + {t('maintenance.scheduleLabel', {}, { defaultValue: 'Schedule service' })}
@@ -192,7 +224,12 @@ export function Maintenance() {
 
       {showAdd ? (
         <div
-          className={cm.cn('fixed inset-0 z-50', cm.flex({ align: 'center', justify: 'center' }))}
+          className={cm.cn(
+            cm.position('fixed'),
+            cm.inset(0),
+            cm.zIndex(50),
+            cm.flex({ align: 'center', justify: 'center' }),
+          )}
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-maint-heading"
@@ -200,11 +237,18 @@ export function Maintenance() {
           <div
             aria-hidden="true"
             onClick={() => setShowAdd(false)}
-            className={cm.cn('absolute inset-0 bg-foreground/40')}
+            className={cm.cn(cm.position('absolute'), cm.inset(0), cm.bgColor('foreground', 40))}
           />
           <form
             onSubmit={submitNew}
-            className={cm.cn(cm.card(), cm.sp('p', 6), 'relative max-w-md w-full', cm.stack(4))}
+            className={cm.cn(
+              cm.card(),
+              cm.sp('p', 6),
+              cm.position('relative'),
+              cm.maxW('md'),
+              cm.w('full'),
+              cm.stack(4),
+            )}
           >
             <h2 id="add-maint-heading" className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('maintenance.add.heading', {}, { defaultValue: 'Schedule service' })}
@@ -221,7 +265,9 @@ export function Maintenance() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               >
@@ -245,7 +291,9 @@ export function Maintenance() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               >
@@ -267,7 +315,9 @@ export function Maintenance() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -284,7 +334,9 @@ export function Maintenance() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
@@ -300,13 +352,17 @@ export function Maintenance() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                   cm.textSize('sm'),
                 )}
               />
             </label>
 
-            {submitError ? <p className={'text-error text-sm'}>{submitError}</p> : null}
+            {submitError ? (
+              <p className={cm.cn(cm.textColor('error'), cm.textSize('sm'))}>{submitError}</p>
+            ) : null}
 
             <div className={cm.flex({ gap: 'sm', justify: 'end' })}>
               <button
@@ -316,7 +372,9 @@ export function Maintenance() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'border border-outline-variant rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -329,7 +387,10 @@ export function Maintenance() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {submitting
@@ -343,7 +404,7 @@ export function Maintenance() {
 
       <nav
         aria-label={t('maintenance.filterLabel', {}, { defaultValue: 'Filter maintenance' })}
-        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), 'flex-wrap')}
+        className={cm.cn(cm.flex({ gap: 'xs', align: 'center' }), cm.flexWrap('wrap'))}
       >
         {STATUSES.map((s) => {
           const active = filter === s
@@ -357,10 +418,15 @@ export function Maintenance() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'rounded-full',
+                cm.cornerRadius('full'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface-variant'),
+                    ),
               )}
               aria-pressed={active}
             >
@@ -375,17 +441,24 @@ export function Maintenance() {
       </nav>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('maintenance.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : visible.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('maintenance.empty', {}, { defaultValue: 'No work orders match.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {visible.map((m) => (
             <li key={m.id}>
               <Link
@@ -394,18 +467,24 @@ export function Maintenance() {
                   cm.card(),
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'hover:bg-surface-container',
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
                 )}
               >
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
                   <div className={cm.flex({ align: 'baseline', gap: 'sm' })}>
                     <span
-                      className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'font-mono')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.fontFamily('mono'),
+                      )}
                     >
                       {m.vehicle_plate}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>·</span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
+                      ·
+                    </span>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(`maintenance.type.${m.type}`, {}, { defaultValue: TYPE_LABEL[m.type] })}
                     </span>
                   </div>
@@ -414,7 +493,7 @@ export function Maintenance() {
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
                       cm.sp('mt', 1),
-                      'truncate',
+                      cm.textTruncate,
                     )}
                   >
                     {m.description}
@@ -423,7 +502,7 @@ export function Maintenance() {
                     <p
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                         cm.sp('mt', 1),
                       )}
                     >
@@ -436,19 +515,31 @@ export function Maintenance() {
                   )}
                 </div>
                 <div className={cm.cn(cm.shrink0, cm.textCenter)}>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('maintenance.scheduledFor', {}, { defaultValue: 'Scheduled' })}
                   </p>
-                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'font-mono')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.fontFamily('mono'),
+                    )}
+                  >
                     {new Date(m.scheduled_for).toLocaleDateString()}
                   </p>
                 </div>
                 {m.cost_estimate !== null && (
                   <div className={cm.cn(cm.shrink0, cm.textCenter)}>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t('maintenance.estimate', {}, { defaultValue: 'Est.' })}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'font-mono')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.fontFamily('mono'),
+                      )}
+                    >
                       ${m.cost_estimate.toLocaleString()}
                     </p>
                   </div>
@@ -458,7 +549,8 @@ export function Maintenance() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.flexShrink(0),
                     STATUS_COLOR[m.status],
                   )}
                 >

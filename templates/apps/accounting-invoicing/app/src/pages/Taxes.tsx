@@ -43,9 +43,18 @@ interface TaxesResponse {
 }
 
 const ESTIMATE_COLOR: Record<QuarterlyEstimate['status'], string> = {
-  paid: 'bg-success/15 text-success',
-  due: 'bg-error/15 text-error',
-  upcoming: 'bg-info/15 text-info',
+  get paid() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get due() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get upcoming() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
 }
 
 function fmtUsd(cents: number): string {
@@ -92,13 +101,13 @@ export function Taxes() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error || !data)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('taxes.empty', {}, { defaultValue: 'No data.' })}
       </div>
     )
@@ -107,7 +116,7 @@ export function Taxes() {
   const maxJurisdiction = Math.max(...data.by_jurisdiction.map((j) => j.collected_cents), 1)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
         {t('taxes.heading', {}, { defaultValue: 'Taxes' })}
       </h1>
@@ -135,7 +144,7 @@ export function Taxes() {
         <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
           {t('taxes.byJurisdictionHeading', {}, { defaultValue: 'Sales tax by jurisdiction' })}
         </h2>
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {data.by_jurisdiction.map((j) => {
             const pct = (j.collected_cents / maxJurisdiction) * 100
             const remittedPct =
@@ -151,9 +160,11 @@ export function Taxes() {
                 >
                   <span className={cm.fontWeight('medium')}>
                     {j.jurisdiction}{' '}
-                    <span className={'text-on-surface-variant'}>({j.rate_pct.toFixed(2)}%)</span>
+                    <span className={cm.textColor('on-surface-variant')}>
+                      ({j.rate_pct.toFixed(2)}%)
+                    </span>
                   </span>
-                  <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                     {fmtUsd(j.remitted_cents)} / {fmtUsd(j.collected_cents)}{' '}
                     {t(
                       'taxes.remittedPct',
@@ -163,10 +174,15 @@ export function Taxes() {
                   </span>
                 </div>
                 <div
-                  className={cm.cn('h-2', cm.roundedFull, 'bg-surface-container overflow-hidden')}
+                  className={cm.cn(
+                    cm.h(2),
+                    cm.roundedFull,
+                    cm.bgColor('surface-container'),
+                    cm.overflow('hidden'),
+                  )}
                 >
                   <div
-                    className={cm.cn('h-full bg-primary', cm.roundedFull)}
+                    className={cm.cn(cm.h('full'), cm.bgColor('primary'), cm.roundedFull)}
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -177,53 +193,66 @@ export function Taxes() {
       </section>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'md' }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-7', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('taxes.estimatesHeading', {}, { defaultValue: 'Quarterly estimates' })}
           </h2>
-          <table className={cm.cn('w-full')}>
+          <table className={cm.cn(cm.w('full'))}>
             <thead
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
-                <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                   {t('taxes.col.quarter', {}, { defaultValue: 'Quarter' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                   {t('form.due', {}, { defaultValue: 'Due' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('taxes.col.estimated', {}, { defaultValue: 'Estimated' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-right')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('right'))}>
                   {t('taxes.col.paid', {}, { defaultValue: 'Paid' })}
                 </th>
-                <th className={cm.cn(cm.sp('py', 2), 'text-left')}>
+                <th className={cm.cn(cm.sp('py', 2), cm.textAlign('left'))}>
                   {t('nav.status', {}, { defaultValue: 'Status' })}
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant">
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {data.quarterly_estimates.map((q) => (
                 <tr key={q.quarter}>
                   <td className={cm.cn(cm.sp('py', 2), cm.fontWeight('medium'))}>{q.quarter}</td>
                   <td
-                    className={cm.cn(cm.sp('py', 2), cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.sp('py', 2),
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {fmtDate(q.due_date)}
                   </td>
-                  <td className={cm.cn(cm.sp('py', 2), 'text-right tabular-nums')}>
+                  <td className={cm.cn(cm.sp('py', 2), cm.textAlign('right'), cm.tabularNumbers)}>
                     {fmtUsd(q.estimated_cents)}
                   </td>
                   <td
                     className={cm.cn(
                       cm.sp('py', 2),
-                      'text-right tabular-nums',
-                      'text-on-surface-variant',
+                      cm.textAlign('right'),
+                      cm.tabularNumbers,
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {fmtUsd(q.paid_cents)}
@@ -247,11 +276,18 @@ export function Taxes() {
           </table>
         </section>
 
-        <section className={cm.cn('col-span-12 lg:col-span-5', cm.card(), cm.sp('p', 6))}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.card(),
+            cm.sp('p', 6),
+          )}
+        >
           <h2 className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
             {t('taxes.deductiblesHeading', {}, { defaultValue: 'Deductibles by category' })}
           </h2>
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {data.deductibles_breakdown.map((d) => {
               const pct = totalDeductible > 0 ? (d.amount_cents / totalDeductible) * 100 : 0
               return (
@@ -264,15 +300,20 @@ export function Taxes() {
                     )}
                   >
                     <span className={cm.fontWeight('medium')}>{d.category}</span>
-                    <span className={cm.cn('tabular-nums', 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.tabularNumbers, cm.textColor('on-surface-variant'))}>
                       {fmtUsd(d.amount_cents)} ({pct.toFixed(0)}%)
                     </span>
                   </div>
                   <div
-                    className={cm.cn('h-2', cm.roundedFull, 'bg-surface-container overflow-hidden')}
+                    className={cm.cn(
+                      cm.h(2),
+                      cm.roundedFull,
+                      cm.bgColor('surface-container'),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     <div
-                      className={cm.cn('h-full bg-secondary', cm.roundedFull)}
+                      className={cm.cn(cm.h('full'), cm.bgColor('secondary'), cm.roundedFull)}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -288,32 +329,43 @@ export function Taxes() {
           {t('taxes.checklistHeading', {}, { defaultValue: 'Filing checklist' })}
         </h2>
         {data.filing_checklist.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('taxes.checklistEmpty', {}, { defaultValue: 'No filings due right now.' })}
           </p>
         ) : null}
-        <ul className={cm.cn('space-y-2')}>
+        <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
           {data.filing_checklist.map((item) => (
             <li
               key={item.id}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('py', 2),
-                'border-b border-outline-variant last:border-b-0',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
+                cm.when({ last: true }).borderWidth(0, 'bottom'),
               )}
             >
-              <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
-                <input type="checkbox" checked={item.done} readOnly className={cm.cn('h-4 w-4')} />
+              <label
+                className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}
+              >
+                <input
+                  type="checkbox"
+                  checked={item.done}
+                  readOnly
+                  className={cm.cn(cm.h(4), cm.w(4))}
+                />
                 <span
                   className={cm.cn(
                     cm.textSize('sm'),
-                    item.done ? cm.cn('line-through', 'text-on-surface-variant') : '',
+                    item.done
+                      ? cm.cn(cm.textDecoration('line-through'), cm.textColor('on-surface-variant'))
+                      : '',
                   )}
                 >
                   {item.description}
                 </span>
               </label>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {fmtDate(item.due_date)}
               </span>
             </li>
@@ -345,18 +397,23 @@ function UpcomingDeadlines({ estimates }: { estimates: QuarterlyEstimate[] }) {
 
   return (
     <section
-      className={cm.cn('col-span-12 lg:col-span-7', cm.card(), cm.sp('p', 6))}
+      className={cm.cn(
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(7),
+        cm.card(),
+        cm.sp('p', 6),
+      )}
       aria-labelledby="taxes-deadlines"
     >
       <h2 id="taxes-deadlines" className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
         {t('taxes.deadlinesHeading', {}, { defaultValue: 'Upcoming deadlines' })}
       </h2>
       {upcoming.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('taxes.deadlinesEmpty', {}, { defaultValue: 'No filings due right now.' })}
         </p>
       ) : (
-        <ul className={cm.cn('space-y-3')}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           {upcoming.map((q) => {
             const due = new Date(q.due_date)
             return (
@@ -365,7 +422,10 @@ function UpcomingDeadlines({ estimates }: { estimates: QuarterlyEstimate[] }) {
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-lg bg-surface-container text-center min-w-[3.5rem]',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container'),
+                    cm.textAlign('center'),
+                    cm.minW({ rem: 3.5 }),
                   )}
                   aria-hidden="true"
                 >
@@ -373,12 +433,13 @@ function UpcomingDeadlines({ estimates }: { estimates: QuarterlyEstimate[] }) {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase text-on-surface-variant',
+                      cm.textTransform('uppercase'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {due.toLocaleDateString(undefined, { month: 'short' })}
                   </p>
-                  <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tabular-nums')}>
+                  <p className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.tabularNumbers)}>
                     {due.getUTCDate()}
                   </p>
                 </div>
@@ -390,7 +451,7 @@ function UpcomingDeadlines({ estimates }: { estimates: QuarterlyEstimate[] }) {
                       { defaultValue: '{{quarter}} estimated tax due' },
                     )}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'taxes.deadlineSubtitle',
                       {},
@@ -398,7 +459,7 @@ function UpcomingDeadlines({ estimates }: { estimates: QuarterlyEstimate[] }) {
                     )}
                   </p>
                 </div>
-                <span className="ml-auto">
+                <span className={cm.sp('ml', 'auto')}>
                   <span
                     className={cm.cn(
                       cm.sp('px', 2),
@@ -440,13 +501,18 @@ function QuickLinks() {
   ]
   return (
     <section
-      className={cm.cn('col-span-12 lg:col-span-5', cm.card(), cm.sp('p', 6))}
+      className={cm.cn(
+        cm.columnSpan(12),
+        cm.when({ from: 'lg' }).columnSpan(5),
+        cm.card(),
+        cm.sp('p', 6),
+      )}
       aria-labelledby="taxes-quick-links"
     >
       <h2 id="taxes-quick-links" className={cm.cn(cm.sectionHeading, cm.sp('mb', 4))}>
         {t('taxes.quickLinksHeading', {}, { defaultValue: 'Quick links' })}
       </h2>
-      <ul className={cm.cn('space-y-2')}>
+      <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
         {links.map((l) => (
           <li key={l.to}>
             <Link
@@ -456,19 +522,28 @@ function QuickLinks() {
                 cm.flex({ align: 'center', justify: 'between' }),
                 cm.sp('px', 3),
                 cm.sp('py', 3),
-                'rounded-md hover:bg-surface-container',
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               <span className={cm.flex({ align: 'center', gap: 'sm' })}>
                 <span
                   className={cm.cn(
                     cm.sp('p', 1),
-                    'rounded-md bg-surface-container flex items-center justify-center',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('surface-container'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
                   )}
                   aria-hidden="true"
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {l.icon}
                   </span>
@@ -476,7 +551,11 @@ function QuickLinks() {
                 <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{l.label}</span>
               </span>
               <span
-                className={cm.cn('material-symbols-outlined text-base text-on-surface-variant')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.textColor('on-surface-variant'),
+                )}
                 aria-hidden="true"
               >
                 chevron_right
@@ -497,14 +576,20 @@ function Stat({ label, value }: { label: string; value: string }) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-wide',
-          'text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </p>
       <p
-        className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mt', 1), 'tabular-nums')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('bold'),
+          cm.sp('mt', 1),
+          cm.tabularNumbers,
+        )}
       >
         {value}
       </p>

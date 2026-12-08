@@ -34,7 +34,9 @@ export function Header() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'text-on-surface-variant hover:text-on-surface transition-colors',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -43,7 +45,16 @@ export function Header() {
               to="/signup"
               className={cm.cn(
                 cm.sp('px', 5),
-                'h-10 inline-flex items-center rounded-full bg-primary text-on-primary text-sm font-semibold hover:bg-primary-hover transition-colors',
+                cm.h(10),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.transition('colors'),
               )}
             >
               {t('common.startFree', {}, { defaultValue: 'Start free' })}

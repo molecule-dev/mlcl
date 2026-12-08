@@ -60,11 +60,16 @@ export function ResetPassword() {
         { defaultValue: "You'll be signed in once it's saved." },
       )}
       footer={
-        <p className={cm.cn('text-center text-on-surface-variant')}>
+        <p className={cm.cn(cm.textAlign('center'), cm.textColor('on-surface-variant'))}>
           {t('reset.changedMind', {}, { defaultValue: 'Changed your mind?' })}{' '}
           <Link
             to="/login"
-            className={cm.cn('font-bold text-primary hover:opacity-80 transition-opacity')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('opacity'),
+            )}
           >
             {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
           </Link>
@@ -105,8 +110,16 @@ export function ResetPassword() {
           disabled={isResetting}
           className={cm.cn(
             cm.sp('py', 3),
-            'rounded-xl font-bold text-white shadow-md',
-            'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity disabled:opacity-60',
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.when({ on: 'hover' }).opacity(95),
+            cm.transition('opacity'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isResetting
@@ -114,7 +127,9 @@ export function ResetPassword() {
             : t('reset.submit', {}, { defaultValue: 'Save and sign in' })}
         </button>
         {confirmError ? (
-          <p className={cm.cn('text-sm text-error font-semibold')}>{confirmError.message}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}>
+            {confirmError.message}
+          </p>
         ) : null}
       </form>
     </VersoAuthShell>

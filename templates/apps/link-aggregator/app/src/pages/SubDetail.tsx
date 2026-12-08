@@ -141,10 +141,21 @@ export function SubDetail() {
               cm.roundedFull,
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest transition-colors',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.transition('colors'),
               sub?.joined
-                ? 'bg-surface/20 text-white hover:bg-surface/30 backdrop-blur-md'
-                : 'bg-surface text-primary hover:bg-surface/90',
+                ? cm.cn(
+                    cm.bgColor('surface', 20),
+                    cm.textColor('white'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 30),
+                    cm.backdropBlur('md'),
+                  )
+                : cm.cn(
+                    cm.bgColor('surface'),
+                    cm.textColor('primary'),
+                    cm.when({ on: 'hover' }).bgColor('surface', 90),
+                  ),
             )}
           >
             {sub?.joined
@@ -154,14 +165,25 @@ export function SubDetail() {
         }
       />
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-3')}>
-        <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'lg:col-span-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(3))}
+      >
+        <section
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'sm' }),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
+        >
           {loading ? (
-            <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}
+            >
               {t('subDetail.loading', {}, { defaultValue: 'Loading the sub\u2026' })}
             </p>
           ) : posts.length === 0 ? (
-            <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}
+            >
               {t(
                 'subDetail.empty',
                 {},
@@ -179,22 +201,36 @@ export function SubDetail() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('subDetail.rulesEyebrow', {}, { defaultValue: 'Sub rules' })}
             </p>
             <ol className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.textSize('sm'))}>
               {RULES_FALLBACK.map((rule, i) => (
-                <li key={i} className={cm.cn(cm.flex({ gap: 'sm' }), 'text-on-surface-variant')}>
-                  <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums text-primary')}>
+                <li
+                  key={i}
+                  className={cm.cn(cm.flex({ gap: 'sm' }), cm.textColor('on-surface-variant'))}
+                >
+                  <span
+                    className={cm.cn(
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
+                      cm.textColor('primary'),
+                    )}
+                  >
                     {i + 1}.
                   </span>
                   <span>{t(rule.key, {}, { defaultValue: rule.defaultValue })}</span>
@@ -206,14 +242,19 @@ export function SubDetail() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xs' }),
               cm.sp('p', 5),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('subDetail.modsEyebrow', {}, { defaultValue: 'Moderators' })}
@@ -222,7 +263,10 @@ export function SubDetail() {
               {['mira', 'ren', 'arnav'].map((name) => (
                 <li
                   key={name}
-                  className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.flex({ align: 'center', gap: 'sm' }),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   <span
                     className={cm.cn(
@@ -232,7 +276,9 @@ export function SubDetail() {
                       cm.fontWeight('bold'),
                       cm.roundedFull,
                       cm.textSize('xs'),
-                      'bg-primary/15 text-primary uppercase',
+                      cm.bgColor('primary', 15),
+                      cm.textColor('primary'),
+                      cm.textTransform('uppercase'),
                     )}
                   >
                     {name.slice(0, 1)}

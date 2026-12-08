@@ -82,15 +82,27 @@ export function History() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('common.archive', {}, { defaultValue: 'Archive' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('history.heading', {}, { defaultValue: 'Q&A history' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'history.subheading',
             {},
@@ -102,7 +114,7 @@ export function History() {
         {error ? (
           <p
             data-testid="history-error"
-            className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
           >
             {error}
           </p>
@@ -113,11 +125,17 @@ export function History() {
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('px', 4),
-          'rounded-full bg-surface-container-low border border-outline-variant focus-within:border-primary transition-colors max-w-md',
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'focus-within' }).borderColor('primary'),
+          cm.transition('colors'),
+          cm.maxW('md'),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-on-surface-variant mr-2')}
+          className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'), cm.sp('mr', 2))}
           style={{ fontSize: 18 }}
           aria-hidden="true"
         >
@@ -140,7 +158,10 @@ export function History() {
             cm.sp('py', 2),
             cm.fontWeight('medium'),
             cm.textSize('sm'),
-            'bg-transparent border-none focus:ring-0 outline-none',
+            cm.bgColor('transparent'),
+            cm.borderStyle('none'),
+            cm.when({ on: 'focus' }).ring(0),
+            cm.outline('none'),
           )}
         />
       </div>
@@ -148,7 +169,7 @@ export function History() {
       {entries === null ? (
         <p
           data-testid="history-loading"
-          className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('history.loading', {}, { defaultValue: 'Loading history\u2026' })}
         </p>
@@ -159,17 +180,20 @@ export function History() {
             cm.sp('py', 16),
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
             style={{ fontSize: 36 }}
             aria-hidden="true"
           >
             forum
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {list.length === 0
               ? t(
                   'history.empty.all',
@@ -199,7 +223,13 @@ export function History() {
                 className={cm.cn(
                   cm.sp('p', 5),
                   cm.flex({ direction: 'col', gap: 'sm' }),
-                  'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md transition-shadow',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
                 )}
               >
                 <div className={cm.flex({ align: 'start', justify: 'between', gap: 'sm' })}>
@@ -208,7 +238,9 @@ export function History() {
                       data-testid="history-question"
                       className={cm.cn(
                         cm.textSize('base'),
-                        'font-semibold text-on-surface leading-snug',
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                        cm.lineHeight('snug'),
                       )}
                     >
                       {e.question}
@@ -217,7 +249,10 @@ export function History() {
                       data-testid="history-excerpt"
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant line-clamp-3 leading-relaxed whitespace-pre-line',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineClamp(3),
+                        cm.lineHeight('relaxed'),
+                        cm.whiteSpace('pre-line'),
                       )}
                     >
                       {body || t('history.noAnswer', {}, { defaultValue: '(no answer recorded)' })}
@@ -229,10 +264,12 @@ export function History() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
-                  <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'tabular-nums')}>
+                  <span
+                    className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.tabularNumbers)}
+                  >
                     <span
                       className={cm.cn('material-symbols-outlined')}
                       style={{ fontSize: 14 }}

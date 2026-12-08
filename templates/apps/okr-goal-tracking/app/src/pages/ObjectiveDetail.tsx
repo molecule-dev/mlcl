@@ -19,27 +19,52 @@ import {
 const STATUS_COPY: Record<UiStatus, { label: string; tone: string; ring: string }> = {
   'on-track': {
     label: 'On track',
-    tone: 'bg-success-light text-success-text',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success-text'),
+      )
+    },
     ring: 'var(--color-status-on-track, #10b981)',
   },
   'at-risk': {
     label: 'At risk',
-    tone: 'bg-warning-light text-warning',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
     ring: 'var(--color-status-at-risk, #f59e0b)',
   },
   behind: {
     label: 'Behind',
-    tone: 'bg-error-light text-error',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-light'),
+        getClassMap().textColor('error'),
+      )
+    },
     ring: 'var(--color-status-behind, #dc2626)',
   },
   'not-started': {
     label: 'Not started',
-    tone: 'bg-surface-secondary text-foreground',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('surface-secondary'),
+        getClassMap().textColor('foreground'),
+      )
+    },
     ring: 'var(--color-outline, #94a3b8)',
   },
   completed: {
     label: 'Completed',
-    tone: 'bg-violet-100 text-violet-800',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('violet-100'),
+        getClassMap().textColor('violet-800'),
+      )
+    },
     ring: 'var(--color-status-completed, #8b5cf6)',
   },
 }
@@ -94,7 +119,12 @@ export function ObjectiveDetail() {
     return (
       <div
         data-testid="objective-loading"
-        className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant text-sm')}
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+        )}
       >
         {t('objectiveDetail.loading', {}, { defaultValue: 'Loading objective…' })}
       </div>
@@ -104,11 +134,14 @@ export function ObjectiveDetail() {
   if (error || !objective) {
     return (
       <div className={cm.cn(cm.stack(4), cm.sp('p', 8), cm.textCenter)}>
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {error ?? t('objectiveDetail.notFound', {}, { defaultValue: 'Objective not found.' })}
         </p>
         <div>
-          <Link to="/objectives" className={cm.cn('text-sm font-bold text-indigo-700')}>
+          <Link
+            to="/objectives"
+            className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('indigo-700'))}
+          >
             {t('objectiveDetail.backToList', {}, { defaultValue: 'Back to objectives' })}
           </Link>
         </div>
@@ -127,28 +160,42 @@ export function ObjectiveDetail() {
   return (
     <div className={cm.cn(cm.stack(8))}>
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.textSize('sm'))}>
-        <Link to="/objectives" className={cm.cn('font-bold text-indigo-700 hover:text-indigo-900')}>
+        <Link
+          to="/objectives"
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textColor('indigo-700'),
+            cm.when({ on: 'hover' }).textColor('indigo-900'),
+          )}
+        >
           {t('objectiveDetail.backToList', {}, { defaultValue: 'Objectives' })}
         </Link>
-        <span className={cm.cn('text-on-surface-variant')}>/</span>
-        <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>{objective.title}</span>
+        <span className={cm.cn(cm.textColor('on-surface-variant'))}>/</span>
+        <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+          {objective.title}
+        </span>
       </div>
 
       <section
         className={cm.cn(
           cm.sp('p', 8),
           cm.accentCard({ tone: 'custom' }),
-          'rounded-3xl border border-outline-variant/40 bg-surface-container-lowest shadow-sm',
+          cm.cornerRadius('3xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
         )}
         style={{ ['--mol-accent' as string]: status.ring }}
       >
         <div
           className={cm.cn(
             cm.flex({ justify: 'between', align: 'start', gap: 'lg' }),
-            'flex-col md:flex-row',
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
           )}
         >
-          <div className={cm.cn(cm.stack(3), 'flex-1')}>
+          <div className={cm.cn(cm.stack(3), cm.flexFactor(1))}>
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
               <span className={cm.accentCardLabel({ tone: 'custom' })}>
                 {t(
@@ -160,7 +207,12 @@ export function ObjectiveDetail() {
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
                   status.tone,
                 )}
               >
@@ -174,7 +226,12 @@ export function ObjectiveDetail() {
             <h1
               data-testid="objective-title"
               className={cm.cn(
-                'text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface leading-[1.1]',
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.lineHeight({ ratio: 1.1 }),
               )}
             >
               {objective.title}
@@ -183,7 +240,9 @@ export function ObjectiveDetail() {
               <p
                 className={cm.cn(
                   cm.textSize('base'),
-                  'text-on-surface-variant leading-relaxed max-w-2xl',
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                  cm.maxW('2xl'),
                 )}
               >
                 {objective.description}
@@ -195,12 +254,17 @@ export function ObjectiveDetail() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.fontWeight('bold'),
-                    'w-8 h-8 rounded-full bg-indigo-100 text-indigo-800 text-xs',
+                    cm.w(8),
+                    cm.h(8),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('indigo-100'),
+                    cm.textColor('indigo-800'),
+                    cm.textSize('xs'),
                   )}
                 >
                   {ownerName.slice(0, 2).toUpperCase()}
                 </div>
-                <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'objectiveDetail.owner',
                     { name: ownerName },
@@ -216,10 +280,15 @@ export function ObjectiveDetail() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-xl border border-outline-variant text-on-surface hover:bg-surface-container transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[16px]')}>edit</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>edit</span>
                 {t('objectiveDetail.edit', {}, { defaultValue: 'Edit objective' })}
               </Link>
             </div>
@@ -235,10 +304,17 @@ export function ObjectiveDetail() {
       </section>
 
       <section className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }))}>
-        <div className={cm.cn('col-span-12 lg:col-span-8', cm.stack(4))}>
+        <div
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(8), cm.stack(4))}
+        >
           <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
             <h2
-              className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('objectiveDetail.keyResultsHeading', {}, { defaultValue: 'Key results' })}
             </h2>
@@ -250,14 +326,18 @@ export function ObjectiveDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-xl text-white shadow-md transition-transform hover:scale-[1.01]',
+                cm.cornerRadius('xl'),
+                cm.textColor('white'),
+                cm.shadow('md'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.01 }),
               )}
               style={{
                 background:
                   'linear-gradient(135deg, var(--color-primary-hover) 0%, var(--color-secondary) 100%)',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-[16px]')}>fact_check</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>fact_check</span>
               {t('objectiveDetail.runCheckIn', {}, { defaultValue: 'Run check-in' })}
             </Link>
           </div>
@@ -267,7 +347,12 @@ export function ObjectiveDetail() {
               className={cm.cn(
                 cm.sp('p', 6),
                 cm.textCenter,
-                'rounded-2xl border border-dashed border-outline-variant text-on-surface-variant text-sm',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('sm'),
               )}
             >
               {t(
@@ -287,24 +372,32 @@ export function ObjectiveDetail() {
           )}
         </div>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4', cm.stack(4))}>
+        <aside
+          className={cm.cn(cm.columnSpan(12), cm.when({ from: 'lg' }).columnSpan(4), cm.stack(4))}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-2xl border border-outline-variant/40 bg-surface-container-lowest',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
             )}
           >
             <h3
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('objectiveDetail.timelineHeading', {}, { defaultValue: 'Check-in timeline' })}
             </h3>
             {checkIns.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'objectiveDetail.noCheckIns',
                   {},
@@ -321,24 +414,35 @@ export function ObjectiveDetail() {
                       <div
                         className={cm.cn(
                           cm.flex({ direction: 'col', align: 'center' }),
-                          'shrink-0',
+                          cm.flexShrink(0),
                         )}
                       >
                         <span
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'center' }),
                             cm.fontWeight('bold'),
-                            'w-8 h-8 rounded-full text-[11px]',
+                            cm.w(8),
+                            cm.h(8),
+                            cm.cornerRadius('full'),
+                            cm.textSize({ px: 11 }),
                             idx === 0
-                              ? 'bg-primary text-on-primary'
-                              : 'bg-primary-container text-on-primary-container',
+                              ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                              : cm.cn(
+                                  cm.bgColor('primary-container'),
+                                  cm.textColor('on-primary-container'),
+                                ),
                           )}
                         >
                           {c.value != null ? String(toNumber(c.value)) : '—'}
                         </span>
                         {idx < Math.min(checkIns.length - 1, 7) && (
                           <span
-                            className={cm.cn('w-px flex-1 bg-outline-variant/60 mt-1')}
+                            className={cm.cn(
+                              cm.w('px'),
+                              cm.flexFactor(1),
+                              cm.bgColor('outline-variant', 60),
+                              cm.sp('mt', 1),
+                            )}
                             style={{ minHeight: '24px' }}
                           />
                         )}
@@ -347,7 +451,10 @@ export function ObjectiveDetail() {
                         <span
                           className={cm.cn(
                             cm.fontWeight('bold'),
-                            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                            cm.textSize({ px: 10 }),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('widest'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {formatDate(c.created_at)} ·{' '}
@@ -358,7 +465,13 @@ export function ObjectiveDetail() {
                           )}
                         </span>
                         {c.note && (
-                          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-snug')}>
+                          <p
+                            className={cm.cn(
+                              cm.textSize('sm'),
+                              cm.textColor('on-surface'),
+                              cm.lineHeight('snug'),
+                            )}
+                          >
                             {c.note}
                           </p>
                         )}

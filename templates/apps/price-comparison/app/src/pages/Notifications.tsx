@@ -95,19 +95,32 @@ export function Notifications() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
       data-test="notifications-page"
     >
       <header
         className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'md', wrap: 'wrap' }))}
       >
         <div>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-secondary')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
+            )}
+          >
             {t('nav.activity', {}, { defaultValue: 'Activity' })}
           </p>
           <h1
             className={cm.cn(
-              'mt-1 text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface',
+              cm.sp('mt', 1),
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('notifications.heading', {}, { defaultValue: 'Recent price activity' })}
@@ -116,7 +129,8 @@ export function Notifications() {
             className={cm.cn(
               cm.textSize('base'),
               cm.sp('mt', 2),
-              'text-on-surface-variant max-w-3xl',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('3xl'),
             )}
           >
             {t(
@@ -138,7 +152,12 @@ export function Notifications() {
             cm.sp('py', 2),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'rounded-full uppercase tracking-wider bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+            cm.cornerRadius('full'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.bgColor('surface-container'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
           )}
         >
           {t('common.markAllRead', {}, { defaultValue: 'Mark all read' })}
@@ -161,13 +180,20 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'rounded-full uppercase tracking-wider transition-colors',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.transition('colors'),
               filter === f.key
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  ),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               {f.glyph}
             </span>
             {t(`notifications.filter.${f.key}`, {}, { defaultValue: f.label })}
@@ -185,7 +211,7 @@ export function Notifications() {
       ) : loading ? (
         <div
           data-test="notifications-loading"
-          className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('p', 8), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('notifications.loading', {}, { defaultValue: 'Loading activity…' })}
         </div>

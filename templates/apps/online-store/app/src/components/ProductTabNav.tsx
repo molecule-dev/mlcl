@@ -27,7 +27,13 @@ function ProductTabNav({
     },
   ]
   return (
-    <div className={cm.cn(cm.sp('mb', 12), 'border-b border-border')}>
+    <div
+      className={cm.cn(
+        cm.sp('mb', 12),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+      )}
+    >
       <div className={cm.flex({ gap: 12 })}>
         {TABS.map((tab) => (
           <button
@@ -37,12 +43,18 @@ function ProductTabNav({
                 ? cm.cn(
                     cm.sp('pb', 4),
                     cm.fontWeight('bold'),
-                    'text-success border-b-2 border-green-600',
+                    cm.textColor('success'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.borderColor('green-600'),
                   )
                 : cm.cn(
                     cm.sp('pb', 4),
                     cm.fontWeight('medium'),
-                    'text-foreground-tertiary hover:text-foreground-secondary border-b-2 border-transparent transition-colors',
+                    cm.textColor('foreground-tertiary'),
+                    cm.when({ on: 'hover' }).textColor('foreground-secondary'),
+                    cm.borderWidth(2, 'bottom'),
+                    cm.borderColor('transparent'),
+                    cm.transition('colors'),
                   )
             }
             data-mol-id={tab.molId}

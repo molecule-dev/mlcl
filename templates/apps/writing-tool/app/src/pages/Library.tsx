@@ -173,16 +173,27 @@ export function Library() {
   }, [docs])
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'row' }), 'min-h-full')}>
+    <div className={cm.cn(cm.flex({ direction: 'row' }), cm.minH('full'))}>
       <aside
         className={cm.cn(
-          'w-[260px] shrink-0 hidden md:block border-r border-outline-variant/40 bg-surface-container-low/40 p-5',
+          cm.w({ px: 260 }),
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('block'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface-container-low', 40),
+          cm.sp('p', 5),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'mb-5')}>
+        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 5))}>
           <h2
             className={cm.cn(
-              'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant',
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.32 }),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('library.collectionsHeading', {}, { defaultValue: 'Collections' })}
@@ -192,14 +203,18 @@ export function Library() {
             onClick={() => setNewFolderOpen((v) => !v)}
             aria-label={t('library.newCollection', {}, { defaultValue: 'New collection' })}
             className={cm.cn(
-              'material-symbols-outlined text-[18px] text-on-surface-variant hover:text-primary transition-colors',
+              cm.iconGlyphFont,
+              cm.textSize({ px: 18 }),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             add
           </button>
         </div>
         {newFolderOpen ? (
-          <div className={cm.cn('mb-4 space-y-2')}>
+          <div className={cm.cn(cm.sp('mb', 4), cm.spaceBetween(2, 'vertical'))}>
             <input
               type="text"
               value={newFolderName}
@@ -217,7 +232,19 @@ export function Library() {
                 { defaultValue: 'Collection name' },
               )}
               className={cm.cn(
-                'w-full rounded-md border border-outline-variant bg-surface-container px-2 py-1.5 text-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-primary/40',
+                cm.w('full'),
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container'),
+                cm.sp('px', 2),
+                cm.sp('py', 1.5),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 70),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
               )}
             />
             <div className={cm.cn(cm.flex({ gap: 'sm' }))}>
@@ -226,7 +253,14 @@ export function Library() {
                 onClick={() => void handleNewFolder()}
                 disabled={!newFolderName.trim()}
                 className={cm.cn(
-                  'rounded-md bg-primary px-2.5 py-1 text-[11px] font-bold text-on-primary disabled:opacity-50',
+                  cm.cornerRadius('md'),
+                  cm.bgColor('primary'),
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {t('common.create', {}, { defaultValue: 'Create' })}
@@ -238,7 +272,14 @@ export function Library() {
                   setNewFolderName('')
                 }}
                 className={cm.cn(
-                  'rounded-md border border-outline-variant px-2.5 py-1 text-[11px] font-bold text-on-surface-variant',
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -246,7 +287,7 @@ export function Library() {
             </div>
           </div>
         ) : null}
-        <ul className={cm.cn('space-y-1')}>
+        <ul className={cm.cn(cm.spaceBetween(1, 'vertical'))}>
           <li>
             <button
               type="button"
@@ -255,23 +296,36 @@ export function Library() {
                 cm.sp('px', 2.5),
                 cm.sp('py', 2),
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'w-full rounded-lg text-sm font-semibold transition-colors',
+                cm.w('full'),
+                cm.cornerRadius('lg'),
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.transition('colors'),
                 activeFolderId === null
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-on-surface hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                  : cm.cn(
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[18px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
                 inbox
               </span>
-              <span className={cm.cn('flex-1 text-left truncate')}>
+              <span className={cm.cn(cm.flexFactor(1), cm.textAlign('left'), cm.textTruncate)}>
                 {t('library.allDocs', {}, { defaultValue: 'All documents' })}
               </span>
-              <span className={cm.cn('text-[11px] text-on-surface-variant tabular-nums')}>
+              <span
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {totalCount}
               </span>
             </button>
@@ -285,21 +339,36 @@ export function Library() {
                   cm.sp('px', 2.5),
                   cm.sp('py', 2),
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'w-full rounded-lg text-sm font-semibold transition-colors',
+                  cm.w('full'),
+                  cm.cornerRadius('lg'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('semibold'),
+                  cm.transition('colors'),
                   activeFolderId === folder.id
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-on-surface hover:bg-surface-container',
+                    ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                    : cm.cn(
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[18px]')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                   aria-hidden="true"
                 >
                   folder
                 </span>
-                <span className={cm.cn('flex-1 text-left truncate')}>{folder.name}</span>
-                <span className={cm.cn('text-[11px] text-on-surface-variant tabular-nums')}>
+                <span className={cm.cn(cm.flexFactor(1), cm.textAlign('left'), cm.textTruncate)}>
+                  {folder.name}
+                </span>
+                <span
+                  className={cm.cn(
+                    cm.textSize({ px: 11 }),
+                    cm.textColor('on-surface-variant'),
+                    cm.tabularNumbers,
+                  )}
+                >
                   {folderCounts[folder.id] ?? 0}
                 </span>
               </button>
@@ -308,12 +377,33 @@ export function Library() {
         </ul>
       </aside>
 
-      <div className={cm.cn(cm.flex1, 'min-w-0 px-6 py-10 lg:px-10 lg:py-14')}>
-        <div className={cm.cn('mx-auto w-full max-w-[1080px] space-y-10')}>
+      <div
+        className={cm.cn(
+          cm.flex1,
+          cm.minW(0),
+          cm.sp('px', 6),
+          cm.sp('py', 10),
+          cm.when({ from: 'lg' }).sp('px', 10),
+          cm.when({ from: 'lg' }).sp('py', 14),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.sp('mx', 'auto'),
+            cm.w('full'),
+            cm.maxW({ px: 1080 }),
+            cm.spaceBetween(10, 'vertical'),
+          )}
+        >
           <header>
             <p
               className={cm.cn(
-                'text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant mb-2',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.32 }),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 2),
               )}
             >
               {t(
@@ -324,7 +414,11 @@ export function Library() {
             </p>
             <h1
               className={cm.cn(
-                'text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
               style={{
                 fontFamily:
@@ -337,7 +431,14 @@ export function Library() {
                 { defaultValue: 'Welcome back, {{name}}.' },
               )}
             </h1>
-            <p className={cm.cn(cm.sp('mt', 2), 'text-base text-on-surface-variant max-w-xl')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 2),
+                cm.textSize('base'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('xl'),
+              )}
+            >
               {t(
                 'library.subtitle',
                 {},
@@ -372,32 +473,44 @@ export function Library() {
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                 cm.sp('p', 4),
-                'rounded-xl bg-primary/5 border border-primary/10 shadow-sm',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary', 5),
+                cm.borderWidth(),
+                cm.borderColor('primary', undefined, 10),
+                cm.shadow('sm'),
               )}
             >
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.minW(0))}>
                 <span
                   aria-hidden="true"
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.w(10),
                     cm.h(10),
-                    'rounded-lg bg-surface text-primary border border-primary/10 shrink-0',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface'),
+                    cm.textColor('primary'),
+                    cm.borderWidth(),
+                    cm.borderColor('primary', undefined, 10),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[20px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                   >
                     bookmark
                   </span>
                 </span>
-                <div className={cm.cn('min-w-0')}>
+                <div className={cm.cn(cm.minW(0))}>
                   <p
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-primary uppercase tracking-wider mb-0.5',
+                      cm.textColor('primary'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.sp('mb', 0.5),
                     )}
                   >
                     {t('library.continueWriting', {}, { defaultValue: 'Continue Writing' })}
@@ -406,7 +519,8 @@ export function Library() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface truncate',
+                      cm.textColor('on-surface'),
+                      cm.textTruncate,
                     )}
                   >
                     {t(
@@ -426,7 +540,11 @@ export function Library() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'text-primary hover:bg-primary/10 rounded-lg transition-colors shrink-0',
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 10),
+                  cm.cornerRadius('lg'),
+                  cm.transition('colors'),
+                  cm.flexShrink(0),
                 )}
               >
                 {t('library.open', {}, { defaultValue: 'Open' })}
@@ -438,7 +556,8 @@ export function Library() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }),
-                'gap-3 mb-6',
+                cm.gap(3),
+                cm.sp('mb', 6),
               )}
             >
               <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -447,11 +566,13 @@ export function Library() {
                     cm.w(11),
                     cm.h(11),
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'rounded-xl bg-primary/10 text-primary',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[24px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 24 }))}
                     style={{ fontVariationSettings: "'FILL' 1" }}
                     aria-hidden="true"
                   >
@@ -461,14 +582,22 @@ export function Library() {
                 <div>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-[0.32em] text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing({ em: 0.32 }),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('library.activeLabel', {}, { defaultValue: 'Collection' })}
                   </p>
                   <h2
                     className={cm.cn(
-                      'text-2xl md:text-3xl font-bold tracking-tight text-on-surface',
+                      cm.textSize('2xl'),
+                      cm.when({ from: 'md' }).textSize('3xl'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
                     )}
                     style={{
                       fontFamily:
@@ -481,7 +610,15 @@ export function Library() {
                 </div>
                 <span
                   className={cm.cn(
-                    'ml-2 px-2 py-0.5 rounded-full text-[11px] font-black tabular-nums bg-surface-container text-on-surface-variant',
+                    cm.sp('ml', 2),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('black'),
+                    cm.tabularNumbers,
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {visibleDocs.length}
@@ -494,11 +631,18 @@ export function Library() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'rounded-xl text-sm font-semibold border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                    cm.cornerRadius('xl'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                     aria-hidden="true"
                   >
                     show_chart
@@ -514,12 +658,21 @@ export function Library() {
                     cm.sp('px', 5),
                     cm.sp('py', 2.5),
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'rounded-xl text-sm font-bold text-white shadow-md disabled:opacity-60',
-                    'bg-gradient-to-br from-primary to-primary-container hover:opacity-95 transition-opacity',
+                    cm.cornerRadius('xl'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('white'),
+                    cm.shadow('md'),
+                    cm.when({ on: 'disabled' }).opacity(60),
+                    cm.gradientDirection('br'),
+                    cm.gradientFrom('primary'),
+                    cm.gradientTo('primary-container'),
+                    cm.when({ on: 'hover' }).opacity(95),
+                    cm.transition('opacity'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[18px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                     aria-hidden="true"
                   >
                     edit_note
@@ -539,7 +692,12 @@ export function Library() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'md:hidden overflow-x-auto -mx-1 px-1 pb-1 mb-4',
+                cm.hiddenFrom('md'),
+                cm.overflow('auto', 'x'),
+                cm.sp('mx', -1),
+                cm.sp('px', 1),
+                cm.sp('pb', 1),
+                cm.sp('mb', 4),
               )}
               data-testid="library-mobile-collections"
             >
@@ -548,13 +706,32 @@ export function Library() {
                 onClick={() => setActiveFolderId(null)}
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
-                  'shrink-0 px-3 h-9 rounded-full text-[12px] font-bold border transition-colors whitespace-nowrap',
+                  cm.flexShrink(0),
+                  cm.sp('px', 3),
+                  cm.h(9),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 12 }),
+                  cm.fontWeight('bold'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
+                  cm.whiteSpace('nowrap'),
                   activeFolderId === null
-                    ? 'bg-primary/10 border-primary/30 text-primary'
-                    : 'border-outline-variant text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(
+                        cm.bgColor('primary', 10),
+                        cm.borderColor('primary', undefined, 30),
+                        cm.textColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
+                  aria-hidden="true"
+                >
                   inbox
                 </span>
                 {t('library.allDocs', {}, { defaultValue: 'All documents' })}
@@ -566,14 +743,30 @@ export function Library() {
                   onClick={() => setActiveFolderId(folder.id)}
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'xs' }),
-                    'shrink-0 px-3 h-9 rounded-full text-[12px] font-bold border transition-colors whitespace-nowrap',
+                    cm.flexShrink(0),
+                    cm.sp('px', 3),
+                    cm.h(9),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 12 }),
+                    cm.fontWeight('bold'),
+                    cm.borderWidth(),
+                    cm.transition('colors'),
+                    cm.whiteSpace('nowrap'),
                     activeFolderId === folder.id
-                      ? 'bg-primary/10 border-primary/30 text-primary'
-                      : 'border-outline-variant text-on-surface-variant hover:bg-surface-container',
+                      ? cm.cn(
+                          cm.bgColor('primary', 10),
+                          cm.borderColor('primary', undefined, 30),
+                          cm.textColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline-variant'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-[16px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                     aria-hidden="true"
                   >
                     folder
@@ -583,17 +776,31 @@ export function Library() {
               ))}
             </div>
 
-            <div className={cm.cn(cm.flex({ align: 'center', wrap: 'wrap' }), 'gap-2 mb-6')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'center', wrap: 'wrap' }),
+                cm.gap(2),
+                cm.sp('mb', 6),
+              )}
+            >
               {(['all', 'pinned', 'draft', 'published'] as const).map((opt) => (
                 <button
                   key={opt}
                   type="button"
                   onClick={() => setFilter(opt)}
                   className={cm.cn(
-                    'px-3 py-1.5 rounded-full text-[12px] font-bold transition-colors',
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 12 }),
+                    cm.fontWeight('bold'),
+                    cm.transition('colors'),
                     filter === opt
-                      ? 'bg-primary/10 text-primary'
-                      : 'text-on-surface-variant hover:bg-surface-container',
+                      ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   {t(
@@ -618,34 +825,54 @@ export function Library() {
               <div
                 role="alert"
                 className={cm.cn(
-                  'mb-4 rounded-lg border border-error/40 bg-error/5 px-4 py-2 text-sm text-error',
+                  cm.sp('mb', 4),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 40),
+                  cm.bgColor('error', 5),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.textSize('sm'),
+                  cm.textColor('error'),
                 )}
               >
                 {error}
               </div>
             ) : null}
 
-            <div className={cm.cn('space-y-3')}>
+            <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {loading ? (
-                <div className={cm.cn(cm.sp('p', 8), 'text-center text-on-surface-variant')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('p', 8),
+                    cm.textAlign('center'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t('library.loading', {}, { defaultValue: 'Loading your library…' })}
                 </div>
               ) : visibleDocs.length === 0 ? (
                 <div
                   className={cm.cn(
                     cm.sp('p', 8),
-                    'rounded-2xl border border-dashed border-outline-variant text-center',
+                    cm.cornerRadius('2xl'),
+                    cm.borderWidth(),
+                    cm.borderStyle('dashed'),
+                    cm.borderColor('outline-variant'),
+                    cm.textAlign('center'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-[36px] text-on-surface-variant',
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 36 }),
+                      cm.textColor('on-surface-variant'),
                     )}
                     aria-hidden="true"
                   >
                     draw
                   </span>
-                  <p className={cm.cn('mt-2 text-on-surface-variant')}>
+                  <p className={cm.cn(cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
                     {t(
                       'library.empty',
                       {},

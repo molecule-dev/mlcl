@@ -354,7 +354,13 @@ export function Inbox() {
   return (
     <div
       data-mol-id="inbox-page"
-      className={cm.cn(cm.flex({}), 'flex-col md:flex-row bg-background md:h-[calc(100vh-4rem)]')}
+      className={cm.cn(
+        cm.flex({}),
+        cm.flexDirection('col'),
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.bgColor('background'),
+        cm.when({ from: 'md' }).h('[calc(100vh-4rem)]'),
+      )}
     >
       {/* Folder chips — mobile only; the vertical aside takes over ≥md */}
       <div
@@ -363,7 +369,11 @@ export function Inbox() {
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.sp('px', 4),
           cm.sp('py', 3),
-          'md:hidden overflow-x-auto border-b border-outline-variant/50 bg-surface',
+          cm.hiddenFrom('md'),
+          cm.overflow('auto', 'x'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 50),
+          cm.bgColor('surface'),
         )}
       >
         {FOLDERS.map((folder) => {
@@ -380,17 +390,31 @@ export function Inbox() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'whitespace-nowrap rounded-full border transition-colors',
+                cm.whiteSpace('nowrap'),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary/10 text-primary border-primary/40 font-bold'
-                  : 'text-on-surface-variant border-outline-variant/40 font-medium',
+                  ? cm.cn(
+                      cm.bgColor('primary', 10),
+                      cm.textColor('primary'),
+                      cm.borderColor('primary', undefined, 40),
+                      cm.fontWeight('bold'),
+                    )
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.fontWeight('medium'),
+                    ),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {folder.icon}
               </span>
               {t(`inbox.folder.${folder.key}`, {}, { defaultValue: folder.defaultLabel })}
-              {count > 0 && <span className="font-bold tabular-nums">{count}</span>}
+              {count > 0 && (
+                <span className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers)}>{count}</span>
+              )}
             </button>
           )
         })}
@@ -400,19 +424,29 @@ export function Inbox() {
         className={cm.cn(
           cm.sp('p', 4),
           cm.flex({ direction: 'col', gap: 'sm' }),
-          'hidden md:flex w-64 shrink-0 bg-surface border-r border-outline-variant/50',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.w(64),
+          cm.flexShrink(0),
+          cm.bgColor('surface'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant', undefined, 50),
         )}
       >
         <p
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('inbox.foldersHeading', {}, { defaultValue: 'Folders' })}
         </p>
-        <nav className={cm.cn(cm.flex({ direction: 'col' }), 'gap-1')}>
+        <nav className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(1))}>
           {FOLDERS.map((folder) => {
             const active = folder.key === activeFolder
             const count = folderCounts[folder.key]
@@ -427,20 +461,29 @@ export function Inbox() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg transition-colors',
+                  cm.cornerRadius('lg'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary/10 text-primary font-bold'
-                    : 'text-on-surface-variant hover:bg-surface-container-low font-medium',
+                    ? cm.cn(
+                        cm.bgColor('primary', 10),
+                        cm.textColor('primary'),
+                        cm.fontWeight('bold'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                        cm.fontWeight('medium'),
+                      ),
                 )}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-base')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                   style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
                   aria-hidden="true"
                 >
                   {folder.icon}
                 </span>
-                <span className={cm.cn('flex-1 text-left')}>
+                <span className={cm.cn(cm.flexFactor(1), cm.textAlign('left'))}>
                   {t(`inbox.folder.${folder.key}`, {}, { defaultValue: folder.defaultLabel })}
                 </span>
                 {count > 0 && (
@@ -448,10 +491,15 @@ export function Inbox() {
                     className={cm.cn(
                       cm.sp('px', 2),
                       cm.roundedFull,
-                      'text-[10px] font-bold tabular-nums',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.tabularNumbers,
                       active
-                        ? 'bg-primary text-white'
-                        : 'bg-surface-container text-on-surface-variant',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('white'))
+                        : cm.cn(
+                            cm.bgColor('surface-container'),
+                            cm.textColor('on-surface-variant'),
+                          ),
                     )}
                   >
                     {count}
@@ -466,18 +514,32 @@ export function Inbox() {
       <section
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'w-full md:w-96 shrink-0 border-b md:border-b-0 md:border-r border-outline-variant/50 bg-surface',
+          cm.w('full'),
+          cm.when({ from: 'md' }).w(96),
+          cm.flexShrink(0),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.when({ from: 'md' }).borderWidth(0, 'bottom'),
+          cm.when({ from: 'md' }).borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant', undefined, 50),
+          cm.bgColor('surface'),
         )}
       >
         <header
-          className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), 'border-b border-outline-variant/50')}
+          className={cm.cn(
+            cm.sp('px', 5),
+            cm.sp('py', 4),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 50),
+          )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-bold tracking-tight')}>
+          <h2
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t(`inbox.folder.${activeFolder}`, {}, { defaultValue: 'Inbox' })}
           </h2>
           <p
             data-mol-id="inbox-count"
-            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
           >
             {t(
               'inbox.itemCount',
@@ -504,14 +566,26 @@ export function Inbox() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.roundedFull,
-                    'border transition-colors',
+                    cm.borderWidth(),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-primary text-white border-transparent font-bold'
-                      : 'bg-surface-container-low text-on-surface-variant border-outline-variant/40 font-semibold hover:bg-surface-container',
+                      ? cm.cn(
+                          cm.bgColor('primary'),
+                          cm.textColor('white'),
+                          cm.borderColor('transparent'),
+                          cm.fontWeight('bold'),
+                        )
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.fontWeight('semibold'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   {filter.icon && (
-                    <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
                       {filter.icon}
                     </span>
                   )}
@@ -521,7 +595,14 @@ export function Inbox() {
             })}
           </div>
         </header>
-        <div className={cm.cn('flex-1 overflow-y-auto divide-y divide-outline-variant/40')}>
+        <div
+          className={cm.cn(
+            cm.flexFactor(1),
+            cm.overflow('auto', 'y'),
+            cm.divider('y'),
+            cm.dividerColor('outline-variant', 40),
+          )}
+        >
           {loading ? (
             <p
               data-mol-id="inbox-loading"
@@ -529,7 +610,7 @@ export function Inbox() {
                 cm.sp('px', 5),
                 cm.sp('py', 6),
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('inbox.loading', {}, { defaultValue: 'Loading mail…' })}
@@ -538,7 +619,12 @@ export function Inbox() {
             <p
               data-mol-id="inbox-error"
               role="alert"
-              className={cm.cn(cm.sp('px', 5), cm.sp('py', 6), cm.textSize('sm'), 'text-on-error')}
+              className={cm.cn(
+                cm.sp('px', 5),
+                cm.sp('py', 6),
+                cm.textSize('sm'),
+                cm.textColor('on-error'),
+              )}
             >
               {error}
             </p>
@@ -550,7 +636,7 @@ export function Inbox() {
                 cm.sp('py', 12),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -579,11 +665,17 @@ export function Inbox() {
         </div>
       </section>
 
-      <section className={cm.cn('flex-1 min-w-0 overflow-y-auto')}>
+      <section className={cm.cn(cm.flexFactor(1), cm.minW(0), cm.overflow('auto', 'y'))}>
         {selected ? (
           <article
             data-mol-id="inbox-reading-pane"
-            className={cm.cn('p-4 md:p-8', cm.maxW('4xl'), 'mx-auto w-full')}
+            className={cm.cn(
+              cm.sp('p', 4),
+              cm.when({ from: 'md' }).sp('p', 8),
+              cm.maxW('4xl'),
+              cm.sp('mx', 'auto'),
+              cm.w('full'),
+            )}
           >
             <header
               className={cm.cn(
@@ -594,12 +686,23 @@ export function Inbox() {
               <div>
                 <h1
                   data-mol-id="inbox-subject"
-                  className={cm.cn('text-3xl font-extrabold tracking-tight leading-tight')}
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                    cm.lineHeight('tight'),
+                  )}
                   style={{ fontFamily: 'Newsreader, Georgia, serif' }}
                 >
                   {selected.subject}
                 </h1>
-                <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.sp('mt', 2),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'inbox.fromLine',
                     { name: selected.sender_name, email: selected.sender_email },
@@ -619,16 +722,20 @@ export function Inbox() {
             <div
               className={cm.cn(
                 cm.sp('p', 8),
-                'bg-surface-container-lowest rounded-2xl border border-outline-variant/40 leading-relaxed',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.lineHeight('relaxed'),
               )}
               style={{ fontFamily: 'Newsreader, Georgia, serif', lineHeight: 1.75 }}
             >
-              <p className={cm.cn('whitespace-pre-wrap')}>
+              <p className={cm.cn(cm.whiteSpace('pre-wrap'))}>
                 {selected.snippet ||
                   t('inbox.bodyPlaceholder', {}, { defaultValue: '(no body content)' })}
               </p>
             </div>
-            <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap', cm.sp('mt', 6))}>
+            <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'), cm.sp('mt', 6))}>
               <button
                 type="button"
                 data-mol-id="inbox-reply"
@@ -639,14 +746,17 @@ export function Inbox() {
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
                   cm.textSize('sm'),
-                  'rounded-xl text-white transition-all hover:shadow-md',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('white'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).shadow('md'),
                 )}
                 style={{
                   background:
                     'linear-gradient(135deg, var(--color-primary), color-mix(in srgb, var(--color-primary) 70%, #a78bfa))',
                 }}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   reply
                 </span>
                 {activeFolder === 'drafts' || activeFolder === 'scheduled'
@@ -667,10 +777,14 @@ export function Inbox() {
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-xl border border-outline hover:bg-surface-container-low transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   forward
                 </span>
                 {t('inbox.forward', {}, { defaultValue: 'Forward' })}
@@ -686,10 +800,13 @@ export function Inbox() {
                   cm.sp('py', 3),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-xl text-on-surface-variant hover:bg-surface-container-low transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                   {activeFolder === 'archive' ? 'unarchive' : 'archive'}
                 </span>
                 {activeFolder === 'archive'
@@ -705,7 +822,7 @@ export function Inbox() {
               cm.sp('p', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('inbox.selectPrompt', {}, { defaultValue: 'Select an email to read' })}

@@ -312,16 +312,27 @@ export function ScheduleDetail() {
         <Link
           to="/schedules"
           className={cm.cn(
-            'inline-flex items-center gap-1 text-xs font-mono uppercase tracking-widest mb-4 hover:opacity-80',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.textSize('xs'),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 4),
+            cm.when({ on: 'hover' }).opacity(80),
           )}
           style={{ color: BRAND_COLOR }}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('scheduleDetail.back', {}, { defaultValue: 'Back to schedules' })}
         </Link>
-        <p className={cm.cn('font-mono text-sm')} style={{ color: 'var(--color-text-secondary)' }}>
+        <p
+          className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}
+          style={{ color: 'var(--color-text-secondary)' }}
+        >
           {loading
             ? t('scheduleDetail.loading', {}, { defaultValue: 'Loading schedule…' })
             : (error ?? t('scheduleDetail.notFound', {}, { defaultValue: 'Schedule not found.' }))}
@@ -335,27 +346,53 @@ export function ScheduleDetail() {
       <Link
         to="/schedules"
         className={cm.cn(
-          'inline-flex items-center gap-1 text-xs font-mono uppercase tracking-widest mb-4 hover:opacity-80',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.gap(1),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.sp('mb', 4),
+          cm.when({ on: 'hover' }).opacity(80),
         )}
         style={{ color: BRAND_COLOR }}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
           arrow_back
         </span>
         {t('scheduleDetail.back', {}, { defaultValue: 'Back to schedules' })}
       </Link>
 
       <header
-        className={cm.cn('rounded-2xl mb-6 p-6')}
+        className={cm.cn(cm.cornerRadius('2xl'), cm.sp('mb', 6), cm.sp('p', 6))}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
         }}
       >
-        <div className={cm.cn('flex items-center gap-2 flex-wrap mb-2')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.flexWrap('wrap'),
+            cm.sp('mb', 2),
+          )}
+        >
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 2),
+              cm.sp('py', 0.5),
+              cm.cornerRadius('full'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 9 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             style={{
               backgroundColor: 'var(--color-severity-info-light)',
@@ -372,7 +409,17 @@ export function ScheduleDetail() {
           {schedule.open_incidents > 0 ? (
             <span
               className={cm.cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('full'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 9 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
               style={{
                 backgroundColor: 'var(--color-severity-critical-light)',
@@ -388,25 +435,43 @@ export function ScheduleDetail() {
           ) : null}
         </div>
         <h1
-          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           style={{ color: 'var(--color-text)' }}
         >
           {schedule.name}
         </h1>
-        <p className={cm.cn('mt-1 text-sm')} style={{ color: 'var(--color-text-secondary)' }}>
+        <p
+          className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'))}
+          style={{ color: 'var(--color-text-secondary)' }}
+        >
           {schedule.description}
         </p>
         {schedule.current_oncall ? (
-          <div className={cm.cn('mt-4 flex items-center gap-2')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 4),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+            )}
+          >
             <span
-              className={cm.cn('h-2 w-2 rounded-full animate-pulse')}
+              className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'), cm.animation('pulse'))}
               style={{ backgroundColor: 'var(--color-severity-resolved)' }}
               aria-hidden="true"
             />
-            <p className={cm.cn('text-sm font-bold')} style={{ color: 'var(--color-text)' }}>
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
+              style={{ color: 'var(--color-text)' }}
+            >
               {schedule.current_oncall.name}
               <span
-                className={cm.cn('ml-2 font-mono text-xs font-normal')}
+                className={cm.cn(
+                  cm.sp('ml', 2),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('normal'),
+                )}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {t(
@@ -422,7 +487,13 @@ export function ScheduleDetail() {
 
       {error ? (
         <p
-          className={cm.cn(cm.sp('py', 4), cm.sp('px', 4), 'rounded-md text-xs mb-4')}
+          className={cm.cn(
+            cm.sp('py', 4),
+            cm.sp('px', 4),
+            cm.cornerRadius('md'),
+            cm.textSize('xs'),
+            cm.sp('mb', 4),
+          )}
           style={{
             color: 'var(--color-severity-warning)',
             backgroundColor: 'var(--color-severity-warning-light)',
@@ -433,17 +504,24 @@ export function ScheduleDetail() {
         </p>
       ) : null}
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
         {/* Coverage calendar */}
-        <section className={cm.cn('min-w-0 lg:col-span-8')}>
+        <section className={cm.cn(cm.minW(0), cm.when({ from: 'lg' }).columnSpan(8))}>
           <h2
-            className={cm.cn('text-xl font-bold tracking-tight mb-3')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mb', 3),
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {t('scheduleDetail.coverageHeading', {}, { defaultValue: 'Coverage — next 4 weeks' })}
           </h2>
           <div
-            className={cm.cn('rounded-xl p-4')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 4))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
@@ -451,9 +529,16 @@ export function ScheduleDetail() {
           >
             {/* Horizontal scroll on phones: 7 columns stay legible instead of
                 cramming into ~44px cells. */}
-            <div className={cm.cn('-mx-1 px-1 overflow-x-auto pb-1')}>
+            <div
+              className={cm.cn(
+                cm.sp('mx', -1),
+                cm.sp('px', 1),
+                cm.overflow('auto', 'x'),
+                cm.sp('pb', 1),
+              )}
+            >
               <div
-                className={cm.cn('grid gap-1.5 min-w-[560px]')}
+                className={cm.cn(cm.display('grid'), cm.gap(1.5), cm.minW({ px: 560 }))}
                 style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}
                 role="grid"
                 aria-label={t(
@@ -471,7 +556,12 @@ export function ScheduleDetail() {
                       key={day.key}
                       data-mol-id={`coverage-day-${day.key}`}
                       className={cm.cn(
-                        'rounded-md p-1.5 min-h-[3.25rem] flex flex-col justify-between',
+                        cm.cornerRadius('md'),
+                        cm.sp('p', 1.5),
+                        cm.minH({ rem: 3.25 }),
+                        cm.display('flex'),
+                        cm.flexDirection('col'),
+                        cm.justifyContent('between'),
                       )}
                       style={{
                         backgroundColor: color
@@ -483,13 +573,21 @@ export function ScheduleDetail() {
                       }}
                     >
                       <span
-                        className={cm.cn('font-mono text-[10px] font-bold')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                        )}
                         style={{ color: 'var(--color-text-secondary)' }}
                       >
                         {day.date.getUTCDate()}
                       </span>
                       <span
-                        className={cm.cn('font-mono text-[10px] truncate')}
+                        className={cm.cn(
+                          cm.fontFamily('mono'),
+                          cm.textSize({ px: 10 }),
+                          cm.textTruncate,
+                        )}
                         style={{ color: 'var(--color-text)' }}
                         title={day.shift?.member_name ?? ''}
                       >
@@ -502,15 +600,23 @@ export function ScheduleDetail() {
                 })}
               </div>
             </div>
-            <div className={cm.cn('mt-4 flex flex-wrap gap-3')}>
+            <div
+              className={cm.cn(cm.sp('mt', 4), cm.display('flex'), cm.flexWrap('wrap'), cm.gap(3))}
+            >
               {(schedule.member_details ?? []).map((m) => (
                 <span
                   key={m.id}
-                  className={cm.cn('inline-flex items-center gap-1.5 font-mono text-[11px]')}
+                  className={cm.cn(
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                  )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   <span
-                    className={cm.cn('h-2.5 w-2.5 rounded-sm')}
+                    className={cm.cn(cm.h(2.5), cm.w(2.5), cm.cornerRadius('sm'))}
                     style={{
                       backgroundColor: memberColorById.get(m.id) ?? 'var(--color-severity-muted)',
                     }}
@@ -523,9 +629,18 @@ export function ScheduleDetail() {
           </div>
 
           {/* Upcoming shifts list w/ override delete — design: overrides section */}
-          <div className={cm.cn('mt-6 mb-3 flex items-baseline gap-2 flex-wrap')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 6),
+              cm.sp('mb', 3),
+              cm.display('flex'),
+              cm.alignItems('baseline'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
+            )}
+          >
             <h2
-              className={cm.cn('text-xl font-bold tracking-tight')}
+              className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
               style={{ color: 'var(--color-text)' }}
             >
               {t(
@@ -534,7 +649,10 @@ export function ScheduleDetail() {
                 { defaultValue: 'Scheduled Shift Overrides & Holiday Coverage' },
               )}
             </h2>
-            <span className={cm.cn('font-mono text-xs font-bold')} style={{ color: BRAND_COLOR }}>
+            <span
+              className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'), cm.fontWeight('bold'))}
+              style={{ color: BRAND_COLOR }}
+            >
               {t(
                 'scheduleDetail.overrideCounts',
                 { active: activeOverrides, past: pastOverrides },
@@ -542,30 +660,41 @@ export function ScheduleDetail() {
               )}
             </span>
           </div>
-          <ul className={cm.cn('space-y-2')}>
+          <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
             {upcoming.map((s) => (
               <li
                 key={s.id}
                 data-mol-id={`shift-${s.id}`}
-                className={cm.cn('rounded-lg px-4 py-2.5 flex items-center gap-3 flex-wrap')}
+                className={cm.cn(
+                  cm.cornerRadius('lg'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2.5),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.flexWrap('wrap'),
+                )}
                 style={{
                   backgroundColor: 'var(--color-surface)',
                   border: `1px solid ${s.is_override ? 'var(--color-severity-new)' : 'var(--color-border)'}`,
                 }}
               >
                 <span
-                  className={cm.cn('h-2 w-2 rounded-full shrink-0')}
+                  className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'), cm.flexShrink(0))}
                   style={{
                     backgroundColor:
                       memberColorById.get(s.member_id) ?? 'var(--color-severity-muted)',
                   }}
                   aria-hidden="true"
                 />
-                <span className={cm.cn('text-sm font-bold')} style={{ color: 'var(--color-text)' }}>
+                <span
+                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}
+                  style={{ color: 'var(--color-text)' }}
+                >
                   {s.member_name}
                 </span>
                 <span
-                  className={cm.cn('font-mono text-xs')}
+                  className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {fmtDate(s.start_at)} → {fmtDate(s.end_at)}
@@ -574,7 +703,14 @@ export function ScheduleDetail() {
                   <>
                     <span
                       className={cm.cn(
-                        'px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                        cm.sp('px', 2),
+                        cm.sp('py', 0.5),
+                        cm.cornerRadius('full'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 9 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{
                         backgroundColor: 'var(--color-severity-new-light)',
@@ -589,7 +725,17 @@ export function ScheduleDetail() {
                       onClick={() => void removeShift(s.id)}
                       data-mol-id={`shift-delete-${s.id}`}
                       className={cm.cn(
-                        'ml-auto px-3 min-h-[36px] rounded-md font-mono text-[10px] font-bold uppercase tracking-widest border disabled:opacity-50',
+                        cm.sp('ml', 'auto'),
+                        cm.sp('px', 3),
+                        cm.minH({ px: 36 }),
+                        cm.cornerRadius('md'),
+                        cm.fontFamily('mono'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.borderWidth(),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       style={{
                         borderColor: 'var(--color-severity-critical)',
@@ -608,16 +754,29 @@ export function ScheduleDetail() {
         </section>
 
         {/* Rotation editor + override form */}
-        <section className={cm.cn('min-w-0 lg:col-span-4 space-y-4')}>
+        <section
+          className={cm.cn(
+            cm.minW(0),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           <div
-            className={cm.cn('rounded-xl p-5')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <h3
-              className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 3),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t(
@@ -626,12 +785,24 @@ export function ScheduleDetail() {
                 { defaultValue: 'Rotation Order & Tier Roster' },
               )}
             </h3>
-            <ol className={cm.cn('space-y-2')}>
+            <ol className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               {(schedule.member_details ?? []).map((m, i) => (
-                <li key={m.id} className={cm.cn('flex items-center gap-2')}>
+                <li
+                  key={m.id}
+                  className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}
+                >
                   <span
                     className={cm.cn(
-                      'h-6 w-6 flex items-center justify-center rounded-full font-mono text-[11px] font-bold shrink-0',
+                      cm.h(6),
+                      cm.w(6),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('full'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('bold'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       backgroundColor: `color-mix(in srgb, ${memberColorById.get(m.id) ?? 'var(--color-severity-muted)'} 25%, transparent)`,
@@ -641,7 +812,7 @@ export function ScheduleDetail() {
                     {i + 1}
                   </span>
                   <span
-                    className={cm.cn('text-sm flex-1 truncate')}
+                    className={cm.cn(cm.textSize('sm'), cm.flexFactor(1), cm.textTruncate)}
                     style={{ color: 'var(--color-text)' }}
                   >
                     {m.name}
@@ -657,7 +828,14 @@ export function ScheduleDetail() {
                       { defaultValue: 'Move {{name}} up' },
                     )}
                     className={cm.cn(
-                      'flex h-9 w-9 shrink-0 items-center justify-center text-base disabled:opacity-30',
+                      cm.display('flex'),
+                      cm.h(9),
+                      cm.w(9),
+                      cm.flexShrink(0),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textSize('base'),
+                      cm.when({ on: 'disabled' }).opacity(30),
                     )}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
@@ -676,7 +854,14 @@ export function ScheduleDetail() {
                       { defaultValue: 'Move {{name}} down' },
                     )}
                     className={cm.cn(
-                      'flex h-9 w-9 shrink-0 items-center justify-center text-base disabled:opacity-30',
+                      cm.display('flex'),
+                      cm.h(9),
+                      cm.w(9),
+                      cm.flexShrink(0),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textSize('base'),
+                      cm.when({ on: 'disabled' }).opacity(30),
                     )}
                     style={{ color: 'var(--color-text-secondary)' }}
                   >
@@ -690,14 +875,21 @@ export function ScheduleDetail() {
           </div>
 
           <div
-            className={cm.cn('rounded-xl p-5')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <h3
-              className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest mb-3')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('mb', 3),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t(
@@ -706,11 +898,18 @@ export function ScheduleDetail() {
                 { defaultValue: 'Add override (holiday / swap)' },
               )}
             </h3>
-            <div className={cm.cn('space-y-3')}>
+            <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               <div>
                 <label
                   htmlFor="override-member"
-                  className={cm.cn('font-mono text-[10px] uppercase tracking-widest block mb-1')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.display('block'),
+                    cm.sp('mb', 1),
+                  )}
                   style={{ color: 'var(--color-text-tertiary)' }}
                 >
                   {t('scheduleDetail.coveredBy', {}, { defaultValue: 'Covered by' })}
@@ -719,7 +918,14 @@ export function ScheduleDetail() {
                   id="override-member"
                   value={overrideMember}
                   onChange={(e) => setOverrideMember(e.target.value)}
-                  className={cm.cn('w-full px-3 py-2 rounded-md text-sm outline-none')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.textSize('sm'),
+                    cm.outline('none'),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-input-background)',
                     border: '1px solid var(--color-border)',
@@ -737,11 +943,18 @@ export function ScheduleDetail() {
                   ))}
                 </select>
               </div>
-              <div className={cm.cn('grid grid-cols-2 gap-2')}>
+              <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(2))}>
                 <div>
                   <label
                     htmlFor="override-start"
-                    className={cm.cn('font-mono text-[10px] uppercase tracking-widest block mb-1')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.display('block'),
+                      cm.sp('mb', 1),
+                    )}
                     style={{ color: 'var(--color-text-tertiary)' }}
                   >
                     {t('scheduleDetail.from', {}, { defaultValue: 'From' })}
@@ -751,7 +964,14 @@ export function ScheduleDetail() {
                     type="date"
                     value={overrideStart}
                     onChange={(e) => setOverrideStart(e.target.value)}
-                    className={cm.cn('w-full px-3 py-2 rounded-md text-sm outline-none')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.textSize('sm'),
+                      cm.outline('none'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-input-background)',
                       border: '1px solid var(--color-border)',
@@ -763,7 +983,14 @@ export function ScheduleDetail() {
                 <div>
                   <label
                     htmlFor="override-end"
-                    className={cm.cn('font-mono text-[10px] uppercase tracking-widest block mb-1')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.display('block'),
+                      cm.sp('mb', 1),
+                    )}
                     style={{ color: 'var(--color-text-tertiary)' }}
                   >
                     {t('scheduleDetail.to', {}, { defaultValue: 'To' })}
@@ -773,7 +1000,14 @@ export function ScheduleDetail() {
                     type="date"
                     value={overrideEnd}
                     onChange={(e) => setOverrideEnd(e.target.value)}
-                    className={cm.cn('w-full px-3 py-2 rounded-md text-sm outline-none')}
+                    className={cm.cn(
+                      cm.w('full'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.cornerRadius('md'),
+                      cm.textSize('sm'),
+                      cm.outline('none'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-input-background)',
                       border: '1px solid var(--color-border)',
@@ -786,7 +1020,14 @@ export function ScheduleDetail() {
               <div>
                 <label
                   htmlFor="override-note"
-                  className={cm.cn('font-mono text-[10px] uppercase tracking-widest block mb-1')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.display('block'),
+                    cm.sp('mb', 1),
+                  )}
                   style={{ color: 'var(--color-text-tertiary)' }}
                 >
                   {t('scheduleDetail.noteLabel', {}, { defaultValue: 'Note' })}
@@ -796,7 +1037,14 @@ export function ScheduleDetail() {
                   type="text"
                   value={overrideNote}
                   onChange={(e) => setOverrideNote(e.target.value)}
-                  className={cm.cn('w-full px-3 py-2 rounded-md text-sm outline-none')}
+                  className={cm.cn(
+                    cm.w('full'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.textSize('sm'),
+                    cm.outline('none'),
+                  )}
                   style={{
                     backgroundColor: 'var(--color-input-background)',
                     border: '1px solid var(--color-border)',
@@ -816,7 +1064,17 @@ export function ScheduleDetail() {
                 onClick={addOverride}
                 data-mol-id="override-submit"
                 className={cm.cn(
-                  'w-full px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest border disabled:opacity-50',
+                  cm.w('full'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('md'),
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 style={{ borderColor: BRAND_COLOR, color: BRAND_COLOR }}
               >
@@ -829,22 +1087,37 @@ export function ScheduleDetail() {
 
           {/* Escalation & fallback ladder (design: alt_route card) */}
           <div
-            className={cm.cn('rounded-xl p-5')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
             data-mol-id="schedule-fallback-rules"
           >
-            <div className={cm.cn('flex items-center justify-between gap-2 mb-3')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(2),
+                cm.sp('mb', 3),
+              )}
+            >
               <h3
                 className={cm.cn(
-                  'font-mono text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5',
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1.5),
                 )}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-sm')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
                   style={{ color: BRAND_COLOR }}
                   aria-hidden="true"
                 >
@@ -858,7 +1131,14 @@ export function ScheduleDetail() {
               </h3>
               <span
                 className={cm.cn(
-                  'px-2 py-0.5 rounded-full font-mono text-[9px] font-black uppercase tracking-widest',
+                  cm.sp('px', 2),
+                  cm.sp('py', 0.5),
+                  cm.cornerRadius('full'),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 9 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 style={{
                   backgroundColor: 'var(--color-severity-resolved-light)',
@@ -868,12 +1148,24 @@ export function ScheduleDetail() {
                 {t('scheduleDetail.fallbackSynced', {}, { defaultValue: 'Synchronized' })}
               </span>
             </div>
-            <ol className={cm.cn('space-y-3')}>
+            <ol className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               {FALLBACK_RULES.map((rule) => (
-                <li key={rule.key} className={cm.cn('flex items-start gap-2.5')}>
+                <li
+                  key={rule.key}
+                  className={cm.cn(cm.display('flex'), cm.alignItems('start'), cm.gap(2.5))}
+                >
                   <span
                     className={cm.cn(
-                      'h-6 w-9 flex items-center justify-center rounded font-mono text-[10px] font-bold shrink-0',
+                      cm.h(6),
+                      cm.w(9),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('default'),
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       backgroundColor: 'var(--color-background-tertiary)',
@@ -882,9 +1174,13 @@ export function ScheduleDetail() {
                   >
                     {rule.after}
                   </span>
-                  <span className={cm.cn('min-w-0')}>
+                  <span className={cm.cn(cm.minW(0))}>
                     <span
-                      className={cm.cn('text-xs font-bold block')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontWeight('bold'),
+                        cm.display('block'),
+                      )}
                       style={{ color: 'var(--color-text)' }}
                     >
                       {t(
@@ -894,7 +1190,7 @@ export function ScheduleDetail() {
                       )}
                     </span>
                     <span
-                      className={cm.cn('text-[11px] block')}
+                      className={cm.cn(cm.textSize({ px: 11 }), cm.display('block'))}
                       style={{ color: 'var(--color-text-secondary)' }}
                     >
                       {t(
@@ -908,7 +1204,13 @@ export function ScheduleDetail() {
               ))}
             </ol>
             <p
-              className={cm.cn('font-mono text-[10px] mt-3 pt-3 border-t')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.sp('mt', 3),
+                cm.sp('pt', 3),
+                cm.borderWidth(undefined, 'top'),
+              )}
               style={{
                 color: 'var(--color-severity-resolved)',
                 borderColor: 'var(--color-border)',

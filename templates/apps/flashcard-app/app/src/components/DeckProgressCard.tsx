@@ -52,7 +52,13 @@ export function DeckProgressCard({
       className={cm.cn(
         cm.sp('p', 6),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm hover:shadow-md transition-shadow',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
       )}
       style={{ ['--mol-accent' as string]: accent }}
       data-mol-id={`deck-${id}`}
@@ -63,11 +69,11 @@ export function DeckProgressCard({
           cm.sp('mb', 4),
         )}
       >
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 2))}>
             <span
               aria-hidden="true"
-              className={cm.cn('h-2 w-2 rounded-full shrink-0')}
+              className={cm.cn(cm.h(2), cm.w(2), cm.cornerRadius('full'), cm.flexShrink(0))}
               style={{ backgroundColor: accent }}
             />
             <span className={cm.accentCardLabel({ tone: 'custom' })}>
@@ -77,7 +83,10 @@ export function DeckProgressCard({
           <h3
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-lg leading-tight font-extrabold truncate',
+              cm.textSize('lg'),
+              cm.lineHeight('tight'),
+              cm.fontWeight('extrabold'),
+              cm.textTruncate,
             )}
           >
             {name}
@@ -86,7 +95,8 @@ export function DeckProgressCard({
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'text-on-surface-variant line-clamp-1',
+              cm.textColor('on-surface-variant'),
+              cm.lineClamp(1),
             )}
           >
             {description}
@@ -98,10 +108,22 @@ export function DeckProgressCard({
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('bold'),
-            'rounded-xl text-xs whitespace-nowrap shrink-0 transition-colors',
+            cm.cornerRadius('xl'),
+            cm.textSize('xs'),
+            cm.whiteSpace('nowrap'),
+            cm.flexShrink(0),
+            cm.transition('colors'),
             hasDue
-              ? 'bg-primary text-on-primary hover:bg-primary-fixed-dim'
-              : 'bg-surface-container-low text-on-surface hover:bg-surface-container',
+              ? cm.cn(
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-fixed-dim'),
+                )
+              : cm.cn(
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                ),
           )}
           data-mol-id={`deck-cta-${id}`}
         >
@@ -115,7 +137,13 @@ export function DeckProgressCard({
         </Link>
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 3), 'flex-wrap')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'sm' }),
+          cm.sp('mb', 3),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <Pill
           labelKey="deckProgressCard.due"
           labelDefault="Due"
@@ -129,7 +157,13 @@ export function DeckProgressCard({
           value={`${Math.round(retentionRate * 100)}%`}
           tone="success"
         />
-        <span className={cm.cn('ml-auto text-xs text-on-surface-variant')}>
+        <span
+          className={cm.cn(
+            cm.sp('ml', 'auto'),
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'deckProgressCard.cardCount',
             { count: cardCount },
@@ -140,12 +174,23 @@ export function DeckProgressCard({
 
       <div
         className={cm.cn(
-          'relative flex h-2 w-full overflow-hidden rounded-full bg-surface-container-highest',
+          cm.position('relative'),
+          cm.display('flex'),
+          cm.h(2),
+          cm.w('full'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface-container-highest'),
         )}
       >
         {masteredPct > 0 && (
           <div
-            className={cm.cn('h-full bg-success transition-all duration-500')}
+            className={cm.cn(
+              cm.h('full'),
+              cm.bgColor('success'),
+              cm.transition('all'),
+              cm.duration(500),
+            )}
             style={{ width: `${masteredPct}%` }}
             title={t(
               'deckProgressCard.masteredTooltip',
@@ -156,13 +201,23 @@ export function DeckProgressCard({
         )}
         {duePct > 0 && (
           <div
-            className={cm.cn('h-full bg-warning transition-all duration-500')}
+            className={cm.cn(
+              cm.h('full'),
+              cm.bgColor('warning'),
+              cm.transition('all'),
+              cm.duration(500),
+            )}
             style={{ width: `${duePct}%` }}
           />
         )}
         {newPct > 0 && (
           <div
-            className={cm.cn('h-full bg-info transition-all duration-500')}
+            className={cm.cn(
+              cm.h('full'),
+              cm.bgColor('info'),
+              cm.transition('all'),
+              cm.duration(500),
+            )}
             style={{ width: `${newPct}%` }}
           />
         )}
@@ -185,19 +240,35 @@ function Pill({
   const cm = getClassMap()
   const { t } = useTranslation()
   const toneClass: Record<typeof tone, string> = {
-    warning: 'bg-warning-container/50 text-on-warning-container',
-    info: 'bg-info-container/50 text-on-info-container',
-    success: 'bg-success-container/50 text-on-success-container',
-    muted: 'bg-surface-container text-on-surface-variant',
+    warning: cm.cn(cm.bgColor('warning-container', 50), cm.textColor('on-warning-container')),
+    info: cm.cn(cm.bgColor('info-container', 50), cm.textColor('on-info-container')),
+    success: cm.cn(cm.bgColor('success-container', 50), cm.textColor('on-success-container')),
+    muted: cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
   }
   return (
     <span
       className={cm.cn(
-        'inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold tracking-wide',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        cm.cornerRadius('full'),
+        cm.sp('px', 3),
+        cm.sp('py', 1),
+        cm.textSize({ px: 11 }),
+        cm.fontWeight('bold'),
+        cm.letterSpacing('wide'),
         toneClass[tone],
       )}
     >
-      <span className="text-[9px] font-black uppercase tracking-[0.2em] opacity-80">
+      <span
+        className={cm.cn(
+          cm.textSize({ px: 9 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.2 }),
+          cm.opacity(80),
+        )}
+      >
         {t(labelKey, {}, { defaultValue: labelDefault })}
       </span>
       <span>{value}</span>

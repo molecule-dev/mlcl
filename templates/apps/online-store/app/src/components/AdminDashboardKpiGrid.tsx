@@ -51,22 +51,42 @@ export default function AdminDashboardKpiGrid() {
       className={cm.cn(
         cm.grid({ gap: 'lg' }),
         cm.sp('mb', 8),
-        'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
       )}
       data-mol-id="kpi-grid"
     >
       {/* Card 1: Total Revenue */}
       <div
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm border border-border')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+        )}
         data-mol-id="kpi-revenue"
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-          <div className={cm.cn(cm.sp('p', 2), 'bg-success-light text-success rounded-lg')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 2),
+              cm.bgColor('success-light'),
+              cm.textColor('success'),
+              cm.cornerRadius('lg'),
+            )}
+          >
             <span className={cm.cn('material-symbols-outlined')}>payments</span>
           </div>
         </div>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           {t('adminDashboard.totalRevenue', {}, { defaultValue: 'Total Revenue' })}
         </p>
@@ -74,7 +94,8 @@ export default function AdminDashboardKpiGrid() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'text-foreground tabular-nums',
+            cm.textColor('foreground'),
+            cm.tabularNumbers,
           )}
           data-mol-id="kpi-revenue-value"
         >
@@ -83,16 +104,34 @@ export default function AdminDashboardKpiGrid() {
       </div>
       {/* Card 2: Orders */}
       <div
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm border border-border')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+        )}
         data-mol-id="kpi-orders"
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-          <div className={cm.cn(cm.sp('p', 2), 'bg-blue-50 text-blue-600 rounded-lg')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 2),
+              cm.bgColor('blue-50'),
+              cm.textColor('blue-600'),
+              cm.cornerRadius('lg'),
+            )}
+          >
             <span className={cm.cn('material-symbols-outlined')}>shopping_bag</span>
           </div>
         </div>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           {t('adminDashboard.orders', {}, { defaultValue: 'Orders' })}
         </p>
@@ -100,7 +139,8 @@ export default function AdminDashboardKpiGrid() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'text-foreground tabular-nums',
+            cm.textColor('foreground'),
+            cm.tabularNumbers,
           )}
           data-mol-id="kpi-orders-value"
         >
@@ -109,16 +149,34 @@ export default function AdminDashboardKpiGrid() {
       </div>
       {/* Card 3: Avg Order Value */}
       <div
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm border border-border')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+        )}
         data-mol-id="kpi-aov"
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-          <div className={cm.cn(cm.sp('p', 2), 'bg-warning-light text-warning rounded-lg')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 2),
+              cm.bgColor('warning-light'),
+              cm.textColor('warning'),
+              cm.cornerRadius('lg'),
+            )}
+          >
             <span className={cm.cn('material-symbols-outlined')}>trending_up</span>
           </div>
         </div>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           {t('adminDashboard.avgOrderValue', {}, { defaultValue: 'Avg. Order Value' })}
         </p>
@@ -126,7 +184,8 @@ export default function AdminDashboardKpiGrid() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'text-foreground tabular-nums',
+            cm.textColor('foreground'),
+            cm.tabularNumbers,
           )}
           data-mol-id="kpi-aov-value"
         >
@@ -135,16 +194,34 @@ export default function AdminDashboardKpiGrid() {
       </div>
       {/* Card 4: New Customers */}
       <div
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm border border-border')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+        )}
         data-mol-id="kpi-customers"
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-          <div className={cm.cn(cm.sp('p', 2), 'bg-purple-50 text-purple-600 rounded-lg')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 2),
+              cm.bgColor('purple-50'),
+              cm.textColor('purple-600'),
+              cm.cornerRadius('lg'),
+            )}
+          >
             <span className={cm.cn('material-symbols-outlined')}>group</span>
           </div>
         </div>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           {t('adminDashboard.newCustomers', {}, { defaultValue: 'New Customers' })}
         </p>
@@ -153,7 +230,7 @@ export default function AdminDashboardKpiGrid() {
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
             cm.sp('mt', 1),
-            'tabular-nums',
+            cm.tabularNumbers,
           )}
           data-mol-id="kpi-customers-value"
         >

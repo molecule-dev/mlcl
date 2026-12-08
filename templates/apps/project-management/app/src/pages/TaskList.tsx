@@ -154,7 +154,7 @@ export default function TaskList({ projectId: projectIdProp }: TaskListPageProps
               cm.sp('p', 12),
             )}
           >
-            <p className={cm.cn('text-error')}>{error}</p>
+            <p className={cm.cn(cm.textColor('error'))}>{error}</p>
             <button onClick={loadTasks} className={cm.button({ variant: 'solid' })}>
               {t('common.retry', {}, { defaultValue: 'Retry' })}
             </button>
@@ -180,7 +180,7 @@ export default function TaskList({ projectId: projectIdProp }: TaskListPageProps
           sortOrder={sortOrder}
           setSortOrder={setSortOrder}
         />
-        <div className={cm.cn(cm.sp('px', 8), cm.mxAuto, 'max-w-7xl', 'pb-20')}>
+        <div className={cm.cn(cm.sp('px', 8), cm.mxAuto, cm.maxW('7xl'), cm.sp('pb', 20))}>
           <div className={cm.stack(12)}>
             <TaskListHeader dateString={dateString} remainingTasks={remainingTasks} />
             <TodoTaskSection tasks={todoTasks} />
@@ -208,7 +208,11 @@ function TaskListNavFooter() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('py', 2),
-          'pl-4.5 text-on-surface-variant dark:text-outline-variant hover:text-primary transition-colors',
+          cm.sp('pl', 4.5),
+          cm.textColor('on-surface-variant'),
+          cm.when({ dark: true }).textColor('outline-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
         data-mol-id="nav-help"
         to="/help"
@@ -223,7 +227,11 @@ function TaskListNavFooter() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('py', 2),
-          'pl-4.5 text-on-surface-variant dark:text-outline-variant hover:text-primary transition-colors',
+          cm.sp('pl', 4.5),
+          cm.textColor('on-surface-variant'),
+          cm.when({ dark: true }).textColor('outline-variant'),
+          cm.when({ on: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
         data-mol-id="nav-privacy"
         onClick={openPrivacy}

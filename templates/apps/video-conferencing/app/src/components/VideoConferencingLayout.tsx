@@ -49,10 +49,19 @@ function navLinkClass(cm: ReturnType<typeof getClassMap>, isActive: boolean): st
     cm.sp('py', 2),
     cm.textSize('sm'),
     cm.fontWeight('medium'),
-    'rounded-lg transition-colors',
+    cm.cornerRadius('lg'),
+    cm.transition('colors'),
     isActive
-      ? 'bg-primary-container/30 text-primary font-semibold'
-      : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+      ? cm.cn(
+          cm.bgColor('primary-container', 30),
+          cm.textColor('primary'),
+          cm.fontWeight('semibold'),
+        )
+      : cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+        ),
   )
 }
 
@@ -80,7 +89,19 @@ export function VideoConferencingLayout() {
         cm.sp('px', 4),
         cm.fontWeight('semibold'),
         cm.textSize('sm'),
-        'w-full py-2.5 rounded-lg text-on-primary bg-gradient-to-r from-primary to-secondary shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/40 transition-all active:scale-95',
+        cm.w('full'),
+        cm.sp('py', 2.5),
+        cm.cornerRadius('lg'),
+        cm.textColor('on-primary'),
+        cm.gradientDirection('r'),
+        cm.gradientFrom('primary'),
+        cm.gradientTo('secondary'),
+        cm.shadow('md'),
+        cm.shadowColor('primary', 25),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.when({ on: 'hover' }).shadowColor('primary', 40),
+        cm.transition('all'),
+        cm.when({ on: 'active' }).scale(95),
       )}
     >
       <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')}>add</span>
@@ -165,7 +186,7 @@ export function VideoConferencingLayout() {
       <ResponsiveAppShell.Drawer
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         footer={footerNav}
       >
         <div className={cm.cn(cm.sp('p', 4), cm.sp('pb', 0))}>{newMeetingButton}</div>
@@ -182,22 +203,39 @@ export function VideoConferencingLayout() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between' }),
             cm.sp('px', 8),
-            'sticky top-0 z-30 hidden h-14 shrink-0 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/40 md:flex',
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(30),
+            cm.display('hidden'),
+            cm.h(14),
+            cm.flexShrink(0),
+            cm.bgColor('surface', 80),
+            cm.backdropBlur('xl'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.when({ from: 'md' }).display('flex'),
           )}
         >
           <div className={cm.flex({ align: 'center', gap: 4 })}>
             <h2
-              className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
             >
               {pageTitle}
             </h2>
           </div>
           <div className={cm.flex({ align: 'center', gap: 4 })}>
-            <div className={cm.cn(cm.flex({ align: 'center' }), 'relative')}>
+            <div className={cm.cn(cm.flex({ align: 'center' }), cm.position('relative'))}>
               <span
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'material-symbols-outlined absolute left-3 text-on-surface-variant/60',
+                  cm.iconGlyphFont,
+                  cm.position('absolute'),
+                  cm.offset('left', 3),
+                  cm.textColor('on-surface-variant', 60),
                 )}
                 aria-hidden="true"
               >
@@ -221,7 +259,17 @@ export function VideoConferencingLayout() {
                   cm.sp('pl', 10),
                   cm.sp('pr', 4),
                   cm.textSize('sm'),
-                  'w-72 py-1.5 bg-surface-container-low border-none rounded-lg text-on-surface placeholder:text-on-surface-variant/60 focus:ring-2 focus:ring-primary/30 focus:outline-none transition-all',
+                  cm.w(72),
+                  cm.sp('py', 1.5),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderStyle('none'),
+                  cm.cornerRadius('lg'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('all'),
                 )}
               />
             </div>
@@ -230,20 +278,36 @@ export function VideoConferencingLayout() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
-                'border-l border-outline-variant/40 pl-3',
+                cm.borderWidth(undefined, 'left'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.sp('pl', 3),
               )}
             >
-              <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+              <div
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                )}
+              >
                 <ThemeToggle />
               </div>
-              <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+              <div
+                className={cm.cn(
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.transition('colors'),
+                )}
+              >
                 <UserMenu />
               </div>
             </div>
           </div>
         </header>
-        <div className={cm.cn('w-full p-4 md:p-8')}>
-          <div className={cm.cn(cm.mxAuto, cm.maxW('2xl'), 'w-full max-w-[1400px]')}>
+        <div className={cm.cn(cm.w('full'), cm.sp('p', 4), cm.when({ from: 'md' }).sp('p', 8))}>
+          <div className={cm.cn(cm.mxAuto, cm.maxW('2xl'), cm.w('full'), cm.maxW({ px: 1400 }))}>
             <Outlet />
           </div>
         </div>

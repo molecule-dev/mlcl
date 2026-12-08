@@ -86,9 +86,28 @@ function diffLines(prev: string, next: string): DiffLine[] {
 }
 
 const DIFF_TONE: Record<DiffLine['kind'], string> = {
-  context: 'border-l-transparent text-on-surface-variant',
-  added: 'border-l-success bg-success/10 text-on-surface',
-  removed: 'border-l-error bg-error/10 text-on-surface line-through opacity-80',
+  get context() {
+    return getClassMap().cn(
+      getClassMap().borderColor('transparent', 'left'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get added() {
+    return getClassMap().cn(
+      getClassMap().borderColor('success', 'left'),
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('on-surface'),
+    )
+  },
+  get removed() {
+    return getClassMap().cn(
+      getClassMap().borderColor('error', 'left'),
+      getClassMap().bgColor('error', 10),
+      getClassMap().textColor('on-surface'),
+      getClassMap().textDecoration('line-through'),
+      getClassMap().opacity(80),
+    )
+  },
 }
 
 export function VersionHistory() {
@@ -176,14 +195,25 @@ export function VersionHistory() {
       <div className={cm.stack(2)}>
         <Link
           to={slug ? `/page/${slug}` : '/home'}
-          className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           ← {t('versionHistory.backLink', {}, { defaultValue: 'Back to page' })}
         </Link>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('versionHistory.heading', {}, { defaultValue: 'Version history' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {versions === null
             ? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })
             : t(
@@ -199,7 +229,9 @@ export function VersionHistory() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-md bg-error/10 text-on-surface',
+            cm.cornerRadius('md'),
+            cm.bgColor('error', 10),
+            cm.textColor('on-surface'),
           )}
           role="alert"
         >
@@ -213,11 +245,20 @@ export function VersionHistory() {
             cm.sp('p', 12),
             cm.stack(2),
             cm.textCenter,
-            'rounded-xl border border-outline-variant/40 bg-surface-container-lowest',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
           )}
           data-testid="versions-empty"
         >
-          <p className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('versionHistory.empty.title', {}, { defaultValue: 'No versions yet.' })}
           </p>
         </div>
@@ -225,12 +266,23 @@ export function VersionHistory() {
 
       {versions && versions.length > 0 ? (
         <div
-          className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'lg:flex-row lg:items-start')}
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'md' }),
+            cm.when({ from: 'lg' }).flexDirection('row'),
+            cm.when({ from: 'lg' }).alignItems('start'),
+          )}
         >
           <ol
             className={cm.cn(
               cm.stack(0),
-              'w-full lg:w-80 shrink-0 rounded-xl border border-outline-variant/40 bg-surface-container-lowest overflow-hidden',
+              cm.w('full'),
+              cm.when({ from: 'lg' }).w(80),
+              cm.flexShrink(0),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
+              cm.overflow('hidden'),
             )}
             data-testid="versions-list"
           >
@@ -248,20 +300,35 @@ export function VersionHistory() {
                     className={cm.cn(
                       cm.flex({ align: 'start', gap: 'sm' }),
                       cm.sp('p', 4),
-                      'w-full text-left transition-colors',
+                      cm.w('full'),
+                      cm.textAlign('left'),
+                      cm.transition('colors'),
                       isActive
-                        ? 'bg-primary/10 border-l-[3px] border-primary'
-                        : 'hover:bg-surface-container-high border-l-[3px] border-transparent',
-                      i !== versions.length - 1 ? 'border-b border-outline-variant/30' : '',
+                        ? cm.cn(
+                            cm.bgColor('primary', 10),
+                            cm.borderWidth({ px: 3 }, 'left'),
+                            cm.borderColor('primary'),
+                          )
+                        : cm.cn(
+                            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                            cm.borderWidth({ px: 3 }, 'left'),
+                            cm.borderColor('transparent'),
+                          ),
+                      i !== versions.length - 1
+                        ? cm.cn(
+                            cm.borderWidth(undefined, 'bottom'),
+                            cm.borderColor('outline-variant', undefined, 30),
+                          )
+                        : '',
                     )}
                   >
-                    <div className={cm.cn(cm.stack(1), 'min-w-0 flex-1')}>
+                    <div className={cm.cn(cm.stack(1), cm.minW(0), cm.flexFactor(1))}>
                       <div className={cm.flex({ align: 'center', justify: 'between', gap: 'xs' })}>
                         <span
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('semibold'),
-                            'text-on-surface',
+                            cm.textColor('on-surface'),
                           )}
                         >
                           {t(
@@ -270,7 +337,9 @@ export function VersionHistory() {
                             { defaultValue: 'v{{v}}' },
                           )}
                         </span>
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {formatRelative(v.created_at)}
                         </span>
                       </div>
@@ -278,7 +347,9 @@ export function VersionHistory() {
                         <p
                           className={cm.cn(
                             cm.textSize('sm'),
-                            'text-on-surface-variant line-clamp-2 leading-snug',
+                            cm.textColor('on-surface-variant'),
+                            cm.lineClamp(2),
+                            cm.lineHeight('snug'),
                           )}
                         >
                           {v.change_summary}
@@ -295,7 +366,12 @@ export function VersionHistory() {
             className={cm.cn(
               cm.stack(4),
               cm.sp('p', 6),
-              'flex-1 min-w-0 rounded-xl border border-outline-variant/40 bg-surface-container-lowest',
+              cm.flexFactor(1),
+              cm.minW(0),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface-container-lowest'),
             )}
             data-testid="version-diff"
           >
@@ -304,14 +380,16 @@ export function VersionHistory() {
                 <div
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                    'flex-wrap',
+                    cm.flexWrap('wrap'),
                   )}
                 >
                   <div className={cm.flex({ align: 'center', gap: 'sm' })}>
                     <h2
                       className={cm.cn(
                         cm.textSize('xl'),
-                        'font-extrabold tracking-tight text-on-surface',
+                        cm.fontWeight('extrabold'),
+                        cm.letterSpacing('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {prior
@@ -351,7 +429,14 @@ export function VersionHistory() {
                       cm.sp('px', 4),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'h-9 rounded-md border border-outline-variant text-on-surface hover:bg-surface-container-high disabled:opacity-50 transition-colors',
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      cm.transition('colors'),
                     )}
                   >
                     {restoring
@@ -359,7 +444,7 @@ export function VersionHistory() {
                       : t('versionHistory.restore', {}, { defaultValue: 'Restore this version' })}
                   </button>
                 </div>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'versionHistory.attribution',
                     { when: formatRelative(active.created_at) },
@@ -374,12 +459,17 @@ export function VersionHistory() {
                         cm.sp('px', 4),
                         cm.sp('py', 2),
                         cm.textSize('sm'),
-                        'border-l-[3px]',
+                        cm.borderWidth({ px: 3 }, 'left'),
                         DIFF_TONE[line.kind],
                       )}
                     >
                       <span
-                        className={cm.cn('select-none mr-3 text-on-surface-variant/60 text-[10px]')}
+                        className={cm.cn(
+                          cm.userSelect('none'),
+                          cm.sp('mr', 3),
+                          cm.textColor('on-surface-variant', 60),
+                          cm.textSize({ px: 10 }),
+                        )}
                       >
                         {line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' '}
                       </span>

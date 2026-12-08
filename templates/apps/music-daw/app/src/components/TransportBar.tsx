@@ -72,7 +72,17 @@ export function TransportBar() {
     <div
       className={cm.cn(
         cm.flex({ align: 'center' }),
-        'gap-2 sm:gap-4 px-3 sm:px-6 fixed bottom-0 left-0 right-0 z-40 border-t border-outline-variant',
+        cm.gap(2),
+        cm.when({ from: 'sm' }).gap(4),
+        cm.sp('px', 3),
+        cm.when({ from: 'sm' }).sp('px', 6),
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', 0),
+        cm.offset('right', 0),
+        cm.zIndex(40),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant'),
       )}
       style={{ backgroundColor: 'var(--color-background-secondary)', height: '72px' }}
       role="region"
@@ -87,7 +97,12 @@ export function TransportBar() {
             cm.h(10),
             cm.w(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'hidden sm:flex rounded-full text-on-surface-variant hover:text-on-surface transition-colors',
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('flex'),
+            cm.cornerRadius('full'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -115,7 +130,12 @@ export function TransportBar() {
             cm.h(11),
             cm.w(11),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full text-white shadow-lg transition-transform hover:scale-105 active:scale-95',
+            cm.cornerRadius('full'),
+            cm.textColor('white'),
+            cm.shadow('lg'),
+            cm.transition('transform'),
+            cm.when({ on: 'hover' }).scale(105),
+            cm.when({ on: 'active' }).scale(95),
           )}
           style={{
             background: isPlaying
@@ -126,7 +146,7 @@ export function TransportBar() {
               : '0 8px 24px rgba(139, 92, 246, 0.4)',
           }}
         >
-          <span className={cm.cn('material-symbols-outlined text-2xl')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
             {isPlaying ? 'pause' : 'play_arrow'}
           </span>
         </button>
@@ -147,7 +167,8 @@ export function TransportBar() {
             cm.h(10),
             cm.w(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full transition-colors',
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
           )}
           style={{
             color: isRecording ? '#ef4444' : 'var(--color-foreground-secondary)',
@@ -170,7 +191,12 @@ export function TransportBar() {
             cm.h(10),
             cm.w(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'hidden sm:flex rounded-full text-on-surface-variant hover:text-on-surface transition-colors',
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('flex'),
+            cm.cornerRadius('full'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
         >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
@@ -179,18 +205,35 @@ export function TransportBar() {
         </button>
       </div>
 
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 sm:gap-6 flex-1 min-w-0')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center' }),
+          cm.gap(2),
+          cm.when({ from: 'sm' }).gap(6),
+          cm.flexFactor(1),
+          cm.minW(0),
+        )}
+      >
         <div className={cm.flex({ direction: 'col' })}>
           <span
             className={cm.cn(
-              'text-[9px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 9 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('transportBar.timecodeLabel', {}, { defaultValue: 'Time' })}
           </span>
           <span
             className={cm.cn(
-              'text-sm sm:text-base font-mono tabular-nums font-semibold text-on-surface',
+              cm.textSize('sm'),
+              cm.when({ from: 'sm' }).textSize('base'),
+              cm.fontFamily('mono'),
+              cm.tabularNumbers,
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
             )}
             style={{ letterSpacing: '0.04em' }}
           >
@@ -201,7 +244,11 @@ export function TransportBar() {
           <label
             htmlFor="transport-bpm"
             className={cm.cn(
-              'text-[9px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 9 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('transportBar.bpmLabel', {}, { defaultValue: 'BPM' })}
@@ -214,19 +261,51 @@ export function TransportBar() {
             value={bpm}
             onChange={(e) => setBpm(Number(e.target.value))}
             className={cm.cn(
-              'text-sm sm:text-base font-mono tabular-nums font-semibold text-on-surface bg-transparent border-0 outline-none focus:bg-surface-container rounded px-1 -ml-1 w-12 sm:w-14',
+              cm.textSize('sm'),
+              cm.when({ from: 'sm' }).textSize('base'),
+              cm.fontFamily('mono'),
+              cm.tabularNumbers,
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).bgColor('surface-container'),
+              cm.cornerRadius('default'),
+              cm.sp('px', 1),
+              cm.sp('ml', -1),
+              cm.w(12),
+              cm.when({ from: 'sm' }).w(14),
             )}
           />
         </div>
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'hidden sm:flex')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col' }),
+            cm.display('hidden'),
+            cm.when({ from: 'sm' }).display('flex'),
+          )}
+        >
           <span
             className={cm.cn(
-              'text-[9px] font-black uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 9 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('transportBar.signatureLabel', {}, { defaultValue: 'Sig' })}
           </span>
-          <span className={cm.cn('text-base font-mono tabular-nums font-semibold text-on-surface')}>
+          <span
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontFamily('mono'),
+              cm.tabularNumbers,
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             4 / 4
           </span>
         </div>
@@ -242,7 +321,8 @@ export function TransportBar() {
             cm.h(10),
             cm.w(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full transition-colors',
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
           )}
           style={{
             color: isLooping ? 'var(--daw-secondary)' : 'var(--color-foreground-secondary)',
@@ -261,7 +341,8 @@ export function TransportBar() {
             cm.h(10),
             cm.w(10),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full transition-colors',
+            cm.cornerRadius('full'),
+            cm.transition('colors'),
           )}
           style={{
             color: metronomeOn ? 'var(--mol-color-info)' : 'var(--color-foreground-secondary)',

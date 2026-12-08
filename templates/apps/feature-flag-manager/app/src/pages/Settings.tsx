@@ -152,12 +152,26 @@ export function Settings() {
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))} data-mol-id="page-settings">
       <header>
         <p
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-text-link)' }}
         >
           {t('settings.kicker', {}, { defaultValue: '// /settings' })}
         </p>
-        <h1 className={cm.cn('mt-1 text-3xl font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('settings.heading', {}, { defaultValue: 'Workspace settings' })}
         </h1>
       </header>
@@ -167,7 +181,7 @@ export function Settings() {
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn('text-sm')} style={{ color: 'var(--color-error-chip-text)' }}>
+        <p className={cm.cn(cm.textSize('sm'))} style={{ color: 'var(--color-error-chip-text)' }}>
           {t(
             'settings.error',
             { message: error },
@@ -175,16 +189,22 @@ export function Settings() {
           )}
         </p>
       ) : (
-        <div className={cm.cn('grid gap-6 lg:grid-cols-[220px_1fr]')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gap(6),
+            cm.when({ from: 'lg' }).gridTemplate([{ px: 220 }, { fr: 1 }]),
+          )}
+        >
           <nav
-            className={cm.cn('rounded-xl p-2 self-start')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 2), cm.alignSelf('start'))}
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid rgba(30, 41, 59, 0.7)',
             }}
             aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
           >
-            <ul className={cm.cn('space-y-0.5')}>
+            <ul className={cm.cn(cm.spaceBetween(0.5, 'vertical'))}>
               {SETTINGS_NAV.map((item) => {
                 const active = section === item.key
                 return (
@@ -193,7 +213,19 @@ export function Settings() {
                       type="button"
                       onClick={() => setSection(item.key)}
                       className={cm.cn(
-                        'flex w-full items-center gap-2.5 rounded-md px-3 py-2 font-mono text-xs uppercase tracking-widest transition-colors text-left',
+                        cm.display('flex'),
+                        cm.w('full'),
+                        cm.alignItems('center'),
+                        cm.gap(2.5),
+                        cm.cornerRadius('md'),
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.transition('colors'),
+                        cm.textAlign('left'),
                       )}
                       style={
                         active
@@ -207,7 +239,7 @@ export function Settings() {
                       data-mol-id={`settings-nav-${item.key}`}
                     >
                       <span
-                        className={cm.cn('material-symbols-outlined text-[16px]')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                         aria-hidden="true"
                       >
                         {item.icon}
@@ -220,31 +252,49 @@ export function Settings() {
             </ul>
           </nav>
 
-          <div className={cm.cn('space-y-6')}>
+          <div className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
             {section === 'organization' ? (
               <section
-                className={cm.cn('rounded-xl p-6')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
                 style={{
                   backgroundColor: 'var(--color-surface)',
                   border: '1px solid rgba(30, 41, 59, 0.7)',
                 }}
                 data-mol-id="settings-org-section"
               >
-                <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('settings.org.heading', {}, { defaultValue: 'Organization' })}
                 </h2>
-                <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'settings.org.subheading',
                     {},
                     { defaultValue: 'Workspace identity, used in audit log and exports.' },
                   )}
                 </p>
-                <div className={cm.cn('mt-5 max-w-md')}>
+                <div className={cm.cn(cm.sp('mt', 5), cm.maxW('md'))}>
                   <label
                     htmlFor="settings-org-name-input"
                     className={cm.cn(
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant block mb-1',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.display('block'),
+                      cm.sp('mb', 1),
                     )}
                   >
                     {t('settings.org.name', {}, { defaultValue: 'Organization name' })}
@@ -254,7 +304,14 @@ export function Settings() {
                     value={orgName}
                     onChange={(e) => setOrgName(e.target.value)}
                     placeholder={t('settings.org.namePh', {}, { defaultValue: 'Your company' })}
-                    className={cm.cn('h-9 w-full rounded-md px-2 font-mono text-sm')}
+                    className={cm.cn(
+                      cm.h(9),
+                      cm.w('full'),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 2),
+                      cm.fontFamily('mono'),
+                      cm.textSize('sm'),
+                    )}
                     style={{
                       backgroundColor: 'var(--color-code-block)',
                       border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -268,7 +325,18 @@ export function Settings() {
                   onClick={() => void onSaveOrg()}
                   disabled={savingOrg || !me}
                   className={cm.cn(
-                    'mt-6 inline-flex items-center gap-1.5 rounded-md px-4 py-2 font-mono text-sm font-bold transition-colors disabled:opacity-50',
+                    cm.sp('mt', 6),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{
                     backgroundColor: 'var(--color-primary)',
@@ -282,7 +350,7 @@ export function Settings() {
                 </button>
                 {orgSaved ? (
                   <span
-                    className={cm.cn('ml-3 font-mono text-xs')}
+                    className={cm.cn(cm.sp('ml', 3), cm.fontFamily('mono'), cm.textSize('xs'))}
                     style={{ color: 'var(--color-primary-hover)' }}
                   >
                     {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
@@ -293,43 +361,81 @@ export function Settings() {
 
             {section === 'account' ? (
               <section
-                className={cm.cn('rounded-xl p-6')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
                 style={{
                   backgroundColor: 'var(--color-surface)',
                   border: '1px solid rgba(30, 41, 59, 0.7)',
                 }}
                 data-mol-id="settings-account-section"
               >
-                <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('settings.account', {}, { defaultValue: 'Account' })}
                 </h2>
-                <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'settings.account.subheading',
                     {},
                     { defaultValue: 'Your personal details on this workspace.' },
                   )}
                 </p>
-                <dl className={cm.cn('mt-5 grid gap-4 sm:grid-cols-2')}>
+                <dl
+                  className={cm.cn(
+                    cm.sp('mt', 5),
+                    cm.display('grid'),
+                    cm.gap(4),
+                    cm.when({ from: 'sm' }).gridColumns(2),
+                  )}
+                >
                   <div>
                     <dt
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('settings.account.userId', {}, { defaultValue: 'User id' })}
                     </dt>
-                    <dd className={cm.cn('mt-1 font-mono text-xs text-on-surface-variant')}>
+                    <dd
+                      className={cm.cn(
+                        cm.sp('mt', 1),
+                        cm.fontFamily('mono'),
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {me?.props.id ?? '—'}
                     </dd>
                   </div>
                 </dl>
-                <div className={cm.cn('mt-5 max-w-md space-y-4')}>
+                <div
+                  className={cm.cn(cm.sp('mt', 5), cm.maxW('md'), cm.spaceBetween(4, 'vertical'))}
+                >
                   <div>
                     <label
                       htmlFor="settings-account-email-input"
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant block mb-1',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.display('block'),
+                        cm.sp('mb', 1),
                       )}
                     >
                       {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -346,7 +452,14 @@ export function Settings() {
                         {},
                         { defaultValue: 'you@example.com' },
                       )}
-                      className={cm.cn('h-9 w-full rounded-md px-2 font-mono text-sm')}
+                      className={cm.cn(
+                        cm.h(9),
+                        cm.w('full'),
+                        cm.cornerRadius('md'),
+                        cm.sp('px', 2),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                      )}
                       style={{
                         backgroundColor: 'var(--color-code-block)',
                         border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -359,7 +472,13 @@ export function Settings() {
                     <label
                       htmlFor="settings-account-name-input"
                       className={cm.cn(
-                        'text-[10px] font-black uppercase tracking-widest text-on-surface-variant block mb-1',
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                        cm.display('block'),
+                        cm.sp('mb', 1),
                       )}
                     >
                       {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -371,7 +490,14 @@ export function Settings() {
                       onBlur={() => void onSaveAccount()}
                       autoComplete="name"
                       placeholder={t('settings.account.namePh', {}, { defaultValue: 'Your name' })}
-                      className={cm.cn('h-9 w-full rounded-md px-2 font-mono text-sm')}
+                      className={cm.cn(
+                        cm.h(9),
+                        cm.w('full'),
+                        cm.cornerRadius('md'),
+                        cm.sp('px', 2),
+                        cm.fontFamily('mono'),
+                        cm.textSize('sm'),
+                      )}
                       style={{
                         backgroundColor: 'var(--color-code-block)',
                         border: '1px solid rgba(30, 41, 59, 0.8)',
@@ -386,7 +512,18 @@ export function Settings() {
                   onClick={() => void onSaveAccount()}
                   disabled={savingAccount || !me}
                   className={cm.cn(
-                    'mt-6 inline-flex items-center gap-1.5 rounded-md px-4 py-2 font-mono text-sm font-bold transition-colors disabled:opacity-50',
+                    cm.sp('mt', 6),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                   style={{
                     backgroundColor: 'var(--color-primary)',
@@ -400,7 +537,7 @@ export function Settings() {
                 </button>
                 {accountSaved ? (
                   <span
-                    className={cm.cn('ml-3 font-mono text-xs')}
+                    className={cm.cn(cm.sp('ml', 3), cm.fontFamily('mono'), cm.textSize('xs'))}
                     style={{ color: 'var(--color-primary-hover)' }}
                   >
                     {t('common.savedPeriod', {}, { defaultValue: 'Saved.' })}
@@ -411,34 +548,56 @@ export function Settings() {
 
             {section === 'language' ? (
               <section
-                className={cm.cn('rounded-xl p-6')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
                 style={{
                   backgroundColor: 'var(--color-surface)',
                   border: '1px solid rgba(30, 41, 59, 0.7)',
                 }}
                 data-mol-id="settings-language-section"
               >
-                <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('footer.language', {}, { defaultValue: 'Language' })}
                 </h2>
-                <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'common.chooseTheLanguage',
                     {},
                     { defaultValue: 'Choose the language used throughout the app.' },
                   )}
                 </p>
-                <div className={cm.cn('mt-5')}>
+                <div className={cm.cn(cm.sp('mt', 5))}>
                   <LanguagePicker />
                 </div>
-                <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+                <section
+                  className={cm.cn(
+                    cm.sp('p', 8),
+                    cm.bgColor('surface-container-low'),
+                    cm.cornerRadius('xl'),
+                  )}
+                >
                   <div className={cm.sp('mb', 6)}>
                     <h3
-                      className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.fontWeight('bold'),
+                        cm.textSize('lg'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
                     </h3>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'common.toggleLightDark',
                         {},
@@ -453,17 +612,29 @@ export function Settings() {
 
             {section === 'billing' ? (
               <section
-                className={cm.cn('rounded-xl p-6')}
+                className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
                 style={{
                   backgroundColor: 'var(--color-surface)',
                   border: '1px solid rgba(30, 41, 59, 0.7)',
                 }}
                 data-mol-id="settings-billing-section"
               >
-                <h2 className={cm.cn('text-lg font-extrabold text-on-surface')}>
+                <h2
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('settings.billing', {}, { defaultValue: 'Billing' })}
                 </h2>
-                <p className={cm.cn('mt-1 text-sm text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 1),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'settings.billing.subheading',
                     {},
@@ -471,35 +642,68 @@ export function Settings() {
                   )}
                 </p>
                 {billing ? (
-                  <dl className={cm.cn('mt-5 grid gap-4 sm:grid-cols-2')}>
+                  <dl
+                    className={cm.cn(
+                      cm.sp('mt', 5),
+                      cm.display('grid'),
+                      cm.gap(4),
+                      cm.when({ from: 'sm' }).gridColumns(2),
+                    )}
+                  >
                     <div>
                       <dt
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('nav.plan', {}, { defaultValue: 'Plan' })}
                       </dt>
-                      <dd className={cm.cn('mt-1 font-mono text-base text-on-surface')}>
+                      <dd
+                        className={cm.cn(
+                          cm.sp('mt', 1),
+                          cm.fontFamily('mono'),
+                          cm.textSize('base'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {billing.name} {billing.isFree ? '· free' : ''}
                       </dd>
                     </div>
                     <div>
                       <dt
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('settings.billing.maxFlags', {}, { defaultValue: 'Flags' })}
                       </dt>
-                      <dd className={cm.cn('mt-1 font-mono text-base text-on-surface')}>
+                      <dd
+                        className={cm.cn(
+                          cm.sp('mt', 1),
+                          cm.fontFamily('mono'),
+                          cm.textSize('base'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {billing.limits.maxFlags >= 999_999 ? '∞' : billing.limits.maxFlags}
                       </dd>
                     </div>
                     <div>
                       <dt
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(
@@ -508,7 +712,14 @@ export function Settings() {
                           { defaultValue: 'Environments' },
                         )}
                       </dt>
-                      <dd className={cm.cn('mt-1 font-mono text-base text-on-surface')}>
+                      <dd
+                        className={cm.cn(
+                          cm.sp('mt', 1),
+                          cm.fontFamily('mono'),
+                          cm.textSize('base'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {billing.limits.maxEnvironments >= 999_999
                           ? '∞'
                           : billing.limits.maxEnvironments}
@@ -517,12 +728,23 @@ export function Settings() {
                     <div>
                       <dt
                         className={cm.cn(
-                          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('common.advancedFeatures', {}, { defaultValue: 'Advanced features' })}
                       </dt>
-                      <dd className={cm.cn('mt-1 font-mono text-base text-on-surface')}>
+                      <dd
+                        className={cm.cn(
+                          cm.sp('mt', 1),
+                          cm.fontFamily('mono'),
+                          cm.textSize('base'),
+                          cm.textColor('on-surface'),
+                        )}
+                      >
                         {billing.limits.advancedFeatures ? '✓' : '—'}
                       </dd>
                     </div>
@@ -532,7 +754,17 @@ export function Settings() {
                   type="button"
                   onClick={() => navigate('/pricing')}
                   className={cm.cn(
-                    'mt-6 inline-flex items-center gap-1.5 rounded-md px-4 py-2 font-mono text-sm font-bold transition-colors',
+                    cm.sp('mt', 6),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.cornerRadius('md'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.fontFamily('mono'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: 'var(--color-primary)',

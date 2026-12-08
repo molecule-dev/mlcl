@@ -179,7 +179,9 @@ export function Pantry() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -190,7 +192,11 @@ export function Pantry() {
       {/* Add form */}
       <form
         onSubmit={addItem}
-        className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap sm:flex-nowrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'xs' }),
+          cm.flexWrap('wrap'),
+          cm.when({ from: 'sm' }).flexWrap('nowrap'),
+        )}
       >
         <input
           type="text"
@@ -203,7 +209,21 @@ export function Pantry() {
             { defaultValue: 'What do you have? (e.g. olive oil)' },
           )}
           className={cm.cn(
-            'flex-1 min-w-[10rem] h-12 px-4 rounded-xl bg-surface border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant outline-none',
+            cm.flexFactor(1),
+            cm.minW({ rem: 10 }),
+            cm.h(12),
+            cm.sp('px', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.transition('all'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+            cm.outline('none'),
           )}
         />
         <input
@@ -215,7 +235,19 @@ export function Pantry() {
           onChange={(e) => setQuantity(e.target.value)}
           aria-label={t('simmer.pantry.quantityLabel', {}, { defaultValue: 'Quantity' })}
           className={cm.cn(
-            'w-24 h-12 px-4 rounded-xl bg-surface border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-on-surface outline-none',
+            cm.w(24),
+            cm.h(12),
+            cm.sp('px', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.transition('all'),
+            cm.textColor('on-surface'),
+            cm.outline('none'),
           )}
         />
         <input
@@ -226,7 +258,19 @@ export function Pantry() {
           aria-label={t('simmer.pantry.unitLabel', {}, { defaultValue: 'Unit' })}
           placeholder="ml"
           className={cm.cn(
-            'w-24 h-12 px-4 rounded-xl bg-surface border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-on-surface outline-none',
+            cm.w(24),
+            cm.h(12),
+            cm.sp('px', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.transition('all'),
+            cm.textColor('on-surface'),
+            cm.outline('none'),
           )}
         />
         <button
@@ -236,7 +280,14 @@ export function Pantry() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('px', 5),
-            'h-12 rounded-xl bg-accent text-on-accent hover:bg-accent/90 transition-colors font-semibold disabled:opacity-50',
+            cm.h(12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('accent'),
+            cm.textColor('on-accent'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.transition('colors'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -247,11 +298,16 @@ export function Pantry() {
       </form>
 
       {/* Search */}
-      <div className={cm.cn('relative')}>
+      <div className={cm.cn(cm.position('relative'))}>
         <span
           aria-hidden="true"
           className={cm.cn(
-            'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+            cm.iconGlyphFont,
+            cm.position('absolute'),
+            cm.offset('left', 4),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           search
@@ -267,13 +323,27 @@ export function Pantry() {
             { defaultValue: 'Search the pantry…' },
           )}
           className={cm.cn(
-            'w-full h-11 pl-12 pr-4 rounded-xl bg-surface border border-outline focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant outline-none',
+            cm.w('full'),
+            cm.h(11),
+            cm.sp('pl', 12),
+            cm.sp('pr', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.transition('all'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+            cm.outline('none'),
           )}
         />
       </div>
 
       {items === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('simmer.pantry.loading', {}, { defaultValue: 'Loading the pantry…' })}
         </p>
       ) : items.length === 0 ? (
@@ -281,19 +351,24 @@ export function Pantry() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-            'bg-surface rounded-2xl shadow-sm text-center',
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.textAlign('center'),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-5xl text-primary')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary'))}
           >
             kitchen
           </span>
-          <h2 className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h2 className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
             {t('simmer.pantry.empty.title', {}, { defaultValue: 'Your pantry is empty' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('sm'))}
+          >
             {t(
               'simmer.pantry.empty.body',
               {},
@@ -302,7 +377,15 @@ export function Pantry() {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('grid grid-cols-1 md:grid-cols-2 gap-4 items-start')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.gap(4),
+            cm.alignItems('start'),
+          )}
+        >
           {grouped.map((group) => (
             <section
               key={group.id}
@@ -310,7 +393,9 @@ export function Pantry() {
               className={cm.cn(
                 cm.sp('p', 5),
                 cm.flex({ direction: 'col', gap: 'xs' }),
-                'bg-surface rounded-2xl shadow-sm',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
               )}
             >
               <h2
@@ -318,21 +403,27 @@ export function Pantry() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wide text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+                <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                   {group.icon}
                 </span>
                 {t(`simmer.categories.${group.id}`, {}, { defaultValue: group.label })}
-                <span className={cm.cn('ml-auto', 'text-on-surface-variant/70')}>
+                <span
+                  className={cm.cn(cm.sp('ml', 'auto'), cm.textColor('on-surface-variant', 70))}
+                >
                   {group.items.length}
                 </span>
               </h2>
               <ul
                 className={cm.cn(
                   cm.flex({ direction: 'col' }),
-                  'list-none divide-y divide-outline/20',
+                  cm.listStyle('none'),
+                  cm.divider('y'),
+                  cm.dividerColor('outline', 20),
                 )}
               >
                 {group.items.map((item) => (
@@ -343,18 +434,22 @@ export function Pantry() {
                       cm.sp('py', 2),
                     )}
                   >
-                    <span className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+                    <span className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
                       <span
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('medium'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {item.name}
                       </span>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                        )}
                       >
                         {formatQuantityWithUnit(item.quantity, item.unit)}
                       </span>
@@ -371,12 +466,18 @@ export function Pantry() {
                         onClick={() => void adjust(item, -1)}
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
-                          'w-8 h-8 rounded-full text-on-surface-variant hover:bg-primary-container/50 hover:text-primary transition-colors',
+                          cm.w(8),
+                          cm.h(8),
+                          cm.cornerRadius('full'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         <span
                           aria-hidden="true"
-                          className={cm.cn('material-symbols-outlined text-base')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         >
                           remove
                         </span>
@@ -392,12 +493,18 @@ export function Pantry() {
                         onClick={() => void adjust(item, 1)}
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
-                          'w-8 h-8 rounded-full text-on-surface-variant hover:bg-primary-container/50 hover:text-primary transition-colors',
+                          cm.w(8),
+                          cm.h(8),
+                          cm.cornerRadius('full'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('primary-container', 50),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         <span
                           aria-hidden="true"
-                          className={cm.cn('material-symbols-outlined text-base')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         >
                           add
                         </span>
@@ -413,12 +520,18 @@ export function Pantry() {
                         onClick={() => void removeItem(item)}
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
-                          'w-8 h-8 rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors',
+                          cm.w(8),
+                          cm.h(8),
+                          cm.cornerRadius('full'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('error-container'),
+                          cm.when({ on: 'hover' }).textColor('on-error-container'),
+                          cm.transition('colors'),
                         )}
                       >
                         <span
                           aria-hidden="true"
-                          className={cm.cn('material-symbols-outlined text-base')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         >
                           delete
                         </span>
@@ -438,7 +551,11 @@ export function Pantry() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.flex({ direction: 'col', gap: 'sm' }),
-          'bg-surface rounded-2xl shadow-sm border border-outline/30',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline', undefined, 30),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}>
@@ -447,10 +564,10 @@ export function Pantry() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('bold'),
               cm.textSize('lg'),
-              'text-on-surface',
+              cm.textColor('on-surface'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-primary')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}>
               inventory_2
             </span>
             {t('simmer.pantry.restock.title', {}, { defaultValue: 'Pantry Restock Queue' })}
@@ -461,7 +578,10 @@ export function Pantry() {
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'rounded-full bg-surface-variant text-on-surface-variant tabular-nums',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-variant'),
+              cm.textColor('on-surface-variant'),
+              cm.tabularNumbers,
             )}
           >
             {t(
@@ -471,7 +591,7 @@ export function Pantry() {
             )}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'simmer.pantry.restock.body',
             { count: restockThreshold },
@@ -487,10 +607,10 @@ export function Pantry() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'text-have-it',
+              cm.textColor('have-it'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
               check_circle
             </span>
             {t(
@@ -500,7 +620,7 @@ export function Pantry() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'xs' }), 'list-none')}>
+          <ul className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'xs' }), cm.listStyle('none'))}>
             {restockQueue.map((item) => (
               <li
                 key={item.id}
@@ -508,12 +628,14 @@ export function Pantry() {
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-full bg-accent-container text-on-accent-container',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('accent-container'),
+                  cm.textColor('on-accent-container'),
                 )}
               >
                 <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                   {item.name}
-                  <span className={cm.cn(cm.textSize('xs'), 'ml-1 tabular-nums')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.sp('ml', 1), cm.tabularNumbers)}>
                     {formatQuantityWithUnit(item.quantity, item.unit)}
                   </span>
                 </span>
@@ -528,10 +650,15 @@ export function Pantry() {
                   onClick={() => void adjust(item, 1)}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'w-6 h-6 rounded-full bg-on-accent-container/10 hover:bg-on-accent-container/20 transition-colors',
+                    cm.w(6),
+                    cm.h(6),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('on-accent-container', 10),
+                    cm.when({ on: 'hover' }).bgColor('on-accent-container', 20),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+                  <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
                     add
                   </span>
                 </button>

@@ -128,11 +128,17 @@ export function ExplorePage() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, 'text-on-surface')}>
+    <div className={cm.cn(cm.surface, cm.textColor('on-surface'))}>
       <SideNavBar>
         <main className={cm.cn(cm.minH('screen'))}>
           <div
-            className={cm.cn(cm.mxAuto, 'max-w-6xl', cm.sp('px', 6), cm.sp('py', 8), cm.stack(6))}
+            className={cm.cn(
+              cm.mxAuto,
+              cm.maxW('6xl'),
+              cm.sp('px', 6),
+              cm.sp('py', 8),
+              cm.stack(6),
+            )}
           >
             <PageHeader
               molId="explore-title"
@@ -155,15 +161,48 @@ export function ExplorePage() {
                       cm.textSize('xs'),
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'hidden rounded-full border border-outline-variant/60 bg-surface-container-low text-on-surface-variant lg:flex',
+                      cm.display('hidden'),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 60),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ from: 'lg' }).display('flex'),
                     )}
                   >
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--color-status-resolved)] opacity-75" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--color-status-resolved)]" />
+                    <span
+                      className={cm.cn(
+                        cm.position('relative'),
+                        cm.display('flex'),
+                        cm.h(2),
+                        cm.w(2),
+                      )}
+                    >
+                      <span
+                        className={cm.cn(
+                          cm.position('absolute'),
+                          cm.display('inline-flex'),
+                          cm.h('full'),
+                          cm.w('full'),
+                          cm.animation('ping'),
+                          cm.cornerRadius('full'),
+                          cm.bgColor({ var: '--color-status-resolved' }),
+                          cm.opacity(75),
+                        )}
+                      />
+                      <span
+                        className={cm.cn(
+                          cm.position('relative'),
+                          cm.display('inline-flex'),
+                          cm.h(2),
+                          cm.w(2),
+                          cm.cornerRadius('full'),
+                          cm.bgColor({ var: '--color-status-resolved' }),
+                        )}
+                      />
                     </span>
                     <span>
-                      <strong className="text-primary">
+                      <strong className={cm.textColor('primary')}>
                         {t(
                           'explore.activeCount',
                           { count: activeCount },
@@ -178,8 +217,14 @@ export function ExplorePage() {
                     to="/report"
                     className={cm.cn(
                       cm.sp('px', 4),
-                      'rounded-lg py-2 text-sm font-semibold shrink-0',
-                      'bg-primary text-on-primary hover:opacity-90',
+                      cm.cornerRadius('lg'),
+                      cm.sp('py', 2),
+                      cm.textSize('sm'),
+                      cm.fontWeight('semibold'),
+                      cm.flexShrink(0),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).opacity(90),
                     )}
                   >
                     {t('explore.report', {}, { defaultValue: 'Report an issue' })}
@@ -191,7 +236,7 @@ export function ExplorePage() {
             {/* Filters */}
             <div
               data-mol-id="explore-filters"
-              className={cm.cn(cm.flex({ align: 'center', gap: 3 }), 'flex-wrap')}
+              className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.flexWrap('wrap'))}
             >
               <label
                 htmlFor="explore-category-filter"
@@ -206,7 +251,10 @@ export function ExplorePage() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg border border-outline-variant bg-surface-container-lowest',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
                 )}
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
@@ -233,7 +281,10 @@ export function ExplorePage() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-lg border border-outline-variant bg-surface-container-lowest',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface-container-lowest'),
                 )}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -253,20 +304,32 @@ export function ExplorePage() {
             </div>
 
             {loadError && (
-              <p className={cm.cn(cm.textSize('sm'), 'text-error')} data-mol-id="explore-error">
+              <p
+                className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+                data-mol-id="explore-error"
+              >
                 {loadError}
               </p>
             )}
 
             {/* Map + list stack below lg so a phone gets the full width for each. */}
-            <div className={cm.cn(cm.flex({ align: 'start', gap: 6 }), 'flex-col lg:flex-row')}>
+            <div
+              className={cm.cn(
+                cm.flex({ align: 'start', gap: 6 }),
+                cm.flexDirection('col'),
+                cm.when({ from: 'lg' }).flexDirection('row'),
+              )}
+            >
               {/* Map — w-full keeps the stacked (mobile) child stretched to the
                 column; align-start would otherwise hug it to content width. */}
               <div
                 data-mol-id="explore-map-wrap"
                 className={cm.cn(
                   cm.flex1,
-                  'w-full lg:w-auto min-w-[300px] max-w-[520px]',
+                  cm.w('full'),
+                  cm.when({ from: 'lg' }).w('auto'),
+                  cm.minW({ px: 300 }),
+                  cm.maxW({ px: 520 }),
                   cm.stack(2),
                 )}
               >
@@ -287,7 +350,11 @@ export function ExplorePage() {
                     className={cm.cn(
                       cm.stack(1),
                       cm.sp('p', 3),
-                      'rounded-lg bg-surface-container-low border border-outline-variant/50 text-sm',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('surface-container-low'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 50),
+                      cm.textSize('sm'),
                     )}
                   >
                     <span className={cm.flex({ align: 'center', gap: 2 })}>
@@ -298,16 +365,20 @@ export function ExplorePage() {
                       >
                         {categoryIcon(selected.category)}
                       </span>
-                      <span className="font-semibold">{selected.derived_address}</span>
+                      <span className={cm.fontWeight('semibold')}>{selected.derived_address}</span>
                       <StatusBadge status={selected.status} />
                     </span>
-                    <span className="text-on-surface-variant line-clamp-2">
+                    <span className={cm.cn(cm.textColor('on-surface-variant'), cm.lineClamp(2))}>
                       {selected.description}
                     </span>
                     <Link
                       data-mol-id="explore-map-open"
                       to={`/reports/${selected.id}`}
-                      className="text-primary underline text-xs"
+                      className={cm.cn(
+                        cm.textColor('primary'),
+                        cm.textDecoration('underline'),
+                        cm.textSize('xs'),
+                      )}
                     >
                       {t('explore.openReport', {}, { defaultValue: 'Open report' })}
                     </Link>
@@ -318,7 +389,13 @@ export function ExplorePage() {
               {/* List */}
               <section
                 data-mol-id="explore-list"
-                className={cm.cn(cm.flex1, 'w-full lg:w-auto min-w-0', cm.stack(3))}
+                className={cm.cn(
+                  cm.flex1,
+                  cm.w('full'),
+                  cm.when({ from: 'lg' }).w('auto'),
+                  cm.minW(0),
+                  cm.stack(3),
+                )}
               >
                 {/* Primary active incident card (design: expanded #RIV docket) */}
                 {featured && (
@@ -329,7 +406,10 @@ export function ExplorePage() {
                     className={cm.cn(
                       cm.stack(3),
                       cm.sp('p', 4),
-                      'rounded-lg border-2 border-primary/30 bg-surface-container-low/40',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(2),
+                      cm.borderColor('primary', undefined, 30),
+                      cm.bgColor('surface-container-low', 40),
                     )}
                   >
                     <div
@@ -349,11 +429,13 @@ export function ExplorePage() {
                             cm.sp('py', 1),
                             cm.textSize('xs'),
                             cm.fontWeight('semibold'),
-                            'rounded-full bg-surface-container text-on-surface-variant',
+                            cm.cornerRadius('full'),
+                            cm.bgColor('surface-container'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           <span
-                            className="h-1.5 w-1.5 rounded-full"
+                            className={cm.cn(cm.h(1.5), cm.w(1.5), cm.cornerRadius('full'))}
                             style={{ background: `var(--color-cat-${featured.category})` }}
                           />
                           {categoryLabel(featured.category)}
@@ -363,11 +445,15 @@ export function ExplorePage() {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 1 }),
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         <span
-                          className="material-symbols-outlined text-[15px] text-primary"
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize({ px: 15 }),
+                            cm.textColor('primary'),
+                          )}
                           aria-hidden
                         >
                           schedule
@@ -379,15 +465,27 @@ export function ExplorePage() {
                       className={cm.cn(
                         cm.textSize('lg'),
                         cm.fontWeight('bold'),
-                        'leading-tight text-on-surface',
+                        cm.lineHeight('tight'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {featured.description}
                     </h3>
-                    <div className={cm.cn('grid grid-cols-2 gap-2', cm.textSize('xs'))}>
+                    <div
+                      className={cm.cn(
+                        cm.display('grid'),
+                        cm.gridColumns(2),
+                        cm.gap(2),
+                        cm.textSize('xs'),
+                      )}
+                    >
                       <span className={cm.flex({ align: 'center', gap: 1, wrap: 'wrap' })}>
                         <span
-                          className="material-symbols-outlined text-[15px] text-primary"
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize({ px: 15 }),
+                            cm.textColor('primary'),
+                          )}
                           aria-hidden
                         >
                           location_on
@@ -396,7 +494,11 @@ export function ExplorePage() {
                       </span>
                       <span className={cm.flex({ align: 'center', gap: 1 })}>
                         <span
-                          className="material-symbols-outlined text-[15px] text-primary"
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize({ px: 15 }),
+                            cm.textColor('primary'),
+                          )}
                           aria-hidden
                         >
                           verified_user
@@ -406,7 +508,11 @@ export function ExplorePage() {
                       </span>
                       <span className={cm.flex({ align: 'center', gap: 1 })}>
                         <span
-                          className="material-symbols-outlined text-[15px] text-primary"
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize({ px: 15 }),
+                            cm.textColor('primary'),
+                          )}
                           aria-hidden
                         >
                           engineering
@@ -419,7 +525,11 @@ export function ExplorePage() {
                       </span>
                       <span className={cm.flex({ align: 'center', gap: 1 })}>
                         <span
-                          className="material-symbols-outlined text-[15px] text-primary"
+                          className={cm.cn(
+                            cm.iconGlyphFont,
+                            cm.textSize({ px: 15 }),
+                            cm.textColor('primary'),
+                          )}
                           aria-hidden
                         >
                           task_alt
@@ -432,7 +542,15 @@ export function ExplorePage() {
                       </span>
                     </div>
                     {/* 4-stage SLA progression stepper */}
-                    <div className="rounded-lg border border-outline-variant/50 bg-surface-container-lowest p-3">
+                    <div
+                      className={cm.cn(
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 50),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.sp('p', 3),
+                      )}
+                    >
                       <div className={cnStepperHead(cm)}>
                         <span>
                           {t(
@@ -449,7 +567,15 @@ export function ExplorePage() {
                           )}
                         </span>
                       </div>
-                      <div className="relative flex items-center justify-between pt-1">
+                      <div
+                        className={cm.cn(
+                          cm.position('relative'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('between'),
+                          cm.sp('pt', 1),
+                        )}
+                      >
                         {(
                           [
                             [1, 'Logged'],
@@ -481,8 +607,8 @@ export function ExplorePage() {
                                   cm.textSize('xs'),
                                   active ? cm.fontWeight('bold') : '',
                                   active
-                                    ? 'text-[var(--color-status-in-review)]'
-                                    : 'text-on-surface-variant',
+                                    ? cm.textColor({ var: '--color-status-in-review' })
+                                    : cm.textColor('on-surface-variant'),
                                 )}
                               >
                                 {t(`explore.step${step}`, {}, { defaultValue: label })}
@@ -509,7 +635,10 @@ export function ExplorePage() {
                             onClick={() => void handleConfirm(featured.id)}
                             className={cnFeaturedBtn(cm)}
                           >
-                            <span className="material-symbols-outlined text-[16px]" aria-hidden>
+                            <span
+                              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
+                              aria-hidden
+                            >
                               sms
                             </span>
                             {confirmingId === featured.id
@@ -523,7 +652,10 @@ export function ExplorePage() {
                         className={cnFeaturedOpen(cm)}
                       >
                         {t('explore.inspectDocket', {}, { defaultValue: 'Inspect Docket Detail' })}
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden>
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                          aria-hidden
+                        >
                           arrow_forward
                         </span>
                       </Link>
@@ -531,13 +663,13 @@ export function ExplorePage() {
                   </article>
                 )}
                 {loading ? (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
                   </p>
                 ) : filtered.length === 0 ? (
                   <p
                     data-mol-id="explore-empty"
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                   >
                     {t(
                       'explore.empty',
@@ -562,10 +694,17 @@ export function ExplorePage() {
                       className={cm.cn(
                         cm.stack(2),
                         cm.sp('p', 4),
-                        'rounded-lg border bg-surface-container-lowest transition-colors cursor-pointer',
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.transition('colors'),
+                        cm.cursor('pointer'),
                         issue.id === selectedId
-                          ? 'border-primary'
-                          : 'border-outline-variant/50 hover:bg-surface-container-low',
+                          ? cm.borderColor('primary')
+                          : cm.cn(
+                              cm.borderColor('outline-variant', undefined, 50),
+                              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                            ),
                       )}
                       onClick={() => setSelectedId(issue.id)}
                       onKeyDown={(e) => {
@@ -576,7 +715,7 @@ export function ExplorePage() {
                       }}
                     >
                       <div className={cm.flex({ align: 'center', justify: 'between', gap: 3 })}>
-                        <span className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'min-w-0')}>
+                        <span className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.minW(0))}>
                           <span
                             className="material-symbols-outlined"
                             style={{ color: `var(--color-cat-${issue.category})` }}
@@ -588,7 +727,7 @@ export function ExplorePage() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'truncate',
+                              cm.textTruncate,
                             )}
                           >
                             {categoryLabel(issue.category)} · {issue.derived_address}
@@ -597,12 +736,18 @@ export function ExplorePage() {
                         <StatusBadge status={issue.status} />
                       </div>
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant line-clamp-2')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.lineClamp(2),
+                        )}
                       >
                         {issue.description}
                       </p>
                       <div className={cm.flex({ align: 'center', justify: 'between', gap: 3 })}>
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {issue.reporter_name ||
                             t('explore.aResident', {}, { defaultValue: 'A resident' })}{' '}
                           · {timeAgo(issue.created_at, t)} ·{' '}
@@ -617,7 +762,11 @@ export function ExplorePage() {
                             (issue.confirmed_by_me ? (
                               <span
                                 data-mol-id="explore-item-confirmed"
-                                className="text-xs font-semibold text-primary"
+                                className={cm.cn(
+                                  cm.textSize('xs'),
+                                  cm.fontWeight('semibold'),
+                                  cm.textColor('primary'),
+                                )}
                               >
                                 {t('explore.confirmed', {}, { defaultValue: 'Confirmed by you' })}
                               </span>
@@ -632,7 +781,16 @@ export function ExplorePage() {
                                 disabled={confirmingId === issue.id || !!confirmingId}
                                 className={cm.cn(
                                   cm.sp('px', 3),
-                                  'rounded-full border border-primary text-primary text-xs font-semibold py-1 whitespace-nowrap hover:bg-primary-container/30 disabled:opacity-50',
+                                  cm.cornerRadius('full'),
+                                  cm.borderWidth(),
+                                  cm.borderColor('primary'),
+                                  cm.textColor('primary'),
+                                  cm.textSize('xs'),
+                                  cm.fontWeight('semibold'),
+                                  cm.sp('py', 1),
+                                  cm.whiteSpace('nowrap'),
+                                  cm.when({ on: 'hover' }).bgColor('primary-container', 30),
+                                  cm.when({ on: 'disabled' }).opacity(50),
                                 )}
                               >
                                 {confirmingId === issue.id
@@ -644,7 +802,12 @@ export function ExplorePage() {
                             data-mol-id="explore-item-open"
                             to={`/reports/${issue.id}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="text-xs font-medium text-primary underline"
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.fontWeight('medium'),
+                              cm.textColor('primary'),
+                              cm.textDecoration('underline'),
+                            )}
                           >
                             {t('explore.details', {}, { defaultValue: 'Details' })}
                           </Link>
@@ -671,21 +834,29 @@ const cnStepperHead = (cm: ReturnType<typeof getClassMap>): string =>
     cm.flex({ align: 'center', justify: 'between' }),
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'text-on-surface-variant',
+    cm.textColor('on-surface-variant'),
   )
 
 const cnStepperStage = (cm: ReturnType<typeof getClassMap>): string =>
-  cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'text-primary')
+  cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), cm.textColor('primary'))
 
 const cnStepDot = (cm: ReturnType<typeof getClassMap>, done: boolean, active: boolean): string =>
   cm.cn(
     cm.flex({ align: 'center', justify: 'center' }),
-    'h-6 w-6 rounded-full text-[11px] font-bold',
+    cm.h(6),
+    cm.w(6),
+    cm.cornerRadius('full'),
+    cm.textSize({ px: 11 }),
+    cm.fontWeight('bold'),
     done
-      ? 'bg-primary-container text-on-primary'
+      ? cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary'))
       : active
-        ? 'text-white ring-4 ring-[var(--color-status-in-review)]/20'
-        : 'bg-surface-variant text-on-surface-variant',
+        ? cm.cn(
+            cm.textColor('white'),
+            cm.ring(4),
+            cm.ringColor({ var: '--color-status-in-review' }, 20),
+          )
+        : cm.cn(cm.bgColor('surface-variant'), cm.textColor('on-surface-variant')),
   )
 
 const cnFeaturedBtn = (cm: ReturnType<typeof getClassMap>): string =>
@@ -695,7 +866,11 @@ const cnFeaturedBtn = (cm: ReturnType<typeof getClassMap>): string =>
     cm.sp('px', 3),
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'rounded-lg bg-primary-container text-on-primary transition-colors hover:bg-primary',
+    cm.cornerRadius('lg'),
+    cm.bgColor('primary-container'),
+    cm.textColor('on-primary'),
+    cm.transition('colors'),
+    cm.when({ on: 'hover' }).bgColor('primary'),
   )
 
 const cnFeaturedOpen = (cm: ReturnType<typeof getClassMap>): string =>
@@ -705,8 +880,13 @@ const cnFeaturedOpen = (cm: ReturnType<typeof getClassMap>): string =>
     cm.sp('px', 3),
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'rounded-lg border border-primary text-primary transition-colors hover:bg-surface-container-low',
+    cm.cornerRadius('lg'),
+    cm.borderWidth(),
+    cm.borderColor('primary'),
+    cm.textColor('primary'),
+    cm.transition('colors'),
+    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
   )
 
 const cnFeaturedConfirm = (cm: ReturnType<typeof getClassMap>): string =>
-  cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'text-primary')
+  cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), cm.textColor('primary'))

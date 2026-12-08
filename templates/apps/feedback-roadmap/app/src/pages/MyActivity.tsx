@@ -110,21 +110,36 @@ export function MyActivity() {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
       <header
-        className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('myActivity.eyebrow', {}, { defaultValue: 'Your activity' })}
           </span>
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('myActivity.title', {}, { defaultValue: 'My Activity & Impact' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'myActivity.subtitle',
               {},
@@ -157,10 +172,20 @@ export function MyActivity() {
                   cm.textSize('xs'),
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'rounded-full border transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   selected
-                    ? 'border-primary bg-primary-container/30 text-primary'
-                    : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                    ? cm.cn(
+                        cm.borderColor('primary'),
+                        cm.bgColor('primary-container', 30),
+                        cm.textColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                      ),
                 )}
               >
                 {mode === 'votes'
@@ -174,7 +199,7 @@ export function MyActivity() {
 
       <h2
         data-mol-id="my-activity-list-title"
-        className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+        className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
       >
         {tab === 'votes'
           ? t('myActivity.votesTitle', {}, { defaultValue: 'Requests you voted for' })
@@ -191,7 +216,11 @@ export function MyActivity() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               cm.sp('p', 3),
-              'rounded-lg bg-error-container/40 text-on-error-container border border-error/40',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container', 40),
+              cm.textColor('on-error-container'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 40),
             )}
           >
             {error}
@@ -205,14 +234,20 @@ export function MyActivity() {
               cm.textSize('sm'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full border border-outline-variant/50 text-on-surface hover:border-primary/50 hover:text-primary transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 50),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).borderColor('primary', undefined, 50),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Try again' })}
           </button>
         </div>
       ) : posts === null ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : posts.length === 0 ? (
@@ -220,20 +255,24 @@ export function MyActivity() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.sp('p', 10),
-            'rounded-xl border border-dashed border-outline-variant/50 text-center',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.textAlign('center'),
           )}
         >
           <span
             className={cm.cn(
               'material-symbols-outlined',
               cm.textSize('3xl'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
             how_to_vote
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {tab === 'votes'
               ? t(
                   'myActivity.emptyVotes',
@@ -257,7 +296,11 @@ export function MyActivity() {
               cm.textSize('sm'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-active transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-active'),
+              cm.transition('colors'),
             )}
           >
             {tab === 'votes'
@@ -285,7 +328,7 @@ export function MyActivity() {
         >
           <h2
             id="my-activity-shipped"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
           >
             {t('myActivity.shippedSignalsTitle', {}, { defaultValue: 'Recent Shipped Signals' })}
           </h2>
@@ -293,7 +336,11 @@ export function MyActivity() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xs' }),
               cm.sp('p', 2),
-              'rounded-xl border bg-surface divide-y divide-outline-variant/40',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.bgColor('surface'),
+              cm.divider('y'),
+              cm.dividerColor('outline-variant', 40),
             )}
             style={{ borderColor: 'var(--color-outline-variant)' }}
           >
@@ -312,7 +359,7 @@ export function MyActivity() {
                     cm.w(6),
                     cm.h(6),
                     cm.roundedFull,
-                    'shrink-0',
+                    cm.flexShrink(0),
                   )}
                   style={{
                     backgroundColor: 'var(--color-status-shipped-light)',
@@ -320,20 +367,24 @@ export function MyActivity() {
                   }}
                   aria-hidden="true"
                 >
-                  <span className={cm.cn('material-symbols-outlined text-xs')}>check</span>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xs'))}>check</span>
                 </span>
                 <Link
                   to={`/post/${post.id}`}
                   className={cm.cn(
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'text-on-surface hover:text-primary transition-colors min-w-0 truncate',
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
+                    cm.minW(0),
+                    cm.textTruncate,
                   )}
                 >
                   {post.title}
                 </Link>
                 <span
-                  className={cm.cn(cm.textSize('xs'), 'ml-auto shrink-0')}
+                  className={cm.cn(cm.textSize('xs'), cm.sp('ml', 'auto'), cm.flexShrink(0))}
                   style={{ color: 'var(--color-status-shipped)' }}
                 >
                   {t('myActivity.shippedYouAsked', {}, { defaultValue: 'You asked — we built it' })}
@@ -344,23 +395,37 @@ export function MyActivity() {
         </section>
       )}
 
-      <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(2),
+        )}
+      >
         <section
           aria-labelledby="my-activity-notifications"
           data-mol-id="my-activity-notifications-card"
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <h2
             id="my-activity-notifications"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('myActivity.notificationsTitle', {}, { defaultValue: 'Notification Settings' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'myActivity.notificationsBody',
               {},
@@ -377,11 +442,13 @@ export function MyActivity() {
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'text-primary hover:underline self-start',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.alignSelf('start'),
             )}
           >
             {t('myActivity.notificationsCta', {}, { defaultValue: 'Open settings' })}
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>
@@ -392,16 +459,23 @@ export function MyActivity() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <h2
             id="my-activity-sla"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('myActivity.slaTitle', {}, { defaultValue: 'Submission Guidelines & SLA' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'myActivity.slaBody',
               {},

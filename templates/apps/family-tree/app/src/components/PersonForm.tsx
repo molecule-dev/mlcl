@@ -75,9 +75,11 @@ function SectionHead({ level, text, muted }: SectionHeadProps) {
           ? cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )
-          : cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')
+          : cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textColor('on-surface'))
       }
       style={level === 'h2' && muted === true ? { color: 'var(--color-forest-hover)' } : undefined}
     >
@@ -105,14 +107,28 @@ export function PersonForm({
     cm.sp('py', 3),
     cm.sp('px', 4),
     cm.textSize('sm'),
-    'bg-surface-container-low border-none rounded-xl text-on-surface placeholder:text-outline focus:ring-2 focus:ring-primary/20 transition-all',
+    cm.bgColor('surface-container-low'),
+    cm.borderStyle('none'),
+    cm.cornerRadius('xl'),
+    cm.textColor('on-surface'),
+    cm.when({ part: 'placeholder' }).textColor('outline'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 20),
+    cm.transition('all'),
   )
   const labelClass = cm.cn(
     cm.fontWeight('semibold'),
     cm.sp('mb', 2),
-    'block text-[0.6875rem] text-on-surface-variant tracking-[0.05em]',
+    cm.display('block'),
+    cm.textSize({ rem: 0.6875 }),
+    cm.textColor('on-surface-variant'),
+    cm.letterSpacing({ em: 0.05 }),
   )
-  const fieldGrid = cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')
+  const fieldGrid = cm.cn(
+    cm.grid({ gap: 'md' }),
+    cm.gridColumns(1),
+    cm.when({ from: 'sm' }).gridColumns(2),
+  )
 
   // Design section titles per variant (same fields, different ledger chrome).
   const titles = useMemo(() => {
@@ -318,7 +334,13 @@ export function PersonForm({
   )
 
   const narrativeField = (
-    <div className={sectioned ? cm.cn(cm.flex({ direction: 'col', gap: 'md' })) : 'sm:col-span-2'}>
+    <div
+      className={
+        sectioned
+          ? cm.cn(cm.flex({ direction: 'col', gap: 'md' }))
+          : cm.when({ from: 'sm' }).columnSpan(2)
+      }
+    >
       <label className={labelClass} htmlFor={`${idPrefix}-notes`}>
         {label('notes', 'RESEARCH NOTES')}
       </label>
@@ -333,14 +355,20 @@ export function PersonForm({
           {},
           { defaultValue: 'Sources, open questions, stories…' },
         )}
-        className={cm.cn(inputClass, 'resize-y')}
+        className={cm.cn(inputClass, cm.resize('y'))}
       />
     </div>
   )
 
   if (!sectioned || !titles) {
     return (
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+        )}
+      >
         {identityFields}
         {birthFields}
         {deathFields}
@@ -370,7 +398,8 @@ export function PersonForm({
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'md' }),
               cm.sp('pl', 4),
-              'border-l border-outline-variant/30',
+              cm.borderWidth(undefined, 'left'),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>

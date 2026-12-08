@@ -37,18 +37,32 @@ export function NextAppointmentCard({ appointment, minutesUntil }: NextAppointme
   if (!appointment) {
     return (
       <div
-        className={
-          'relative overflow-hidden rounded-2xl p-6 text-on-primary shadow-xl shadow-primary/10'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius('2xl'),
+          cm.sp('p', 6),
+          cm.textColor('on-primary'),
+          cm.shadow('xl'),
+          cm.shadowColor('primary', 10),
+        )}
         style={{
           background: 'linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%)',
         }}
       >
-        <div className="relative z-10">
-          <p className="text-[10px] font-bold uppercase tracking-widest opacity-90">
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(90),
+            )}
+          >
             {t('nextAppointmentCard.noneTitle', {}, { defaultValue: 'No more appointments' })}
           </p>
-          <p className={'text-lg font-bold mt-3'}>
+          <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mt', 3))}>
             {t(
               'nextAppointmentCard.noneBody',
               {},
@@ -57,7 +71,16 @@ export function NextAppointmentCard({ appointment, minutesUntil }: NextAppointme
           </p>
         </div>
         <div
-          className={'absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-surface/10 blur-3xl'}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', -12),
+            cm.offset('bottom', -12),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
+          )}
         />
       </div>
     )
@@ -72,37 +95,86 @@ export function NextAppointmentCard({ appointment, minutesUntil }: NextAppointme
 
   return (
     <div
-      className={
-        'relative overflow-hidden rounded-2xl p-6 text-on-primary shadow-xl shadow-primary/10'
-      }
+      className={cm.cn(
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.sp('p', 6),
+        cm.textColor('on-primary'),
+        cm.shadow('xl'),
+        cm.shadowColor('primary', 10),
+      )}
       style={{
         background:
           'linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 50%, var(--color-accent) 100%)',
       }}
     >
-      <div className="relative z-10">
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <div className={cm.flex({ align: 'center', justify: 'between' })}>
-          <p className="text-[10px] font-bold uppercase tracking-widest opacity-90">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.opacity(90),
+            )}
+          >
             {inProgress
               ? t('status.inProgress', {}, { defaultValue: 'In progress' })
               : t('status.upNext', {}, { defaultValue: 'Up next' })}
           </p>
           {inProgress && (
-            <span className={'relative flex h-2.5 w-2.5'} aria-hidden="true">
+            <span
+              className={cm.cn(cm.position('relative'), cm.display('flex'), cm.h(2.5), cm.w(2.5))}
+              aria-hidden="true"
+            >
               <span
-                className={
-                  'absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping'
-                }
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.display('inline-flex'),
+                  cm.h('full'),
+                  cm.w('full'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('red-400'),
+                  cm.opacity(75),
+                  cm.animation('ping'),
+                )}
               />
-              <span className={'relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500'} />
+              <span
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.display('inline-flex'),
+                  cm.cornerRadius('full'),
+                  cm.h(2.5),
+                  cm.w(2.5),
+                  cm.bgColor('red-500'),
+                )}
+              />
             </span>
           )}
         </div>
 
-        <h3 className={'text-2xl font-extrabold tracking-tight mt-3 leading-tight'}>
+        <h3
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 3),
+            cm.lineHeight('tight'),
+          )}
+        >
           {appointment.patient_name}
         </h3>
-        <p className={'text-[11px] font-mono opacity-90 tabular-nums mt-0.5'}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 11 }),
+            cm.fontFamily('mono'),
+            cm.opacity(90),
+            cm.tabularNumbers,
+            cm.sp('mt', 0.5),
+          )}
+        >
           {t(
             'nextAppointmentCard.patientMeta',
             {
@@ -114,15 +186,33 @@ export function NextAppointmentCard({ appointment, minutesUntil }: NextAppointme
             { defaultValue: 'age {{age}} · {{type}} · {{time}} · {{duration}} min' },
           )}
         </p>
-        <p className={'text-sm mt-3 opacity-90 line-clamp-2 leading-relaxed'}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 3),
+            cm.opacity(90),
+            cm.lineClamp(2),
+            cm.lineHeight('relaxed'),
+          )}
+        >
           {appointment.reason}
         </p>
 
         {typeof minutesUntil === 'number' && !inProgress && (
           <p
-            className={
-              'text-[11px] font-bold uppercase tracking-widest mt-3 bg-surface/15 backdrop-blur-md inline-block px-3 py-1 rounded-full'
-            }
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mt', 3),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.display('inline-block'),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+            )}
           >
             {minutesUntil <= 0
               ? t('nextAppointmentCard.startingNow', {}, { defaultValue: 'Starting now' })
@@ -136,11 +226,24 @@ export function NextAppointmentCard({ appointment, minutesUntil }: NextAppointme
 
         <Link
           to={`/consult/${appointment.id}`}
-          className={
-            'mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold bg-surface text-on-surface hover:bg-surface/90 transition-colors shadow-lg'
-          }
+          className={cm.cn(
+            cm.sp('mt', 5),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 5),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('full'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.bgColor('surface'),
+            cm.textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface', 90),
+            cm.transition('colors'),
+            cm.shadow('lg'),
+          )}
         >
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             {appointment.type === 'video'
               ? 'video_call'
               : appointment.type === 'phone'
@@ -154,11 +257,29 @@ export function NextAppointmentCard({ appointment, minutesUntil }: NextAppointme
       </div>
 
       <div
-        className={'absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-surface/10 blur-3xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -12),
+          cm.offset('bottom', -12),
+          cm.w(48),
+          cm.h(48),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
-        className={'absolute right-8 top-8 w-12 h-12 rounded-full bg-surface/15 blur-xl'}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', 8),
+          cm.offset('top', 8),
+          cm.w(12),
+          cm.h(12),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('xl'),
+        )}
         aria-hidden="true"
       />
     </div>

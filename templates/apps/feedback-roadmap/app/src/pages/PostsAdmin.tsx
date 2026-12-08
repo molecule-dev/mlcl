@@ -170,7 +170,7 @@ export function PostsAdmin() {
 
   if (!isAuthenticated) {
     return (
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'postsAdmin.signIn',
           {},
@@ -182,9 +182,13 @@ export function PostsAdmin() {
 
   if (denied) {
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'items-start')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.alignItems('start'))}>
         <p
-          className={cm.cn(cm.textSize('base'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {t('admin.denied', {}, { defaultValue: 'Admins only.' })}
         </p>
@@ -193,7 +197,8 @@ export function PostsAdmin() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('admin.backToBoards', {}, { defaultValue: 'Back to boards' })}
@@ -207,21 +212,36 @@ export function PostsAdmin() {
   return (
     <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }))}>
       <header
-        className={cm.cn(cm.flex({ align: 'end', justify: 'between', gap: 'md' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between', gap: 'md' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[11px] uppercase tracking-widest text-primary',
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('postsAdmin.eyebrow', {}, { defaultValue: 'Product team' })}
           </span>
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('postsAdmin.title', {}, { defaultValue: 'Manage feedback posts' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'postsAdmin.subtitle',
               {},
@@ -238,10 +258,11 @@ export function PostsAdmin() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
-          <span className="material-symbols-outlined text-base" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('postsAdmin.backToDashboard', {}, { defaultValue: 'Dashboard' })}
@@ -255,7 +276,7 @@ export function PostsAdmin() {
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('p', 3),
-            'rounded-lg',
+            cm.cornerRadius('lg'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{
@@ -267,10 +288,22 @@ export function PostsAdmin() {
         </div>
       )}
 
-      <div className={cm.cn('grid gap-4 grid-cols-1 lg:grid-cols-5')}>
-        <section className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'lg:col-span-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(5),
+        )}
+      >
+        <section
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'xs' }),
+            cm.when({ from: 'lg' }).columnSpan(3),
+          )}
+        >
           {posts === null ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : (
@@ -286,27 +319,39 @@ export function PostsAdmin() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                     cm.sp('p', 3),
-                    'rounded-lg border text-left transition-colors',
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.textAlign('left'),
+                    cm.transition('colors'),
                     active
-                      ? 'border-primary bg-primary-container/20'
-                      : 'border-outline-variant/40 bg-surface hover:border-primary/40',
+                      ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-container', 20))
+                      : cm.cn(
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.bgColor('surface'),
+                          cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                        ),
                   )}
                 >
-                  <span className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0')}>
-                    <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+                  <span className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0))}>
+                    <span
+                      className={cm.cn(
+                        cm.flex({ align: 'center', gap: 'xs' }),
+                        cm.flexWrap('wrap'),
+                      )}
+                    >
                       <StatusBadge status={displayStatus(post)} label={post.roadmap_label} />
                     </span>
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'text-on-surface',
-                        'truncate',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {post.title}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {authorName(post.author)} · {timeAgo(post.created_at)} ·{' '}
                       {t(
                         'postsAdmin.votes',
@@ -332,11 +377,16 @@ export function PostsAdmin() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 5),
-            'lg:col-span-2 rounded-xl border border-outline-variant/40 bg-surface self-start',
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
+            cm.alignSelf('start'),
           )}
         >
           {!selected ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('postsAdmin.selectHint', {}, { defaultValue: 'Select a post to work on it.' })}
             </p>
           ) : (
@@ -347,7 +397,9 @@ export function PostsAdmin() {
                   className={cm.cn(
                     cm.fontWeight('bold'),
                     cm.textSize('base'),
-                    'text-on-surface hover:text-primary transition-colors',
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {selected.title}
@@ -359,12 +411,17 @@ export function PostsAdmin() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('postsAdmin.statusLabel', {}, { defaultValue: 'Status' })}
                 </span>
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+                <div
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}
+                >
                   {STATUS_ACTIONS.map((action) => {
                     const active = selected.status === action
                     return (
@@ -382,10 +439,21 @@ export function PostsAdmin() {
                           cm.textSize('xs'),
                           cm.sp('px', 3),
                           cm.sp('py', 1),
-                          'rounded-full border transition-colors disabled:opacity-50',
+                          cm.cornerRadius('full'),
+                          cm.borderWidth(),
+                          cm.transition('colors'),
+                          cm.when({ on: 'disabled' }).opacity(50),
                           active
-                            ? 'border-primary bg-primary text-on-primary'
-                            : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                            ? cm.cn(
+                                cm.borderColor('primary'),
+                                cm.bgColor('primary'),
+                                cm.textColor('on-primary'),
+                              )
+                            : cm.cn(
+                                cm.borderColor('outline-variant', undefined, 40),
+                                cm.textColor('on-surface-variant'),
+                                cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                              ),
                         )}
                       >
                         {t(
@@ -406,7 +474,10 @@ export function PostsAdmin() {
                   htmlFor="admin-response"
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('postsAdmin.responseLabel', {}, { defaultValue: 'Official response' })}
@@ -425,7 +496,16 @@ export function PostsAdmin() {
                   className={cm.cn(
                     cm.sp('p', 3),
                     cm.textSize('sm'),
-                    'w-full min-h-[90px] rounded-lg border border-outline-variant/50 bg-input-background text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary',
+                    cm.w('full'),
+                    cm.minH({ px: 90 }),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 50),
+                    cm.bgColor('input-background'),
+                    cm.textColor('on-surface'),
+                    cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
                   )}
                 />
               </div>
@@ -435,7 +515,10 @@ export function PostsAdmin() {
                   htmlFor="admin-roadmap-label"
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -455,7 +538,14 @@ export function PostsAdmin() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'w-full rounded-lg border border-outline-variant/50 bg-input-background text-on-surface focus:outline-none focus:border-primary',
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 50),
+                    cm.bgColor('input-background'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
                   )}
                 />
               </div>
@@ -465,7 +555,10 @@ export function PostsAdmin() {
                   htmlFor="admin-merge-target"
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 11 }),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('postsAdmin.mergeLabel', {}, { defaultValue: 'Merge duplicate into' })}
@@ -479,7 +572,14 @@ export function PostsAdmin() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'w-full rounded-lg border border-outline-variant/50 bg-input-background text-on-surface focus:outline-none focus:border-primary',
+                    cm.w('full'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 50),
+                    cm.bgColor('input-background'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
                   )}
                 >
                   <option value="">
@@ -503,12 +603,19 @@ export function PostsAdmin() {
                     cm.textSize('sm'),
                     cm.sp('px', 4),
                     cm.sp('py', 2),
-                    'rounded-full bg-secondary text-on-secondary disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity self-start',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('secondary'),
+                    cm.textColor('on-secondary'),
+                    cm.when({ on: 'disabled' }).opacity(40),
+                    cm.when({ on: 'disabled' }).cursor('not-allowed'),
+                    cm.when({ on: 'hover' }).opacity(90),
+                    cm.transition('opacity'),
+                    cm.alignSelf('start'),
                   )}
                 >
                   {t('postsAdmin.mergeApply', {}, { defaultValue: 'Merge & move votes' })}
                 </button>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'postsAdmin.mergeHint',
                     {},

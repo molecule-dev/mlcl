@@ -18,11 +18,25 @@ function SettingsTopNavBar({ onSave, loading }: SettingsTopNavBarProps) {
         cm.sp('px', 8),
         cm.h(16),
         cm.w('full'),
-        'fixed top-0 right-0 lg:w-[calc(100%-240px)] z-50 glass-nav shadow-[0px_12px_32px_rgba(27,28,28,0.04)] lg:ml-[240px]',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.offset('right', 0),
+        cm.when({ from: 'lg' }).w('[calc(100%-240px)]'),
+        cm.zIndex(50),
+        'glass-nav',
+        cm.shadow({ x: 0, y: 12, blur: 32, color: { rgb: [27, 28, 28], alpha: 0.04 } }),
+        cm.when({ from: 'lg' }).sp('ml', { px: 240 }),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'xl' }))}>
-        <span className={cm.cn(cm.textSize('2xl'), 'font-serif italic text-foreground')}>
+        <span
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontFamily('serif'),
+            cm.italic,
+            cm.textColor('foreground'),
+          )}
+        >
           {t('settingsTopNavBar.brandName', {}, { defaultValue: 'Account Settings' })}
         </span>
       </div>
@@ -42,7 +56,14 @@ function SettingsTopNavBar({ onSave, loading }: SettingsTopNavBarProps) {
             cm.roundedFull,
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary font-label uppercase tracking-widest hover:scale-95 active:scale-90 transition-transform',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontFamily('label'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).scale(95),
+            cm.when({ on: 'active' }).scale(90),
+            cm.transition('transform'),
           )}
           data-mol-id="save-settings-top"
           onClick={onSave}

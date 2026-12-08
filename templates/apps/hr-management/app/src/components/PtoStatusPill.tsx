@@ -42,8 +42,13 @@ export function PtoStatusPill({ status, size = 'sm' }: PtoStatusPillProps) {
       className={cm.cn(
         cm.sp('px', size === 'xs' ? 2 : 3),
         cm.sp('py', 1),
-        size === 'xs' ? 'text-[9px]' : 'text-[10px]',
-        'inline-flex items-center font-black uppercase tracking-widest rounded-full',
+        size === 'xs' ? cm.textSize({ px: 9 }) : cm.textSize({ px: 10 }),
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.cornerRadius('full'),
       )}
       style={{ backgroundColor: STATUS_BG[status], color: STATUS_FG[status] }}
     >

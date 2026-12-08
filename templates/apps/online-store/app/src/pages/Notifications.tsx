@@ -91,22 +91,34 @@ export function Notifications() {
   }
 
   return (
-    <div className={cm.cn(cm.surface, 'antialiased')}>
+    <div className={cm.cn(cm.surface, cm.antialiased)}>
       <StorefrontTopNavBar />
       <main
         data-mol-id="page-notifications"
-        className={cm.cn(cm.mxAuto, 'max-w-3xl min-h-[60vh]', cm.sp('px', 6), cm.sp('py', 8))}
+        className={cm.cn(
+          cm.mxAuto,
+          cm.maxW('3xl'),
+          cm.minH({ vh: 60 }),
+          cm.sp('px', 6),
+          cm.sp('py', 8),
+        )}
       >
         <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h1>
         {loading && (
-          <p className={cm.cn('text-foreground-secondary')} data-mol-id="notifications-loading">
+          <p
+            className={cm.cn(cm.textColor('foreground-secondary'))}
+            data-mol-id="notifications-loading"
+          >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         )}
         {!loading && err === 'signin' && (
-          <p className={cm.cn('text-foreground-secondary')} data-mol-id="notifications-signin">
+          <p
+            className={cm.cn(cm.textColor('foreground-secondary'))}
+            data-mol-id="notifications-signin"
+          >
             <Link to="/login">{t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}</Link>{' '}
             {t(
               'notifications.signInToView',
@@ -116,7 +128,10 @@ export function Notifications() {
           </p>
         )}
         {!loading && err === 'error' && (
-          <p className={cm.cn('text-foreground-secondary')} data-mol-id="notifications-error">
+          <p
+            className={cm.cn(cm.textColor('foreground-secondary'))}
+            data-mol-id="notifications-error"
+          >
             {t(
               'nav.couldNotLoadNotifications',
               {},
@@ -125,12 +140,18 @@ export function Notifications() {
           </p>
         )}
         {!loading && !err && orders.length === 0 && (
-          <p className={cm.cn('text-foreground-secondary')} data-mol-id="notifications-empty">
+          <p
+            className={cm.cn(cm.textColor('foreground-secondary'))}
+            data-mol-id="notifications-empty"
+          >
             {t('notifications.empty', {}, { defaultValue: "You're all caught up." })}
           </p>
         )}
         {!loading && !err && orders.length > 0 && (
-          <ul data-mol-id="notifications-list" className={cm.cn(cm.stack(3), 'list-none p-0 m-0')}>
+          <ul
+            data-mol-id="notifications-list"
+            className={cm.cn(cm.stack(3), cm.listStyle('none'), cm.sp('p', 0), cm.sp('m', 0))}
+          >
             {orders.map((o) => {
               const label = t(
                 'notifications.orderStatusLabel',
@@ -146,7 +167,11 @@ export function Notifications() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 4),
-                    'gap-4 bg-surface border rounded-lg shadow-sm',
+                    cm.gap(4),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.cornerRadius('lg'),
+                    cm.shadow('sm'),
                   )}
                 >
                   <div className={cm.cn(cm.stack(1))}>
@@ -157,7 +182,9 @@ export function Notifications() {
                     >
                       {label} · #{idShort}
                     </Link>
-                    <span className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+                    <span
+                      className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}
+                    >
                       {fmtMoney(o.total, o.currency || 'USD')} · {when}
                     </span>
                   </div>
@@ -167,7 +194,10 @@ export function Notifications() {
                       cm.fontWeight('medium'),
                       cm.sp('px', 3),
                       cm.sp('py', 1),
-                      'rounded-full border bg-surface-secondary text-foreground',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.bgColor('surface-secondary'),
+                      cm.textColor('foreground'),
                     )}
                     data-mol-id={`notification-status-${o.id}`}
                   >

@@ -131,7 +131,7 @@ export function APIKeys() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <div>
           <p
@@ -139,15 +139,22 @@ export function APIKeys() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary font-mono',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.fontFamily('mono'),
             )}
           >
             {t('apiKeys.eyebrow', {}, { defaultValue: 'AUTH' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('apiKeys.heading', {}, { defaultValue: 'API keys' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'apiKeys.subheading',
               {},
@@ -163,7 +170,11 @@ export function APIKeys() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-primary-container text-primary uppercase tracking-wider font-mono',
+                  cm.bgColor('primary-container'),
+                  cm.textColor('primary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {t(
@@ -183,7 +194,9 @@ export function APIKeys() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {showCreateForm
@@ -195,7 +208,12 @@ export function APIKeys() {
       {revealedKey ? (
         <section
           data-revealed-key={revealedKey.secret}
-          className={cm.cn(cm.card(), cm.sp('p', 5), 'border-2 border-emerald-500')}
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 5),
+            cm.borderWidth(2),
+            cm.borderColor('emerald-500'),
+          )}
         >
           <header
             className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 3))}
@@ -204,7 +222,11 @@ export function APIKeys() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-emerald-400 font-mono uppercase tracking-widest font-bold',
+                  cm.textColor('emerald-400'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t('apiKeys.revealEyebrow', {}, { defaultValue: 'COPY_NOW · ONE_TIME_VIEW' })}
@@ -216,7 +238,13 @@ export function APIKeys() {
                   { defaultValue: 'Your new key for "{{name}}"' },
                 )}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'apiKeys.revealHelp',
                   {},
@@ -233,7 +261,13 @@ export function APIKeys() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'bg-secondary text-on-secondary rounded-md font-mono text-sm flex-1 break-all',
+                cm.bgColor('secondary'),
+                cm.textColor('on-secondary'),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.flexFactor(1),
+                cm.wordBreak('all'),
               )}
               data-testid="revealed-key-value"
             >
@@ -247,7 +281,9 @@ export function APIKeys() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
               )}
             >
               {revealCopied
@@ -260,7 +296,8 @@ export function APIKeys() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'text-on-surface-variant hover:underline',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('apiKeys.dismissCta', {}, { defaultValue: 'Dismiss' })}
@@ -287,7 +324,13 @@ export function APIKeys() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'flex-1 min-w-[260px] border border-outline-variant rounded-md font-mono text-sm',
+                cm.flexFactor(1),
+                cm.minW({ px: 260 }),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
               )}
             />
             <button
@@ -297,7 +340,10 @@ export function APIKeys() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {creating
@@ -309,19 +355,19 @@ export function APIKeys() {
       ) : null}
 
       {actionError ? (
-        <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+        <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
           {actionError}
         </p>
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : keys.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t(
             'apiKeys.empty',
             {},
@@ -329,41 +375,45 @@ export function APIKeys() {
           )}
         </p>
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+        <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
           {/* Six columns cannot fit a 390px phone — scroll horizontally
               instead of crushing the cells. */}
-          <div className="overflow-x-auto">
-            <table className={cm.cn('w-full min-w-[640px]')}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.minW({ px: 640 }))}>
               <thead
                 className={cm.cn(
-                  'bg-surface-container',
+                  cm.bgColor('surface-container'),
                   cm.textSize('xs'),
-                  'uppercase tracking-wide',
-                  'text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <tr>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('form.name', {}, { defaultValue: 'Name' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('apiKeys.col.key', {}, { defaultValue: 'Key' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('apiKeys.col.scopes', {}, { defaultValue: 'Scopes' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('apiKeys.col.lastUsed', {}, { defaultValue: 'Last used' })}
                   </th>
-                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                  <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                     {t('apiKeys.col.created', {}, { defaultValue: 'Created' })}
                   </th>
                   <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
                 {keys.map((k) => (
-                  <tr key={k.id} className={cm.cn('hover:bg-surface-container')}>
+                  <tr
+                    key={k.id}
+                    className={cm.cn(cm.when({ on: 'hover' }).bgColor('surface-container'))}
+                  >
                     <td
                       className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('semibold'))}
                     >
@@ -371,13 +421,17 @@ export function APIKeys() {
                     </td>
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <code
-                        className={cm.cn(cm.textSize('xs'), 'font-mono', 'text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {k.key_masked}
                       </code>
                     </td>
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
-                      <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+                      <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
                         {(k.scopes ?? []).map((s) => (
                           <span
                             key={s}
@@ -386,8 +440,9 @@ export function APIKeys() {
                               cm.textSize('xs'),
                               cm.fontWeight('semibold'),
                               cm.roundedFull,
-                              'bg-surface-container font-mono',
-                              'text-on-surface-variant',
+                              cm.bgColor('surface-container'),
+                              cm.fontFamily('mono'),
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {s}
@@ -400,8 +455,8 @@ export function APIKeys() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
-                        'whitespace-nowrap',
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {fmtDate(k.last_used_at, t('apiKeys.never', {}, { defaultValue: 'never' }))}
@@ -411,13 +466,13 @@ export function APIKeys() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
-                        'whitespace-nowrap',
+                        cm.textColor('on-surface-variant'),
+                        cm.whiteSpace('nowrap'),
                       )}
                     >
                       {fmtDate(k.created_at)}
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                       <button
                         type="button"
                         onClick={() => handleRevoke(k.id)}
@@ -441,8 +496,11 @@ export function APIKeys() {
                           cm.fontWeight('semibold'),
                           cm.roundedFull,
                           pendingRevokeId === k.id
-                            ? 'bg-error text-on-error'
-                            : 'text-error hover:bg-error/10',
+                            ? cm.cn(cm.bgColor('error'), cm.textColor('on-error'))
+                            : cm.cn(
+                                cm.textColor('error'),
+                                cm.when({ on: 'hover' }).bgColor('error', 10),
+                              ),
                         )}
                       >
                         {pendingRevokeId === k.id

@@ -22,7 +22,15 @@ function AdminProductsHeader({ searchQuery, onSearch }: Props) {
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 8),
         cm.h(16),
-        'fixed top-0 right-0 left-[260px] border-b border-border bg-surface/80 backdrop-blur-md z-40',
+        cm.position('fixed'),
+        cm.offset('top', 0),
+        cm.offset('right', 0),
+        cm.offset('left', { px: 260 }),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.zIndex(40),
       )}
     >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), cm.flex1)}>
@@ -30,17 +38,25 @@ function AdminProductsHeader({ searchQuery, onSearch }: Props) {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('semibold'),
-            'text-foreground tracking-tight',
+            cm.textColor('foreground'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('adminProductsHeader.title', {}, { defaultValue: 'Products' })}
         </h1>
         {/* Search Bar (on_left) */}
-        <div className={cm.cn(cm.w('full'), cm.maxW('md'), cm.sp('ml', 4), 'relative')}>
+        <div
+          className={cm.cn(cm.w('full'), cm.maxW('md'), cm.sp('ml', 4), cm.position('relative'))}
+        >
           <span
             className={cm.cn(
               cm.textSize('xl'),
-              'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 3),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('foreground-tertiary'),
             )}
             data-icon="search"
           >
@@ -55,7 +71,12 @@ function AdminProductsHeader({ searchQuery, onSearch }: Props) {
               cm.sp('pr', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'bg-surface-secondary border-none rounded-lg focus:ring-2 focus:ring-green-500 transition-all',
+              cm.bgColor('surface-secondary'),
+              cm.borderStyle('none'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('green-500'),
+              cm.transition('all'),
             )}
             placeholder={t(
               'adminProductsHeader.searchHint',
@@ -72,7 +93,11 @@ function AdminProductsHeader({ searchQuery, onSearch }: Props) {
           className={cm.cn(
             cm.sp('p', 2),
             cm.cursorPointer,
-            'rounded-lg relative text-foreground-secondary hover:text-success transition-colors',
+            cm.cornerRadius('lg'),
+            cm.position('relative'),
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('success'),
+            cm.transition('colors'),
           )}
           onClick={() => setNotificationsOpen((v) => !v)}
         >
@@ -87,18 +112,29 @@ function AdminProductsHeader({ searchQuery, onSearch }: Props) {
               cm.roundedFull,
               cm.w(2),
               cm.h(2),
-              'absolute top-1 right-1.5 bg-red-500 border-2 border-surface',
+              cm.position('absolute'),
+              cm.offset('top', 1),
+              cm.offset('right', 1.5),
+              cm.bgColor('red-500'),
+              cm.borderWidth(2),
+              cm.borderColor('surface'),
             )}
           />
         </button>
         <button
           aria-label={t('nav.profile', {}, { defaultValue: 'Profile' })}
-          className={cm.cn(cm.sp('p', 1), cm.cursorPointer, 'rounded-lg')}
+          className={cm.cn(cm.sp('p', 1), cm.cursorPointer, cm.cornerRadius('lg'))}
           onClick={() => navigate('/admin/settings')}
         >
           <img
             alt={t('adminProductsHeader.userAvatarDescription', {}, { defaultValue: 'User' })}
-            className={cm.cn(cm.w(8), cm.h(8), cm.roundedFull, 'border border-border')}
+            className={cm.cn(
+              cm.w(8),
+              cm.h(8),
+              cm.roundedFull,
+              cm.borderWidth(),
+              cm.borderColor('border'),
+            )}
             src={avatarUrl(user?.name || user?.email)}
           />
         </button>

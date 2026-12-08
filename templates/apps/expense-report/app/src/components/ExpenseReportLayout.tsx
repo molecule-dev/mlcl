@@ -64,13 +64,22 @@ export function ExpenseReportLayout() {
     cm.cn(
       cm.flex({ align: 'center', gap: 'sm' }),
       cm.sp('px', 3),
-      'py-2.5',
+      cm.sp('py', 2.5),
       cm.textSize('sm'),
       cm.fontWeight('medium'),
-      'min-h-[44px] rounded-xl transition-colors',
+      cm.minH({ px: 44 }),
+      cm.cornerRadius('xl'),
+      cm.transition('colors'),
       isActive
-        ? 'bg-primary-container text-on-primary-container font-bold'
-        : 'text-on-surface-variant hover:bg-surface-container-low',
+        ? cm.cn(
+            cm.bgColor('primary-container'),
+            cm.textColor('on-primary-container'),
+            cm.fontWeight('bold'),
+          )
+        : cm.cn(
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+          ),
     )
 
   // ONE nav element for both breakpoints — the Sidebar and the Drawer receive
@@ -84,7 +93,9 @@ export function ExpenseReportLayout() {
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
           cm.sp('mb', 2),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('layout.workspace', {}, { defaultValue: 'Finance Workspace' })}
@@ -99,7 +110,7 @@ export function ExpenseReportLayout() {
             aria-current={isActive ? 'page' : undefined}
             className={navLinkClass(isActive)}
           >
-            <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
               {item.icon}
             </span>
             <span>{t(`nav.${item.key}`, {}, { defaultValue: item.fallback })}</span>
@@ -110,9 +121,9 @@ export function ExpenseReportLayout() {
         to={safeTarget('/settings')}
         data-mol-id="nav-settings"
         aria-current={settingsActive ? 'page' : undefined}
-        className={cm.cn(navLinkClass(settingsActive), 'mt-auto')}
+        className={cm.cn(navLinkClass(settingsActive), cm.sp('mt', 'auto'))}
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
           settings
         </span>
         <span>{t('nav.settings', {}, { defaultValue: 'Settings' })}</span>
@@ -125,10 +136,24 @@ export function ExpenseReportLayout() {
   // sidebar's footer row (desktop) and the drawer's footer (mobile).
   const actions = (
     <>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+          cm.cornerRadius('lg'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+        )}
+      >
         <ThemeToggle />
       </div>
-      <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+      <div
+        className={cm.cn(
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('on-surface'),
+          cm.transition('colors'),
+        )}
+      >
         <UserMenu />
       </div>
     </>
@@ -138,7 +163,10 @@ export function ExpenseReportLayout() {
     <div
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-        'w-full border-t border-outline-variant/40 pt-3',
+        cm.w('full'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.sp('pt', 3),
       )}
     >
       {actions}
@@ -156,7 +184,11 @@ export function ExpenseReportLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <Link to={safeTarget('/dashboard')} data-mol-id="mobile-brand" className="block">
+          <Link
+            to={safeTarget('/dashboard')}
+            data-mol-id="mobile-brand"
+            className={cm.display('block')}
+          >
             <BrandWordmark as="span" />
           </Link>
         }
@@ -174,7 +206,7 @@ export function ExpenseReportLayout() {
         <Link
           to={safeTarget('/dashboard')}
           data-mol-id="sidebar-brand"
-          className={cm.cn(cm.sp('px', 3), cm.sp('mb', 8), 'block')}
+          className={cm.cn(cm.sp('px', 3), cm.sp('mb', 8), cm.display('block'))}
         >
           <BrandWordmark as="span" withTagline />
         </Link>
@@ -188,14 +220,22 @@ export function ExpenseReportLayout() {
       */}
       <ResponsiveAppShell.Drawer
         navLabel={navAriaLabel}
-        className="h-full"
+        className={cm.h('full')}
         header={<BrandWordmark as="span" withTagline />}
         footer={actionsFooter}
       >
         {nav}
       </ResponsiveAppShell.Drawer>
 
-      <ResponsiveAppShell.Content className="overflow-x-hidden px-4 py-5 md:px-8 md:py-8">
+      <ResponsiveAppShell.Content
+        className={cm.cn(
+          cm.overflow('hidden', 'x'),
+          cm.sp('px', 4),
+          cm.sp('py', 5),
+          cm.when({ from: 'md' }).sp('px', 8),
+          cm.when({ from: 'md' }).sp('py', 8),
+        )}
+      >
         <Outlet />
         <Footer />
       </ResponsiveAppShell.Content>

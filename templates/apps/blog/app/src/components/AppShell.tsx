@@ -69,10 +69,28 @@ function ShellNav() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('px', 3),
-              'min-h-[44px] gap-3 py-2.5 rounded-lg text-sm font-medium uppercase tracking-wide',
+              cm.minH({ px: 44 }),
+              cm.gap(3),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('lg'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
               isActive
-                ? 'border-l-4 border-primary text-[var(--color-status-published)] bg-surface-container-lowest shadow-sm'
-                : 'border-l-4 border-transparent text-on-surface-variant hover:bg-surface-container',
+                ? cm.cn(
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('primary'),
+                    cm.textColor({ var: '--color-status-published' }),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.shadow('sm'),
+                  )
+                : cm.cn(
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('transparent'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
             )}
           >
             <span
@@ -171,13 +189,15 @@ export default function AppShell({
             cm.h(8),
             cm.roundedFull,
             cm.flex({ align: 'center', justify: 'center' }),
-            'bg-primary text-on-primary font-bold',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('bold'),
           )}
           aria-hidden="true"
         >
           {displayName.charAt(0).toUpperCase()}
         </div>
-        <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), 'truncate')}>
+        <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), cm.textTruncate)}>
           {displayName}
         </span>
       </div>
@@ -189,7 +209,18 @@ export default function AppShell({
           cm.flex({ align: 'center' }),
           cm.sp('px', 3),
           cm.w('full'),
-          'min-h-[44px] gap-3 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-left text-on-surface-variant hover:text-error hover:bg-error-container/20',
+          cm.minH({ px: 44 }),
+          cm.gap(3),
+          cm.sp('py', 2.5),
+          cm.cornerRadius('lg'),
+          cm.textSize('xs'),
+          cm.fontWeight('semibold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+          cm.textAlign('left'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textColor('error'),
+          cm.when({ on: 'hover' }).bgColor('error-container', 20),
         )}
       >
         <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')} aria-hidden="true">
@@ -207,7 +238,12 @@ export default function AppShell({
   // instantiates.
   const brand = (
     <span
-      className={cm.cn(cm.textSize('2xl'), "font-['Newsreader'] font-black text-on-background")}
+      className={cm.cn(
+        cm.textSize('2xl'),
+        cm.fontFamily('Newsreader'),
+        cm.fontWeight('black'),
+        cm.textColor('on-background'),
+      )}
     >
       {t('sideNavBar.writeflow', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
     </span>
@@ -218,12 +254,12 @@ export default function AppShell({
     // the per-page title/search + notification bell + actions, which are real
     // per-page desktop chrome — it spans its own full-width row ABOVE the
     // sidebar instead of rendering beside it (which the shell suppresses).
-    <ResponsiveAppShell sidebarWidth="md" className="md:flex-wrap">
+    <ResponsiveAppShell sidebarWidth="md" className={cm.when({ from: 'md' }).flexWrap('wrap')}>
       <ResponsiveAppShell.TopBar
-        className="w-full"
+        className={cm.w('full')}
         brand={
           search ? (
-            <label className={cm.cn(cm.flex1, cm.w('full'), 'relative group')}>
+            <label className={cm.cn(cm.flex1, cm.w('full'), cm.position('relative'), 'group')}>
               <span className={cm.fvca9358d4}>search</span>
               <input
                 type="search"
@@ -233,7 +269,15 @@ export default function AppShell({
                   cm.sp('pr', 4),
                   cm.textSize('sm'),
                   cm.roundedFull,
-                  'py-2.5 bg-surface-container border border-transparent focus:border-primary/20 focus:ring-1 focus:ring-primary/10 outline-none placeholder:text-on-surface-variant/50',
+                  cm.sp('py', 2.5),
+                  cm.bgColor('surface-container'),
+                  cm.borderWidth(),
+                  cm.borderColor('transparent'),
+                  cm.when({ on: 'focus' }).borderColor('primary', undefined, 20),
+                  cm.when({ on: 'focus' }).ring(1),
+                  cm.when({ on: 'focus' }).ringColor('primary', 10),
+                  cm.outline('none'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 50),
                 )}
                 placeholder={t(
                   'topNavBar.searchPlaceholder',
@@ -248,7 +292,11 @@ export default function AppShell({
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
-                'font-serif italic tracking-tight text-on-background truncate',
+                cm.fontFamily('serif'),
+                cm.italic,
+                cm.letterSpacing('tight'),
+                cm.textColor('on-background'),
+                cm.textTruncate,
               )}
             >
               {title}
@@ -271,7 +319,19 @@ export default function AppShell({
                   className={cm.cn(
                     cm.roundedFull,
                     cm.fontWeight('bold'),
-                    'absolute min-w-[18px] h-[18px] px-1 flex items-center justify-center -top-0.5 -right-1 bg-error text-on-error text-[10px] leading-none',
+                    cm.position('absolute'),
+                    cm.minW({ px: 18 }),
+                    cm.h({ px: 18 }),
+                    cm.sp('px', 1),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.offset('top', -0.5),
+                    cm.offset('right', -1),
+                    cm.bgColor('error'),
+                    cm.textColor('on-error'),
+                    cm.textSize({ px: 10 }),
+                    cm.lineHeight('none'),
                   )}
                   data-mol-id="topnav-notification-count"
                 >

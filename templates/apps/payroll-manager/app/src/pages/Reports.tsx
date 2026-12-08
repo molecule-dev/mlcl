@@ -191,32 +191,51 @@ export function Reports() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('reports.eyebrow', {}, { defaultValue: 'Operations · Last 6 months' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('nav.reports', {}, { defaultValue: 'Reports' })}
         </h1>
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(2),
+          )}
+        >
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
           >
             <header className={cm.flex({ align: 'baseline', justify: 'between' })}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                 {t('reports.spendHeading', {}, { defaultValue: 'Payroll spend' })}
               </h2>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('reports.spendRange', {}, { defaultValue: 'Last 6 months' })}
               </span>
             </header>
@@ -224,7 +243,9 @@ export function Reports() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.sp('mt', 3),
-                'font-extrabold tabular-nums tracking-tight',
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
               )}
             >
               {fmtMoney(latestSpend)}
@@ -234,8 +255,8 @@ export function Reports() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mt', 1),
-                  spendDelta >= 0 ? 'text-secondary' : 'text-error',
-                  'font-bold',
+                  spendDelta >= 0 ? cm.textColor('secondary') : cm.textColor('error'),
+                  cm.fontWeight('bold'),
                 )}
               >
                 {t(
@@ -249,10 +270,10 @@ export function Reports() {
               </p>
             ) : null}
 
-            <div className={cm.cn(cm.h(48), cm.sp('mt', 6), 'relative')}>
+            <div className={cm.cn(cm.h(48), cm.sp('mt', 6), cm.position('relative'))}>
               {spend.some((p) => p.amount > 0) ? (
                 <svg
-                  className={cm.cn(`w-full h-full`)}
+                  className={cm.cn(cm.w('full'), cm.h('full'))}
                   viewBox="0 0 320 100"
                   preserveAspectRatio="none"
                 >
@@ -286,7 +307,7 @@ export function Reports() {
                   })}
                 </svg>
               ) : (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'reports.noSpend',
                     {},
@@ -300,7 +321,7 @@ export function Reports() {
                 cm.flex({ justify: 'between' }),
                 cm.sp('mt', 2),
                 cm.textSize('xs'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {spend.map((p, i) => (
@@ -310,13 +331,24 @@ export function Reports() {
           </section>
 
           <section
-            className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+            )}
           >
             <header className={cm.flex({ align: 'baseline', justify: 'between' })}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                 {t('reports.headcountHeading', {}, { defaultValue: 'Headcount by department' })}
               </h2>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant tabular-nums')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {t(
                   'reports.headcountTotal',
                   { count: totalHeadcount },
@@ -325,7 +357,13 @@ export function Reports() {
               </span>
             </header>
             {departments.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('reports.noDepartments', {}, { defaultValue: 'No active employees yet.' })}
               </p>
             ) : (
@@ -342,22 +380,34 @@ export function Reports() {
                         )}
                       >
                         <span>{d.department}</span>
-                        <span className="font-semibold tabular-nums">{d.head_count}</span>
+                        <span className={cm.cn(cm.fontWeight('semibold'), cm.tabularNumbers)}>
+                          {d.head_count}
+                        </span>
                       </div>
                       <div
                         className={cm.cn(
                           cm.h(2),
                           cm.sp('mt', 1),
-                          'rounded-full bg-surface-container overflow-hidden',
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container'),
+                          cm.overflow('hidden'),
                         )}
                       >
                         <div
-                          className={cm.cn(`h-full rounded-full transition-all`)}
+                          className={cm.cn(
+                            cm.h('full'),
+                            cm.cornerRadius('full'),
+                            cm.transition('all'),
+                          )}
                           style={{ width: `${pct}%`, backgroundColor: color }}
                         />
                       </div>
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.tabularNumbers,
+                        )}
                       >
                         {fmtCompact(d.total_salary)}{' '}
                         {t('reports.totalSalary', {}, { defaultValue: 'total salary' })}
@@ -372,19 +422,34 @@ export function Reports() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest shadow-sm lg:col-span-2',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.when({ from: 'lg' }).columnSpan(2),
             )}
           >
             <header className={cm.flex({ align: 'baseline', justify: 'between' })}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                 {t('reports.taxHeading', {}, { defaultValue: 'Quarter tax breakdown' })}
               </h2>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant tabular-nums')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {fmtMoney(taxTotal)}
               </span>
             </header>
             {!taxes || taxBreakdown.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 4), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'reports.noTaxes',
                   {},
@@ -396,7 +461,13 @@ export function Reports() {
               </p>
             ) : (
               <>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mt', 1),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'reports.taxQuarter',
                     { quarter: taxes.quarter, year: taxes.year },
@@ -407,13 +478,17 @@ export function Reports() {
                   className={cm.cn(
                     cm.h(3),
                     cm.sp('mt', 5),
-                    'flex w-full rounded-full overflow-hidden bg-surface-container',
+                    cm.display('flex'),
+                    cm.w('full'),
+                    cm.cornerRadius('full'),
+                    cm.overflow('hidden'),
+                    cm.bgColor('surface-container'),
                   )}
                 >
                   {taxBreakdown.map((b) => (
                     <div
                       key={b.key}
-                      className={cm.cn(`h-full`)}
+                      className={cm.cn(cm.h('full'))}
                       style={{
                         width: `${(b.amount / Math.max(1, taxTotal)) * 100}%`,
                         backgroundColor: b.color,
@@ -426,7 +501,7 @@ export function Reports() {
                   className={cm.cn(
                     cm.grid({ gap: 'md', cols: 2 }),
                     cm.sp('mt', 5),
-                    'sm:grid-cols-4',
+                    cm.when({ from: 'sm' }).gridColumns(4),
                   )}
                 >
                   {taxBreakdown.map((b) => (
@@ -437,14 +512,14 @@ export function Reports() {
                         aria-hidden="true"
                       />
                       <div>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {b.label}
                         </p>
                         <p
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('bold'),
-                            'tabular-nums',
+                            cm.tabularNumbers,
                           )}
                         >
                           {fmtCompact(b.amount)}

@@ -140,7 +140,12 @@ export function EditPerson() {
 
   return (
     <div
-      className={cm.cn(cm.maxW('2xl'), cm.mxAuto, cm.sp('p', 6), 'lg:p-8')}
+      className={cm.cn(
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.sp('p', 6),
+        cm.when({ from: 'lg' }).sp('p', 8),
+      )}
       data-mol-id="page-edit-person"
     >
       <Link
@@ -149,10 +154,14 @@ export function EditPerson() {
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-primary hover:underline mb-3',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+          cm.sp('mb', 3),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('editPerson.back', {}, { defaultValue: 'Back to profile' })}
       </Link>
 
@@ -160,13 +169,13 @@ export function EditPerson() {
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'tracking-tight',
+          cm.letterSpacing('tight'),
           cm.sp('mb', 1),
         )}
       >
         {t('editPerson.title', { name: form.first_name }, { defaultValue: 'Edit {{name}}' })}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 6))}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 6))}>
         {t(
           'editPerson.subtitle',
           {},
@@ -185,7 +194,9 @@ export function EditPerson() {
             cm.sp('py', 3),
             cm.sp('mb', 4),
             cm.textSize('sm'),
-            'bg-error-container text-on-error-container rounded-xl',
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.cornerRadius('xl'),
           )}
         >
           {error}
@@ -194,7 +205,12 @@ export function EditPerson() {
 
       <form
         onSubmit={handleSubmit}
-        className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+        )}
       >
         <PersonForm
           value={form}
@@ -209,7 +225,9 @@ export function EditPerson() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -218,7 +236,7 @@ export function EditPerson() {
                     { defaultValue: 'Kinship & Lineage Associations' },
                   )}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'editPerson.section.kinshipBody',
                     {},
@@ -236,7 +254,9 @@ export function EditPerson() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest text-on-surface-variant',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t(
@@ -245,7 +265,7 @@ export function EditPerson() {
                     { defaultValue: 'Keepsakes, Evidence & Biometric Media' },
                   )}
                 </h2>
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'editPerson.section.keepsakesBody',
                     {},
@@ -268,7 +288,11 @@ export function EditPerson() {
               cm.fontWeight('semibold'),
               cm.sp('px', 5),
               cm.sp('py', 3),
-              'rounded-xl border border-outline-variant/50 hover:bg-surface-container transition-colors',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 50),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
           >
             {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -282,7 +306,12 @@ export function EditPerson() {
               cm.fontWeight('bold'),
               cm.sp('px', 6),
               cm.sp('py', 3),
-              'text-white rounded-xl hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+              cm.textColor('white'),
+              cm.cornerRadius('xl'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.when({ on: 'active' }).scale(95),
+              cm.transition('all'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
             style={{ background: 'linear-gradient(135deg, #15803d, #65a30d)' }}
           >
@@ -297,7 +326,9 @@ export function EditPerson() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'bg-surface-container-lowest rounded-2xl shadow-sm',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
           cm.sp('mt', 6),
         )}
         data-mol-id="edit-person-standards"
@@ -306,7 +337,9 @@ export function EditPerson() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
@@ -333,11 +366,13 @@ export function EditPerson() {
                 }}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[14px]">
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
                   {s.met ? 'check' : 'radio_button_unchecked'}
                 </span>
               </span>
-              <span className={s.met ? 'text-on-surface' : 'text-on-surface-variant'}>
+              <span
+                className={s.met ? cm.textColor('on-surface') : cm.textColor('on-surface-variant')}
+              >
                 {s.label}
               </span>
             </li>

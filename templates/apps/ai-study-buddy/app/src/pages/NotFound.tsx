@@ -15,19 +15,40 @@ export function NotFound() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.minH('screen'),
         cm.sp('p', 8),
-        'relative overflow-hidden bg-background text-on-surface',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
       )}
     >
       <div
-        className={
-          'pointer-events-none absolute -top-24 -right-24 h-[500px] w-[500px] rounded-full bg-primary-fixed opacity-25 blur-[120px]'
-        }
+        className={cm.cn(
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('top', -24),
+          cm.offset('right', -24),
+          cm.h({ px: 500 }),
+          cm.w({ px: 500 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary-fixed'),
+          cm.opacity(25),
+          cm.blur({ px: 120 }),
+        )}
         aria-hidden="true"
       />
       <div
-        className={
-          'pointer-events-none absolute -bottom-24 -left-24 h-[500px] w-[500px] rounded-full bg-secondary-fixed opacity-25 blur-[120px]'
-        }
+        className={cm.cn(
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('bottom', -24),
+          cm.offset('left', -24),
+          cm.h({ px: 500 }),
+          cm.w({ px: 500 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary-fixed'),
+          cm.opacity(25),
+          cm.blur({ px: 120 }),
+        )}
         aria-hidden="true"
       />
 
@@ -36,7 +57,8 @@ export function NotFound() {
           cm.flex({ direction: 'col', align: 'center', gap: 'lg' }),
           cm.maxW('lg'),
           cm.textCenter,
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <span
@@ -44,11 +66,16 @@ export function NotFound() {
             cm.w(16),
             cm.h(16),
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-3xl bg-gradient-to-br from-primary to-primary-container shadow-lg shadow-primary/20',
+            cm.cornerRadius('3xl'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.shadow('lg'),
+            cm.shadowColor('primary', 20),
           )}
         >
           <span
-            className="material-symbols-outlined text-4xl text-white"
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('white'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
             aria-hidden="true"
           >
@@ -59,15 +86,32 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('notFound.label', { appName: APP_NAME }, { defaultValue: '{{appName}} · 404' })}
         </p>
-        <h1 className={'text-5xl md:text-6xl font-extrabold tracking-tighter text-on-surface'}>
+        <h1
+          className={cm.cn(
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('notFound.heading', {}, { defaultValue: 'Page not found.' })}
         </h1>
-        <p className={cm.cn('serif-text text-lg leading-relaxed text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            'serif-text',
+            cm.textSize('lg'),
+            cm.lineHeight('relaxed'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'notFound.body',
             {},
@@ -85,10 +129,16 @@ export function NotFound() {
               cm.sp('py', 4),
               cm.fontWeight('semibold'),
               cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-              'rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary hover:opacity-90 transition-opacity',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               dashboard
             </span>
             {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
@@ -98,7 +148,8 @@ export function NotFound() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('notFound.backToHome', {}, { defaultValue: 'Or go to the homepage →' })}

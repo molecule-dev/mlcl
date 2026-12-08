@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 
+import { getClassMap } from '@molecule/app-ui'
 import { usePanelClose, UserMenu as MoleculeUserMenu } from '@molecule/app-ui-react'
 
 const SettingsPanel = lazy(() =>
@@ -15,8 +16,9 @@ function UserMenuPanel() {
 }
 
 export function UserMenu() {
+  const cm = getClassMap()
   return (
-    <MoleculeUserMenu className="min-h-[36px] min-w-[36px]" side="left">
+    <MoleculeUserMenu className={cm.cn(cm.minH({ px: 36 }), cm.minW({ px: 36 }))} side="left">
       <UserMenuPanel />
     </MoleculeUserMenu>
   )

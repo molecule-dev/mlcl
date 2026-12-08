@@ -61,25 +61,43 @@ export function StreakHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 bg-gradient-to-br from-primary via-primary-dark to-primary-light rounded-[2rem] text-white relative overflow-hidden',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.gradientDirection('br'),
+        cm.gradientFrom('primary'),
+        cm.gradientVia('primary-dark'),
+        cm.gradientTo('primary-light'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary-fixed/90',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-fixed', 90),
           )}
         >
           {t('streakHeroCard.eyebrow', {}, { defaultValue: 'Current streak' })}
         </p>
         <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
-          <span className={cm.cn('text-7xl font-extrabold tracking-tighter tabular-nums')}>
+          <span
+            className={cm.cn(
+              cm.textSize('7xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+            )}
+          >
             {streakDays}
           </span>
-          <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'opacity-90')}>
+          <span className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.opacity(90))}>
             {streakDays === 1
               ? t('streakHeroCard.daySuffix', {}, { defaultValue: 'day' })
               : t('streakHeroCard.daysSuffix', {}, { defaultValue: 'days' })}
@@ -92,16 +110,17 @@ export function StreakHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-sm')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               local_fire_department
             </span>
             {t('streakHeroCard.xpToday', { xp: xpToday }, { defaultValue: '+{{xp}} XP today' })}
           </span>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'opacity-80 max-w-md')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), cm.opacity(80), cm.maxW('md'))}>
           {t(
             'streakHeroCard.tagline',
             { totalXp: totalXp.toLocaleString() },
@@ -114,18 +133,20 @@ export function StreakHeroCard({
       </div>
 
       {/* Daily goal bar */}
-      <div className={cm.cn(cm.sp('mt', 6), 'relative z-10')}>
+      <div className={cm.cn(cm.sp('mt', 6), cm.position('relative'), cm.zIndex(10))}>
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), cm.sp('mb', 2))}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary-fixed/90',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-fixed', 90),
             )}
           >
             {t('streakHeroCard.goalLabel', {}, { defaultValue: "Today's goal" })}
           </span>
-          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'tabular-nums')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.tabularNumbers)}>
             {t(
               'streakHeroCard.goalProgress',
               { current: xpToday, goal: xpGoal },
@@ -135,12 +156,22 @@ export function StreakHeroCard({
         </div>
         <div
           className={cm.cn(
-            'w-full h-3 rounded-full bg-surface/20 overflow-hidden backdrop-blur-md',
+            cm.w('full'),
+            cm.h(3),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 20),
+            cm.overflow('hidden'),
+            cm.backdropBlur('md'),
           )}
         >
           <div
             className={cm.cn(
-              'h-full bg-gradient-to-r from-secondary to-secondary-light rounded-full transition-all',
+              cm.h('full'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('secondary'),
+              cm.gradientTo('secondary-light'),
+              cm.cornerRadius('full'),
+              cm.transition('all'),
             )}
             style={{ width: `${goalPercent}%` }}
           />
@@ -154,7 +185,8 @@ export function StreakHeroCard({
           cm.h(20),
           cm.w('full'),
           cm.flex({ align: 'end' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
         <svg
@@ -180,7 +212,11 @@ export function StreakHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
         )}
       />
       <div
@@ -188,7 +224,11 @@ export function StreakHeroCard({
           cm.w(24),
           cm.h(24),
           cm.roundedFull,
-          'absolute right-12 top-8 bg-secondary/40 blur-2xl',
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 8),
+          cm.bgColor('secondary', 40),
+          cm.blur('2xl'),
         )}
       />
     </div>

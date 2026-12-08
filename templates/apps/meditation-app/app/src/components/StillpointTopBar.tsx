@@ -28,7 +28,9 @@ export function StillpointTopBar({ title, eyebrow, actions }: StillpointTopBarPr
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'sm' }),
-        'md:flex-row md:items-end md:justify-between',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
+        cm.when({ from: 'md' }).justifyContent('between'),
       )}
     >
       <div>
@@ -38,22 +40,36 @@ export function StillpointTopBar({ title, eyebrow, actions }: StillpointTopBarPr
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('mb', 2),
               cm.textSize('sm'),
-              'text-on-surface-variant font-semibold',
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('semibold'),
             )}
           >
             {eyebrow}
           </div>
         ) : null}
-        <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl text-on-surface tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('3xl'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {title}
         </h1>
       </div>
       {/* self-end right-aligns the action cluster on phones, where the bar
           stacks vertically; md:self-auto restores full-width distribution.
           min-h/w-[40px] pads the shared ThemeToggle to a 40px tap target. */}
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'self-end md:self-auto')}>
+      <div
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'sm' }),
+          cm.alignSelf('end'),
+          cm.when({ from: 'md' }).alignSelf('auto'),
+        )}
+      >
         {actions}
-        <ThemeToggle className="min-h-[40px] min-w-[40px]" />
+        <ThemeToggle className={cm.cn(cm.minH({ px: 40 }), cm.minW({ px: 40 }))} />
         <UserMenu />
       </div>
     </div>

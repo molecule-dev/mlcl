@@ -32,21 +32,21 @@ export function ForgotPassword() {
 
   // The Stitch design's brand-panel showcase: the "what happens next" steps.
   const aside = (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'text-white')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.textColor('white'))}>
       <h3
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('lg'),
           cm.fontWeight('bold'),
-          'text-white',
+          cm.textColor('white'),
         )}
       >
-        <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-xl')}>
+        <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>
           checklist
         </span>
         {t('simmer.forgot.aside.title', {}, { defaultValue: 'What happens next?' })}
       </h3>
-      <ol className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}>
+      <ol className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}>
         {(
           [
             {
@@ -70,17 +70,24 @@ export function ForgotPassword() {
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'w-7 h-7 flex-none rounded-full bg-white/15 text-white font-bold text-xs',
+                cm.w(7),
+                cm.h(7),
+                cm.flexFactor('none'),
+                cm.cornerRadius('full'),
+                cm.bgColor('white', 15),
+                cm.textColor('white'),
+                cm.fontWeight('bold'),
+                cm.textSize('xs'),
               )}
               aria-hidden="true"
             >
               {i + 1}
             </span>
             <div>
-              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-white')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('white'))}>
                 {t(`simmer.forgot.aside.${step.key}.title`, {}, { defaultValue: step.title })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-white/80')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('white', 80))}>
                 {t(`simmer.forgot.aside.${step.key}.body`, {}, { defaultValue: step.body })}
               </p>
             </div>
@@ -91,10 +98,10 @@ export function ForgotPassword() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
-          'text-white/80',
+          cm.textColor('white', 80),
         )}
       >
-        <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+        <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
           lock_open
         </span>
         {t(
@@ -124,7 +131,11 @@ export function ForgotPassword() {
       footer={
         <Link
           to="/login"
-          className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.fontWeight('semibold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
         </Link>
@@ -136,7 +147,9 @@ export function ForgotPassword() {
             className={cm.cn(
               cm.sp('p', 4),
               cm.textSize('sm'),
-              'rounded-2xl bg-primary-container text-on-primary-container',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('primary-container'),
+              cm.textColor('on-primary-container'),
             )}
             role="status"
           >
@@ -166,7 +179,9 @@ export function ForgotPassword() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {requestError.message}
@@ -178,7 +193,23 @@ export function ForgotPassword() {
           disabled={isSubmitting}
           className={cm.cn(
             cm.fontWeight('bold'),
-            'w-full h-[48px] bg-accent hover:bg-accent/90 text-on-accent rounded-lg shadow-sm shadow-orange-500/20 active:scale-[0.98] transition-all focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:outline-none mt-2 disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.w('full'),
+            cm.h({ px: 48 }),
+            cm.bgColor('accent'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.textColor('on-accent'),
+            cm.cornerRadius('lg'),
+            cm.shadow('sm'),
+            cm.shadowColor('orange-500', 20),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringOffset(2),
+            cm.when({ on: 'focus' }).ringColor('accent'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.sp('mt', 2),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {isSubmitting

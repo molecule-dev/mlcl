@@ -41,21 +41,33 @@ function ModelEditMetadataPanel({
       className={cm.cn(
         cm.flex1,
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-xl ambient-shadow ghost-border lg:p-8',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        'ambient-shadow ghost-border',
+        cm.when({ from: 'lg' }).sp('p', 8),
       )}
     >
       <h2
-        className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 6), 'text-[1.375rem] text-on-surface')}
+        className={cm.cn(
+          cm.fontWeight('bold'),
+          cm.sp('mb', 6),
+          cm.textSize({ rem: 1.375 }),
+          cm.textColor('on-surface'),
+        )}
       >
         {t('modelEditMetadataPanel.heading', {}, { defaultValue: 'Metadata' })}
       </h2>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 6 }), 'md:grid-cols-2')}>
-        <div className={cm.cn('col-span-1 md:col-span-2')}>
+      <div className={cm.cn(cm.grid({ cols: 1, gap: 6 }), cm.when({ from: 'md' }).gridColumns(2))}>
+        <div className={cm.cn(cm.columnSpan(1), cm.when({ from: 'md' }).columnSpan(2))}>
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'block text-[0.6875rem] tracking-[0.05em] uppercase text-on-surface-variant',
+              cm.display('block'),
+              cm.textSize({ rem: 0.6875 }),
+              cm.letterSpacing({ em: 0.05 }),
+              cm.textTransform('uppercase'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('modelEditMetadataPanel.nameLabel', {}, { defaultValue: 'Model Name' })}
@@ -66,19 +78,32 @@ function ModelEditMetadataPanel({
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'bg-surface-container-low border border-outline-variant/20 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-shadow',
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
+              cm.when({ on: 'focus' }).borderColor('transparent'),
+              cm.transition('shadow'),
             )}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
-        <div className={cm.cn('col-span-1 md:col-span-2')}>
+        <div className={cm.cn(cm.columnSpan(1), cm.when({ from: 'md' }).columnSpan(2))}>
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'block text-[0.6875rem] tracking-[0.05em] uppercase text-on-surface-variant',
+              cm.display('block'),
+              cm.textSize({ rem: 0.6875 }),
+              cm.letterSpacing({ em: 0.05 }),
+              cm.textTransform('uppercase'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.description', {}, { defaultValue: 'Description' })}
@@ -89,31 +114,54 @@ function ModelEditMetadataPanel({
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'bg-surface-container-low border border-outline-variant/20 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-shadow resize-none',
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
+              cm.when({ on: 'focus' }).borderColor('transparent'),
+              cm.transition('shadow'),
+              cm.resize('none'),
             )}
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
-        <div className="col-span-1">
+        <div className={cm.columnSpan(1)}>
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'block text-[0.6875rem] tracking-[0.05em] uppercase text-on-surface-variant',
+              cm.display('block'),
+              cm.textSize({ rem: 0.6875 }),
+              cm.letterSpacing({ em: 0.05 }),
+              cm.textTransform('uppercase'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.category', {}, { defaultValue: 'Category' })}
           </label>
-          <div className="relative">
+          <div className={cm.position('relative')}>
             <select
               className={cm.cn(
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'bg-surface-container-low border border-outline-variant/20 rounded-xl text-on-surface appearance-none focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent',
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 20),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.appearance,
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.when({ on: 'focus' }).borderColor('transparent'),
               )}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -151,19 +199,31 @@ function ModelEditMetadataPanel({
               </option>
             </select>
             <span
-              className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('right', 4),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('on-surface-variant'),
+                cm.pointerEvents('none'),
+              )}
               data-icon="expand_more"
             >
               expand_more
             </span>
           </div>
         </div>
-        <div className="col-span-1">
+        <div className={cm.columnSpan(1)}>
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'block text-[0.6875rem] tracking-[0.05em] uppercase text-on-surface-variant',
+              cm.display('block'),
+              cm.textSize({ rem: 0.6875 }),
+              cm.letterSpacing({ em: 0.05 }),
+              cm.textTransform('uppercase'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.format', {}, { defaultValue: 'Format' })}
@@ -175,7 +235,13 @@ function ModelEditMetadataPanel({
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.flex({ align: 'center' }),
-              'bg-surface border border-outline-variant/10 rounded-xl text-on-surface-variant cursor-not-allowed opacity-70',
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface-variant'),
+              cm.cursor('not-allowed'),
+              cm.opacity(70),
             )}
           >
             <span className="mono">
@@ -183,12 +249,16 @@ function ModelEditMetadataPanel({
             </span>
           </div>
         </div>
-        <div className={cm.cn('col-span-1 md:col-span-2')}>
+        <div className={cm.cn(cm.columnSpan(1), cm.when({ from: 'md' }).columnSpan(2))}>
           <label
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'block text-[0.6875rem] tracking-[0.05em] uppercase text-on-surface-variant',
+              cm.display('block'),
+              cm.textSize({ rem: 0.6875 }),
+              cm.letterSpacing({ em: 0.05 }),
+              cm.textTransform('uppercase'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.tags', {}, { defaultValue: 'Tags' })}
@@ -198,7 +268,10 @@ function ModelEditMetadataPanel({
               cm.flex({ wrap: 'wrap', gap: 2 }),
               cm.sp('p', 3),
               cm.minH('[50px]'),
-              'bg-surface-container-low border border-outline-variant/20 rounded-xl',
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.cornerRadius('xl'),
             )}
           >
             {tags.map((tag) => (
@@ -209,15 +282,23 @@ function ModelEditMetadataPanel({
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'inline-flex items-center gap-1 bg-surface-container rounded-lg text-on-surface',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.bgColor('surface-container'),
+                  cm.cornerRadius('lg'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {tag}
                 <button
-                  className={cm.cn('hover:text-primary')}
+                  className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}
                   onClick={() => setTags(tags.filter((tag2) => tag2 !== tag))}
                 >
-                  <span className="material-symbols-outlined text-[14px]" data-icon="close">
+                  <span
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                    data-icon="close"
+                  >
                     close
                   </span>
                 </button>
@@ -227,7 +308,12 @@ function ModelEditMetadataPanel({
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.flex1,
-                'bg-transparent border-none focus:outline-none focus:ring-0 min-w-[100px] text-on-surface',
+                cm.bgColor('transparent'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(0),
+                cm.minW({ px: 100 }),
+                cm.textColor('on-surface'),
               )}
               aria-label={t('modelEditMetadataPanel.addTagLabel', {}, { defaultValue: 'Add tag' })}
               type="text"

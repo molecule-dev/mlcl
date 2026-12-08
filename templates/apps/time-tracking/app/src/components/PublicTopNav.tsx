@@ -23,7 +23,13 @@ export function PublicTopNav() {
   return (
     <nav
       data-mol-id="public-top-nav"
-      className={cm.cn('sticky top-0 z-50 bg-surface/70 backdrop-blur-xl')}
+      className={cm.cn(
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 70),
+        cm.backdropBlur('xl'),
+      )}
     >
       <div
         className={cm.cn(
@@ -32,15 +38,23 @@ export function PublicTopNav() {
           cm.sp('px', 6),
           cm.sp('py', 4),
           cm.flex({ align: 'center', justify: 'between' }),
-          'flex-wrap gap-x-4 gap-y-2',
+          cm.flexWrap('wrap'),
+          cm.columnGap(4),
+          cm.rowGap(2),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 12 }))}>
-          <Link to="/" className={cm.cn('min-w-0 shrink-0')}>
+          <Link to="/" className={cm.cn(cm.minW(0), cm.flexShrink(0))}>
             <BrandWordmark as="span" />
           </Link>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 4 }), 'min-w-0 whitespace-nowrap')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 4 }),
+            cm.minW(0),
+            cm.whiteSpace('nowrap'),
+          )}
+        >
           {isAuthenticated ? (
             <Link
               data-mol-id="nav-go-to-dashboard"
@@ -50,8 +64,13 @@ export function PublicTopNav() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('medium'),
                 cm.textSize('sm'),
-                'shrink-0 transition-glide',
-                'btn-gradient rounded-xl text-white shadow-ambient hover:opacity-90',
+                cm.flexShrink(0),
+                'transition-glide',
+                'btn-gradient',
+                cm.cornerRadius('xl'),
+                cm.textColor('white'),
+                'shadow-ambient',
+                cm.when({ on: 'hover' }).opacity(90),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -63,7 +82,9 @@ export function PublicTopNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant transition-glide hover:text-on-surface',
+                  cm.textColor('on-surface-variant'),
+                  'transition-glide',
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -76,8 +97,13 @@ export function PublicTopNav() {
                   cm.sp('py', 2.5),
                   cm.fontWeight('medium'),
                   cm.textSize('sm'),
-                  'shrink-0 transition-glide',
-                  'btn-gradient rounded-xl text-white shadow-ambient hover:opacity-90',
+                  cm.flexShrink(0),
+                  'transition-glide',
+                  'btn-gradient',
+                  cm.cornerRadius('xl'),
+                  cm.textColor('white'),
+                  'shadow-ambient',
+                  cm.when({ on: 'hover' }).opacity(90),
                 )}
               >
                 {t('landing.getStarted', {}, { defaultValue: 'Start tracking — free' })}
@@ -89,7 +115,14 @@ export function PublicTopNav() {
       {/* Ghost border */}
       <div
         aria-hidden="true"
-        className="absolute bottom-0 left-0 h-px w-full bg-outline-variant/15"
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('bottom', 0),
+          cm.offset('left', 0),
+          cm.h('px'),
+          cm.w('full'),
+          cm.bgColor('outline-variant', 15),
+        )}
       />
     </nav>
   )

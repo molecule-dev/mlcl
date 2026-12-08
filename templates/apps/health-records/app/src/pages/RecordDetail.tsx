@@ -269,13 +269,17 @@ export function RecordDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('recordDetail.back', {}, { defaultValue: 'All records' })}
         </Link>
-        <p className={cm.cn(cm.sp('py', 8), 'text-error font-bold')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textColor('error'), cm.fontWeight('bold'))}>
           {error ?? t('recordDetail.notFound', {}, { defaultValue: 'Record not found.' })}
         </p>
       </div>
@@ -306,20 +310,31 @@ export function RecordDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('recordDetail.back', {}, { defaultValue: 'All records' })}
         </Link>
         <p
-          className={cm.cn('text-[10px] font-bold uppercase tracking-widest text-primary mb-1')}
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.sp('mb', 1),
+          )}
           data-mol-id="record-type"
         >
           {typeLabel}
         </p>
         <h1
-          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+          className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
           data-mol-id="record-title"
         >
           {title}
@@ -328,41 +343,71 @@ export function RecordDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mt', 2),
-            'text-on-surface-variant uppercase tracking-wider font-bold',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.fontWeight('bold'),
           )}
         >
           {t('recordDetail.idLine', { id: parsed.rawId }, { defaultValue: 'Record {{id}}' })}
         </p>
       </div>
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={cm.cn('lg:col-span-2', cm.flex({ direction: 'col', gap: 'md' }))}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.flex({ direction: 'col', gap: 'md' }),
+          )}
+        >
           {data.assessment && (
             <section
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <h2
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mb', 3),
                 )}
               >
                 {t('recordDetail.summary', {}, { defaultValue: 'Clinical summary' })}
               </h2>
-              <p className={cm.cn(cm.textSize('base'), 'leading-relaxed')}>{data.assessment}</p>
+              <p className={cm.cn(cm.textSize('base'), cm.lineHeight('relaxed'))}>
+                {data.assessment}
+              </p>
             </section>
           )}
           {data.plan && (
             <section
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <h2
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mb', 3),
                 )}
               >
@@ -371,7 +416,9 @@ export function RecordDetail() {
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'leading-relaxed text-on-surface-variant whitespace-pre-line',
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('pre-line'),
                 )}
               >
                 {data.plan}
@@ -380,13 +427,20 @@ export function RecordDetail() {
           )}
           {data.notes && (
             <section
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <h2
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mb', 3),
                 )}
               >
@@ -395,7 +449,9 @@ export function RecordDetail() {
               <p
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'leading-relaxed text-on-surface-variant whitespace-pre-line',
+                  cm.lineHeight('relaxed'),
+                  cm.textColor('on-surface-variant'),
+                  cm.whiteSpace('pre-line'),
                 )}
               >
                 {data.notes}
@@ -404,9 +460,14 @@ export function RecordDetail() {
           )}
           {!data.assessment && !data.plan && !data.notes && (
             <section
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'recordDetail.noNarrative',
                   {},
@@ -419,21 +480,28 @@ export function RecordDetail() {
 
         <aside className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
           >
             <h2
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 3),
               )}
             >
               {t('recordDetail.metadata', {}, { defaultValue: 'Metadata' })}
             </h2>
-            <dl className={cm.cn('space-y-3')} data-mol-id="record-metadata">
+            <dl className={cm.cn(cm.spaceBetween(3, 'vertical'))} data-mol-id="record-metadata">
               {metadata.length === 0 && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('recordDetail.noMetadata', {}, { defaultValue: '—' })}
                 </p>
               )}
@@ -442,7 +510,10 @@ export function RecordDetail() {
                   <dt
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'text-on-surface-variant uppercase tracking-wider font-bold',
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.fontWeight('bold'),
                     )}
                   >
                     {label}
@@ -455,14 +526,23 @@ export function RecordDetail() {
 
           {fullViewLink && (
             <section
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
             >
               <Link
                 to={fullViewLink}
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'block uppercase tracking-widest text-primary hover:underline',
+                  cm.display('block'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t(

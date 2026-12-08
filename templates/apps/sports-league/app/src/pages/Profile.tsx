@@ -128,10 +128,27 @@ export function Profile() {
   }, [http])
 
   return (
-    <div className={cm.cn('px-4 py-6 sm:px-8 sm:py-8', cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('py', 6),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.when({ from: 'sm' }).sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
+    >
       <section
         className={cm.cn(
-          'rounded-[2rem] text-white relative overflow-hidden shadow-xl p-5 sm:p-8 md:p-10',
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.shadow('xl'),
+          cm.sp('p', 5),
+          cm.when({ from: 'sm' }).sp('p', 8),
+          cm.when({ from: 'md' }).sp('p', 10),
         )}
         style={{
           // scoreboard (not secondary): the hero carries white text and must
@@ -142,13 +159,31 @@ export function Profile() {
       >
         <div
           className={cm.cn(
-            'relative z-10 flex flex-col md:flex-row items-start md:items-center gap-6',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.alignItems('start'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.gap(6),
           )}
         >
           <span
             aria-hidden="true"
             className={cm.cn(
-              'inline-flex items-center justify-center w-20 h-20 rounded-full text-3xl font-extrabold shadow-lg shadow-black/20 ring-2 ring-outline-variant/40',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.w(20),
+              cm.h(20),
+              cm.cornerRadius('full'),
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.shadow('lg'),
+              cm.shadowColor('black', 20),
+              cm.ring(2),
+              cm.ringColor('outline-variant', 40),
             )}
             style={{
               background: 'linear-gradient(135deg, var(--color-accent), var(--color-accent-dark))',
@@ -161,27 +196,56 @@ export function Profile() {
           <div className={cm.flex1}>
             <p
               className={cm.cn(
-                'text-[11px] font-black uppercase tracking-[0.28em] text-white/70 mb-2',
+                cm.textSize({ px: 11 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.28 }),
+                cm.textColor('white', 70),
+                cm.sp('mb', 2),
               )}
             >
               {t('profile.eyebrow', {}, { defaultValue: 'Fan profile' })}
             </p>
-            <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tighter')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+              )}
+            >
               {displayName}
             </h1>
-            <p className={cm.cn('mt-1 text-sm uppercase tracking-widest font-bold text-white/70')}>
+            <p
+              className={cm.cn(
+                cm.sp('mt', 1),
+                cm.textSize('sm'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('white', 70),
+              )}
+            >
               {user?.email ?? '—'}
             </p>
           </div>
-          <div className={cm.cn('text-center md:text-right')}>
+          <div
+            className={cm.cn(cm.textAlign('center'), cm.when({ from: 'md' }).textAlign('right'))}
+          >
             <span
-              className={cm.cn('text-4xl font-extrabold tabular-nums')}
+              className={cm.cn(cm.textSize('4xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
               style={{ fontFamily: "'JetBrains Mono', monospace" }}
             >
               {favorites.length}
             </span>
             <p
-              className={cm.cn('text-[10px] font-black uppercase tracking-[0.28em] text-white/70')}
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing({ em: 0.28 }),
+                cm.textColor('white', 70),
+              )}
             >
               {t('profile.favoritesCount', {}, { defaultValue: 'Teams followed' })}
             </p>
@@ -189,7 +253,15 @@ export function Profile() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/10 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           aria-hidden="true"
         />
@@ -202,13 +274,18 @@ export function Profile() {
           </h2>
           <Link
             to="/settings"
-            className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('common.manage', {}, { defaultValue: 'Manage' })}
           </Link>
         </div>
         {!loading && favorites.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.italic)}>
             {t(
               'profile.noFavorites',
               {},
@@ -216,7 +293,13 @@ export function Profile() {
             )}
           </p>
         ) : null}
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+          )}
+        >
           {favorites.map((fav) => {
             const team = fav.team
             if (!team) return null
@@ -236,21 +319,43 @@ export function Profile() {
                   cm.flex({ align: 'center', gap: 'md' }),
                   cm.sp('p', 5),
                   cm.accentCard({ tone: 'custom' }),
-                  'rounded-xl bg-surface border border-outline-variant/40 shadow-sm hover:bg-surface-container-low transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
                 style={{ ['--mol-accent' as string]: color }}
               >
                 <span
                   aria-hidden="true"
                   className={cm.cn(
-                    'inline-flex items-center justify-center w-12 h-12 rounded-lg text-white text-base font-extrabold tracking-tight',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.w(12),
+                    cm.h(12),
+                    cm.cornerRadius('lg'),
+                    cm.textColor('white'),
+                    cm.textSize('base'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
                   )}
                   style={{ backgroundColor: color }}
                 >
                   {team.abbreviation ?? '?'}
                 </span>
                 <div className={cm.flex1}>
-                  <p className={cm.cn('text-base font-bold text-on-surface tracking-tight')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('base'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface'),
+                      cm.letterSpacing('tight'),
+                    )}
+                  >
                     {team.name}
                   </p>
                   <p className={cm.accentCardLabel({ tone: 'custom' })}>
@@ -265,7 +370,7 @@ export function Profile() {
                 </div>
                 <span
                   aria-hidden="true"
-                  className={cm.cn('material-symbols-outlined text-2xl text-loss')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.textColor('loss'))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   favorite
@@ -285,7 +390,12 @@ export function Profile() {
           <Link
             to="/schedule"
             data-mol-id="profile-view-predictions"
-            className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t(
               'profile.predictions.viewAll',
@@ -299,7 +409,11 @@ export function Profile() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('p', 1),
-            'rounded-full bg-surface-container-lowest border border-outline-variant/40 w-fit',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.w('fit'),
           )}
         >
           {PREDICTION_FILTERS.map((f) => (
@@ -312,10 +426,14 @@ export function Profile() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full transition-colors',
+                cm.cornerRadius('full'),
+                cm.transition('colors'),
                 predictionFilter === f.key
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'text-on-surface-variant hover:bg-surface-container-low',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    ),
               )}
             >
               {t(f.labelKey, {}, { defaultValue: f.fallback })}
@@ -324,7 +442,7 @@ export function Profile() {
         </div>
 
         {visiblePredictions.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant italic')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.italic)}>
             {t(
               'profile.predictions.none',
               {},
@@ -342,7 +460,11 @@ export function Profile() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.sp('p', 4),
-                    'rounded-xl bg-surface border border-outline-variant/40 shadow-sm',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.shadow('sm'),
                   )}
                 >
                   <span
@@ -352,12 +474,22 @@ export function Profile() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       won
-                        ? 'bg-primary-container text-on-primary-container'
+                        ? cm.cn(
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
+                          )
                         : pending
-                          ? 'bg-secondary-container text-on-secondary-container'
-                          : 'bg-surface-container-high text-on-surface-variant',
+                          ? cm.cn(
+                              cm.bgColor('secondary-container'),
+                              cm.textColor('on-secondary-container'),
+                            )
+                          : cm.cn(
+                              cm.bgColor('surface-container-high'),
+                              cm.textColor('on-surface-variant'),
+                            ),
                     )}
                   >
                     {t(
@@ -369,10 +501,17 @@ export function Profile() {
                     )}
                   </span>
                   <div className={cm.flex1}>
-                    <p className={cm.cn('text-sm font-bold text-on-surface tracking-tight')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.letterSpacing('tight'),
+                      )}
+                    >
                       {p.matchup}
                     </p>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'profile.predictions.predicted',
                         { score: p.predicted },
@@ -396,8 +535,9 @@ export function Profile() {
                     <span
                       aria-hidden="true"
                       className={cm.cn(
-                        'material-symbols-outlined text-xl',
-                        won ? 'text-primary' : 'text-on-surface-variant',
+                        cm.iconGlyphFont,
+                        cm.textSize('xl'),
+                        won ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
                       )}
                     >
                       {won ? 'check_circle' : 'cancel'}
@@ -419,23 +559,35 @@ export function Profile() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(10),
               cm.h(10),
-              'rounded-xl bg-primary-container text-primary',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary-container'),
+              cm.textColor('primary'),
             )}
           >
-            <span className="material-symbols-outlined text-xl">workspace_premium</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>workspace_premium</span>
           </span>
           <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
             {t('profile.badges.heading', {}, { defaultValue: 'Badges Earned' })}
           </h2>
         </div>
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(3),
+          )}
+        >
           {BADGES.map((b) => (
             <div
               key={b.icon}
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'md' }),
                 cm.sp('p', 5),
-                'rounded-xl bg-surface border border-outline-variant/40 shadow-sm',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.shadow('sm'),
               )}
             >
               <span
@@ -444,24 +596,31 @@ export function Profile() {
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.w(12),
                   cm.h(12),
-                  'rounded-full',
+                  cm.cornerRadius('full'),
                   b.tone === 'primary'
-                    ? 'bg-primary-container text-primary'
-                    : 'bg-secondary-container text-secondary',
+                    ? cm.cn(cm.bgColor('primary-container'), cm.textColor('primary'))
+                    : cm.cn(cm.bgColor('secondary-container'), cm.textColor('secondary')),
                 )}
               >
                 <span
-                  className="material-symbols-outlined text-2xl"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   {b.icon}
                 </span>
               </span>
               <div className={cm.flex1}>
-                <p className={cm.cn('text-sm font-bold text-on-surface tracking-tight')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {t(b.nameKey, {}, { defaultValue: b.nameFallback })}
                 </p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(b.detailKey, {}, { defaultValue: b.detailFallback })}
                 </p>
               </div>

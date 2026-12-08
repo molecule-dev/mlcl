@@ -98,15 +98,35 @@ export function MyBids() {
       className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}
     >
       <header className={cm.stack(2)}>
-        <p className={cm.cn('text-xs font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('myBids.eyebrow', {}, { defaultValue: 'Your activity' })}
         </p>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('myBids.heading', {}, { defaultValue: 'My bids' })}
         </h1>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+        )}
+      >
         <StatCard
           label={t('myBids.statWinning', {}, { defaultValue: 'Winning' })}
           value={String(stats.winning)}
@@ -136,7 +156,8 @@ export function MyBids() {
       <section
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'border-b border-outline-variant/40',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
         )}
       >
         {(['active', 'won', 'lost'] as const).map((k) => {
@@ -154,7 +175,11 @@ export function MyBids() {
                 className={cm.cn(
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'text-sm font-bold tracking-tight border-b-2 text-primary',
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tight'),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.textColor('primary'),
                 )}
                 style={{ borderBottomColor: 'var(--mol-color-primary)' }}
               >
@@ -170,8 +195,14 @@ export function MyBids() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 3),
-                'text-sm font-bold tracking-tight border-b-2 transition-colors',
-                'text-on-surface-variant border-transparent hover:text-on-surface',
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.letterSpacing('tight'),
+                cm.borderWidth(2, 'bottom'),
+                cm.transition('colors'),
+                cm.textColor('on-surface-variant'),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
               {label}
@@ -185,16 +216,21 @@ export function MyBids() {
           {t('myBids.loading', {}, { defaultValue: 'Loading your bids…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : filtered.length === 0 ? (
         <div className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.stack(2))}>
           <span
-            className={cm.cn('material-symbols-outlined text-5xl text-on-surface-variant mx-auto')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('5xl'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mx', 'auto'),
+            )}
             aria-hidden="true"
           >
             how_to_vote
           </span>
-          <p className={cm.cn('font-bold')}>
+          <p className={cm.cn(cm.fontWeight('bold'))}>
             {t('myBids.emptyTab', {}, { defaultValue: 'No bids in this tab yet.' })}
           </p>
           <Link
@@ -205,7 +241,14 @@ export function MyBids() {
               cm.sp('px', 5),
               cm.sp('py', 3),
               cm.mxAuto,
-              'min-h-11 rounded-full text-sm font-semibold text-primary border border-primary/40 hover:bg-primary/10',
+              cm.minH(11),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.borderWidth(),
+              cm.borderColor('primary', undefined, 40),
+              cm.when({ on: 'hover' }).bgColor('primary', 10),
             )}
           >
             {t('myBids.browseCta', {}, { defaultValue: 'Browse live auctions →' })}
@@ -215,20 +258,30 @@ export function MyBids() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-xl bg-surface border border-outline-variant/40 overflow-x-auto',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('auto', 'x'),
           )}
         >
-          <table className={cm.cn(cm.w('full'), 'text-sm')}>
+          <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant border-b border-outline-variant/40',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
-                <th className={cm.cn('text-left', cm.sp('py', 3))}>
+                <th className={cm.cn(cm.textAlign('left'), cm.sp('py', 3))}>
                   {t('myBids.col.item', {}, { defaultValue: 'Item' })}
                 </th>
-                <th className={cm.cn('text-left', cm.sp('py', 3))}>
+                <th className={cm.cn(cm.textAlign('left'), cm.sp('py', 3))}>
                   {t('nav.status', {}, { defaultValue: 'Status' })}
                 </th>
                 <th className={cm.cn(cm.textRight, cm.sp('py', 3))}>
@@ -245,33 +298,45 @@ export function MyBids() {
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant/40')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant', 40))}>
               {filtered.map((b) => {
                 const isWinning = b.status === 'winning'
                 const isOutbid = b.status === 'outbid'
                 return (
                   <tr
                     key={b.id}
-                    className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td className={cm.sp('py', 4)}>
-                      <Link to={`/auctions/${b.auction_id}`} className="block">
-                        <p className={cm.cn('font-bold text-on-surface')}>{b.title}</p>
+                      <Link to={`/auctions/${b.auction_id}`} className={cm.display('block')}>
+                        <p className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+                          {b.title}
+                        </p>
                         <p className={cm.cn(cm.textSize('xs'), cm.textMuted)}>{b.category}</p>
                       </Link>
                     </td>
                     <td className={cm.sp('py', 4)}>
                       <AuctionStatusPill status={b.status as AuctionStatus} />
                     </td>
-                    <td className={cm.cn(cm.textRight, cm.sp('py', 4), 'font-bold tabular-nums')}>
+                    <td
+                      className={cm.cn(
+                        cm.textRight,
+                        cm.sp('py', 4),
+                        cm.fontWeight('bold'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {fmt(b.my_bid_cents)}
                     </td>
                     <td
                       className={cm.cn(
                         cm.textRight,
                         cm.sp('py', 4),
-                        'tabular-nums',
-                        isOutbid ? 'text-error' : 'text-on-surface-variant',
+                        cm.tabularNumbers,
+                        isOutbid ? cm.textColor('error') : cm.textColor('on-surface-variant'),
                       )}
                     >
                       {fmt(b.current_bid_cents)}
@@ -292,7 +357,10 @@ export function MyBids() {
                           className={cm.cn(
                             cm.sp('px', 4),
                             cm.sp('py', 2),
-                            'rounded-full text-xs font-bold text-white',
+                            cm.cornerRadius('full'),
+                            cm.textSize('xs'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('white'),
                           )}
                           style={{ background: 'var(--color-accent)' }}
                         >
@@ -301,7 +369,12 @@ export function MyBids() {
                       ) : isWinning ? (
                         <Link
                           to={`/auctions/${b.auction_id}`}
-                          className={cm.cn('text-xs font-bold text-primary hover:underline')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('primary'),
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
+                          )}
                         >
                           {t('myBids.viewLot', {}, { defaultValue: 'View lot →' })}
                         </Link>
@@ -311,7 +384,10 @@ export function MyBids() {
                           className={cm.cn(
                             cm.sp('px', 3),
                             cm.sp('py', 1),
-                            'rounded-full text-xs font-bold text-white',
+                            cm.cornerRadius('full'),
+                            cm.textSize('xs'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('white'),
                           )}
                           style={{
                             background:
@@ -324,7 +400,10 @@ export function MyBids() {
                         <Link
                           to={`/auctions/${b.auction_id}`}
                           className={cm.cn(
-                            'text-xs font-semibold text-on-surface-variant hover:text-on-surface',
+                            cm.textSize('xs'),
+                            cm.fontWeight('semibold'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).textColor('on-surface'),
                           )}
                         >
                           {t('myBids.viewLot', {}, { defaultValue: 'View lot →' })}

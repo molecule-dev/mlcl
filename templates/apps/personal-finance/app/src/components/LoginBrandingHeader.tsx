@@ -19,7 +19,7 @@ function LoginBrandingHeader() {
         )}
       >
         <span
-          className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-white')}
+          className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('white'))}
           style={{ fontVariationSettings: "'FILL' 1" }}
         >
           account_balance
@@ -29,12 +29,20 @@ function LoginBrandingHeader() {
         className={cm.cn(
           cm.textSize('4xl'),
           cm.textPrimary,
-          'font-headline font-extrabold tracking-tighter',
+          cm.fontFamily('headline'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tighter'),
         )}
       >
         {t('loginBrandingHeader.appName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('loginBrandingHeader.tagline', {}, { defaultValue: 'The Financial Curator' })}
       </p>
     </header>

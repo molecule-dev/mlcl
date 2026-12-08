@@ -85,15 +85,29 @@ export function Dashboard() {
   }, [http, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
-        <div className="min-w-0">
+        <div className={cm.minW(0)}>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('dashboard.heading', {}, { defaultValue: 'Dashboard' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subheading',
               { year: summary?.year ?? new Date().getFullYear() },
@@ -101,7 +115,7 @@ export function Dashboard() {
             )}
           </p>
         </div>
-        <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
           <Link
             to="/gifts/new"
             className={cm.cn(
@@ -109,7 +123,9 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             + {t('dashboard.recordGift', {}, { defaultValue: 'Record gift' })}
@@ -120,7 +136,9 @@ export function Dashboard() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('dashboard.runReceipts', {}, { defaultValue: 'Year-end receipts' })}
@@ -132,7 +150,14 @@ export function Dashboard() {
         <div
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-lg bg-error-container text-on-error-container flex items-center justify-between gap-3 flex-wrap',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.gap(3),
+            cm.flexWrap('wrap'),
           )}
           role="alert"
         >
@@ -157,14 +182,16 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'border border-current rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('current'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
           </button>
         </div>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : !summary ? null : (
@@ -177,7 +204,11 @@ export function Dashboard() {
           >
             <h2
               id="dashboard-intelligence-heading"
-              className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'font-display')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('semibold'),
+                cm.fontFamily('display'),
+              )}
             >
               {t(
                 'dashboard.intelligenceHeading',
@@ -185,7 +216,7 @@ export function Dashboard() {
                 { defaultValue: 'Giving Intelligence & Tax Substantiation' },
               )}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'dashboard.intelligenceSubtitle',
                 {},
@@ -203,7 +234,14 @@ export function Dashboard() {
               data-mol-id="dashboard-substantiation-banner"
               className={cm.cn(
                 cm.sp('p', 5),
-                'rounded-xl bg-primary-container text-on-primary-container flex items-start justify-between gap-4 flex-wrap',
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
+                cm.display('flex'),
+                cm.alignItems('start'),
+                cm.justifyContent('between'),
+                cm.gap(4),
+                cm.flexWrap('wrap'),
               )}
               role="status"
             >
@@ -211,7 +249,7 @@ export function Dashboard() {
                 <p
                   className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.fontWeight('semibold'))}
                 >
-                  <span className="material-symbols-outlined text-lg" aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
                     crisis_alert
                   </span>
                   {t(
@@ -231,7 +269,7 @@ export function Dashboard() {
                   )}
                 </p>
               </div>
-              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
                 <Link
                   to="/receipts"
                   data-mol-id="dashboard-review-receipts"
@@ -240,7 +278,9 @@ export function Dashboard() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-md bg-primary text-on-primary',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
                   )}
                 >
                   {t(
@@ -256,7 +296,9 @@ export function Dashboard() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'rounded-md border border-current',
+                    cm.cornerRadius('md'),
+                    cm.borderWidth(),
+                    cm.borderColor('current'),
                   )}
                 >
                   {t('dashboard.windowDismiss', {}, { defaultValue: 'Dismiss' })}
@@ -293,7 +335,13 @@ export function Dashboard() {
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('dashboard.campaignProgress', {}, { defaultValue: 'Campaign progress' })}
               </h2>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 4),
+                )}
+              >
                 {t(
                   'dashboard.campaignProgressSubtitle',
                   {},
@@ -304,7 +352,7 @@ export function Dashboard() {
                 )}
               </p>
               {summary.campaigns.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'dashboard.noCampaigns',
                     {},
@@ -323,7 +371,7 @@ export function Dashboard() {
                         <div
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'between' }),
-                            'gap-2',
+                            cm.gap(2),
                           )}
                         >
                           <Link
@@ -331,7 +379,8 @@ export function Dashboard() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('medium'),
-                              'min-w-0 truncate',
+                              cm.minW(0),
+                              cm.textTruncate,
                             )}
                           >
                             {c.name}
@@ -339,14 +388,20 @@ export function Dashboard() {
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'text-on-surface-variant whitespace-nowrap',
+                              cm.textColor('on-surface-variant'),
+                              cm.whiteSpace('nowrap'),
                             )}
                           >
                             {formatMoney(c.raised_cents)} / {formatMoney(c.goal_cents)} · {pct}%
                           </span>
                         </div>
                         <div
-                          className={cm.cn(cm.sp('mt', 1), 'h-2 rounded-full bg-surface-container')}
+                          className={cm.cn(
+                            cm.sp('mt', 1),
+                            cm.h(2),
+                            cm.cornerRadius('full'),
+                            cm.bgColor('surface-container'),
+                          )}
                           role="progressbar"
                           aria-valuenow={pct}
                           aria-valuemin={0}
@@ -354,7 +409,11 @@ export function Dashboard() {
                           aria-label={c.name}
                         >
                           <div
-                            className={'h-2 rounded-full bg-primary'}
+                            className={cm.cn(
+                              cm.h(2),
+                              cm.cornerRadius('full'),
+                              cm.bgColor('primary'),
+                            )}
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -369,7 +428,13 @@ export function Dashboard() {
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('dashboard.recentGifts', {}, { defaultValue: 'Recent gifts' })}
               </h2>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mb', 4))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 4),
+                )}
+              >
                 {t(
                   'dashboard.recentGiftsSubtitle',
                   {},
@@ -380,7 +445,7 @@ export function Dashboard() {
                 )}
               </p>
               {summary.recent_gifts.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t('dashboard.noGifts', {}, { defaultValue: 'No gifts recorded yet.' })}
                 </p>
               ) : (
@@ -393,12 +458,13 @@ export function Dashboard() {
                           className={cm.cn(
                             cm.textSize('sm'),
                             cm.fontWeight('medium'),
-                            'inline-block py-1',
+                            cm.display('inline-block'),
+                            cm.sp('py', 1),
                           )}
                         >
                           {g.donor_name}
                         </Link>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {g.gift_date} ·{' '}
                           {t(`gift.method.${g.method}`, {}, { defaultValue: g.method })}
                           {g.campaign_name ? ` · ${g.campaign_name}` : ''}
@@ -409,7 +475,8 @@ export function Dashboard() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('semibold'),
-                          'inline-block py-1',
+                          cm.display('inline-block'),
+                          cm.sp('py', 1),
                         )}
                       >
                         {formatMoney(g.amount_cents)}
@@ -432,7 +499,13 @@ export function Dashboard() {
                     { defaultValue: '{{year}} Year-End Tax Summary Batch' },
                   )}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {t(
                     'dashboard.batchSubtitle',
                     {},
@@ -446,12 +519,18 @@ export function Dashboard() {
               <div
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'rounded-lg bg-surface-container-low flex items-center justify-between gap-3 flex-wrap',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('between'),
+                  cm.gap(3),
+                  cm.flexWrap('wrap'),
                 )}
               >
                 <span className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.textSize('sm'))}>
                   <span
-                    className="material-symbols-outlined text-primary text-lg"
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.textSize('lg'))}
                     aria-hidden="true"
                   >
                     receipt_long
@@ -468,7 +547,9 @@ export function Dashboard() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'rounded-full bg-success-container text-on-success-container',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('success-container'),
+                    cm.textColor('on-success-container'),
                   )}
                 >
                   {t('dashboard.batchStatus', {}, { defaultValue: 'Ready' })}
@@ -483,7 +564,9 @@ export function Dashboard() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('semibold'),
-                    'rounded-md bg-primary text-on-primary',
+                    cm.cornerRadius('md'),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
                   )}
                 >
                   {t('dashboard.batchCta', {}, { defaultValue: 'Open the receipts batch' })}
@@ -496,7 +579,13 @@ export function Dashboard() {
                 <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                   {t('dashboard.queueHeading', {}, { defaultValue: 'Touchpoint queue' })}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {t(
                     'dashboard.queueSubtitle',
                     {},
@@ -508,7 +597,7 @@ export function Dashboard() {
                 </p>
               </div>
               {pendingQueue.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'dashboard.queueClear',
                     {},
@@ -525,14 +614,21 @@ export function Dashboard() {
                       key={item.id}
                       className={cm.cn(
                         cm.sp('p', 3),
-                        'rounded-lg border border-outline-variant/60 flex items-start justify-between gap-3 flex-wrap',
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 60),
+                        cm.display('flex'),
+                        cm.alignItems('start'),
+                        cm.justifyContent('between'),
+                        cm.gap(3),
+                        cm.flexWrap('wrap'),
                       )}
                     >
                       <div className={cm.stack(1)}>
                         <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                           {item.label}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {item.note}
                         </p>
                       </div>
@@ -543,7 +639,10 @@ export function Dashboard() {
                           cm.sp('py', 2),
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'rounded-md border border-outline-variant whitespace-nowrap',
+                          cm.cornerRadius('md'),
+                          cm.borderWidth(),
+                          cm.borderColor('outline-variant'),
+                          cm.whiteSpace('nowrap'),
                         )}
                       >
                         {item.action}
@@ -560,7 +659,13 @@ export function Dashboard() {
               <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('dashboard.gatewaysHeading', {}, { defaultValue: 'Gateways & IRS Sync Status' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'dashboard.gatewaysSubtitle',
                   {},
@@ -604,12 +709,19 @@ export function Dashboard() {
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-lg bg-surface-container-low gap-3 flex-wrap',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container-low'),
+                    cm.gap(3),
+                    cm.flexWrap('wrap'),
                   )}
                 >
                   <span className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.textSize('sm'))}>
                     <span
-                      className="material-symbols-outlined text-primary text-lg"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textColor('primary'),
+                        cm.textSize('lg'),
+                      )}
                       aria-hidden="true"
                     >
                       {g.icon}
@@ -622,7 +734,9 @@ export function Dashboard() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'rounded-full bg-success-container text-on-success-container',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('success-container'),
+                      cm.textColor('on-success-container'),
                     )}
                   >
                     {t(g.statusKey, {}, { defaultValue: g.defaultStatus })}
@@ -648,15 +762,22 @@ function Kpi({
 }) {
   const cm = getClassMap()
   const toneCls: Record<string, string> = {
-    primary: 'bg-primary-container text-on-primary-container',
-    info: 'bg-info-container text-on-info-container',
-    secondary: 'bg-secondary-container text-on-secondary-container',
-    success: 'bg-success-container text-on-success-container',
+    primary: cm.cn(cm.bgColor('primary-container'), cm.textColor('on-primary-container')),
+    info: cm.cn(cm.bgColor('info-container'), cm.textColor('on-info-container')),
+    secondary: cm.cn(cm.bgColor('secondary-container'), cm.textColor('on-secondary-container')),
+    success: cm.cn(cm.bgColor('success-container'), cm.textColor('on-success-container')),
   }
   return (
-    <div className={cm.cn(cm.sp('p', 5), 'rounded-xl', toneCls[tone] ?? toneCls['primary']!)}>
+    <div
+      className={cm.cn(cm.sp('p', 5), cm.cornerRadius('xl'), toneCls[tone] ?? toneCls['primary']!)}
+    >
       <p
-        className={cm.cn(cm.textSize('xs'), cm.fontWeight('semibold'), 'uppercase tracking-wider')}
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.fontWeight('semibold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+        )}
       >
         {label}
       </p>

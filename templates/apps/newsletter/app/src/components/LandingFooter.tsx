@@ -16,26 +16,39 @@ function LandingFooter() {
           cm.sp('py', 12),
           cm.sp('px', 8),
           cm.w('full'),
-          'bg-surface-container-low mt-20',
+          cm.bgColor('surface-container-low'),
+          cm.sp('mt', 20),
         )}
       >
         <div
           className={cm.cn(
             cm.grid({ cols: 1, gap: 'xl' }),
             cm.mxAuto,
-            'max-w-7xl',
-            'md:grid-cols-2 lg:flex lg:justify-between items-start',
+            cm.maxW('7xl'),
+            cm.when({ from: 'md' }).gridColumns(2),
+            cm.when({ from: 'lg' }).display('flex'),
+            cm.when({ from: 'lg' }).justifyContent('between'),
+            cm.alignItems('start'),
           )}
         >
           <div className={cm.maxW('xs')}>
-            <span className={cm.cn(cm.textSize('2xl'), 'font-serif italic text-foreground')}>
+            <span
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontFamily('serif'),
+                cm.italic,
+                cm.textColor('foreground'),
+              )}
+            >
               {t('landingFooter.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
             </span>
             <p
               className={cm.cn(
                 cm.sp('mt', 4),
                 cm.textSize('sm'),
-                'font-label text-foreground-secondary leading-relaxed',
+                cm.fontFamily('label'),
+                cm.textColor('foreground-secondary'),
+                cm.lineHeight('relaxed'),
               )}
             >
               {t(
@@ -48,13 +61,17 @@ function LandingFooter() {
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'xl' }), 'lg:gap-24')}>
+          <div
+            className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'xl' }), cm.when({ from: 'lg' }).gap(24))}
+          >
             <div className={cm.flex({ direction: 'col', gap: 'md' })}>
               <h5
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground'),
                 )}
               >
                 {t('settings.platform', {}, { defaultValue: 'Platform' })}
@@ -63,7 +80,13 @@ function LandingFooter() {
                 <SafeLink
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'py-1 font-label text-foreground-secondary hover:underline decoration-[var(--color-status-published)] underline-offset-4 transition-all',
+                    cm.sp('py', 1),
+                    cm.fontFamily('label'),
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.decorationColor({ var: '--color-status-published' }),
+                    cm.underlineOffset(4),
+                    cm.transition('all'),
                   )}
                   to="/about"
                 >
@@ -72,7 +95,13 @@ function LandingFooter() {
                 <SafeLink
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'py-1 font-label text-foreground-secondary hover:underline decoration-[var(--color-status-published)] underline-offset-4 transition-all',
+                    cm.sp('py', 1),
+                    cm.fontFamily('label'),
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.decorationColor({ var: '--color-status-published' }),
+                    cm.underlineOffset(4),
+                    cm.transition('all'),
                   )}
                   to="/signup?intent=write"
                 >
@@ -81,7 +110,13 @@ function LandingFooter() {
                 <SafeLink
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'py-1 font-label text-foreground-secondary hover:underline decoration-[var(--color-status-published)] underline-offset-4 transition-all',
+                    cm.sp('py', 1),
+                    cm.fontFamily('label'),
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.decorationColor({ var: '--color-status-published' }),
+                    cm.underlineOffset(4),
+                    cm.transition('all'),
                   )}
                   to="/pricing"
                 >
@@ -94,7 +129,9 @@ function LandingFooter() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground'),
                 )}
               >
                 {t('landingFooter.legal', {}, { defaultValue: 'Legal' })}
@@ -103,7 +140,13 @@ function LandingFooter() {
                 <LegalModalLinks
                   linkClassName={cm.cn(
                     cm.textSize('sm'),
-                    'py-1 font-label text-foreground-secondary hover:underline decoration-[var(--color-status-published)] underline-offset-4 transition-all',
+                    cm.sp('py', 1),
+                    cm.fontFamily('label'),
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.decorationColor({ var: '--color-status-published' }),
+                    cm.underlineOffset(4),
+                    cm.transition('all'),
                   )}
                   appName={APP_NAME}
                   loadContent={loadContent}
@@ -113,7 +156,13 @@ function LandingFooter() {
                 <SafeLink
                   className={cm.cn(
                     cm.textSize('sm'),
-                    'py-1 font-label text-foreground-secondary hover:underline decoration-[var(--color-status-published)] underline-offset-4 transition-all',
+                    cm.sp('py', 1),
+                    cm.fontFamily('label'),
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.decorationColor({ var: '--color-status-published' }),
+                    cm.underlineOffset(4),
+                    cm.transition('all'),
                   )}
                   to="/help"
                 >
@@ -126,7 +175,9 @@ function LandingFooter() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-foreground',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground'),
                 )}
               >
                 {t('common.follow', {}, { defaultValue: 'Follow' })}
@@ -135,7 +186,10 @@ function LandingFooter() {
                 <SafeLink
                   aria-label={t('landingFooter.website', {}, { defaultValue: 'Website' })}
                   className={cm.cn(
-                    'p-2 text-foreground-secondary hover:text-primary transition-colors',
+                    cm.sp('p', 2),
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                   to="/about"
                 >
@@ -144,7 +198,10 @@ function LandingFooter() {
                 <SafeLink
                   aria-label={t('nav.contact', {}, { defaultValue: 'Contact' })}
                   className={cm.cn(
-                    'p-2 text-foreground-secondary hover:text-primary transition-colors',
+                    cm.sp('p', 2),
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                   to="/help"
                 >
@@ -153,7 +210,10 @@ function LandingFooter() {
                 <SafeLink
                   aria-label={t('landingFooter.rssFeed', {}, { defaultValue: 'RSS feed' })}
                   className={cm.cn(
-                    'p-2 text-foreground-secondary hover:text-primary transition-colors',
+                    cm.sp('p', 2),
+                    cm.textColor('foreground-secondary'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                   to="/help#rss"
                 >
@@ -169,14 +229,18 @@ function LandingFooter() {
             cm.mxAuto,
             cm.sp('mt', 16),
             cm.sp('pt', 8),
-            'max-w-7xl',
-            'border-t border-outline-variant/20 md:flex-row',
+            cm.maxW('7xl'),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.when({ from: 'md' }).flexDirection('row'),
           )}
         >
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'font-label tracking-wide text-foreground-secondary',
+              cm.fontFamily('label'),
+              cm.letterSpacing('wide'),
+              cm.textColor('foreground-secondary'),
             )}
           >
             {t(
@@ -191,7 +255,10 @@ function LandingFooter() {
             className={cm.cn(
               cm.flex({ gap: 'lg' }),
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-tighter text-foreground-secondary',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('tighter'),
+              cm.textColor('foreground-secondary'),
             )}
           >
             <span>

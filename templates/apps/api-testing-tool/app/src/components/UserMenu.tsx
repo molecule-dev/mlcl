@@ -61,7 +61,11 @@ export function UserMenu() {
   }
 
   return (
-    <div ref={wrapperRef} className={cm.cn('relative inline-flex')} data-mol-id="user-menu">
+    <div
+      ref={wrapperRef}
+      className={cm.cn(cm.position('relative'), cm.display('inline-flex'))}
+      data-mol-id="user-menu"
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -69,7 +73,14 @@ export function UserMenu() {
         aria-expanded={open}
         aria-label={t('userMenu.open', {}, { defaultValue: 'Open user menu' })}
         className={cm.cn(
-          'inline-flex items-center justify-center h-10 w-10 rounded-lg transition-colors hover:bg-white/[0.06]',
+          cm.display('inline-flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.h(10),
+          cm.w(10),
+          cm.cornerRadius('lg'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).bgColor('white', 6),
         )}
         style={{ color: 'var(--color-text-primary)' }}
         data-mol-id="user-menu-trigger"
@@ -81,7 +92,16 @@ export function UserMenu() {
            entry points instead of a meaningless signed-in panel. */
         <nav
           className={cm.cn(
-            'absolute right-0 top-full mt-2 w-64 rounded-xl overflow-hidden z-50 shadow-2xl py-1',
+            cm.position('absolute'),
+            cm.offset('right', 0),
+            cm.offset('top', 'full'),
+            cm.sp('mt', 2),
+            cm.w(64),
+            cm.cornerRadius('xl'),
+            cm.overflow('hidden'),
+            cm.zIndex(50),
+            cm.shadow('2xl'),
+            cm.sp('py', 1),
           )}
           style={{
             backgroundColor: SURFACE_PANEL,
@@ -96,12 +116,22 @@ export function UserMenu() {
               navigate('/login')
             }}
             className={cm.cn(
-              'w-full flex items-center gap-3 px-4 py-2 text-left font-mono text-sm transition-colors hover:bg-white/[0.05]',
+              cm.w('full'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.textAlign('left'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('white', 5),
             )}
             style={{ color: 'var(--color-text-primary)' }}
             data-mol-id="user-menu-sign-in"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               login
             </span>
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -113,12 +143,22 @@ export function UserMenu() {
               navigate('/signup')
             }}
             className={cm.cn(
-              'w-full flex items-center gap-3 px-4 py-2 text-left font-mono text-sm transition-colors hover:bg-white/[0.05]',
+              cm.w('full'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.textAlign('left'),
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
+              cm.when({ on: 'hover' }).bgColor('white', 5),
             )}
             style={{ color: 'var(--color-text-primary)' }}
             data-mol-id="user-menu-sign-up"
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               person_add
             </span>
             {t('auth.signup.createAnAccount', {}, { defaultValue: 'Create an account' })}
@@ -129,7 +169,15 @@ export function UserMenu() {
         <div
           role="menu"
           className={cm.cn(
-            'absolute right-0 top-full mt-2 w-64 rounded-xl overflow-hidden z-50 shadow-2xl',
+            cm.position('absolute'),
+            cm.offset('right', 0),
+            cm.offset('top', 'full'),
+            cm.sp('mt', 2),
+            cm.w(64),
+            cm.cornerRadius('xl'),
+            cm.overflow('hidden'),
+            cm.zIndex(50),
+            cm.shadow('2xl'),
           )}
           style={{
             backgroundColor: SURFACE_PANEL,
@@ -137,21 +185,35 @@ export function UserMenu() {
           }}
           data-mol-id="user-menu-panel"
         >
-          <header className={cm.cn('px-4 py-3 border-b')} style={{ borderColor: PANEL_BORDER }}>
+          <header
+            className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.borderWidth(undefined, 'bottom'))}
+            style={{ borderColor: PANEL_BORDER }}
+          >
             <p
-              className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t('userMenu.signedInAs', {}, { defaultValue: 'Signed in as' })}
             </p>
             <p
-              className={cm.cn('font-mono text-sm truncate mt-0.5')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.textTruncate,
+                cm.sp('mt', 0.5),
+              )}
               style={{ color: 'var(--color-text-primary)' }}
             >
               {display}
             </p>
           </header>
-          <nav className={cm.cn('py-1')}>
+          <nav className={cm.cn(cm.sp('py', 1))}>
             <button
               type="button"
               onClick={() => {
@@ -159,12 +221,22 @@ export function UserMenu() {
                 navigate('/profile')
               }}
               className={cm.cn(
-                'w-full flex items-center gap-3 px-4 py-2 text-left font-mono text-sm transition-colors hover:bg-white/[0.05]',
+                cm.w('full'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.textAlign('left'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('white', 5),
               )}
               style={{ color: 'var(--color-text-primary)' }}
               data-mol-id="user-menu-profile"
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 person
               </span>
               {t('nav.profile', {}, { defaultValue: 'Profile' })}
@@ -176,33 +248,63 @@ export function UserMenu() {
                 navigate('/settings')
               }}
               className={cm.cn(
-                'w-full flex items-center gap-3 px-4 py-2 text-left font-mono text-sm transition-colors hover:bg-white/[0.05]',
+                cm.w('full'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.textAlign('left'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('white', 5),
               )}
               style={{ color: 'var(--color-text-primary)' }}
               data-mol-id="user-menu-settings"
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 settings
               </span>
               {t('nav.settings', {}, { defaultValue: 'Settings' })}
             </button>
           </nav>
-          <footer className={cm.cn('px-2 py-2 border-t')} style={{ borderColor: PANEL_BORDER }}>
+          <footer
+            className={cm.cn(cm.sp('px', 2), cm.sp('py', 2), cm.borderWidth(undefined, 'top'))}
+            style={{ borderColor: PANEL_BORDER }}
+          >
             <button
               type="button"
               onClick={handleSignOut}
               className={cm.cn(
-                'w-full flex items-center gap-3 px-3 py-2 text-left font-mono text-sm rounded-md transition-colors hover:bg-white/[0.05]',
+                cm.w('full'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(3),
+                cm.sp('px', 3),
+                cm.sp('py', 2),
+                cm.textAlign('left'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.cornerRadius('md'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).bgColor('white', 5),
               )}
               style={{ color: 'var(--color-error)' }}
               data-mol-id="user-menu-sign-out"
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 logout
               </span>
               {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
               <span
-                className={cm.cn('ml-auto text-[10px] font-bold uppercase tracking-widest')}
+                className={cm.cn(
+                  cm.sp('ml', 'auto'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                )}
                 style={{ color: 'var(--color-primary)' }}
               >
                 {t('userMenu.shortcut', {}, { defaultValue: '⌘L' })}

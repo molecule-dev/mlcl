@@ -128,42 +128,88 @@ export function Discover() {
     <div className={cm.cn(cm.stack(10), cm.sp('py', 8))}>
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-white shadow-2xl shadow-primary/30 bg-gradient-to-br from-primary via-tertiary to-[var(--quiz-gradient-to)]',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.shadow('2xl'),
+          cm.shadowColor('primary', 30),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('tertiary'),
+          cm.gradientTo({ var: '--quiz-gradient-to' }),
           cm.sp('p', 10),
         )}
       >
         <span
           className={cm.cn(
-            'absolute -right-24 -bottom-24 w-72 h-72 rounded-full bg-amber-400/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -24),
+            cm.offset('bottom', -24),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('amber-400', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <span
           className={cm.cn(
-            'absolute -left-20 -top-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -20),
+            cm.offset('top', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative z-10', cm.maxW('lg'))}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('lg'))}>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface/20 backdrop-blur-md text-[10px] font-black uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
               cm.sp('mb', 4),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               travel_explore
             </span>
             {t('nav.discover', {}, { defaultValue: 'Discover' })}
           </span>
           <h1
             className={cm.cn(
-              'text-4xl md:text-5xl font-extrabold tracking-tight leading-[0.95] mb-3',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight({ ratio: 0.95 }),
+              cm.sp('mb', 3),
             )}
           >
             {t('discover.headline', {}, { defaultValue: 'Find your next favourite quiz.' })}
           </h1>
-          <p className={cm.cn('text-white/85 text-base max-w-md mb-6')}>
+          <p
+            className={cm.cn(
+              cm.textColor('white', 85),
+              cm.textSize('base'),
+              cm.maxW('md'),
+              cm.sp('mb', 6),
+            )}
+          >
             {t(
               'discover.subhead',
               {},
@@ -176,7 +222,18 @@ export function Discover() {
           <form
             onSubmit={handleSearchSubmit}
             className={cm.cn(
-              'flex items-center gap-3 px-4 py-3 rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/20 focus-within:ring-2 focus-within:ring-amber-300/70',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(3),
+              cm.sp('px', 4),
+              cm.sp('py', 3),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
+              cm.when({ on: 'focus-within' }).ring(2),
+              cm.when({ on: 'focus-within' }).ringColor('amber-300', 70),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden="true">
@@ -193,13 +250,27 @@ export function Discover() {
                 { defaultValue: 'Search quizzes by title…' },
               )}
               className={cm.cn(
-                'flex-1 bg-transparent placeholder-white/60 text-white outline-none text-sm',
+                cm.flexFactor(1),
+                cm.bgColor('transparent'),
+                cm.when({ part: 'placeholder' }).textColor('white', 60),
+                cm.textColor('white'),
+                cm.outline('none'),
+                cm.textSize('sm'),
               )}
             />
             <button
               type="submit"
               className={cm.cn(
-                'min-h-[40px] px-4 rounded-full bg-amber-400 text-amber-950 text-[10px] font-black uppercase tracking-widest flex-shrink-0',
+                cm.minH({ px: 40 }),
+                cm.sp('px', 4),
+                cm.cornerRadius('full'),
+                cm.bgColor('amber-400'),
+                cm.textColor('amber-950'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.flexShrink(0),
               )}
             >
               {t('common.search', {}, { defaultValue: 'Search' })}
@@ -209,7 +280,13 @@ export function Discover() {
       </section>
 
       <section>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mb', 6), 'flex-wrap')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 2 }),
+            cm.sp('mb', 6),
+            cm.flexWrap('wrap'),
+          )}
+        >
           {CATEGORIES.map((cat) => {
             const active = activeCategory === cat.key
             return (
@@ -218,13 +295,35 @@ export function Discover() {
                 type="button"
                 onClick={() => setActiveCategory(cat.key)}
                 className={cm.cn(
-                  'inline-flex items-center gap-2 px-4 min-h-[40px] rounded-full text-[11px] font-black uppercase tracking-widest transition-colors',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.sp('px', 4),
+                  cm.minH({ px: 40 }),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   active
-                    ? 'bg-primary text-white shadow-md shadow-primary/20'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('white'),
+                        cm.shadow('md'),
+                        cm.shadowColor('primary', 20),
+                      )
+                    : cm.cn(
+                        cm.bgColor('surface-container-low'),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[16px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
+                  aria-hidden="true"
+                >
                   {cat.glyph}
                 </span>
                 {t(`discover.category.${cat.key}`, {}, { defaultValue: cat.label })}
@@ -233,7 +332,7 @@ export function Discover() {
           })}
         </div>
         {loading ? (
-          <p className={cm.cn('text-sm text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('discover.loading', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : error ? (
@@ -250,18 +349,28 @@ export function Discover() {
             className={cm.cn(
               cm.sp('p', 12),
               cm.textCenter,
-              'rounded-3xl border border-dashed border-outline-variant/40 text-on-surface-variant',
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
-              className={cm.cn('material-symbols-outlined text-4xl text-primary mb-3 inline-block')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('4xl'),
+                cm.textColor('primary'),
+                cm.sp('mb', 3),
+                cm.display('inline-block'),
+              )}
             >
               search_off
             </span>
-            <p className={cm.cn('font-bold text-base mb-1')}>
+            <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), cm.sp('mb', 1))}>
               {t('discover.empty.title', {}, { defaultValue: 'No quizzes match yet.' })}
             </p>
-            <p className={cm.cn('text-sm')}>
+            <p className={cm.cn(cm.textSize('sm'))}>
               {t(
                 'discover.empty.body',
                 {},
@@ -270,7 +379,13 @@ export function Discover() {
             </p>
           </div>
         ) : (
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-2 lg:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'lg' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {filtered.map((q) => (
               <QuizCard key={q.id} {...q} />
             ))}
@@ -280,22 +395,39 @@ export function Discover() {
 
       <section
         className={cm.cn(
-          'rounded-3xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 20),
+          cm.shadow('sm'),
           cm.sp('p', 8),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('discover.collections.title', {}, { defaultValue: 'Browse by category' })}
           </h2>
           <Link
             to="/my-quizzes"
-            className={cm.cn('text-sm font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('discover.collections.viewAll', {}, { defaultValue: 'See your library →' })}
           </Link>
         </div>
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'md' }).gridColumns(3))}
+        >
           {[
             { glyph: 'school', title: 'Classroom Starters', categoryKey: 'science' },
             { glyph: 'celebration', title: 'Game Night Hits', categoryKey: 'pop' },
@@ -314,21 +446,39 @@ export function Discover() {
                 type="button"
                 onClick={() => setActiveCategory(c.categoryKey)}
                 className={cm.cn(
-                  'rounded-2xl p-5 bg-gradient-to-br from-surface-container-low to-surface-container text-left hover:from-primary-container/40 hover:to-primary-container/20 transition-colors',
+                  cm.cornerRadius('2xl'),
+                  cm.sp('p', 5),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('surface-container-low'),
+                  cm.gradientTo('surface-container'),
+                  cm.textAlign('left'),
+                  cm.when({ on: 'hover' }).gradientFrom('primary-container', 40),
+                  cm.when({ on: 'hover' }).gradientTo('primary-container', 20),
+                  cm.transition('colors'),
                 )}
               >
                 <span
                   className={cm.cn(
-                    'inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 text-primary mb-3',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.sp('mb', 3),
                   )}
                   aria-hidden="true"
                 >
                   <span className="material-symbols-outlined">{c.glyph}</span>
                 </span>
-                <p className={cm.cn('font-extrabold text-base mb-1')}>
+                <p
+                  className={cm.cn(cm.fontWeight('extrabold'), cm.textSize('base'), cm.sp('mb', 1))}
+                >
                   {t(`discover.collections.${c.glyph}.title`, {}, { defaultValue: c.title })}
                 </p>
-                <p className={cm.cn('text-xs text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     `discover.collections.${c.glyph}.count`,
                     { count },

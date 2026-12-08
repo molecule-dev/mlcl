@@ -11,7 +11,10 @@ function SettingsAnnouncementBar() {
         cm.sp('py', 2),
         cm.textSize('xs'),
         cm.fontWeight('bold'),
-        'bg-foreground text-white tracking-wide uppercase',
+        cm.bgColor('foreground'),
+        cm.textColor('white'),
+        cm.letterSpacing('wide'),
+        cm.textTransform('uppercase'),
       )}
     >
       {t(

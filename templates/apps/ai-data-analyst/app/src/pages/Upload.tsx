@@ -69,12 +69,39 @@ const IMPORT_SOURCES = [
 ] as const
 
 const STATUS_COLOR: Record<string, string> = {
-  parsing: 'bg-warning/15 text-warning',
-  uploading: 'bg-warning/15 text-warning',
-  pending: 'bg-warning/15 text-warning',
-  ready: 'bg-success/15 text-success',
-  uploaded: 'bg-success/15 text-success',
-  failed: 'bg-error/15 text-error',
+  get parsing() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get uploading() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get ready() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get uploaded() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get failed() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
 }
 
 function fmtBytes(n: number): string {
@@ -382,12 +409,20 @@ export function Upload() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <div>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('common.upload', {}, { defaultValue: 'Upload' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'upload.subheading',
             {},
@@ -404,7 +439,10 @@ export function Upload() {
           cm.card(),
           cm.sp('p', 12),
           cm.textCenter,
-          'border-2 border-dashed border-outline cursor-pointer',
+          cm.borderWidth(2),
+          cm.borderStyle('dashed'),
+          cm.borderColor('outline'),
+          cm.cursor('pointer'),
         )}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -415,7 +453,12 @@ export function Upload() {
         data-mol-id="upload-dropzone"
       >
         <span
-          className={'material-symbols-outlined text-5xl text-primary block'}
+          className={cm.cn(
+            cm.iconGlyphFont,
+            cm.textSize('5xl'),
+            cm.textColor('primary'),
+            cm.display('block'),
+          )}
           aria-hidden="true"
         >
           upload_file
@@ -427,7 +470,9 @@ export function Upload() {
           {file ? file.name : t('upload.dropPrompt', {}, { defaultValue: 'Drop your file here' })}
         </p>
         {!file ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'upload.browsePrompt',
               {},
@@ -436,7 +481,11 @@ export function Upload() {
           </p>
         ) : null}
         <div
-          className={cm.cn(cm.flex({ gap: 'sm', justify: 'center' }), cm.sp('mt', 3), 'flex-wrap')}
+          className={cm.cn(
+            cm.flex({ gap: 'sm', justify: 'center' }),
+            cm.sp('mt', 3),
+            cm.flexWrap('wrap'),
+          )}
         >
           {FORMATS.map((f) => (
             <span
@@ -446,15 +495,16 @@ export function Upload() {
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'bg-surface-container font-mono',
-                'text-on-surface-variant',
+                cm.bgColor('surface-container'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {f}
             </span>
           ))}
         </div>
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t('upload.maxSize', { size: fmtBytes(MAX_BYTES) }, { defaultValue: 'Max {{size}}' })}
         </p>
         <input
@@ -462,7 +512,7 @@ export function Upload() {
           type="file"
           accept=".csv,.tsv,.xlsx,.json,.jsonl,.ndjson,.parquet"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className={cm.cn(cm.sp('mt', 4), 'block mx-auto')}
+          className={cm.cn(cm.sp('mt', 4), cm.display('block'), cm.sp('mx', 'auto'))}
           data-mol-id="upload-file-input"
         />
       </section>
@@ -474,7 +524,10 @@ export function Upload() {
           className={cm.cn(
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'rounded-md bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('md'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -494,7 +547,10 @@ export function Upload() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('common.remove', {}, { defaultValue: 'Remove' })}
@@ -508,7 +564,10 @@ export function Upload() {
               cm.sp('px', 5),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {uploading
@@ -529,7 +588,8 @@ export function Upload() {
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'bg-primary/10 text-primary',
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
             )}
             aria-hidden="true"
           >
@@ -540,7 +600,9 @@ export function Upload() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'font-headline tracking-tight text-on-surface',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t(
@@ -550,14 +612,19 @@ export function Upload() {
             )}
           </h2>
         </div>
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 3 }), 'sm:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 3 }), cm.when({ from: 'sm' }).gridColumns(2))}
+        >
           {CAPABILITIES.map((cap) => (
             <div
               key={cap.id}
               className={cm.cn(
                 cm.flex({ align: 'start', gap: 3 }),
                 cm.sp('p', 4),
-                'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
               )}
             >
               <span
@@ -566,7 +633,9 @@ export function Upload() {
                   cm.w(9),
                   cm.h(9),
                   cm.roundedFull,
-                  'bg-secondary/10 text-secondary flex-shrink-0',
+                  cm.bgColor('secondary', 10),
+                  cm.textColor('secondary'),
+                  cm.flexShrink(0),
                 )}
                 aria-hidden="true"
               >
@@ -576,11 +645,21 @@ export function Upload() {
               </span>
               <div className={cm.flex({ direction: 'col', gap: 1 })}>
                 <h3
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(`upload.capability.${cap.id}.title`, {}, { defaultValue: cap.title })}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), 'leading-relaxed text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.lineHeight('relaxed'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(`upload.capability.${cap.id}.body`, {}, { defaultValue: cap.body })}
                 </p>
               </div>
@@ -600,7 +679,8 @@ export function Upload() {
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'bg-warning/10 text-warning',
+              cm.bgColor('warning', 10),
+              cm.textColor('warning'),
             )}
             aria-hidden="true"
           >
@@ -611,26 +691,35 @@ export function Upload() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'font-headline tracking-tight text-on-surface',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('upload.tipsHeading', {}, { defaultValue: 'Formatting Tips' })}
           </h2>
         </div>
-        <ul className={cm.cn(cm.flex({ direction: 'col', gap: 2 }), 'list-none p-0')}>
+        <ul
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 2 }),
+            cm.listStyle('none'),
+            cm.sp('p', 0),
+          )}
+        >
           {Object.entries(TIPS).map(([tipKey, tipDefault]) => (
             <li key={tipKey} className={cm.flex({ align: 'start', gap: 2 })}>
               <span
                 className={cm.cn(
                   'material-symbols-outlined',
                   cm.textSize('sm'),
-                  'text-success flex-shrink-0',
+                  cm.textColor('success'),
+                  cm.flexShrink(0),
                 )}
                 aria-hidden="true"
               >
                 check_circle
               </span>
-              <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(tipKey, {}, { defaultValue: tipDefault })}
               </span>
             </li>
@@ -647,7 +736,9 @@ export function Upload() {
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight text-on-surface',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('upload.sourcesHeading', {}, { defaultValue: 'Or import directly from a source' })}
@@ -665,14 +756,20 @@ export function Upload() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary/40 hover:text-primary transition-colors',
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               <span
                 className={cm.cn(
                   'material-symbols-outlined',
                   cm.textSize('sm'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
                 aria-hidden="true"
               >
@@ -689,11 +786,11 @@ export function Upload() {
           {t('upload.recentHeading', {}, { defaultValue: 'Recent uploads' })}
         </h2>
         {recent.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('upload.noRecent', {}, { defaultValue: 'No uploads yet.' })}
           </p>
         ) : (
-          <ul data-mol-id="upload-recent-list" className={'space-y-2'}>
+          <ul data-mol-id="upload-recent-list" className={cm.spaceBetween(2, 'vertical')}>
             {recent.map((r) => (
               <li
                 key={r.id}
@@ -703,11 +800,17 @@ export function Upload() {
                   cm.flex({ align: 'center', justify: 'between' }),
                 )}
               >
-                <div className={'min-w-0'}>
-                  <p className={cm.cn(cm.fontWeight('semibold'), 'font-mono truncate')}>
+                <div className={cm.minW(0)}>
+                  <p
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.fontFamily('mono'),
+                      cm.textTruncate,
+                    )}
+                  >
                     {r.filename}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {fmtBytes(r.size_bytes)}
                     {r.rows ? ` · ${r.rows.toLocaleString()} rows` : ''} ·{' '}
                     {fmtRelative(r.uploaded_at)}
@@ -720,7 +823,8 @@ export function Upload() {
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
                       cm.roundedFull,
-                      STATUS_COLOR[r.status] ?? 'bg-surface-container text-on-surface-variant',
+                      STATUS_COLOR[r.status] ??
+                        cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant')),
                     )}
                   >
                     {r.status}
@@ -728,7 +832,11 @@ export function Upload() {
                   {r.status === 'ready' || r.status === 'uploaded' ? (
                     <Link
                       to="/datasets"
-                      className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textPrimary,
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                      )}
                     >
                       {t('upload.viewCta', {}, { defaultValue: 'Datasets →' })}
                     </Link>

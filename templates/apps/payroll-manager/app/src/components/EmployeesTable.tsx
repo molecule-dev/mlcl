@@ -78,28 +78,34 @@ export function EmployeesTable({ employees, loading = false }: EmployeesTablePro
           cm.sp('px', 6),
           cm.sp('py', 3),
           cm.grid({ cols: 12 }),
-          'items-center text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+          cm.alignItems('center'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
           // Phone: only name + salary are shown, so the column captions
           // would describe columns that aren't there.
-          'hidden md:grid',
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('grid'),
         )}
       >
-        <span className="col-span-4">
+        <span className={cm.columnSpan(4)}>
           {t('employeesTable.col.name', {}, { defaultValue: 'Employee' })}
         </span>
-        <span className="col-span-2">
+        <span className={cm.columnSpan(2)}>
           {t('employeesTable.col.department', {}, { defaultValue: 'Department' })}
         </span>
-        <span className="col-span-3">{t('form.title', {}, { defaultValue: 'Title' })}</span>
-        <span className="col-span-2 text-right">
+        <span className={cm.columnSpan(3)}>{t('form.title', {}, { defaultValue: 'Title' })}</span>
+        <span className={cm.cn(cm.columnSpan(2), cm.textAlign('right'))}>
           {t('employeesTable.col.salary', {}, { defaultValue: 'Salary' })}
         </span>
-        <span className="col-span-1 text-right">
+        <span className={cm.cn(cm.columnSpan(1), cm.textAlign('right'))}>
           {t('nav.status', {}, { defaultValue: 'Status' })}
         </span>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 1), 'space-y-1.5')}>
+      <div className={cm.cn(cm.sp('mt', 1), cm.spaceBetween(1.5, 'vertical'))}>
         {loading
           ? Array.from({ length: 6 }).map((_, i) => (
               <div
@@ -108,38 +114,99 @@ export function EmployeesTable({ employees, loading = false }: EmployeesTablePro
                   cm.sp('px', 6),
                   cm.sp('py', 4),
                   cm.grid({ cols: 12 }),
-                  'items-center bg-surface-container-lowest rounded-xl shadow-sm animate-pulse',
+                  cm.alignItems('center'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
+                  cm.animation('pulse'),
                 )}
               >
                 <div
-                  className={cm.cn(cm.flex({ align: 'center' }), 'col-span-12 md:col-span-4 gap-3')}
+                  className={cm.cn(
+                    cm.flex({ align: 'center' }),
+                    cm.columnSpan(12),
+                    cm.when({ from: 'md' }).columnSpan(4),
+                    cm.gap(3),
+                  )}
                 >
                   <div
-                    className={cm.cn(cm.w(10), cm.h(10), cm.roundedFull, 'bg-surface-container')}
+                    className={cm.cn(
+                      cm.w(10),
+                      cm.h(10),
+                      cm.roundedFull,
+                      cm.bgColor('surface-container'),
+                    )}
                   />
-                  <div className={cm.cn(cm.flex1, 'space-y-1.5')}>
-                    <div className={cm.cn(cm.h(3), cm.w(32), 'rounded bg-surface-container')} />
-                    <div className={cm.cn(cm.h(2), cm.w(24), 'rounded bg-surface-container')} />
+                  <div className={cm.cn(cm.flex1, cm.spaceBetween(1.5, 'vertical'))}>
+                    <div
+                      className={cm.cn(
+                        cm.h(3),
+                        cm.w(32),
+                        cm.cornerRadius('default'),
+                        cm.bgColor('surface-container'),
+                      )}
+                    />
+                    <div
+                      className={cm.cn(
+                        cm.h(2),
+                        cm.w(24),
+                        cm.cornerRadius('default'),
+                        cm.bgColor('surface-container'),
+                      )}
+                    />
                   </div>
                 </div>
-                <div className="hidden md:block md:col-span-2">
-                  <div className={cm.cn(cm.h(3), cm.w(20), 'rounded bg-surface-container')} />
-                </div>
-                <div className="hidden md:block md:col-span-3">
-                  <div className={cm.cn(cm.h(3), cm.w(28), 'rounded bg-surface-container')} />
-                </div>
-                <div className="col-span-7 md:col-span-2">
+                <div
+                  className={cm.cn(
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('block'),
+                    cm.when({ from: 'md' }).columnSpan(2),
+                  )}
+                >
                   <div
-                    className={cm.cn(cm.h(3), cm.w(16), 'rounded bg-surface-container ml-auto')}
+                    className={cm.cn(
+                      cm.h(3),
+                      cm.w(20),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('surface-container'),
+                    )}
                   />
                 </div>
-                <div className="col-span-5 md:col-span-1">
+                <div
+                  className={cm.cn(
+                    cm.display('hidden'),
+                    cm.when({ from: 'md' }).display('block'),
+                    cm.when({ from: 'md' }).columnSpan(3),
+                  )}
+                >
+                  <div
+                    className={cm.cn(
+                      cm.h(3),
+                      cm.w(28),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('surface-container'),
+                    )}
+                  />
+                </div>
+                <div className={cm.cn(cm.columnSpan(7), cm.when({ from: 'md' }).columnSpan(2))}>
+                  <div
+                    className={cm.cn(
+                      cm.h(3),
+                      cm.w(16),
+                      cm.cornerRadius('default'),
+                      cm.bgColor('surface-container'),
+                      cm.sp('ml', 'auto'),
+                    )}
+                  />
+                </div>
+                <div className={cm.cn(cm.columnSpan(5), cm.when({ from: 'md' }).columnSpan(1))}>
                   <div
                     className={cm.cn(
                       cm.h(5),
                       cm.w(16),
                       cm.roundedFull,
-                      'bg-surface-container ml-auto',
+                      cm.bgColor('surface-container'),
+                      cm.sp('ml', 'auto'),
                     )}
                   />
                 </div>
@@ -159,7 +226,15 @@ export function EmployeesTable({ employees, loading = false }: EmployeesTablePro
                     cm.sp('px', 6),
                     cm.sp('py', 4),
                     cm.cursorPointer,
-                    'items-center bg-surface-container-lowest rounded-xl hover:bg-surface-container-low hover:-translate-y-0.5 transition-all duration-200 shadow-sm group',
+                    cm.alignItems('center'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.when({ on: 'hover' }).translateY(-0.5),
+                    cm.transition('all'),
+                    cm.duration(200),
+                    cm.shadow('sm'),
+                    'group',
                   )}
                   onClick={() => navigate(`/employees/${emp.id}`)}
                   role="button"
@@ -174,7 +249,8 @@ export function EmployeesTable({ employees, loading = false }: EmployeesTablePro
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', gap: 'sm' }),
-                      'col-span-12 md:col-span-4',
+                      cm.columnSpan(12),
+                      cm.when({ from: 'md' }).columnSpan(4),
                     )}
                   >
                     <div
@@ -185,24 +261,32 @@ export function EmployeesTable({ employees, loading = false }: EmployeesTablePro
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.fontWeight('bold'),
                         cm.textSize('sm'),
-                        'text-white shadow-sm',
+                        cm.textColor('white'),
+                        cm.shadow('sm'),
                       )}
                       style={{ backgroundColor: avatarColor(fullName) }}
                       aria-hidden="true"
                     >
                       {initials}
                     </div>
-                    <div className={cm.cn(`min-w-0`)}>
+                    <div className={cm.cn(cm.minW(0))}>
                       <p
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.fontWeight('bold'),
-                          'text-on-surface truncate',
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
                         )}
                       >
                         {fullName}
                       </p>
-                      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}>
+                      <p
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                        )}
+                      >
                         {emp.email ?? t('common.noValue', {}, { defaultValue: '—' })}
                       </p>
                     </div>
@@ -212,7 +296,10 @@ export function EmployeesTable({ employees, loading = false }: EmployeesTablePro
                   <div
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'hidden md:block md:col-span-2 text-on-surface-variant',
+                      cm.display('hidden'),
+                      cm.when({ from: 'md' }).display('block'),
+                      cm.when({ from: 'md' }).columnSpan(2),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {emp.department ?? t('common.noValue', {}, { defaultValue: '—' })}
@@ -220,7 +307,10 @@ export function EmployeesTable({ employees, loading = false }: EmployeesTablePro
                   <div
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'hidden md:block md:col-span-3 text-on-surface',
+                      cm.display('hidden'),
+                      cm.when({ from: 'md' }).display('block'),
+                      cm.when({ from: 'md' }).columnSpan(3),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {emp.title ?? t('common.noValue', {}, { defaultValue: '—' })}
@@ -229,19 +319,31 @@ export function EmployeesTable({ employees, loading = false }: EmployeesTablePro
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'col-span-7 md:col-span-2 text-on-surface tabular-nums text-right',
+                      cm.columnSpan(7),
+                      cm.when({ from: 'md' }).columnSpan(2),
+                      cm.textColor('on-surface'),
+                      cm.tabularNumbers,
+                      cm.textAlign('right'),
                     )}
                   >
                     {fmtMoney(emp.salary)}
                   </div>
-                  <div className="col-span-5 md:col-span-1 text-right">
+                  <div
+                    className={cm.cn(
+                      cm.columnSpan(5),
+                      cm.when({ from: 'md' }).columnSpan(1),
+                      cm.textAlign('right'),
+                    )}
+                  >
                     <span
                       className={cm.cn(
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.fontWeight('bold'),
                         cm.roundedFull,
-                        'text-[10px] uppercase tracking-widest',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
                       )}
                       style={{ backgroundColor: style.bg, color: style.color }}
                     >
@@ -257,7 +359,9 @@ export function EmployeesTable({ employees, loading = false }: EmployeesTablePro
             })}
 
         {!loading && employees.length === 0 ? (
-          <div className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <div
+            className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
+          >
             {t(
               'employeesTable.empty',
               {},

@@ -15,21 +15,44 @@ export function NotFound() {
         cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'lg' }),
         cm.minH('screen'),
         cm.sp('p', 8),
-        'bg-gradient-to-br from-[var(--color-hero-from-alt)] via-primary to-[var(--color-cat-mindfulness)] text-white text-center relative overflow-hidden',
+        cm.gradientDirection('br'),
+        cm.gradientFrom({ var: '--color-hero-from-alt' }),
+        cm.gradientVia('primary'),
+        cm.gradientTo({ var: '--color-cat-mindfulness' }),
+        cm.textColor('white'),
+        cm.textAlign('center'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
       )}
     >
       <div
-        className={cm.cn('absolute -top-32 -left-20 w-96 h-96 bg-surface/10 rounded-full blur-3xl')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('top', -32),
+          cm.offset('left', -20),
+          cm.w(96),
+          cm.h(96),
+          cm.bgColor('surface', 10),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
+        )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -bottom-32 -right-20 w-96 h-96 bg-accent/30 rounded-full blur-3xl',
+          cm.position('absolute'),
+          cm.offset('bottom', -32),
+          cm.offset('right', -20),
+          cm.w(96),
+          cm.h(96),
+          cm.bgColor('accent', 30),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
         )}
         aria-hidden="true"
       />
       <svg
-        className={cm.cn('w-48 h-48 opacity-50 relative')}
+        className={cm.cn(cm.w(48), cm.h(48), cm.opacity(50), cm.position('relative'))}
         viewBox="0 0 100 100"
         aria-hidden="true"
       >
@@ -46,12 +69,21 @@ export function NotFound() {
           />
         ))}
       </svg>
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'relative z-10 max-w-lg')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'sm' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.maxW('lg'),
+        )}
+      >
         <span
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.4em] text-white/70',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.4 }),
+            cm.textColor('white', 70),
           )}
         >
           404
@@ -59,12 +91,22 @@ export function NotFound() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-5xl md:text-6xl tracking-tight leading-[0.95]',
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 0.95 }),
           )}
         >
           {t('stillpoint.notFound.title', {}, { defaultValue: 'Lost in the silence' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), 'text-white/85 leading-relaxed mt-3')}>
+        <p
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.textColor('white', 85),
+            cm.lineHeight('relaxed'),
+            cm.sp('mt', 3),
+          )}
+        >
           {t(
             'stillpoint.notFound.body',
             { app: APP_NAME },
@@ -78,7 +120,10 @@ export function NotFound() {
       <div
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
-          'relative z-10 flex-wrap justify-center',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.flexWrap('wrap'),
+          cm.justifyContent('center'),
         )}
       >
         <Link
@@ -88,12 +133,18 @@ export function NotFound() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('bold'),
-            'rounded-full bg-surface text-primary hover:bg-accent hover:text-on-accent transition-colors shadow-lg',
+            cm.cornerRadius('full'),
+            cm.bgColor('surface'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).bgColor('accent'),
+            cm.when({ on: 'hover' }).textColor('on-accent'),
+            cm.transition('colors'),
+            cm.shadow('lg'),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-xl')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
             self_improvement
@@ -107,7 +158,11 @@ export function NotFound() {
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-full border border-surface/30 hover:bg-surface/10 transition-colors',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 30),
+            cm.when({ on: 'hover' }).bgColor('surface', 10),
+            cm.transition('colors'),
           )}
         >
           {t('stillpoint.notFound.toLibrary', {}, { defaultValue: 'Browse library' })}

@@ -114,7 +114,9 @@ export function SavedStops() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-[0.25em] text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.25 }),
+            cm.textColor('primary'),
           )}
         >
           {t('savedStops.eyebrow', {}, { defaultValue: 'Your network' })}
@@ -123,12 +125,15 @@ export function SavedStops() {
           className={cm.cn(
             cm.textSize('4xl'),
             cm.fontWeight('bold'),
-            'leading-tight tracking-tight',
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('savedStops.title', {}, { defaultValue: 'Saved stops' })}
         </h1>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'savedStops.subtitle',
             {},
@@ -145,7 +150,10 @@ export function SavedStops() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.sp('mb', 8),
-          'bg-surface-container-low rounded-2xl ring-1 ring-outline-variant/40',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('2xl'),
+          cm.ring(1),
+          cm.ringColor('outline-variant', 40),
         )}
       >
         <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' })}>
@@ -156,7 +164,13 @@ export function SavedStops() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full px-2.5 py-0.5 bg-surface-container text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.sp('px', 2.5),
+              cm.sp('py', 0.5),
+              cm.bgColor('surface-container'),
+              cm.textColor('primary'),
             )}
           >
             {t(
@@ -170,7 +184,8 @@ export function SavedStops() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 2),
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -188,12 +203,17 @@ export function SavedStops() {
               to="/nearby"
               data-mol-id="saved-presets-browse"
               className={cm.cn(
-                'inline-block',
+                cm.display('inline-block'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full ring-1 ring-outline-variant text-primary hover:ring-primary/40 transition-colors',
+                cm.cornerRadius('full'),
+                cm.ring(1),
+                cm.ringColor('outline-variant'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).ringColor('primary', 40),
+                cm.transition('colors'),
               )}
             >
               {t('savedStops.presetsBrowseCta', {}, { defaultValue: 'Pin a stop' })}
@@ -204,12 +224,17 @@ export function SavedStops() {
               to="/plan"
               data-mol-id="saved-presets-plan"
               className={cm.cn(
-                'inline-block',
+                cm.display('inline-block'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full ring-1 ring-outline-variant text-primary hover:ring-primary/40 transition-colors',
+                cm.cornerRadius('full'),
+                cm.ring(1),
+                cm.ringColor('outline-variant'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).ringColor('primary', 40),
+                cm.transition('colors'),
               )}
             >
               {t('savedStops.presetsPlanCta', {}, { defaultValue: 'Plan the ride' })}
@@ -220,7 +245,7 @@ export function SavedStops() {
 
       {error ? (
         <div className={cm.cn(cm.sp('py', 8), cm.textCenter)}>
-          <p className={'text-error'}>{error}</p>
+          <p className={cm.textColor('error')}>{error}</p>
           <button
             type="button"
             onClick={() => setNonce((n) => n + 1)}
@@ -230,14 +255,17 @@ export function SavedStops() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-lg text-primary hover:bg-primary/10 transition-colors',
+              cm.cornerRadius('lg'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary', 10),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
           </button>
         </div>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('savedStops.loading', {}, { defaultValue: 'Loading saved stops…' })}
         </p>
       ) : saved.length === 0 ? (
@@ -246,11 +274,18 @@ export function SavedStops() {
             cm.sp('px', 6),
             cm.sp('py', 16),
             cm.textCenter,
-            'rounded-2xl bg-surface-container-low ring-1 ring-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-low'),
+            cm.ring(1),
+            cm.ringColor('outline-variant', 40),
           )}
         >
           <span
-            className={'material-symbols-outlined text-4xl text-on-surface-variant'}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('4xl'),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             bookmark_add
@@ -258,7 +293,9 @@ export function SavedStops() {
           <p className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mt', 3))}>
             {t('savedStops.emptyTitle', {}, { defaultValue: 'No saved stops yet' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'savedStops.emptyBody',
               {},
@@ -269,13 +306,18 @@ export function SavedStops() {
             to="/nearby"
             data-mol-id="saved-browse-link"
             className={cm.cn(
-              'inline-block',
+              cm.display('inline-block'),
               cm.sp('mt', 6),
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-dark'),
+              cm.transition('colors'),
+              cm.shadow('sm'),
             )}
           >
             {t('savedStops.browseCta', {}, { defaultValue: 'Browse stops' })}
@@ -295,12 +337,15 @@ export function SavedStops() {
                   cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'bg-surface rounded-xl ring-1 ring-outline-variant/40',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant', 40),
                 )}
               >
                 <Link to={`/stops/${row.code}`} className={cm.flex({ align: 'center', gap: 'sm' })}>
                   <span
-                    className={'material-symbols-outlined text-on-surface-variant'}
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                     aria-hidden="true"
                   >
                     {row.hub ? 'transfer_within_a_station' : 'directions_bus'}
@@ -312,7 +357,9 @@ export function SavedStops() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'block text-on-surface-variant tabular-nums',
+                        cm.display('block'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {row.code}
@@ -329,14 +376,20 @@ export function SavedStops() {
                     { defaultValue: 'Remove {{stop}} from saved stops' },
                   )}
                   className={cm.cn(
-                    'inline-flex items-center justify-center',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
                     cm.w(9),
                     cm.h(9),
                     cm.touchTargetCompact,
-                    'rounded-full text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors',
+                    cm.cornerRadius('full'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('error'),
+                    cm.when({ on: 'hover' }).bgColor('error', 10),
+                    cm.transition('colors'),
                   )}
                 >
-                  <span className={'material-symbols-outlined text-lg'} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
                     bookmark_remove
                   </span>
                 </button>
@@ -353,7 +406,10 @@ export function SavedStops() {
         className={cm.cn(
           cm.sp('p', 5),
           cm.sp('mt', 8),
-          'bg-surface rounded-2xl ring-1 ring-outline-variant/40',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.ring(1),
+          cm.ringColor('outline-variant', 40),
         )}
       >
         <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm', wrap: 'wrap' })}>
@@ -363,11 +419,16 @@ export function SavedStops() {
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.w(10),
                 cm.h(10),
-                'shrink-0 rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20',
+                cm.flexShrink(0),
+                cm.cornerRadius('xl'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
+                cm.ring(1),
+                cm.ringColor('primary', 20),
               )}
               aria-hidden="true"
             >
-              <span className="material-symbols-outlined text-xl">contactless</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))}>contactless</span>
             </span>
             <div>
               <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'))}>
@@ -377,7 +438,11 @@ export function SavedStops() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.sp('mt', 0.5),
-                  'text-on-surface-variant uppercase tracking-widest font-semibold tabular-nums',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('semibold'),
+                  cm.tabularNumbers,
                 )}
               >
                 {t(
@@ -392,7 +457,11 @@ export function SavedStops() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest rounded-full px-2.5 py-0.5',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.cornerRadius('full'),
+              cm.sp('px', 2.5),
+              cm.sp('py', 0.5),
             )}
             style={{ backgroundColor: 'var(--color-live-light)', color: 'var(--color-live)' }}
           >
@@ -403,7 +472,8 @@ export function SavedStops() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.sp('mt', 3),
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -433,7 +503,10 @@ export function SavedStops() {
                   cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
                   cm.sp('px', 4),
                   cm.sp('py', 3),
-                  'bg-surface rounded-xl ring-1 ring-outline-variant/40',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.ring(1),
+                  cm.ringColor('outline-variant', 40),
                 )}
               >
                 <LineBadge line={line} size="sm" />
@@ -444,7 +517,12 @@ export function SavedStops() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'ml-auto inline-flex items-center gap-1.5 uppercase tracking-widest',
+                    cm.sp('ml', 'auto'),
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1.5),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{ color: 'var(--color-live)' }}
                 >
@@ -462,7 +540,10 @@ export function SavedStops() {
       ) : null}
 
       {actionError ? (
-        <p role="status" className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), 'text-error')}>
+        <p
+          role="status"
+          className={cm.cn(cm.sp('mt', 4), cm.textSize('sm'), cm.textColor('error'))}
+        >
           {t(
             'savedStops.actionError',
             {},
@@ -479,10 +560,21 @@ export function SavedStops() {
             cm.flex({ align: 'center', gap: 'md' }),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md items-center justify-between rounded-xl bg-inverse-surface text-inverse-on-surface shadow-lg',
+            cm.position('fixed'),
+            cm.inset(4, 'x'),
+            cm.offset('bottom', 4),
+            cm.zIndex(50),
+            cm.sp('mx', 'auto'),
+            cm.maxW('md'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('inverse-surface'),
+            cm.textColor('inverse-on-surface'),
+            cm.shadow('lg'),
           )}
         >
-          <span className={cm.cn(cm.textSize('sm'), 'truncate')}>
+          <span className={cm.cn(cm.textSize('sm'), cm.textTruncate)}>
             {t(
               'savedStops.removedToast',
               { stop: removed.row.name },
@@ -501,7 +593,10 @@ export function SavedStops() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'shrink-0 rounded-lg text-inverse-primary hover:underline',
+              cm.flexShrink(0),
+              cm.cornerRadius('lg'),
+              cm.textColor('inverse-primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('common.undo', {}, { defaultValue: 'Undo' })}

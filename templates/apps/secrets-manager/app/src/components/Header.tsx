@@ -18,11 +18,25 @@ function SignedOutActions() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn('flex items-center gap-2')}>
+    <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
       <Link
         to="/login"
         className={cm.cn(
-          'inline-flex h-8 items-center rounded border border-border bg-surface px-3 font-headline text-xs font-semibold text-text transition-colors hover:border-primary hover:text-primary',
+          cm.display('inline-flex'),
+          cm.h(8),
+          cm.alignItems('center'),
+          cm.cornerRadius('default'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+          cm.bgColor('surface'),
+          cm.sp('px', 3),
+          cm.fontFamily('headline'),
+          cm.textSize('xs'),
+          cm.fontWeight('semibold'),
+          'text-text',
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).borderColor('primary'),
+          cm.when({ on: 'hover' }).textColor('primary'),
         )}
       >
         {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -30,7 +44,18 @@ function SignedOutActions() {
       <Link
         to="/signup"
         className={cm.cn(
-          'inline-flex h-8 items-center rounded bg-primary px-3 font-headline text-xs font-bold text-on-primary transition-colors hover:bg-primary/90',
+          cm.display('inline-flex'),
+          cm.h(8),
+          cm.alignItems('center'),
+          cm.cornerRadius('default'),
+          cm.bgColor('primary'),
+          cm.sp('px', 3),
+          cm.fontFamily('headline'),
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.textColor('on-primary'),
+          cm.transition('colors'),
+          cm.when({ on: 'hover' }).bgColor('primary', 90),
         )}
       >
         {t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}

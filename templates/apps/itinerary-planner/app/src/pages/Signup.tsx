@@ -34,7 +34,11 @@ export function Signup() {
   // Privacy/Terms open IN-PLACE modals instead of navigating away — the
   // bonded legal HTML is pre-loaded via loadContent before each modal opens.
   const { openPrivacy, openTerms, modals } = useLegalModals({ appName: APP_NAME, loadContent })
-  const legalLinkClass = cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')
+  const legalLinkClass = cm.cn(
+    cm.fontWeight('semibold'),
+    cm.textColor('primary'),
+    cm.when({ on: 'hover' }).textDecoration('underline'),
+  )
 
   const isSigningUp = status === 'pending'
 
@@ -63,10 +67,17 @@ export function Signup() {
       )}
       footer={
         <>
-          <span className="text-on-surface-variant">
+          <span className={cm.textColor('on-surface-variant')}>
             {t('signup.haveAccount', {}, { defaultValue: 'Already wandering?' })}{' '}
           </span>
-          <Link to="/login" className={'text-primary font-bold hover:underline'}>
+          <Link
+            to="/login"
+            className={cm.cn(
+              cm.textColor('primary'),
+              cm.fontWeight('bold'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
+          >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
         </>
@@ -78,7 +89,9 @@ export function Signup() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.signup.name', {}, { defaultValue: 'Your name' })}
@@ -93,7 +106,15 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.outline('none'),
+              cm.transition('colors'),
             )}
           />
         </label>
@@ -102,7 +123,9 @@ export function Signup() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.forgotPassword.email', {}, { defaultValue: 'Email' })}
@@ -122,7 +145,15 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.outline('none'),
+              cm.transition('colors'),
             )}
           />
         </label>
@@ -131,7 +162,9 @@ export function Signup() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('auth.login.password', {}, { defaultValue: 'Password' })}
@@ -147,7 +180,15 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
-              'bg-surface-container-low rounded-xl border border-outline-variant focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-colors',
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 20),
+              cm.outline('none'),
+              cm.transition('colors'),
             )}
           />
         </label>
@@ -158,7 +199,11 @@ export function Signup() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error/10 text-error border border-error/30',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error', 10),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
             )}
           >
             {error.message}
@@ -173,7 +218,14 @@ export function Signup() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'sm', justify: 'center' }),
-            'w-full rounded-xl bg-primary text-on-primary hover:bg-primary-container transition-colors shadow-lg disabled:opacity-60',
+            cm.w('full'),
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary-container'),
+            cm.transition('colors'),
+            cm.shadow('lg'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {isSigningUp
@@ -183,13 +235,13 @@ export function Signup() {
                 { defaultValue: 'Creating your account…' },
               )
             : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
-          <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </button>
       </form>
 
-      <p className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('signup.termsPrefix', {}, { defaultValue: 'By creating an account you agree to our' })}{' '}
         <button type="button" onClick={openTerms} className={legalLinkClass}>
           {t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}

@@ -71,7 +71,11 @@ export function QuillonStudioHero({
     <section
       className={cm.cn(
         cm.sp('p', 8),
-        'relative overflow-hidden rounded-[2rem] text-white shadow-xl',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.shadow('xl'),
       )}
       style={{
         background:
@@ -81,13 +85,28 @@ export function QuillonStudioHero({
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-surface/15 blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('top', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 15),
+          cm.blur('3xl'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'pointer-events-none absolute -left-16 -bottom-24 h-72 w-72 rounded-full blur-3xl',
+          cm.pointerEvents('none'),
+          cm.position('absolute'),
+          cm.offset('left', -16),
+          cm.offset('bottom', -24),
+          cm.h(72),
+          cm.w(72),
+          cm.cornerRadius('full'),
+          cm.blur('3xl'),
         )}
         style={{
           backgroundColor: 'color-mix(in srgb, var(--color-brand-gradient-to) 30%, transparent)',
@@ -97,26 +116,36 @@ export function QuillonStudioHero({
       <div
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'start', gap: 'md' }),
-          'relative z-10',
+          cm.position('relative'),
+          cm.zIndex(10),
         )}
       >
-        <div className={cm.cn('min-w-0 flex-1')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-white/70',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
             )}
           >
             {t('quillonStudioHero.label', {}, { defaultValue: 'Today\u2019s draft' })}
           </p>
           <p
-            className={cm.cn(cm.sp('mt', 3), 'text-3xl italic leading-snug text-white md:text-4xl')}
+            className={cm.cn(
+              cm.sp('mt', 3),
+              cm.textSize('3xl'),
+              cm.italic,
+              cm.lineHeight('snug'),
+              cm.textColor('white'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+            )}
             style={{ fontFamily: 'Charter, Georgia, serif' }}
           >
             “{resolvedEpigraph}”
           </p>
-          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), 'text-white/80')}>
+          <p className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.textColor('white', 80))}>
             {t(
               'quillonStudioHero.subtitle',
               {},
@@ -128,12 +157,19 @@ export function QuillonStudioHero({
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-            'h-20 w-20 shrink-0 rounded-full bg-surface/15 backdrop-blur-md ring-1 ring-white/25',
+            cm.h(20),
+            cm.w(20),
+            cm.flexShrink(0),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.backdropBlur('md'),
+            cm.ring(1),
+            cm.ringColor('white', 25),
           )}
           aria-hidden="true"
         >
           <span
-            className={cm.cn('material-symbols-outlined text-white')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('white'))}
             style={{ fontSize: '2.25rem' }}
           >
             edit_note
@@ -141,7 +177,14 @@ export function QuillonStudioHero({
         </div>
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 6), cm.grid({ cols: 3, gap: 'md' }), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.grid({ cols: 3, gap: 'md' }),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <HeroStat
           label={t('quillonStudioHero.words', {}, { defaultValue: 'Words today' })}
           value={fmtNumber(wordsToday)}
@@ -156,11 +199,11 @@ export function QuillonStudioHero({
         />
       </div>
 
-      <div className={cm.cn(cm.sp('mt', 6), 'relative z-10')}>
+      <div className={cm.cn(cm.sp('mt', 6), cm.position('relative'), cm.zIndex(10))}>
         <svg
           viewBox="0 0 320 56"
           preserveAspectRatio="none"
-          className={cm.cn('h-14 w-full pointer-events-none')}
+          className={cm.cn(cm.h(14), cm.w('full'), cm.pointerEvents('none'))}
           aria-hidden="true"
         >
           <defs>
@@ -190,14 +233,23 @@ function HeroStat({ label, value }: { label: string; value: string }) {
       className={cm.cn(
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'min-w-0 rounded-2xl bg-surface/15 backdrop-blur-md ring-1 ring-white/20',
+        cm.minW(0),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface', 15),
+        cm.backdropBlur('md'),
+        cm.ring(1),
+        cm.ringColor('white', 20),
       )}
     >
       <p
         className={cm.cn(
           // 10px/tracking-wide so the longest label ("COLLABORATORS") keeps
           // right padding inside the 3-up tile instead of touching its border
-          'text-[10px] font-extrabold uppercase tracking-wide text-white/70',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('extrabold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
+          cm.textColor('white', 70),
         )}
       >
         {label}
@@ -207,7 +259,7 @@ function HeroStat({ label, value }: { label: string; value: string }) {
           cm.sp('mt', 1),
           cm.textSize('2xl'),
           cm.fontWeight('extrabold'),
-          'tabular-nums',
+          cm.tabularNumbers,
         )}
       >
         {value}

@@ -74,15 +74,17 @@ export function Energy() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('energy.eyebrow', {}, { defaultValue: 'Power' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('energy.heading', {}, { defaultValue: 'Energy' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'energy.subheading',
             {},
@@ -92,32 +94,60 @@ export function Energy() {
       </header>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 10),
-            'min-h-[320px] lg:col-span-8 bg-gradient-to-br from-success to-success/40 rounded-[2rem] relative overflow-hidden text-[var(--mol-color-on-success)]',
+            cm.minH({ px: 320 }),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('success'),
+            cm.gradientTo('success', 40),
+            cm.cornerRadius({ rem: 2 }),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.textColor({ var: '--mol-color-on-success' }),
           )}
         >
-          <div className={cm.cn('relative z-10')}>
+          <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
                 cm.sp('mb', 2),
-                'uppercase tracking-widest opacity-80',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(80),
               )}
             >
               {t('energy.heroLabel', {}, { defaultValue: 'Whole-home draw' })}
             </h2>
             <div className={cm.flex({ align: 'baseline', gap: 'md' })}>
-              <span className={cm.cn('text-6xl font-extrabold tracking-tighter tabular-nums')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('6xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {totalWatts.toLocaleString()}
               </span>
               <span
-                className={cm.cn('text-3xl font-bold tracking-tighter tabular-nums opacity-80')}
+                className={cm.cn(
+                  cm.textSize('3xl'),
+                  cm.fontWeight('bold'),
+                  cm.letterSpacing('tighter'),
+                  cm.tabularNumbers,
+                  cm.opacity(80),
+                )}
               >
                 W
               </span>
@@ -127,7 +157,7 @@ export function Energy() {
                 cm.sp('mt', 4),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'opacity-90',
+                cm.opacity(90),
               )}
             >
               {t(
@@ -137,7 +167,15 @@ export function Energy() {
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.sp('mt', 12), cm.h(24), cm.w('full'), 'relative z-10')}>
+          <div
+            className={cm.cn(
+              cm.sp('mt', 12),
+              cm.h(24),
+              cm.w('full'),
+              cm.position('relative'),
+              cm.zIndex(10),
+            )}
+          >
             <svg
               className={cm.cn(cm.w('full'), cm.h('full'))}
               viewBox="0 0 400 100"
@@ -159,7 +197,14 @@ export function Energy() {
           </div>
           <div
             className={cm.cn(
-              'absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface/10 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.w(80),
+              cm.h(80),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
@@ -169,7 +214,9 @@ export function Energy() {
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
             cm.sp('p', 6),
-            'lg:col-span-4 bg-surface-container-lowest rounded-2xl',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
           )}
         >
           <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.sp('mb', 6))}>
@@ -179,7 +226,11 @@ export function Energy() {
             <div>
               <p
                 className={cm.cn(
-                  'text-[11px] uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('energy.monthKwh', {}, { defaultValue: 'kWh used' })}
@@ -188,7 +239,9 @@ export function Energy() {
                 className={cm.cn(
                   cm.textSize('2xl'),
                   cm.sp('mt', 1),
-                  'font-extrabold text-success tabular-nums',
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('success'),
+                  cm.tabularNumbers,
                 )}
               >
                 {monthKwh.toFixed(1)}
@@ -197,13 +250,22 @@ export function Energy() {
             <div>
               <p
                 className={cm.cn(
-                  'text-[11px] uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('energy.monthCost', {}, { defaultValue: 'Estimated cost' })}
               </p>
               <p
-                className={cm.cn(cm.textSize('2xl'), cm.sp('mt', 1), 'font-extrabold tabular-nums')}
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.sp('mt', 1),
+                  cm.fontWeight('extrabold'),
+                  cm.tabularNumbers,
+                )}
               >
                 ${monthCost.toFixed(2)}
               </p>
@@ -213,13 +275,18 @@ export function Energy() {
       </section>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <EnergyMeterCard currentWatts={totalWatts} todayKwh={todayKwh} todayCost={todayCost} />
       </section>
 
       <section className={cm.stack(4)}>
-        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('energy.topConsumersHeading', {}, { defaultValue: 'Top consumers right now' })}
         </h2>
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
@@ -227,7 +294,10 @@ export function Energy() {
             <div
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface-container-lowest rounded-2xl text-center text-on-surface-variant',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -240,37 +310,54 @@ export function Energy() {
           {sortedDevices.map((d) => {
             const pct =
               peakDeviceWatts > 0 ? Math.round(((d.watts || 0) / peakDeviceWatts) * 100) : 0
-            const tone = pct >= 80 ? 'bg-error' : pct >= 40 ? 'bg-warning' : 'bg-success'
+            const tone =
+              pct >= 80
+                ? cm.bgColor('error')
+                : pct >= 40
+                  ? cm.bgColor('warning')
+                  : cm.bgColor('success')
             return (
               <div
                 key={d.device_id}
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
                   cm.sp('p', 4),
-                  'bg-surface-container-lowest rounded-2xl',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
                 )}
               >
                 <div className={cm.flex({ direction: 'col', gap: 'xs' })}>
                   <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>{d.device_name}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {d.room || t('status.unassigned', {}, { defaultValue: 'Unassigned' })}
                   </p>
                 </div>
-                <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-[140px]')}>
+                <div
+                  className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.minW({ px: 140 }))}
+                >
                   <div
                     className={cm.cn(
                       cm.h(2),
                       cm.w(20),
-                      'bg-surface-container rounded-full overflow-hidden',
+                      cm.bgColor('surface-container'),
+                      cm.cornerRadius('full'),
+                      cm.overflow('hidden'),
                     )}
                     aria-hidden="true"
                   >
                     <div
-                      className={cm.cn(cm.h('full'), 'rounded-full transition-all', tone)}
+                      className={cm.cn(
+                        cm.h('full'),
+                        cm.cornerRadius('full'),
+                        cm.transition('all'),
+                        tone,
+                      )}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className={cm.cn(cm.fontWeight('bold'), 'tabular-nums text-sm')}>
+                  <span
+                    className={cm.cn(cm.fontWeight('bold'), cm.tabularNumbers, cm.textSize('sm'))}
+                  >
                     {t('energy.watts', { watts: d.watts || 0 }, { defaultValue: '{{watts}} W' })}
                   </span>
                 </div>

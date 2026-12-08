@@ -51,23 +51,42 @@ function AdminOrdersStatsGrid() {
       className={cm.cn(
         cm.grid({ cols: 1, gap: 'lg' }),
         cm.sp('mb', 8),
-        'sm:grid-cols-2 lg:grid-cols-4',
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(4),
       )}
       data-mol-id="stats-row"
     >
       <div
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm border border-border')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+        )}
         data-mol-id="stat-total-orders"
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-          <div className={cm.cn(cm.sp('p', 2), 'bg-blue-50 text-blue-600 rounded-lg')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 2),
+              cm.bgColor('blue-50'),
+              cm.textColor('blue-600'),
+              cm.cornerRadius('lg'),
+            )}
+          >
             <span className={cm.cn('material-symbols-outlined')} data-icon="shopping_cart">
               shopping_cart
             </span>
           </div>
         </div>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           {t('adminOrdersStatsGrid.ordersTitle', {}, { defaultValue: 'Total Orders' })}
         </p>
@@ -75,7 +94,8 @@ function AdminOrdersStatsGrid() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'text-foreground tabular-nums',
+            cm.textColor('foreground'),
+            cm.tabularNumbers,
           )}
           data-mol-id="stat-total-orders-value"
         >
@@ -83,18 +103,36 @@ function AdminOrdersStatsGrid() {
         </p>
       </div>
       <div
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm border border-border')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+        )}
         data-mol-id="stat-pending"
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-          <div className={cm.cn(cm.sp('p', 2), 'bg-warning-light text-warning rounded-lg')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 2),
+              cm.bgColor('warning-light'),
+              cm.textColor('warning'),
+              cm.cornerRadius('lg'),
+            )}
+          >
             <span className={cm.cn('material-symbols-outlined')} data-icon="pending">
               pending
             </span>
           </div>
         </div>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           {t('status.pending', {}, { defaultValue: 'Pending' })}
         </p>
@@ -102,7 +140,8 @@ function AdminOrdersStatsGrid() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'text-foreground tabular-nums',
+            cm.textColor('foreground'),
+            cm.tabularNumbers,
           )}
           data-mol-id="stat-pending-value"
         >
@@ -110,11 +149,25 @@ function AdminOrdersStatsGrid() {
         </p>
       </div>
       <div
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm border border-border')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+        )}
         data-mol-id="stat-completed"
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-          <div className={cm.cn(cm.sp('p', 2), 'bg-success-light text-success rounded-lg')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 2),
+              cm.bgColor('success-light'),
+              cm.textColor('success'),
+              cm.cornerRadius('lg'),
+            )}
+          >
             <span className={cm.cn('material-symbols-outlined')} data-icon="check_circle">
               check_circle
             </span>
@@ -124,7 +177,7 @@ function AdminOrdersStatsGrid() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.flex({ align: 'center', gap: 1 }),
-              'text-success',
+              cm.textColor('success'),
             )}
           >
             {t(
@@ -135,7 +188,11 @@ function AdminOrdersStatsGrid() {
           </span>
         </div>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           {t('common.completed', {}, { defaultValue: 'Completed' })}
         </p>
@@ -143,7 +200,8 @@ function AdminOrdersStatsGrid() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'text-foreground tabular-nums',
+            cm.textColor('foreground'),
+            cm.tabularNumbers,
           )}
           data-mol-id="stat-completed-value"
         >
@@ -151,18 +209,36 @@ function AdminOrdersStatsGrid() {
         </p>
       </div>
       <div
-        className={cm.cn(cm.sp('p', 6), 'bg-surface rounded-xl shadow-sm border border-border')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('surface'),
+          cm.cornerRadius('xl'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('border'),
+        )}
         data-mol-id="stat-revenue"
       >
         <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-          <div className={cm.cn(cm.sp('p', 2), 'bg-purple-50 text-purple-600 rounded-lg')}>
+          <div
+            className={cm.cn(
+              cm.sp('p', 2),
+              cm.bgColor('purple-50'),
+              cm.textColor('purple-600'),
+              cm.cornerRadius('lg'),
+            )}
+          >
             <span className={cm.cn('material-symbols-outlined')} data-icon="payments">
               payments
             </span>
           </div>
         </div>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           {t('adminOrdersStatsGrid.revenueTitle', {}, { defaultValue: 'Revenue' })}
         </p>
@@ -170,7 +246,8 @@ function AdminOrdersStatsGrid() {
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'text-foreground tabular-nums',
+            cm.textColor('foreground'),
+            cm.tabularNumbers,
           )}
           data-mol-id="stat-revenue-value"
         >

@@ -38,7 +38,14 @@ export function About() {
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-background text-on-surface antialiased')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+    >
       <LandingNav />
       <main
         data-mol-id="page-about"
@@ -49,7 +56,7 @@ export function About() {
             cm.textSize('4xl'),
             cm.fontWeight('extrabold'),
             cm.sp('mb', 6),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {t('about.pageTitle', { app: APP_NAME }, { defaultValue: 'About {{app}}' })}
@@ -57,7 +64,7 @@ export function About() {
         <div className={cm.cn(cm.stack(6))}>
           <p
             data-mol-id="about-intro"
-            className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}
           >
             {t(
               'about.intro',
@@ -74,12 +81,12 @@ export function About() {
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 8),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('about.missionTitle', {}, { defaultValue: 'Our mission' })}
           </h2>
-          <p data-mol-id="about-mission" className={cm.cn('text-on-surface-variant')}>
+          <p data-mol-id="about-mission" className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t(
               'about.missionBody',
               { app: APP_NAME },
@@ -95,14 +102,19 @@ export function About() {
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 8),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('about.whatYouGetTitle', {}, { defaultValue: 'What you get' })}
           </h2>
           <ul
             data-mol-id="about-features"
-            className={cm.cn(cm.stack(3), 'list-disc pl-6 text-on-surface-variant')}
+            className={cm.cn(
+              cm.stack(3),
+              cm.listStyle('disc'),
+              cm.sp('pl', 6),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {FEATURES.map((f) => (
               <li key={f.key}>
@@ -116,12 +128,12 @@ export function About() {
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 8),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('about.contactTitle', {}, { defaultValue: 'Get in touch' })}
           </h2>
-          <p data-mol-id="about-contact" className={cm.cn('text-on-surface-variant')}>
+          <p data-mol-id="about-contact" className={cm.cn(cm.textColor('on-surface-variant'))}>
             {t(
               'about.contactBody',
               {},

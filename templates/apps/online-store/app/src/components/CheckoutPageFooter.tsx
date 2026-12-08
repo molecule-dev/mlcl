@@ -11,7 +11,15 @@ function CheckoutPageFooter() {
   const { t } = useTranslation()
   const { openPrivacy, openTerms, modals } = useLegalModals({ appName: APP_NAME, loadContent })
   return (
-    <footer className={cm.cn(cm.w('full'), 'bg-foreground mt-auto border-t border-slate-800')}>
+    <footer
+      className={cm.cn(
+        cm.w('full'),
+        cm.bgColor('foreground'),
+        cm.sp('mt', 'auto'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('slate-800'),
+      )}
+    >
       <div
         className={cm.cn(
           cm.sp('px', 6),
@@ -19,17 +27,31 @@ function CheckoutPageFooter() {
           cm.mxAuto,
           cm.grid({ gap: 'xl' }),
           cm.maxW('[1280px]'),
-          'grid grid-cols-1 md:grid-cols-4',
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(4),
         )}
       >
-        <div className={cm.cn('md:col-span-1')}>
+        <div className={cm.cn(cm.when({ from: 'md' }).columnSpan(1))}>
           <span
-            className={cm.cn(cm.textSize('xl'), cm.sp('mb', 4), 'font-black text-white block')}
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.sp('mb', 4),
+              cm.fontWeight('black'),
+              cm.textColor('white'),
+              cm.display('block'),
+            )}
             data-mol-id="footer-logo"
           >
             {t('footer.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-foreground-tertiary leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('foreground-tertiary'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'footer.copyright',
               { year: new Date().getFullYear(), appName: APP_NAME },
@@ -38,14 +60,17 @@ function CheckoutPageFooter() {
           </p>
         </div>
         <div>
-          <h4 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), 'text-white')}>
+          <h4 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), cm.textColor('white'))}>
             {t('footer.shopHeading', {}, { defaultValue: 'Shop' })}
           </h4>
           <ul className={cm.stack(2)}>
             <li>
               <Link
                 className={cm.cn(
-                  'text-foreground-tertiary hover:text-green-400 transition-colors text-sm',
+                  cm.textColor('foreground-tertiary'),
+                  cm.when({ on: 'hover' }).textColor('green-400'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
                 data-mol-id="footer-link-1"
                 to="/about"
@@ -56,7 +81,10 @@ function CheckoutPageFooter() {
             <li>
               <Link
                 className={cm.cn(
-                  'text-foreground-tertiary hover:text-green-400 transition-colors text-sm',
+                  cm.textColor('foreground-tertiary'),
+                  cm.when({ on: 'hover' }).textColor('green-400'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
                 data-mol-id="footer-link-2"
                 to="/about"
@@ -67,14 +95,17 @@ function CheckoutPageFooter() {
           </ul>
         </div>
         <div>
-          <h4 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), 'text-white')}>
+          <h4 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), cm.textColor('white'))}>
             {t('footer.policyHeading', {}, { defaultValue: 'Policy' })}
           </h4>
           <ul className={cm.stack(2)}>
             <li>
               <Link
                 className={cm.cn(
-                  'text-foreground-tertiary hover:text-green-400 transition-colors text-sm',
+                  cm.textColor('foreground-tertiary'),
+                  cm.when({ on: 'hover' }).textColor('green-400'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
                 data-mol-id="footer-link-3"
                 to="/help"
@@ -85,7 +116,10 @@ function CheckoutPageFooter() {
             <li>
               <Link
                 className={cm.cn(
-                  'text-foreground-tertiary hover:text-green-400 transition-colors text-sm',
+                  cm.textColor('foreground-tertiary'),
+                  cm.when({ on: 'hover' }).textColor('green-400'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
                 data-mol-id="footer-link-4"
                 to="/help"
@@ -96,7 +130,7 @@ function CheckoutPageFooter() {
           </ul>
         </div>
         <div>
-          <h4 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), 'text-white')}>
+          <h4 className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 4), cm.textColor('white'))}>
             {t('footer.legalHeading', {}, { defaultValue: 'Legal' })}
           </h4>
           <ul className={cm.stack(2)}>
@@ -104,7 +138,10 @@ function CheckoutPageFooter() {
               <button
                 type="button"
                 className={cm.cn(
-                  'text-foreground-tertiary hover:text-green-400 transition-colors text-sm',
+                  cm.textColor('foreground-tertiary'),
+                  cm.when({ on: 'hover' }).textColor('green-400'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
                 data-mol-id="footer-link-5"
                 onClick={openPrivacy}
@@ -116,7 +153,10 @@ function CheckoutPageFooter() {
               <button
                 type="button"
                 className={cm.cn(
-                  'text-foreground-tertiary hover:text-green-400 transition-colors text-sm',
+                  cm.textColor('foreground-tertiary'),
+                  cm.when({ on: 'hover' }).textColor('green-400'),
+                  cm.transition('colors'),
+                  cm.textSize('sm'),
                 )}
                 data-mol-id="footer-link-6"
                 onClick={openTerms}

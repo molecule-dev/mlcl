@@ -5,9 +5,17 @@ function OrderPaymentMethodCard() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.stack(6), cm.surface, 'rounded-xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.surface,
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>payments</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>payments</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('orderPaymentMethodCard.sectionTitle', {}, { defaultValue: 'Payment Method' })}
         </h2>
@@ -17,10 +25,20 @@ function OrderPaymentMethodCard() {
           className={cm.cn(
             cm.sp('px', 2),
             cm.sp('py', 1),
-            'bg-surface-secondary border border-border rounded',
+            cm.bgColor('surface-secondary'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.cornerRadius('default'),
           )}
         >
-          <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('xs'), 'text-blue-800 italic')}>
+          <span
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('xs'),
+              cm.textColor('blue-800'),
+              cm.italic,
+            )}
+          >
             {t(
               'orderPaymentMethodCard.cardBrand',
               { brand: 'VISA' },
@@ -36,7 +54,7 @@ function OrderPaymentMethodCard() {
           )}
         </p>
       </div>
-      <p className={cm.cn(cm.textSize('xs'), 'text-foreground-secondary')}>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('foreground-secondary'))}>
         {t(
           'orderPaymentMethodCard.billingAddressMatch',
           {},

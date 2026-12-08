@@ -25,8 +25,13 @@ const NAV_KEYS = [
   { to: '/pricing', key: 'pricing', defaultLabel: 'Plans', icon: 'workspace_premium' },
 ] as const
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 /**
  * Signed-in shell for Cairn — the shared `ResponsiveAppShell`. The desktop
@@ -62,7 +67,7 @@ export function CairnLayout() {
           isActive
             ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
             : cm.cn(cm.textMuted, cm.link),
-          FOCUS_RING,
+          FOCUS_RING(),
         )}
       >
         <span className="material-symbols-outlined" aria-hidden="true">
@@ -85,8 +90,10 @@ export function CairnLayout() {
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('extrabold'),
-              'tracking-tight text-on-background truncate',
-              FOCUS_RING,
+              cm.letterSpacing('tight'),
+              cm.textColor('on-background'),
+              cm.textTruncate,
+              FOCUS_RING(),
             )}
           >
             <BrandWordmark as="span" size="sm" />
@@ -109,13 +116,30 @@ export function CairnLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu side="left" />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>
@@ -127,8 +151,8 @@ export function CairnLayout() {
             cm.textSize('xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 6),
-            'text-on-background',
-            FOCUS_RING,
+            cm.textColor('on-background'),
+            FOCUS_RING(),
           )}
         >
           <BrandWordmark as="span" />
@@ -140,7 +164,11 @@ export function CairnLayout() {
         className={cm.sp('p', 4)}
         header={
           <span
-            className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), 'text-on-background')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-background'),
+            )}
           >
             <BrandWordmark as="span" size="sm" />
           </span>

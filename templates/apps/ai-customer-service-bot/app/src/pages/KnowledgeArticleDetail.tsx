@@ -159,24 +159,27 @@ function KnowledgeArticleDetail() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 2 }),
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         <Link
           data-mol-id="knowledge-breadcrumb"
           to="/knowledge"
-          className="hover:text-on-surface transition-colors"
+          className={cm.cn(
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
         >
           {t('knowledgeArticleDetail.crumbKb', {}, { defaultValue: 'Knowledge' })}
         </Link>
-        <span className="material-symbols-outlined text-base">chevron_right</span>
-        {article && <span className="text-on-surface">{article.category}</span>}
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>chevron_right</span>
+        {article && <span className={cm.textColor('on-surface')}>{article.category}</span>}
       </div>
 
       {loading ? (
         <div
           data-mol-id="knowledge-detail-loading"
-          className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.textCenter, cm.sp('p', 8), cm.textColor('on-surface-variant'))}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
@@ -184,24 +187,29 @@ function KnowledgeArticleDetail() {
         <div
           data-mol-id="knowledge-detail-error"
           role="alert"
-          className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-error')}
+          className={cm.cn(cm.textCenter, cm.sp('p', 8), cm.textColor('error'))}
         >
           {error}
         </div>
       ) : !article ? (
         <div
           data-mol-id="knowledge-detail-empty"
-          className={cm.cn(cm.textCenter, cm.sp('p', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.textCenter, cm.sp('p', 8), cm.textColor('on-surface-variant'))}
         >
           {t('knowledgeArticleDetail.notFound', {}, { defaultValue: 'Article not found.' })}
         </div>
       ) : (
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 8 }), 'lg:grid-cols-12')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 8 }), cm.when({ from: 'lg' }).gridColumns(12))}
+        >
           <article
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 6 }),
               cm.sp('p', 8),
-              'lg:col-span-8 rounded-2xl bg-surface-container-lowest shadow-sm',
+              cm.when({ from: 'lg' }).columnSpan(8),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
           >
             <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -209,7 +217,14 @@ function KnowledgeArticleDetail() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'rounded-full bg-primary/10 text-primary px-3 py-1 text-[10px] tracking-widest uppercase',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary', 10),
+                    cm.textColor('primary'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1),
+                    cm.textSize({ px: 10 }),
+                    cm.letterSpacing('widest'),
+                    cm.textTransform('uppercase'),
                   )}
                 >
                   {article.category}
@@ -228,7 +243,11 @@ function KnowledgeArticleDetail() {
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
                     cm.touchTargetCompact,
-                    'rounded-full bg-surface-container-low text-on-surface px-3 py-1.5',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
                   )}
                 >
                   {editing
@@ -243,7 +262,11 @@ function KnowledgeArticleDetail() {
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
                     cm.touchTargetCompact,
-                    'rounded-full bg-error/10 text-error px-3 py-1.5',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('error', 10),
+                    cm.textColor('error'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
                   )}
                 >
                   {t('common.delete', {}, { defaultValue: 'Delete' })}
@@ -258,10 +281,13 @@ function KnowledgeArticleDetail() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 2 }),
                   cm.sp('p', 3),
-                  'rounded-lg bg-primary/10 text-primary text-sm',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('primary', 10),
+                  cm.textColor('primary'),
+                  cm.textSize('sm'),
                 )}
               >
-                <span className="material-symbols-outlined text-base">check_circle</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>check_circle</span>
                 <span>{actionMessage}</span>
               </div>
             )}
@@ -282,7 +308,13 @@ function KnowledgeArticleDetail() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('xl'),
-                    'rounded-xl bg-surface-container-low border-transparent focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/30 outline-none',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderColor('transparent'),
+                    cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
+                    cm.outline('none'),
                   )}
                 />
                 <textarea
@@ -295,7 +327,14 @@ function KnowledgeArticleDetail() {
                     cm.sp('px', 4),
                     cm.sp('py', 3),
                     cm.textSize('sm'),
-                    'rounded-xl bg-surface-container-low border-transparent focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary/30 outline-none resize-none',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderColor('transparent'),
+                    cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 30),
+                    cm.outline('none'),
+                    cm.resize('none'),
                   )}
                 />
                 <select
@@ -309,7 +348,8 @@ function KnowledgeArticleDetail() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'rounded-xl bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <option value="draft">draft</option>
@@ -325,7 +365,12 @@ function KnowledgeArticleDetail() {
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
                       cm.touchTargetCompact,
-                      'rounded-full bg-primary text-on-primary px-5 py-2 disabled:opacity-50',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.sp('px', 5),
+                      cm.sp('py', 2),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                   >
                     {saving
@@ -340,7 +385,11 @@ function KnowledgeArticleDetail() {
                   data-mol-id="knowledge-detail-title-display"
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'text-3xl md:text-4xl tracking-tight text-on-background leading-tight',
+                    cm.textSize('3xl'),
+                    cm.when({ from: 'md' }).textSize('4xl'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-background'),
+                    cm.lineHeight('tight'),
                   )}
                 >
                   {article.title}
@@ -357,7 +406,9 @@ function KnowledgeArticleDetail() {
                   data-mol-id="knowledge-detail-body"
                   className={cm.cn(
                     cm.textSize('base'),
-                    'text-on-surface leading-relaxed whitespace-pre-wrap',
+                    cm.textColor('on-surface'),
+                    cm.lineHeight('relaxed'),
+                    cm.whiteSpace('pre-wrap'),
                   )}
                 >
                   {article.content ||
@@ -374,10 +425,13 @@ function KnowledgeArticleDetail() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 3 }),
                   cm.sp('p', 4),
-                  'rounded-xl bg-error/10 border border-error/30',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('error', 10),
+                  cm.borderWidth(),
+                  cm.borderColor('error', undefined, 30),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                   {t(
                     'knowledgeArticleDetail.deleteConfirm',
                     {},
@@ -394,7 +448,11 @@ function KnowledgeArticleDetail() {
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
                       cm.touchTargetCompact,
-                      'rounded-full bg-error text-on-error px-4 py-2',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('error'),
+                      cm.textColor('on-error'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
                     )}
                   >
                     {t('common.delete', {}, { defaultValue: 'Delete' })}
@@ -407,7 +465,11 @@ function KnowledgeArticleDetail() {
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
                       cm.touchTargetCompact,
-                      'rounded-full bg-surface-container-low text-on-surface px-4 py-2',
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 2),
                     )}
                   >
                     {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -417,41 +479,66 @@ function KnowledgeArticleDetail() {
             )}
           </article>
 
-          <aside className={cm.cn(cm.flex({ direction: 'col', gap: 6 }), 'lg:col-span-4')}>
+          <aside
+            className={cm.cn(
+              cm.flex({ direction: 'col', gap: 6 }),
+              cm.when({ from: 'lg' }).columnSpan(4),
+            )}
+          >
             <div
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 3 }),
                 cm.sp('p', 5),
-                'rounded-2xl bg-surface-container-lowest shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
               )}
             >
               <span
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'tracking-widest uppercase text-on-surface-variant',
+                  cm.letterSpacing('widest'),
+                  cm.textTransform('uppercase'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('knowledgeArticleDetail.metadata', {}, { defaultValue: 'Metadata' })}
               </span>
               <dl className={cm.cn(cm.flex({ direction: 'col', gap: 2 }), cm.textSize('sm'))}>
                 <div className={cm.flex({ justify: 'between' })}>
-                  <dt className="text-on-surface-variant">
+                  <dt className={cm.textColor('on-surface-variant')}>
                     {t('knowledgeArticleDetail.versionLabel', {}, { defaultValue: 'Version' })}
                   </dt>
-                  <dd className="font-semibold text-on-surface tabular-nums">v{article.version}</dd>
+                  <dd
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                      cm.tabularNumbers,
+                    )}
+                  >
+                    v{article.version}
+                  </dd>
                 </div>
                 <div className={cm.flex({ justify: 'between' })}>
-                  <dt className="text-on-surface-variant">
+                  <dt className={cm.textColor('on-surface-variant')}>
                     {t('knowledgeArticleDetail.indexLabel', {}, { defaultValue: 'Indexing' })}
                   </dt>
-                  <dd className="font-semibold text-on-surface">{article.embedding_status}</dd>
+                  <dd className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
+                    {article.embedding_status}
+                  </dd>
                 </div>
                 <div className={cm.flex({ justify: 'between' })}>
-                  <dt className="text-on-surface-variant">
+                  <dt className={cm.textColor('on-surface-variant')}>
                     {t('knowledgeArticleDetail.updatedLabel', {}, { defaultValue: 'Updated' })}
                   </dt>
-                  <dd className="font-semibold text-on-surface text-xs">
+                  <dd
+                    className={cm.cn(
+                      cm.fontWeight('semibold'),
+                      cm.textColor('on-surface'),
+                      cm.textSize('xs'),
+                    )}
+                  >
                     {relativeTime(article.updated_at ?? article.created_at)}
                   </dd>
                 </div>
@@ -464,7 +551,9 @@ function KnowledgeArticleDetail() {
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 3 }),
                   cm.sp('p', 5),
-                  'rounded-2xl bg-surface-container-lowest shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
                 )}
               >
                 <span
@@ -472,19 +561,33 @@ function KnowledgeArticleDetail() {
                     cm.flex({ align: 'center', gap: 2 }),
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'tracking-widest uppercase text-on-surface',
+                    cm.letterSpacing('widest'),
+                    cm.textTransform('uppercase'),
+                    cm.textColor('on-surface'),
                   )}
                 >
-                  <span className="material-symbols-outlined text-base text-primary">label</span>
+                  <span
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('primary'),
+                    )}
+                  >
+                    label
+                  </span>
                   {t('knowledgeArticleDetail.tagsTitle', {}, { defaultValue: 'Tags' })}
                 </span>
-                <div className={cm.cn(cm.flex({ gap: 2 }), 'flex-wrap')}>
+                <div className={cm.cn(cm.flex({ gap: 2 }), cm.flexWrap('wrap'))}>
                   {(article.tags_json ?? []).map((tag) => (
                     <span
                       key={tag}
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'rounded-md bg-surface-container px-2.5 py-1 text-on-surface-variant',
+                        cm.cornerRadius('md'),
+                        cm.bgColor('surface-container'),
+                        cm.sp('px', 2.5),
+                        cm.sp('py', 1),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {tag}
@@ -499,7 +602,9 @@ function KnowledgeArticleDetail() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 3 }),
                 cm.sp('p', 5),
-                'rounded-2xl bg-surface-container-lowest shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
               )}
             >
               <span
@@ -507,16 +612,20 @@ function KnowledgeArticleDetail() {
                   cm.flex({ align: 'center', gap: 2 }),
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'tracking-widest uppercase text-on-surface',
+                  cm.letterSpacing('widest'),
+                  cm.textTransform('uppercase'),
+                  cm.textColor('on-surface'),
                 )}
               >
-                <span className="material-symbols-outlined text-base text-primary">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('primary'))}
+                >
                   library_books
                 </span>
                 {t('knowledgeArticleDetail.relatedTitle', {}, { defaultValue: 'Related' })}
               </span>
               {related.length === 0 ? (
-                <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'knowledgeArticleDetail.relatedEmpty',
                     {},
@@ -536,20 +645,27 @@ function KnowledgeArticleDetail() {
                       className={cm.cn(
                         cm.flex({ direction: 'col', gap: 1 }),
                         cm.sp('p', 3),
-                        'rounded-lg bg-surface-container-low hover:bg-surface-container transition-colors',
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('surface-container-low'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.transition('colors'),
                       )}
                     >
                       <span
                         className={cm.cn(
                           cm.fontWeight('medium'),
                           cm.textSize('sm'),
-                          'text-on-surface',
+                          cm.textColor('on-surface'),
                         )}
                       >
                         {r.title}
                       </span>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                        )}
                       >
                         {r.category}
                       </span>
@@ -564,7 +680,9 @@ function KnowledgeArticleDetail() {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 3 }),
                 cm.sp('p', 5),
-                'rounded-2xl bg-surface-container-lowest shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
               )}
             >
               <span
@@ -572,38 +690,60 @@ function KnowledgeArticleDetail() {
                   cm.flex({ align: 'center', gap: 2 }),
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'tracking-widest uppercase text-on-surface',
+                  cm.letterSpacing('widest'),
+                  cm.textTransform('uppercase'),
+                  cm.textColor('on-surface'),
                 )}
               >
-                <span className="material-symbols-outlined text-base text-primary">history</span>
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'), cm.textColor('primary'))}
+                >
+                  history
+                </span>
                 {t('knowledgeArticleDetail.historyTitle', {}, { defaultValue: 'Version History' })}
               </span>
               <div
                 className={cm.cn(
                   cm.flex({ direction: 'col', gap: 4 }),
-                  'border-l border-outline-variant/30 pl-4 ml-2',
+                  cm.borderWidth(undefined, 'left'),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.sp('pl', 4),
+                  cm.sp('ml', 2),
                 )}
               >
-                <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), 'relative')}>
+                <div
+                  className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), cm.position('relative'))}
+                >
                   <span
                     aria-hidden="true"
-                    className="absolute w-2.5 h-2.5 rounded-full bg-primary -left-[22px] top-1.5 ring-4 ring-surface-container-lowest"
+                    className={cm.cn(
+                      cm.position('absolute'),
+                      cm.w(2.5),
+                      cm.h(2.5),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary'),
+                      cm.offset('left', { px: -22 }),
+                      cm.offset('top', 1.5),
+                      cm.ring(4),
+                      cm.ringColor('surface-container-lowest'),
+                    )}
                   />
                   <div className={cm.flex({ justify: 'between', align: 'baseline' })}>
                     <span
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.textSize('xs'),
-                        'font-mono text-primary',
+                        cm.fontFamily('mono'),
+                        cm.textColor('primary'),
                       )}
                     >
                       v{article.version}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {relativeTime(article.updated_at ?? article.created_at)}
                     </span>
                   </div>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface'))}>
                     {t(
                       'knowledgeArticleDetail.historyCurrent',
                       {},
@@ -612,26 +752,44 @@ function KnowledgeArticleDetail() {
                   </span>
                 </div>
                 {article.version > 1 && (
-                  <div className={cm.cn(cm.flex({ direction: 'col', gap: 1 }), 'relative')}>
+                  <div
+                    className={cm.cn(
+                      cm.flex({ direction: 'col', gap: 1 }),
+                      cm.position('relative'),
+                    )}
+                  >
                     <span
                       aria-hidden="true"
-                      className="absolute w-2 h-2 rounded-full bg-outline-variant -left-[21px] top-1.5 ring-4 ring-surface-container-lowest"
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.w(2),
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('outline-variant'),
+                        cm.offset('left', { px: -21 }),
+                        cm.offset('top', 1.5),
+                        cm.ring(4),
+                        cm.ringColor('surface-container-lowest'),
+                      )}
                     />
                     <div className={cm.flex({ justify: 'between', align: 'baseline' })}>
                       <span
                         className={cm.cn(
                           cm.fontWeight('medium'),
                           cm.textSize('xs'),
-                          'font-mono text-outline',
+                          cm.fontFamily('mono'),
+                          cm.textColor('outline'),
                         )}
                       >
                         v1
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {new Date(article.created_at).toLocaleDateString()}
                       </span>
                     </div>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'knowledgeArticleDetail.historyInitial',
                         {},

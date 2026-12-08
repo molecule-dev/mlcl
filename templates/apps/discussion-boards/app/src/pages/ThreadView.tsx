@@ -89,6 +89,7 @@ export function ThreadView() {
   const opAuthor = detail?.posts[0]?.author
 
   const statuses = useMemo(() => {
+    const cm = getClassMap()
     if (!detail) return []
     const list: Array<{ key: string; icon: string; defaultLabel: string; tone: string }> = []
     if (detail.status.pinned)
@@ -96,28 +97,28 @@ export function ThreadView() {
         key: 'pinned',
         icon: 'push_pin',
         defaultLabel: 'Pinned',
-        tone: 'bg-warning-light text-warning',
+        tone: cm.cn(cm.bgColor('warning-light'), cm.textColor('warning')),
       })
     if (detail.status.locked)
       list.push({
         key: 'locked',
         icon: 'lock',
         defaultLabel: 'Locked',
-        tone: 'bg-border text-foreground-secondary',
+        tone: cm.cn(cm.bgColor('border'), cm.textColor('foreground-secondary')),
       })
     if (detail.status.resolved)
       list.push({
         key: 'resolved',
         icon: 'check_circle',
         defaultLabel: 'Resolved',
-        tone: 'bg-success-light text-success',
+        tone: cm.cn(cm.bgColor('success-light'), cm.textColor('success')),
       })
     if (detail.status.hot)
       list.push({
         key: 'hot',
         icon: 'local_fire_department',
         defaultLabel: 'Hot',
-        tone: 'bg-error-light text-error',
+        tone: cm.cn(cm.bgColor('error-light'), cm.textColor('error')),
       })
     return list
   }, [detail])
@@ -206,9 +207,9 @@ export function ThreadView() {
 
   if (!detail) {
     return (
-      <div className={cm.cn(cm.stack(4), 'mx-auto w-full max-w-[760px]')}>
+      <div className={cm.cn(cm.stack(4), cm.sp('mx', 'auto'), cm.w('full'), cm.maxW({ px: 760 }))}>
         {error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
             {error}
           </p>
         ) : (
@@ -221,26 +222,31 @@ export function ThreadView() {
   }
 
   return (
-    <div className={cm.cn(cm.stack(8), 'mx-auto w-full max-w-[760px]')}>
+    <div className={cm.cn(cm.stack(8), cm.sp('mx', 'auto'), cm.w('full'), cm.maxW({ px: 760 }))}>
       <header className={cm.cn(cm.stack(4))}>
         <nav
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <Link to="/c" className={cm.cn('hover:text-primary')}>
+          <Link to="/c" className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}>
             {t('threadView.breadcrumb.categories', {}, { defaultValue: 'Categories' })}
           </Link>
-          <span className={cm.cn('mx-2 text-on-surface-variant/40')}>/</span>
+          <span className={cm.cn(cm.sp('mx', 2), cm.textColor('on-surface-variant', 40))}>/</span>
           {detail.category.slug && (
-            <Link to={`/c/${detail.category.slug}`} className={cm.cn('hover:text-primary')}>
+            <Link
+              to={`/c/${detail.category.slug}`}
+              className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}
+            >
               {detail.category.name}
             </Link>
           )}
         </nav>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {statuses.map((s) => (
             <span
               key={s.key}
@@ -248,11 +254,17 @@ export function ThreadView() {
                 cm.sp('px', 2),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-1 py-0.5 text-[10px] uppercase tracking-widest',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('py', 0.5),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
                 s.tone,
               )}
             >
-              <span className="material-symbols-outlined text-[12px]" aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden>
                 {s.icon}
               </span>
               {t(`threadView.status.${s.key}`, {}, { defaultValue: s.defaultLabel })}
@@ -262,7 +274,14 @@ export function ThreadView() {
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'md' }))}>
           <h1
             className={cm.cn(
-              'min-w-0 break-words text-3xl md:text-4xl font-extrabold tracking-tight leading-tight text-on-surface',
+              cm.minW(0),
+              cm.wordBreak('words'),
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.lineHeight('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {detail.title}
@@ -279,10 +298,15 @@ export function ThreadView() {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'shrink-0 transition-colors',
+              cm.flexShrink(0),
+              cm.transition('colors'),
               bookmarked
-                ? 'bg-primary/10 text-primary'
-                : 'bg-surface-container text-on-surface-variant hover:text-primary',
+                ? cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('primary'),
+                  ),
             )}
           >
             <span className="material-symbols-outlined" aria-hidden>
@@ -294,21 +318,26 @@ export function ThreadView() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.textSize('xs'),
-            'flex-wrap text-on-surface-variant',
+            cm.flexWrap('wrap'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {opAuthor && (
             <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
               <Link
                 to={`/u/${opAuthor.username}`}
-                className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+                className={cm.cn(
+                  cm.fontWeight('semibold'),
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                )}
               >
                 @{opAuthor.username}
               </Link>
               <ReputationBadge score={opAuthor.reputation} />
             </span>
           )}
-          <span className="text-on-surface-variant">·</span>
+          <span className={cm.textColor('on-surface-variant')}>·</span>
           <span>
             {t(
               'threadView.replies',
@@ -316,7 +345,7 @@ export function ThreadView() {
               { defaultValue: '{{count}} replies' },
             )}
           </span>
-          <span className="text-on-surface-variant">·</span>
+          <span className={cm.textColor('on-surface-variant')}>·</span>
           <span>
             {t(
               'common.countViews',
@@ -324,7 +353,7 @@ export function ThreadView() {
               { defaultValue: '{{count}} views' },
             )}
           </span>
-          <span className="text-on-surface-variant">·</span>
+          <span className={cm.textColor('on-surface-variant')}>·</span>
           <span>
             {t(
               'threadView.participants',
@@ -370,7 +399,11 @@ export function ThreadView() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'rounded-2xl bg-surface-secondary text-foreground-secondary border border-border',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-secondary'),
+            cm.textColor('foreground-secondary'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
           )}
         >
           <span className="material-symbols-outlined" aria-hidden>
@@ -390,14 +423,20 @@ export function ThreadView() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.stack(3),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
           )}
         >
           <label
             htmlFor="thread-reply"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('threadView.reply.label', {}, { defaultValue: 'Add to the conversation' })}
@@ -415,18 +454,31 @@ export function ThreadView() {
             )}
             className={cm.cn(
               cm.sp('p', 3),
-              'w-full rounded-xl bg-surface-container border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary/40 text-sm leading-relaxed',
+              cm.w('full'),
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary', 40),
+              cm.textSize('sm'),
+              cm.lineHeight('relaxed'),
             )}
           />
           {postError && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {postError}
             </p>
           )}
           <div
-            className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-2')}
+            className={cm.cn(
+              cm.flex({ align: 'center', justify: 'between' }),
+              cm.flexWrap('wrap'),
+              cm.gap(2),
+            )}
           >
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'threadView.reply.hint',
                 {},
@@ -442,10 +494,20 @@ export function ThreadView() {
                 cm.fontWeight('bold'),
                 cm.roundedFull,
                 cm.textSize('sm'),
-                'inline-flex items-center gap-2 bg-primary text-on-primary hover:bg-primary-dark transition-colors shadow-sm shadow-primary/30 disabled:opacity-50 disabled:cursor-not-allowed',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.transition('colors'),
+                cm.shadow('sm'),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden>
                 send
               </span>
               {posting

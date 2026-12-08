@@ -8,8 +8,13 @@ import { BrandWordmark } from './BrandWordmark.js'
 import { ThemeToggle } from './ThemeToggle.js'
 import { UserMenu } from './UserMenu.js'
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 /**
  * Verso's authenticated shell — the shared `ResponsiveAppShell` family.
@@ -82,7 +87,10 @@ export function VersoLayout() {
   // Wordmark — leads the desktop sidebar's nav children and the drawer's
   // header slot (the shared Sidebar has no header slot).
   const brandBlock = (
-    <Link to="/home" className={cm.cn(cm.sp('mb', 6), cm.displayBlock, 'rounded', FOCUS_RING)}>
+    <Link
+      to="/home"
+      className={cm.cn(cm.sp('mb', 6), cm.displayBlock, cm.cornerRadius('default'), FOCUS_RING())}
+    >
       <BrandWordmark as="span" />
     </Link>
   )
@@ -103,11 +111,15 @@ export function VersoLayout() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 3),
-              'min-h-[44px] py-2 rounded-full text-sm font-medium',
+              cm.minH({ px: 44 }),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
               isActive
                 ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                 : cm.cn(cm.textMuted, cm.link),
-              FOCUS_RING,
+              FOCUS_RING(),
             )}
           >
             <span
@@ -139,8 +151,19 @@ export function VersoLayout() {
         cm.flex({ align: 'center' }),
         cm.sp('px', 3),
         cm.w('full'),
-        'min-h-[44px] gap-3 py-2.5 rounded-lg text-xs font-semibold uppercase tracking-wider text-left text-on-surface-variant hover:text-error hover:bg-error-container/20',
-        FOCUS_RING,
+        cm.minH({ px: 44 }),
+        cm.gap(3),
+        cm.sp('py', 2.5),
+        cm.cornerRadius('lg'),
+        cm.textSize('xs'),
+        cm.fontWeight('semibold'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
+        cm.textAlign('left'),
+        cm.textColor('on-surface-variant'),
+        cm.when({ on: 'hover' }).textColor('error'),
+        cm.when({ on: 'hover' }).bgColor('error-container', 20),
+        FOCUS_RING(),
       )}
     >
       <span className={cm.cn(cm.textSize('lg'), 'material-symbols-outlined')} aria-hidden="true">
@@ -156,7 +179,10 @@ export function VersoLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <Link to="/home" className={cm.cn('truncate rounded', FOCUS_RING)}>
+          <Link
+            to="/home"
+            className={cm.cn(cm.textTruncate, cm.cornerRadius('default'), FOCUS_RING())}
+          >
             <BrandWordmark as="span" size="sm" />
           </Link>
         }
@@ -175,13 +201,30 @@ export function VersoLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu side="left" />
             </div>
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors rounded-lg hover:bg-surface-container">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
+            >
               <ThemeToggle />
             </div>
           </div>

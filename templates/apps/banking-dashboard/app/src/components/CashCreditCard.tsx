@@ -25,14 +25,23 @@ export function CashCreditCard({
   const utilization = creditLimitCents > 0 ? Math.min(1, creditUsedCents / creditLimitCents) : 0
   const utilizationPct = Math.round(utilization * 100)
   const utilizationTone =
-    utilization >= 0.7 ? 'bg-error' : utilization >= 0.3 ? 'bg-warning' : 'bg-success'
+    utilization >= 0.7
+      ? cm.bgColor('error')
+      : utilization >= 0.3
+        ? cm.bgColor('warning')
+        : cm.bgColor('success')
 
   return (
     <div
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 6),
-        'lg:col-span-4 bg-surface-container-lowest rounded-2xl hover:shadow-2xl hover:shadow-on-surface/5 transition-all',
+        cm.when({ from: 'lg' }).columnSpan(4),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).shadow('2xl'),
+        cm.when({ on: 'hover' }).shadowColor('on-surface', 5),
+        cm.transition('all'),
       )}
     >
       <div>
@@ -41,14 +50,24 @@ export function CashCreditCard({
         </h3>
         <div className={cm.stack(5)}>
           <div>
-            <p className="text-[11px] uppercase tracking-widest font-bold text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('cashCreditCard.cashLabel', {}, { defaultValue: 'Cash on hand' })}
             </p>
             <p
               className={cm.cn(
                 cm.textSize('2xl'),
                 cm.sp('mt', 1),
-                'font-extrabold text-primary tabular-nums',
+                cm.fontWeight('extrabold'),
+                cm.textColor('primary'),
+                cm.tabularNumbers,
               )}
             >
               {fmt(cashCents)}
@@ -56,10 +75,24 @@ export function CashCreditCard({
           </div>
           <div>
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-              <p className="text-[11px] uppercase tracking-widest font-bold text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('cashCreditCard.creditLabel', {}, { defaultValue: 'Credit used' })}
               </p>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant tabular-nums')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {t(
                   'cashCreditCard.utilizationPct',
                   { pct: utilizationPct },
@@ -72,11 +105,18 @@ export function CashCreditCard({
                 cm.sp('mt', 2),
                 cm.h(2),
                 cm.w('full'),
-                'bg-surface-container rounded-full overflow-hidden',
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('full'),
+                cm.overflow('hidden'),
               )}
             >
               <div
-                className={cm.cn(cm.h('full'), 'rounded-full transition-all', utilizationTone)}
+                className={cm.cn(
+                  cm.h('full'),
+                  cm.cornerRadius('full'),
+                  cm.transition('all'),
+                  utilizationTone,
+                )}
                 style={{ width: `${utilizationPct}%` }}
                 aria-hidden="true"
               />
@@ -86,7 +126,7 @@ export function CashCreditCard({
                 cm.textSize('sm'),
                 cm.sp('mt', 2),
                 cm.fontWeight('semibold'),
-                'tabular-nums',
+                cm.tabularNumbers,
               )}
             >
               {t(

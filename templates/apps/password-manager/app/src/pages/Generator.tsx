@@ -135,10 +135,15 @@ export function Generator() {
           cm.sp('px', 4),
           cm.fontWeight('medium'),
           cm.textSize('sm'),
-          'rounded-md py-1.5 transition-colors',
+          cm.cornerRadius('md'),
+          cm.sp('py', 1.5),
+          cm.transition('colors'),
           active
-            ? 'bg-surface text-primary shadow-sm'
-            : 'text-on-surface-variant hover:text-on-surface',
+            ? cm.cn(cm.bgColor('surface'), cm.textColor('primary'), cm.shadow('sm'))
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              ),
         )}
       >
         {t(labelKey, {}, { defaultValue: defaultLabel })}
@@ -157,16 +162,29 @@ export function Generator() {
         cm.flex({ align: 'center', gap: 'sm' }),
         cm.sp('p', 3),
         cm.cursorPointer,
-        'rounded-lg border border-primary-light/40 bg-surface-container-low/60 hover:bg-surface-container-low transition-colors',
+        cm.cornerRadius('lg'),
+        cm.borderWidth(),
+        cm.borderColor('primary-light', undefined, 40),
+        cm.bgColor('surface-container-low', 60),
+        cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+        cm.transition('colors'),
       )}
     >
       <input
         type="checkbox"
         checked={on}
         onChange={(e) => setOn(e.target.checked)}
-        className={cm.cn('w-5 h-5 rounded-md text-primary focus:ring-primary')}
+        className={cm.cn(
+          cm.w(5),
+          cm.h(5),
+          cm.cornerRadius('md'),
+          cm.textColor('primary'),
+          cm.when({ on: 'focus' }).ringColor('primary'),
+        )}
       />
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}>
+      <span
+        className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textColor('on-surface'))}
+      >
         {t(labelKey, {}, { defaultValue: defaultLabel })}
       </span>
     </label>
@@ -185,7 +203,9 @@ export function Generator() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'text-on-surface group-hover:text-primary transition-colors',
+          cm.textColor('on-surface'),
+          cm.when({ group: 'hover' }).textColor('primary'),
+          cm.transition('colors'),
         )}
       >
         {t(labelKey, {}, { defaultValue: defaultLabel })}
@@ -194,19 +214,31 @@ export function Generator() {
         type="checkbox"
         checked={on}
         onChange={(e) => setOn(e.target.checked)}
-        className="sr-only"
+        className={cm.srOnly}
       />
       <span
         className={cm.cn(
-          'w-10 h-6 rounded-full relative transition-colors shadow-inner',
-          on ? 'bg-primary' : 'bg-surface-container',
+          cm.w(10),
+          cm.h(6),
+          cm.cornerRadius('full'),
+          cm.position('relative'),
+          cm.transition('colors'),
+          cm.shadow('inner'),
+          on ? cm.bgColor('primary') : cm.bgColor('surface-container'),
         )}
         aria-hidden="true"
       >
         <span
           className={cm.cn(
-            'absolute top-1 w-4 h-4 bg-surface rounded-full shadow-sm transition-all',
-            on ? 'right-1' : 'left-1',
+            cm.position('absolute'),
+            cm.offset('top', 1),
+            cm.w(4),
+            cm.h(4),
+            cm.bgColor('surface'),
+            cm.cornerRadius('full'),
+            cm.shadow('sm'),
+            cm.transition('all'),
+            on ? cm.offset('right', 1) : cm.offset('left', 1),
           )}
         />
       </span>
@@ -216,10 +248,11 @@ export function Generator() {
   return (
     <div
       className={cm.cn(
-        'p-4 md:p-8',
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
         cm.flex({ direction: 'col', gap: 'xl' }),
         cm.maxW('5xl'),
-        'mx-auto',
+        cm.sp('mx', 'auto'),
       )}
     >
       <header className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
@@ -227,7 +260,9 @@ export function Generator() {
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'uppercase tracking-widest text-primary-dark',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary-dark'),
           )}
         >
           {t('generator.eyebrow', {}, { defaultValue: 'Vault · Generator' })}
@@ -236,12 +271,13 @@ export function Generator() {
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('generator.heading', {}, { defaultValue: 'Password generator' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'generator.subhead',
             {},
@@ -261,15 +297,33 @@ export function Generator() {
         onUseInLogin={() => navigate('/vault/new', { state: { generatedPassword: value } })}
       />
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-start')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('start'),
+        )}
+      >
         <section
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'lg' }),
-            'lg:col-span-7 bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
-          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('generator.customize', {}, { defaultValue: 'Customize' })}
           </h3>
 
@@ -277,7 +331,9 @@ export function Generator() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.sp('p', 1),
-              'self-start bg-surface-container-low rounded-lg',
+              cm.alignSelf('start'),
+              cm.bgColor('surface-container-low'),
+              cm.cornerRadius('lg'),
             )}
           >
             {modeBtn('password', 'generator.mode.password', 'Password')}
@@ -290,7 +346,11 @@ export function Generator() {
               <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                   <label
-                    className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.textColor('on-surface'),
+                    )}
                   >
                     {t('generator.length', {}, { defaultValue: 'Length' })}
                   </label>
@@ -299,7 +359,9 @@ export function Generator() {
                       cm.sp('px', 3),
                       cm.fontWeight('bold'),
                       cm.textSize('sm'),
-                      'bg-primary-light text-primary-dark rounded-md',
+                      cm.bgColor('primary-light'),
+                      cm.textColor('primary-dark'),
+                      cm.cornerRadius('md'),
                     )}
                   >
                     {length}
@@ -311,11 +373,17 @@ export function Generator() {
                   max={64}
                   value={length}
                   onChange={(e) => setLength(Number(e.target.value))}
-                  className={cm.cn('w-full accent-primary')}
+                  className={cm.cn(cm.w('full'), cm.accentColor('primary'))}
                 />
               </div>
 
-              <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 md:grid-cols-2')}>
+              <div
+                className={cm.cn(
+                  cm.grid({ gap: 'sm' }),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                )}
+              >
                 {charToggle(uppercase, setUppercase, 'generator.upper', 'Uppercase (A-Z)')}
                 {charToggle(lowercase, setLowercase, 'generator.lower', 'Lowercase (a-z)')}
                 {charToggle(digits, setDigits, 'generator.digits', 'Numbers (0-9)')}
@@ -326,7 +394,8 @@ export function Generator() {
                 className={cm.cn(
                   cm.sp('pt', 4),
                   cm.flex({ direction: 'col', gap: 'md' }),
-                  'border-t border-surface-container',
+                  cm.borderWidth(undefined, 'top'),
+                  cm.borderColor('surface-container'),
                 )}
               >
                 {switchToggle(
@@ -349,7 +418,11 @@ export function Generator() {
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                 <label
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t('generator.words', {}, { defaultValue: 'Word count' })}
                 </label>
@@ -358,7 +431,9 @@ export function Generator() {
                     cm.sp('px', 3),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'bg-primary-light text-primary-dark rounded-md',
+                    cm.bgColor('primary-light'),
+                    cm.textColor('primary-dark'),
+                    cm.cornerRadius('md'),
                   )}
                 >
                   {words}
@@ -370,9 +445,9 @@ export function Generator() {
                 max={8}
                 value={words}
                 onChange={(e) => setWords(Number(e.target.value))}
-                className={cm.cn('w-full accent-primary')}
+                className={cm.cn(cm.w('full'), cm.accentColor('primary'))}
               />
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'generator.passphraseHint',
                   {},
@@ -386,7 +461,11 @@ export function Generator() {
             <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
               <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
                 <label
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t('generator.pinLength', {}, { defaultValue: 'PIN length' })}
                 </label>
@@ -395,7 +474,9 @@ export function Generator() {
                     cm.sp('px', 3),
                     cm.fontWeight('bold'),
                     cm.textSize('sm'),
-                    'bg-primary-light text-primary-dark rounded-md',
+                    cm.bgColor('primary-light'),
+                    cm.textColor('primary-dark'),
+                    cm.cornerRadius('md'),
                   )}
                 >
                   {pinLength}
@@ -407,7 +488,7 @@ export function Generator() {
                 max={12}
                 value={pinLength}
                 onChange={(e) => setPinLength(Number(e.target.value))}
-                className={cm.cn('w-full accent-primary')}
+                className={cm.cn(cm.w('full'), cm.accentColor('primary'))}
               />
             </div>
           )}
@@ -417,10 +498,21 @@ export function Generator() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'md' }),
-            'lg:col-span-5 bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.bgColor('surface'),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
-          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('generator.recent', {}, { defaultValue: 'Recent generated' })}
           </h3>
           {history.length === 0 ? (
@@ -429,7 +521,7 @@ export function Generator() {
                 cm.sp('p', 4),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
               data-testid="generator-history-empty"
             >
@@ -450,22 +542,34 @@ export function Generator() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('p', 3),
-                    'rounded-lg hover:bg-surface-container-low transition-colors group border border-transparent hover:border-surface-container',
+                    cm.cornerRadius('lg'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                    'group',
+                    cm.borderWidth(),
+                    cm.borderColor('transparent'),
+                    cm.when({ on: 'hover' }).borderColor('surface-container'),
                   )}
                 >
                   <span
-                    className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'overflow-hidden')}
+                    className={cm.cn(
+                      cm.flex({ align: 'center', gap: 'sm' }),
+                      cm.overflow('hidden'),
+                    )}
                   >
                     <span
                       className={cm.cn(
-                        'w-2 h-2 rounded-full flex-shrink-0',
+                        cm.w(2),
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.flexShrink(0),
                         row.strength === 4
-                          ? 'bg-emerald-500'
+                          ? cm.bgColor('emerald-500')
                           : row.strength === 3
-                            ? 'bg-emerald-400'
+                            ? cm.bgColor('emerald-400')
                             : row.strength === 2
-                              ? 'bg-amber-500'
-                              : 'bg-red-500',
+                              ? cm.bgColor('amber-500')
+                              : cm.bgColor('red-500'),
                       )}
                       aria-hidden="true"
                     />
@@ -473,14 +577,20 @@ export function Generator() {
                       className={cm.cn(
                         cm.fontWeight('medium'),
                         cm.textSize('sm'),
-                        'font-mono text-on-surface truncate',
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {row.value}
                     </span>
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant flex-shrink-0')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.flexShrink(0),
+                    )}
                   >
                     {relativeAge(row.generatedAt)}
                   </span>
@@ -494,10 +604,12 @@ export function Generator() {
               cm.sp('pt', 3),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant border-t border-surface-container',
+              cm.textColor('on-surface-variant'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('surface-container'),
             )}
           >
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               lock
             </span>
             {t('generator.historyLocal', {}, { defaultValue: 'History never leaves this device.' })}
@@ -506,23 +618,30 @@ export function Generator() {
       </div>
 
       <section
-        className={cm.cn(cm.sp('p', 6), 'bg-indigo-950 text-white rounded-2xl shadow-inner')}
+        className={cm.cn(
+          cm.sp('p', 6),
+          cm.bgColor('indigo-950'),
+          cm.textColor('white'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('inner'),
+        )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('mb', 4),
-            'text-emerald-300',
+            cm.textColor('emerald-300'),
           )}
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             analytics
           </span>
           <h3
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('generator.audit', {}, { defaultValue: 'Password audit' })}
@@ -531,60 +650,111 @@ export function Generator() {
         <div
           className={cm.cn(
             cm.grid({ gap: 'md' }),
-            'grid-cols-2 md:grid-cols-4 divide-x divide-indigo-900',
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.divider('x'),
+            cm.dividerColor('indigo-900'),
           )}
         >
           <div
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xs' }),
               cm.sp('px', 4),
-              'first:pl-0',
+              cm.when({ first: true }).sp('pl', 0),
             )}
           >
-            <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-indigo-300')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('medium'),
+                cm.textColor('indigo-300'),
+              )}
+            >
               {t('generator.metric.session', {}, { defaultValue: 'Generated this session' })}
             </span>
             <span
-              className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-white')}
+              className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('white'))}
               data-testid="generator-session-count"
             >
               {history.length}
             </span>
           </div>
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('px', 4))}>
-            <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-indigo-300')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('medium'),
+                cm.textColor('indigo-300'),
+              )}
+            >
               {t('generator.metric.last', {}, { defaultValue: 'Most recent' })}
             </span>
             <span
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'font-mono text-emerald-300 truncate',
+                cm.fontFamily('mono'),
+                cm.textColor('emerald-300'),
+                cm.textTruncate,
               )}
             >
               {history[0]?.value ?? '—'}
             </span>
           </div>
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('px', 4))}>
-            <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-indigo-300')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('medium'),
+                cm.textColor('indigo-300'),
+              )}
+            >
               {t('generator.metric.avgLen', {}, { defaultValue: 'Avg length' })}
             </span>
-            <span className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-white')}>
+            <span
+              className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.textColor('white'))}
+            >
               {history.length === 0
                 ? '—'
                 : Math.round(history.reduce((s, h) => s + h.value.length, 0) / history.length)}
-              <span className={cm.cn(cm.textSize('sm'), 'text-indigo-400 font-medium ml-1')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('indigo-400'),
+                  cm.fontWeight('medium'),
+                  cm.sp('ml', 1),
+                )}
+              >
                 {t('generator.metric.chars', {}, { defaultValue: 'chars' })}
               </span>
             </span>
           </div>
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.sp('px', 4))}>
-            <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'text-indigo-300')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('medium'),
+                cm.textColor('indigo-300'),
+              )}
+            >
               {t('generator.metric.currentEntropy', {}, { defaultValue: 'Current entropy' })}
             </span>
-            <span className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'text-emerald-300')}>
+            <span
+              className={cm.cn(
+                cm.textSize('2xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('emerald-300'),
+              )}
+            >
               {entropyBits}
-              <span className={cm.cn(cm.textSize('sm'), 'text-emerald-400 font-medium ml-1')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('emerald-400'),
+                  cm.fontWeight('medium'),
+                  cm.sp('ml', 1),
+                )}
+              >
                 {t('generator.metric.bits', {}, { defaultValue: 'bits' })}
               </span>
             </span>

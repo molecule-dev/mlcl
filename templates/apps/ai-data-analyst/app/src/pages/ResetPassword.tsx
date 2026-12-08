@@ -72,7 +72,9 @@ function ResetPassword() {
         <Link
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-primary hover:text-primary-container transition-colors',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textColor('primary-container'),
+            cm.transition('colors'),
           )}
           to="/login"
         >
@@ -82,13 +84,21 @@ function ResetPassword() {
     >
       <form className={cm.stack(5)} onSubmit={handleSubmit}>
         <div>
-          <label className={'sr-only'} htmlFor="password">
+          <label className={cm.srOnly} htmlFor="password">
             {t('resetPassword.newPasswordLabel', {}, { defaultValue: 'New password' })}
           </label>
-          <div className={'relative'}>
+          <div className={cm.position('relative')}>
             <span
               className={cm.cn(
-                'absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none material-symbols-outlined text-on-surface-variant/60',
+                cm.position('absolute'),
+                cm.inset(0, 'y'),
+                cm.offset('left', 0),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.sp('pl', 3),
+                cm.pointerEvents('none'),
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant', 60),
                 cm.textSize('sm'),
               )}
               aria-hidden="true"
@@ -103,7 +113,16 @@ function ResetPassword() {
                 cm.sp('pr', 3),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'block bg-surface-container-high border-0 rounded-xl text-on-surface placeholder:text-on-surface-variant/60 focus:ring-2 focus:ring-primary focus:outline-none transition-all',
+                cm.display('block'),
+                cm.bgColor('surface-container-high'),
+                cm.borderWidth(0),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('all'),
               )}
               id="password"
               name="password"
@@ -121,13 +140,21 @@ function ResetPassword() {
         </div>
 
         <div>
-          <label className={'sr-only'} htmlFor="confirm">
+          <label className={cm.srOnly} htmlFor="confirm">
             {t('auth.signup.confirmPassword', {}, { defaultValue: 'Confirm password' })}
           </label>
-          <div className={'relative'}>
+          <div className={cm.position('relative')}>
             <span
               className={cm.cn(
-                'absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none material-symbols-outlined text-on-surface-variant/60',
+                cm.position('absolute'),
+                cm.inset(0, 'y'),
+                cm.offset('left', 0),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.sp('pl', 3),
+                cm.pointerEvents('none'),
+                cm.iconGlyphFont,
+                cm.textColor('on-surface-variant', 60),
                 cm.textSize('sm'),
               )}
               aria-hidden="true"
@@ -142,7 +169,16 @@ function ResetPassword() {
                 cm.sp('pr', 10),
                 cm.sp('py', 3),
                 cm.textSize('sm'),
-                'block bg-surface-container-high border-0 rounded-xl text-on-surface placeholder:text-on-surface-variant/60 focus:ring-2 focus:ring-primary focus:outline-none transition-all',
+                cm.display('block'),
+                cm.bgColor('surface-container-high'),
+                cm.borderWidth(0),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 60),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('all'),
               )}
               id="confirm"
               name="confirm"
@@ -164,7 +200,15 @@ function ResetPassword() {
                   : t('resetPassword.showPassword', {}, { defaultValue: 'Show password' })
               }
               className={cm.cn(
-                'absolute inset-y-0 right-0 flex items-center px-3 text-on-surface-variant/60 hover:text-primary transition-colors',
+                cm.position('absolute'),
+                cm.inset(0, 'y'),
+                cm.offset('right', 0),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.sp('px', 3),
+                cm.textColor('on-surface-variant', 60),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
               onClick={() => setShowPassword((v) => !v)}
             >
@@ -179,7 +223,7 @@ function ResetPassword() {
         </div>
 
         {error ? (
-          <p role="alert" className={cm.cn(cm.textSize('xs'), 'text-error')}>
+          <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}>
             {error}
           </p>
         ) : null}
@@ -194,13 +238,21 @@ function ResetPassword() {
             cm.sp('px', 4),
             cm.textSize('sm'),
             cm.fontWeight('bold'),
-            'rounded-xl text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 disabled:opacity-50 transition-opacity shadow-sm',
+            cm.cornerRadius('xl'),
+            cm.textColor('on-primary'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'disabled' }).opacity(50),
+            cm.transition('opacity'),
+            cm.shadow('sm'),
           )}
         >
           {loading ? (
             <>
               <span
-                className={cm.cn('material-symbols-outlined animate-spin', cm.textSize('base'))}
+                className={cm.cn(cm.iconGlyphFont, cm.animation('spin'), cm.textSize('base'))}
                 aria-hidden="true"
               >
                 progress_activity

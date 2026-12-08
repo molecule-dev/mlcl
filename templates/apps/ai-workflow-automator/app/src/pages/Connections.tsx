@@ -85,7 +85,7 @@ export function Connections() {
         <div
           role="alert"
           data-mol-id="connections-error"
-          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), 'rounded-xl')}
+          className={cm.cn(cm.sp('p', 3), cm.sp('mb', 4), cm.textSize('sm'), cm.cornerRadius('xl'))}
           style={{
             background: 'var(--color-status-error-bg)',
             color: 'var(--color-status-error-fg)',
@@ -104,7 +104,12 @@ export function Connections() {
         </div>
       ) : items.length === 0 ? (
         <div
-          className={cm.cn(cm.sp('p', 12), cm.textCenter, 'rounded-xl bg-surface')}
+          className={cm.cn(
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+          )}
           data-mol-id="connections-empty"
           style={{ border: '1px dashed var(--color-border)' }}
         >
@@ -130,13 +135,17 @@ export function Connections() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'uppercase tracking-widest',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                   style={{ color: 'var(--color-node-condition)' }}
                 >
                   {cat}
                 </h2>
-                <span className={'flex-1 h-px'} style={{ background: 'var(--color-border)' }} />
+                <span
+                  className={cm.cn(cm.flexFactor(1), cm.h('px'))}
+                  style={{ background: 'var(--color-border)' }}
+                />
                 <span className={cm.cn(cm.textSize('xs'), cm.textMuted)}>
                   {t(
                     'connections.count',
@@ -145,7 +154,15 @@ export function Connections() {
                   )}
                 </span>
               </div>
-              <div className={'grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-3'}>
+              <div
+                className={cm.cn(
+                  cm.display('grid'),
+                  cm.gap(4),
+                  cm.gridColumns(1),
+                  cm.when({ from: 'md' }).gridColumns(2),
+                  cm.when({ from: 'xl' }).gridColumns(3),
+                )}
+              >
                 {inCat.map((item) => (
                   <div key={item.id} data-mol-id={`connection-${item.id}`}>
                     <IntegrationCard
@@ -162,7 +179,8 @@ export function Connections() {
                             className={cm.cn(
                               cm.textSize('xs'),
                               cm.fontWeight('semibold'),
-                              'uppercase tracking-widest',
+                              cm.textTransform('uppercase'),
+                              cm.letterSpacing('widest'),
                             )}
                             style={{ color: 'var(--color-foreground-secondary)' }}
                           >

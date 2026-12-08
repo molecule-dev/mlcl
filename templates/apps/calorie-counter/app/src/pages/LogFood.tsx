@@ -43,24 +43,90 @@ const MEAL_TABS = [
 ] as const
 
 const QUICK_ADDS = [
-  { key: 'water', icon: 'water_drop', tone: 'text-info', defaultLabel: 'Water', calories: 0 },
-  { key: 'coffee', icon: 'local_cafe', tone: 'text-warning', defaultLabel: 'Coffee', calories: 5 },
+  {
+    key: 'water',
+    icon: 'water_drop',
+    get tone() {
+      return getClassMap().textColor('info')
+    },
+    defaultLabel: 'Water',
+    calories: 0,
+  },
+  {
+    key: 'coffee',
+    icon: 'local_cafe',
+    get tone() {
+      return getClassMap().textColor('warning')
+    },
+    defaultLabel: 'Coffee',
+    calories: 5,
+  },
   {
     key: 'tea',
     icon: 'emoji_food_beverage',
-    tone: 'text-success',
+    get tone() {
+      return getClassMap().textColor('success')
+    },
     defaultLabel: 'Tea',
     calories: 2,
   },
-  { key: 'snack', icon: 'cookie', tone: 'text-snacks', defaultLabel: 'Snack', calories: 100 },
+  {
+    key: 'snack',
+    icon: 'cookie',
+    get tone() {
+      return getClassMap().textColor('snacks')
+    },
+    defaultLabel: 'Snack',
+    calories: 100,
+  },
 ] as const
 
 const ICON_MAP: Record<string, { icon: string; tone: string }> = {
-  default: { icon: 'restaurant', tone: 'bg-primary-container text-primary' },
-  fruit: { icon: 'nutrition', tone: 'bg-warning-container text-warning' },
-  vegetable: { icon: 'eco', tone: 'bg-success-container text-success' },
-  meal: { icon: 'lunch_dining', tone: 'bg-accent-container text-accent' },
-  beverage: { icon: 'local_cafe', tone: 'bg-info-container text-info' },
+  default: {
+    icon: 'restaurant',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('primary-container'),
+        getClassMap().textColor('primary'),
+      )
+    },
+  },
+  fruit: {
+    icon: 'nutrition',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-container'),
+        getClassMap().textColor('warning'),
+      )
+    },
+  },
+  vegetable: {
+    icon: 'eco',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-container'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
+  meal: {
+    icon: 'lunch_dining',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('accent-container'),
+        getClassMap().textColor('accent'),
+      )
+    },
+  },
+  beverage: {
+    icon: 'local_cafe',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('info-container'),
+        getClassMap().textColor('info'),
+      )
+    },
+  },
 }
 
 const num = (v: number | string | null | undefined): number => {
@@ -242,7 +308,9 @@ export function LogFood() {
             className={cm.cn(
               cm.flex({ align: 'center' }),
               cm.sp('p', 1),
-              'rounded-full bg-surface-variant gap-1',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-variant'),
+              cm.gap(1),
             )}
           >
             {MEAL_TABS.map((m) => (
@@ -254,10 +322,20 @@ export function LogFood() {
                   cm.sp('px', 4),
                   cm.sp('py', 1),
                   cm.textSize('sm'),
-                  'rounded-full transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   meal === m.key
-                    ? 'bg-surface text-accent font-semibold shadow-sm'
-                    : 'text-on-surface-variant font-medium hover:text-on-surface',
+                    ? cm.cn(
+                        cm.bgColor('surface'),
+                        cm.textColor('accent'),
+                        cm.fontWeight('semibold'),
+                        cm.shadow('sm'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.fontWeight('medium'),
+                        cm.when({ on: 'hover' }).textColor('on-surface'),
+                      ),
                 )}
               >
                 {t(`nosh.log.meal.${m.key}`, {}, { defaultValue: m.label })}
@@ -272,7 +350,9 @@ export function LogFood() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-error-container text-on-error-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           role="alert"
         >
@@ -284,7 +364,9 @@ export function LogFood() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'rounded-lg bg-success-container text-on-success-container',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-container'),
+            cm.textColor('on-success-container'),
           )}
           role="status"
         >
@@ -292,11 +374,16 @@ export function LogFood() {
         </div>
       ) : null}
 
-      <div className={cm.cn('relative w-full')}>
+      <div className={cm.cn(cm.position('relative'), cm.w('full'))}>
         <span
           aria-hidden="true"
           className={cm.cn(
-            'material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant',
+            cm.iconGlyphFont,
+            cm.position('absolute'),
+            cm.offset('left', 4),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           search
@@ -311,7 +398,22 @@ export function LogFood() {
             { defaultValue: 'Search foods, meals, or scan a barcode' },
           )}
           className={cm.cn(
-            'w-full h-12 pl-12 pr-12 rounded-xl bg-surface border border-primary-container focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-on-surface placeholder:text-on-surface-variant outline-none shadow-sm',
+            cm.w('full'),
+            cm.h(12),
+            cm.sp('pl', 12),
+            cm.sp('pr', 12),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('primary-container'),
+            cm.when({ on: 'focus' }).borderColor('primary'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringColor('primary', 20),
+            cm.transition('all'),
+            cm.textColor('on-surface'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+            cm.outline('none'),
+            cm.shadow('sm'),
           )}
         />
         {query ? (
@@ -320,7 +422,13 @@ export function LogFood() {
             onClick={() => setQuery('')}
             aria-label={t('nosh.log.clearSearch', {}, { defaultValue: 'Clear search' })}
             className={cm.cn(
-              'absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.position('absolute'),
+              cm.offset('right', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
@@ -330,7 +438,13 @@ export function LogFood() {
         ) : null}
       </div>
 
-      <div className={cm.cn(cm.flex({ gap: 'lg' }), 'border-b border-primary-container')}>
+      <div
+        className={cm.cn(
+          cm.flex({ gap: 'lg' }),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('primary-container'),
+        )}
+      >
         {TABS.map((tab) => (
           <button
             key={tab.key}
@@ -342,10 +456,20 @@ export function LogFood() {
             className={cm.cn(
               cm.sp('pb', 3),
               cm.textSize('sm'),
-              'border-b-2 transition-colors',
+              cm.borderWidth(2, 'bottom'),
+              cm.transition('colors'),
               activeTab === tab.key
-                ? 'border-primary text-primary font-semibold'
-                : 'border-transparent text-on-surface-variant hover:text-on-surface font-medium',
+                ? cm.cn(
+                    cm.borderColor('primary'),
+                    cm.textColor('primary'),
+                    cm.fontWeight('semibold'),
+                  )
+                : cm.cn(
+                    cm.borderColor('transparent'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.fontWeight('medium'),
+                  ),
             )}
           >
             {t(`nosh.log.tab.${tab.key}`, {}, { defaultValue: tab.label })}
@@ -353,17 +477,31 @@ export function LogFood() {
         ))}
       </div>
 
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'lg:flex-row')}>
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'w-full lg:w-2/3')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'lg' }),
+          cm.when({ from: 'lg' }).flexDirection('row'),
+        )}
+      >
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'sm' }),
+            cm.w('full'),
+            cm.when({ from: 'lg' }).w('2/3'),
+          )}
+        >
           {foods === null ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('nosh.log.loading', {}, { defaultValue: 'Loading foods…' })}
             </p>
           ) : foods.length === 0 ? (
             <div
               className={cm.cn(
                 cm.sp('p', 6),
-                'bg-surface rounded-2xl text-center text-on-surface-variant',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.textAlign('center'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <p className={cm.cn(cm.textSize('sm'))}>
@@ -387,41 +525,65 @@ export function LogFood() {
                   className={cm.cn(
                     cm.flex({ align: 'center' }),
                     cm.sp('p', 4),
-                    'bg-surface rounded-xl shadow-sm hover:shadow-md transition-shadow border border-outline/30 group',
+                    cm.bgColor('surface'),
+                    cm.cornerRadius('xl'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'hover' }).shadow('md'),
+                    cm.transition('shadow'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline', undefined, 30),
+                    'group',
                   )}
                 >
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      `w-12 h-12 rounded-xl mr-4 flex-shrink-0 ${iconInfo.tone}`,
+                      [
+                        cm.w(12),
+                        cm.h(12),
+                        cm.cornerRadius('xl'),
+                        cm.sp('mr', 4),
+                        cm.flexShrink(0),
+                        iconInfo.tone,
+                      ].join(' '),
                     )}
                   >
                     <span aria-hidden="true" className={cm.cn('material-symbols-outlined')}>
                       {iconInfo.icon}
                     </span>
                   </div>
-                  <Link to={`/food/${f.id}`} className={cm.cn('flex-1 min-w-0')}>
+                  <Link to={`/food/${f.id}`} className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                     <h3
                       className={cm.cn(
                         cm.fontWeight('semibold'),
-                        'text-on-surface truncate group-hover:text-primary transition-colors',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                        cm.when({ group: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {f.name}
                     </h3>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {f.brand ??
                         f.category ??
                         t('nosh.log.standardServing', {}, { defaultValue: 'Standard serving' })}
                     </p>
                   </Link>
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }))}>
-                    <div className={cm.cn('text-right')}>
+                    <div className={cm.cn(cm.textAlign('right'))}>
                       <div
                         className={cm.cn(
                           cm.fontWeight('bold'),
                           cm.textSize('lg'),
-                          'text-on-surface tabular-nums',
+                          cm.textColor('on-surface'),
+                          cm.tabularNumbers,
                         )}
                       >
                         {calories}{' '}
@@ -429,7 +591,8 @@ export function LogFood() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             cm.fontWeight('medium'),
-                            'text-on-surface-variant uppercase',
+                            cm.textColor('on-surface-variant'),
+                            cm.textTransform('uppercase'),
                           )}
                         >
                           {t('nosh.log.kcal', {}, { defaultValue: 'kcal' })}
@@ -440,14 +603,19 @@ export function LogFood() {
                           cm.flex({ gap: 'sm' }),
                           cm.textSize('xs'),
                           cm.fontWeight('medium'),
-                          'tabular-nums mt-0.5',
+                          cm.tabularNumbers,
+                          cm.sp('mt', 0.5),
                         )}
                       >
-                        <span className={cm.cn('text-protein')}>
+                        <span className={cm.cn(cm.textColor('protein'))}>
                           {Math.round(num(f.protein))}g P
                         </span>
-                        <span className={cm.cn('text-carbs')}>{Math.round(num(f.carbs))}g C</span>
-                        <span className={cm.cn('text-fat')}>{Math.round(num(f.fat))}g F</span>
+                        <span className={cm.cn(cm.textColor('carbs'))}>
+                          {Math.round(num(f.carbs))}g C
+                        </span>
+                        <span className={cm.cn(cm.textColor('fat'))}>
+                          {Math.round(num(f.fat))}g F
+                        </span>
                       </div>
                     </div>
                     <button
@@ -460,12 +628,20 @@ export function LogFood() {
                       )}
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'w-9 h-9 rounded-full bg-accent-container text-accent hover:bg-accent hover:text-on-accent transition-colors group-hover:scale-105',
+                        cm.w(9),
+                        cm.h(9),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('accent-container'),
+                        cm.textColor('accent'),
+                        cm.when({ on: 'hover' }).bgColor('accent'),
+                        cm.when({ on: 'hover' }).textColor('on-accent'),
+                        cm.transition('colors'),
+                        cm.when({ group: 'hover' }).scale(105),
                       )}
                     >
                       <span
                         aria-hidden="true"
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                         style={{ fontVariationSettings: "'FILL' 1" }}
                       >
                         add
@@ -478,11 +654,21 @@ export function LogFood() {
           )}
         </div>
 
-        <aside className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'w-full lg:w-1/3')}>
+        <aside
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'lg' }),
+            cm.w('full'),
+            cm.when({ from: 'lg' }).w('1/3'),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface rounded-2xl shadow-sm border border-primary-container/50',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('primary-container', undefined, 50),
             )}
           >
             <h3
@@ -490,15 +676,15 @@ export function LogFood() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-primary')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}>
                 bolt
               </span>
               {t('nosh.log.quickAdd', {}, { defaultValue: 'Quick Add' })}
             </h3>
-            <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+            <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
               {QUICK_ADDS.map((q) => (
                 <button
                   key={q.key}
@@ -510,12 +696,19 @@ export function LogFood() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'bg-surface-variant hover:bg-primary-container border border-outline/30 hover:border-primary/30 rounded-full text-on-surface transition-colors',
+                    cm.bgColor('surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('primary-container'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline', undefined, 30),
+                    cm.when({ on: 'hover' }).borderColor('primary', undefined, 30),
+                    cm.cornerRadius('full'),
+                    cm.textColor('on-surface'),
+                    cm.transition('colors'),
                   )}
                 >
                   <span
                     aria-hidden="true"
-                    className={`material-symbols-outlined text-base ${q.tone}`}
+                    className={[cm.iconGlyphFont, cm.textSize('base'), q.tone].join(' ')}
                   >
                     {q.icon}
                   </span>
@@ -527,7 +720,11 @@ export function LogFood() {
           <div
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface rounded-2xl shadow-sm border border-primary-container/50',
+              cm.bgColor('surface'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.borderWidth(),
+              cm.borderColor('primary-container', undefined, 50),
             )}
           >
             <h3
@@ -535,24 +732,24 @@ export function LogFood() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('semibold'),
                 cm.sp('mb', 4),
-                'text-on-surface',
+                cm.textColor('on-surface'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-accent')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textColor('accent'))}>
                 history
               </span>
               {t('nosh.log.recentTitle', {}, { defaultValue: 'Recent today' })}
             </h3>
             {recent === null ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('nosh.log.recentLoading', {}, { defaultValue: 'Loading recent…' })}
               </p>
             ) : recent.length === 0 ? (
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t('nosh.log.recentEmpty', {}, { defaultValue: 'Nothing logged yet today.' })}
               </p>
             ) : (
-              <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'list-none')}>
+              <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.listStyle('none'))}>
                 {recent.map((p) => (
                   <li
                     key={p.id}
@@ -562,7 +759,8 @@ export function LogFood() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('medium'),
-                        'text-on-surface truncate',
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
                       )}
                     >
                       {p.food_name}
@@ -573,7 +771,10 @@ export function LogFood() {
                         cm.fontWeight('medium'),
                         cm.sp('px', 2),
                         cm.sp('py', 1),
-                        'text-on-surface-variant bg-surface-variant rounded-md tabular-nums',
+                        cm.textColor('on-surface-variant'),
+                        cm.bgColor('surface-variant'),
+                        cm.cornerRadius('md'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {Math.round(num(p.calories))}{' '}

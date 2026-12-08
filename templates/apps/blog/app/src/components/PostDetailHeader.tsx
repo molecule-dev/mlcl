@@ -121,7 +121,13 @@ function PostDetailHeader() {
 
   return (
     <header
-      className={cm.cn('max-w-[680px]', cm.mxAuto, cm.sp('mb', 16), 'text-left md:text-center')}
+      className={cm.cn(
+        cm.maxW({ px: 680 }),
+        cm.mxAuto,
+        cm.sp('mb', 16),
+        cm.textAlign('left'),
+        cm.when({ from: 'md' }).textAlign('center'),
+      )}
       data-mol-id="post-header"
     >
       <h1
@@ -129,7 +135,11 @@ function PostDetailHeader() {
           cm.textSize('4xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 6),
-          'font-headline md:text-5xl leading-tight tracking-tight text-on-background',
+          cm.fontFamily('headline'),
+          cm.when({ from: 'md' }).textSize('5xl'),
+          cm.lineHeight('tight'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-background'),
         )}
         data-mol-id="post-title"
       >
@@ -140,7 +150,11 @@ function PostDetailHeader() {
           className={cm.cn(
             cm.textSize('xl'),
             cm.sp('mb', 10),
-            'font-headline md:text-2xl text-on-surface-variant leading-relaxed italic',
+            cm.fontFamily('headline'),
+            cm.when({ from: 'md' }).textSize('2xl'),
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
+            cm.italic,
           )}
         >
           {subtitle}
@@ -150,13 +164,15 @@ function PostDetailHeader() {
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'center', justify: 'between', gap: 'lg' }),
           cm.sp('py', 8),
-          'md:flex-row border-y border-outline-variant/20',
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.borderWidth(undefined, 'y'),
+          cm.borderColor('outline-variant', undefined, 20),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
           {authorName ? (
             <span
-              className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'font-label')}
+              className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.fontFamily('label'))}
               data-mol-id="post-author-name"
             >
               {authorName}
@@ -164,20 +180,32 @@ function PostDetailHeader() {
           ) : null}
           {publishedDate ? (
             <span
-              className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-label')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('label'),
+              )}
               data-mol-id="post-published-date"
             >
               {publishedDate}
             </span>
           ) : null}
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'text-on-surface-variant')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'lg' }),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           <button
             disabled={!id}
             type="button"
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'gap-1.5 hover:text-on-background transition-colors group',
+              cm.gap(1.5),
+              cm.when({ on: 'hover' }).textColor('on-background'),
+              cm.transition('colors'),
+              'group',
             )}
             data-mol-id="button-clap"
             aria-pressed={interactions.clapped}
@@ -185,7 +213,7 @@ function PostDetailHeader() {
           >
             <span className={cm.fv8bd884bd}>pan_tool</span>
             <span
-              className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'font-label')}
+              className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), cm.fontFamily('label'))}
               data-mol-id="post-clap-count"
             >
               {interactions.claps.toLocaleString()}
@@ -195,20 +223,23 @@ function PostDetailHeader() {
             type="button"
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'gap-1.5 hover:text-on-background transition-colors group',
+              cm.gap(1.5),
+              cm.when({ on: 'hover' }).textColor('on-background'),
+              cm.transition('colors'),
+              'group',
             )}
             data-mol-id="button-comment"
             onClick={() => navigate(`/comments?postId=${post.id}`)}
           >
             <span className={cm.fv8bd884bd}>chat_bubble</span>
             <span
-              className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), 'font-label')}
+              className={cm.cn(cm.textSize('xs'), cm.fontWeight('medium'), cm.fontFamily('label'))}
               data-mol-id="post-comment-count"
             >
               {interactions.comment_count.toLocaleString()}
             </span>
           </button>
-          <div className={cm.cn(cm.h(4), 'w-[px]', 'bg-outline-variant/30')}></div>
+          <div className={cm.cn(cm.h(4), cm.w('[px]'), cm.bgColor('outline-variant', 30))}></div>
           <button
             disabled={!id}
             type="button"
@@ -226,7 +257,7 @@ function PostDetailHeader() {
               {interactions.bookmarked ? 'bookmark' : 'bookmark_border'}
             </span>
           </button>
-          <div ref={menuRef} className={cm.cn('relative')}>
+          <div ref={menuRef} className={cm.cn(cm.position('relative'))}>
             <button
               type="button"
               className={cm.fv81e5aa82}
@@ -243,7 +274,16 @@ function PostDetailHeader() {
                 data-mol-id="post-more-menu"
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'absolute right-0 top-10 z-50 min-w-[160px] rounded-lg bg-surface-container shadow-lg border border-outline-variant/20',
+                  cm.position('absolute'),
+                  cm.offset('right', 0),
+                  cm.offset('top', 10),
+                  cm.zIndex(50),
+                  cm.minW({ px: 160 }),
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container'),
+                  cm.shadow('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 20),
                 )}
               >
                 <button
@@ -258,7 +298,9 @@ function PostDetailHeader() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'text-left rounded hover:bg-surface-container-high',
+                    cm.textAlign('left'),
+                    cm.cornerRadius('default'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                   )}
                 >
                   {interactions.bookmarked
@@ -277,7 +319,9 @@ function PostDetailHeader() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'text-left rounded hover:bg-surface-container-high',
+                    cm.textAlign('left'),
+                    cm.cornerRadius('default'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
                   )}
                 >
                   {t('postDetailHeader.openComments', {}, { defaultValue: 'Open comments' })}

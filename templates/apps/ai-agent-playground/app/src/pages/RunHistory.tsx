@@ -27,9 +27,15 @@ interface AgentRow {
 }
 
 const STATUS_DOT: Record<string, string> = {
-  succeeded: 'bg-emerald-500',
-  failed: 'bg-error',
-  running: 'bg-secondary animate-pulse',
+  get succeeded() {
+    return getClassMap().bgColor('emerald-500')
+  },
+  get failed() {
+    return getClassMap().bgColor('error')
+  },
+  get running() {
+    return getClassMap().cn(getClassMap().bgColor('secondary'), getClassMap().animation('pulse'))
+  },
 }
 
 function formatRelative(iso?: string): string {
@@ -119,16 +125,29 @@ export function RunHistory() {
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
               cm.flex({ align: 'center', gap: 2 }),
-              'rounded border font-mono uppercase tracking-wider transition-colors',
+              cm.cornerRadius('default'),
+              cm.borderWidth(),
+              cm.fontFamily('mono'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.transition('colors'),
               liveTail
-                ? 'border-secondary bg-secondary/10 text-secondary'
-                : 'border-secondary/40 text-secondary hover:bg-secondary/10',
+                ? cm.cn(
+                    cm.borderColor('secondary'),
+                    cm.bgColor('secondary', 10),
+                    cm.textColor('secondary'),
+                  )
+                : cm.cn(
+                    cm.borderColor('secondary', undefined, 40),
+                    cm.textColor('secondary'),
+                    cm.when({ on: 'hover' }).bgColor('secondary', 10),
+                  ),
             )}
             data-mol-id="run-history-live-tail"
             onClick={() => setLiveTail((on) => !on)}
             type="button"
           >
-            <span className="material-symbols-outlined text-[16px]">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}>
               {liveTail ? 'pause_circle' : 'play_circle'}
             </span>
             {liveTail
@@ -146,7 +165,12 @@ export function RunHistory() {
 
       {error && (
         <p
-          className={cm.cn(cm.sp('mb', 4), cm.textSize('sm'), 'text-error font-mono')}
+          className={cm.cn(
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
+            cm.textColor('error'),
+            cm.fontFamily('mono'),
+          )}
           data-mol-id="run-history-error"
           role="alert"
         >
@@ -177,19 +201,35 @@ export function RunHistory() {
 
       <div
         className={cm.cn(
-          'bg-surface-container-low rounded border border-outline-variant/15 overflow-hidden',
+          cm.bgColor('surface-container-low'),
+          cm.cornerRadius('default'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 15),
+          cm.overflow('hidden'),
         )}
       >
         {loading ? (
           <p
-            className={cm.cn(cm.sp('py', 12), cm.textCenter, 'font-mono text-sm text-tertiary')}
+            className={cm.cn(
+              cm.sp('py', 12),
+              cm.textCenter,
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.textColor('tertiary'),
+            )}
             data-mol-id="run-history-loading"
           >
             {t('runHistory.loading', {}, { defaultValue: 'Loading runs…' })}
           </p>
         ) : rows.length === 0 ? (
           <p
-            className={cm.cn(cm.sp('py', 12), cm.textCenter, 'font-mono text-sm text-tertiary')}
+            className={cm.cn(
+              cm.sp('py', 12),
+              cm.textCenter,
+              cm.fontFamily('mono'),
+              cm.textSize('sm'),
+              cm.textColor('tertiary'),
+            )}
             data-mol-id="run-history-empty"
           >
             {t('runHistory.empty', {}, { defaultValue: 'No runs yet — invoke an agent.' })}
@@ -198,15 +238,22 @@ export function RunHistory() {
           <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
             <thead>
               <tr
-                className={
-                  'bg-surface-container-highest border-b border-outline-variant/15 text-left'
-                }
+                className={cm.cn(
+                  cm.bgColor('surface-container-highest'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.textAlign('left'),
+                )}
               >
                 <th
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'font-mono text-[10px] text-tertiary uppercase tracking-widest',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('tertiary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('runHistory.col.id', {}, { defaultValue: 'Run' })}
@@ -215,7 +262,11 @@ export function RunHistory() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'font-mono text-[10px] text-tertiary uppercase tracking-widest',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('tertiary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('runHistory.col.agent', {}, { defaultValue: 'Agent' })}
@@ -224,7 +275,12 @@ export function RunHistory() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'font-mono text-[10px] text-tertiary uppercase tracking-widest text-right',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('tertiary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textAlign('right'),
                   )}
                 >
                   {t('form.duration', {}, { defaultValue: 'Duration' })}
@@ -233,7 +289,12 @@ export function RunHistory() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'font-mono text-[10px] text-tertiary uppercase tracking-widest text-right',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('tertiary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textAlign('right'),
                   )}
                 >
                   {t('runHistory.col.tokens', {}, { defaultValue: 'Tokens' })}
@@ -242,7 +303,12 @@ export function RunHistory() {
                   className={cm.cn(
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'font-mono text-[10px] text-tertiary uppercase tracking-widest text-right',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('tertiary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textAlign('right'),
                   )}
                 >
                   {t('form.when', {}, { defaultValue: 'When' })}
@@ -256,9 +322,12 @@ export function RunHistory() {
                 return (
                   <tr
                     key={run.id}
-                    className={
-                      'border-b border-outline-variant/10 hover:bg-surface-container transition-colors'
-                    }
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant', undefined, 10),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.transition('colors'),
+                    )}
                     data-mol-id="run-history-row"
                   >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -268,9 +337,12 @@ export function RunHistory() {
                       >
                         <span className={cm.cn(cm.w(2), cm.h(2), cm.roundedFull, dot)} />
                         <span
-                          className={
-                            'font-mono text-on-surface group-hover:text-primary transition-colors'
-                          }
+                          className={cm.cn(
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface'),
+                            cm.when({ group: 'hover' }).textColor('primary'),
+                            cm.transition('colors'),
+                          )}
                         >
                           {run.id.slice(0, 8)}
                         </span>
@@ -280,7 +352,8 @@ export function RunHistory() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'font-headline text-on-surface',
+                        cm.fontFamily('headline'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {agentNameById.get(run.agent_id) ?? run.agent_id.slice(0, 8)}
@@ -289,7 +362,10 @@ export function RunHistory() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'font-mono tabular-nums text-right text-on-surface',
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        cm.textAlign('right'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {(run.duration_ms ?? 0) > 0
@@ -300,7 +376,10 @@ export function RunHistory() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'font-mono tabular-nums text-right text-tertiary',
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        cm.textAlign('right'),
+                        cm.textColor('tertiary'),
                       )}
                     >
                       {tokens.toLocaleString()}
@@ -309,7 +388,12 @@ export function RunHistory() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'font-mono text-right text-tertiary text-[11px] uppercase tracking-wider',
+                        cm.fontFamily('mono'),
+                        cm.textAlign('right'),
+                        cm.textColor('tertiary'),
+                        cm.textSize({ px: 11 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
                       )}
                     >
                       {formatRelative(run.started_at)}

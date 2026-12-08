@@ -98,29 +98,66 @@ export function ProfileHeaderCard({
   return (
     <section
       className={cm.cn(
-        'relative overflow-hidden rounded-[2rem] bg-surface-container-lowest border border-outline-variant/40 shadow-sm',
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.cornerRadius({ rem: 2 }),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
       )}
     >
       <div
-        className={cm.cn('relative h-[180px] md:h-[220px] w-full')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.h({ px: 180 }),
+          cm.when({ from: 'md' }).h({ px: 220 }),
+          cm.w('full'),
+        )}
         style={{ background: cover }}
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute right-12 top-12 w-20 h-20 rounded-full bg-foreground/10 blur-2xl',
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(20),
+            cm.h(20),
+            cm.cornerRadius('full'),
+            cm.bgColor('foreground', 10),
+            cm.blur('2xl'),
           )}
           aria-hidden="true"
         />
         {eyebrow && (
           <span
             className={cm.cn(
-              'absolute left-6 top-6 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md text-white',
+              cm.position('absolute'),
+              cm.offset('left', 6),
+              cm.offset('top', 6),
+              cm.sp('px', 3),
+              cm.sp('py', 1),
+              cm.cornerRadius('full'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textColor('white'),
             )}
           >
             {eyebrow}
@@ -132,13 +169,41 @@ export function ProfileHeaderCard({
         className={cm.cn(
           cm.sp('px', 6),
           cm.sp('pb', 6),
-          '-mt-16 md:-mt-20 grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-end',
+          cm.sp('mt', -16),
+          cm.when({ from: 'md' }).sp('mt', -20),
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(12),
+          cm.gap(5),
+          cm.when({ from: 'md' }).gap(8),
+          cm.alignItems('end'),
         )}
       >
-        <div className={cm.cn('md:col-span-3 flex justify-center md:justify-start')}>
+        <div
+          className={cm.cn(
+            cm.when({ from: 'md' }).columnSpan(3),
+            cm.display('flex'),
+            cm.justifyContent('center'),
+            cm.when({ from: 'md' }).justifyContent('start'),
+          )}
+        >
           <span
             className={cm.cn(
-              'inline-flex w-32 h-32 md:w-40 md:h-40 rounded-full items-center justify-center text-white font-extrabold text-5xl md:text-6xl shadow-xl ring-4 ring-surface-container-lowest',
+              cm.display('inline-flex'),
+              cm.w(32),
+              cm.h(32),
+              cm.when({ from: 'md' }).w(40),
+              cm.when({ from: 'md' }).h(40),
+              cm.cornerRadius('full'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.textColor('white'),
+              cm.fontWeight('extrabold'),
+              cm.textSize('5xl'),
+              cm.when({ from: 'md' }).textSize('6xl'),
+              cm.shadow('xl'),
+              cm.ring(4),
+              cm.ringColor('surface-container-lowest'),
             )}
             style={{ background: cover }}
             aria-hidden="true"
@@ -147,14 +212,31 @@ export function ProfileHeaderCard({
           </span>
         </div>
 
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'md:col-span-9 md:pt-16')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'sm' }),
+            cm.when({ from: 'md' }).columnSpan(9),
+            cm.when({ from: 'md' }).sp('pt', 16),
+          )}
+        >
           <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }))}>
-            <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight md:text-4xl')}>
+            <h1
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+              )}
+            >
               {author.display_name}
             </h1>
             {author.is_verified && (
               <span
-                className={cm.cn('material-symbols-outlined text-[24px] text-blue-500')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 24 }),
+                  cm.textColor('blue-500'),
+                )}
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-label={t(
                   'profileHeaderCard.verifiedAria',
@@ -166,9 +248,13 @@ export function ProfileHeaderCard({
               </span>
             )}
           </div>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>@{author.handle}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            @{author.handle}
+          </p>
 
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }), 'mt-1')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }), cm.sp('mt', 1))}
+          >
             <Stat
               label={t('profileHeaderCard.posts', {}, { defaultValue: 'Posts' })}
               value={fmtCount(postCount)}
@@ -185,13 +271,21 @@ export function ProfileHeaderCard({
 
           {author.bio && (
             <p
-              className={cm.cn(cm.textSize('sm'), 'text-on-surface leading-relaxed max-w-xl mt-2')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+                cm.lineHeight('relaxed'),
+                cm.maxW('xl'),
+                cm.sp('mt', 2),
+              )}
             >
               {author.bio}
             </p>
           )}
 
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), 'mt-3')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }), cm.sp('mt', 3))}
+          >
             {onToggleFollow && (
               <button
                 type="button"
@@ -199,10 +293,28 @@ export function ProfileHeaderCard({
                 data-testid="follow-toggle"
                 className={cm.cn(
                   cm.sp('px', 5),
-                  'h-10 rounded-full text-sm font-bold uppercase tracking-widest transition-colors',
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.transition('colors'),
                   isFollowing
-                    ? 'bg-surface-container border border-outline-variant text-on-surface hover:bg-error-container hover:text-on-error-container hover:border-error-container'
-                    : 'bg-primary text-on-primary hover:bg-primary/90',
+                    ? cm.cn(
+                        cm.bgColor('surface-container'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface'),
+                        cm.when({ on: 'hover' }).bgColor('error-container'),
+                        cm.when({ on: 'hover' }).textColor('on-error-container'),
+                        cm.when({ on: 'hover' }).borderColor('error-container'),
+                      )
+                    : cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.when({ on: 'hover' }).bgColor('primary', 90),
+                      ),
                 )}
               >
                 {isFollowing
@@ -217,7 +329,17 @@ export function ProfileHeaderCard({
                 data-testid="message-author"
                 className={cm.cn(
                   cm.sp('px', 5),
-                  'h-10 rounded-full text-sm font-bold uppercase tracking-widest border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.textSize('sm'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
                 {t('profileHeaderCard.message', {}, { defaultValue: 'Message' })}
@@ -227,11 +349,21 @@ export function ProfileHeaderCard({
               type="button"
               onClick={handleShare}
               className={cm.cn(
-                'h-10 w-10 rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container-low transition-colors flex items-center justify-center',
+                cm.h(10),
+                cm.w(10),
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
               aria-label={t('profileHeaderCard.shareAria', {}, { defaultValue: 'Share profile' })}
             >
-              <span className={cm.cn('material-symbols-outlined text-[20px]')}>share</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>share</span>
             </button>
           </div>
         </div>
@@ -263,15 +395,24 @@ export function ProfileHeaderCard({
 function Stat({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
-    <span className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-[64px]')}>
-      <span className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight tabular-nums')}>
+    <span className={cm.cn(cm.flex({ direction: 'col' }), cm.minW({ px: 64 }))}>
+      <span
+        className={cm.cn(
+          cm.textSize('xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.tabularNumbers,
+        )}
+      >
         {value}
       </span>
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}

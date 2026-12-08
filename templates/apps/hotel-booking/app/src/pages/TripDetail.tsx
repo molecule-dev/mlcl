@@ -101,33 +101,41 @@ export function TripDetail() {
     <div className={cm.cn(cm.maxW('5xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto)}>
       <Link
         to="/trips"
-        className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant hover:underline')}
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
       >
         ← {t('tripDetail.backLink', {}, { defaultValue: 'Back to trips' })}
       </Link>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : !trip ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textColor('on-surface-variant'))}>
           {t('tripDetail.notFound', {}, { defaultValue: 'Trip not found.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.sp('mt', 4), 'space-y-6')}>
+        <div className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(6, 'vertical'))}>
           <header>
             <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
               {trip.property_name}
             </h1>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {trip.city}, {trip.country}
             </p>
             {trip.confirmation_number ? (
               <p
-                className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mt', 1),
+                  cm.textColor('on-surface-variant'),
+                )}
                 data-testid="trip-confirmation"
               >
                 {t(
@@ -144,7 +152,8 @@ export function TripDetail() {
                 cm.sp('py', 1),
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'inline-block rounded-full',
+                cm.display('inline-block'),
+                cm.cornerRadius('full'),
                 tripStatusBadge(trip.status),
               )}
               data-testid="trip-status"
@@ -163,18 +172,32 @@ export function TripDetail() {
                 <div
                   key={i}
                   className={cm.cn(
-                    'aspect-[4/3] bg-surface-variant rounded-lg overflow-hidden',
-                    i === 0 ? 'col-span-2 row-span-2 aspect-square' : '',
+                    cm.aspectRatio([4, 3]),
+                    cm.bgColor('surface-variant'),
+                    cm.cornerRadius('lg'),
+                    cm.overflow('hidden'),
+                    i === 0 ? cm.cn(cm.columnSpan(2), cm.rowSpan(2), cm.aspectRatio('square')) : '',
                   )}
                 >
-                  <img src={src} alt="" className={'h-full w-full object-cover'} />
+                  <img
+                    src={src}
+                    alt=""
+                    className={cm.cn(cm.h('full'), cm.w('full'), cm.objectFit('cover'))}
+                  />
                 </div>
               ))}
             </div>
           ) : null}
 
           <section
-            className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm space-y-2 text-sm')}
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.bgColor('surface'),
+              cm.cornerRadius('xl'),
+              cm.shadow('sm'),
+              cm.spaceBetween(2, 'vertical'),
+              cm.textSize('sm'),
+            )}
           >
             <p>
               <span className={cm.fontWeight('medium')}>
@@ -208,11 +231,18 @@ export function TripDetail() {
             </p>
           </section>
 
-          <section className={cm.cn(cm.sp('p', 5), 'bg-surface rounded-xl shadow-sm')}>
+          <section
+            className={cm.cn(
+              cm.sp('p', 5),
+              cm.bgColor('surface'),
+              cm.cornerRadius('xl'),
+              cm.shadow('sm'),
+            )}
+          >
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.sp('mb', 3))}>
               {t('tripDetail.priceHeading', {}, { defaultValue: 'Price summary' })}
             </h2>
-            <dl className={cm.cn(cm.textSize('sm'), 'space-y-1')}>
+            <dl className={cm.cn(cm.textSize('sm'), cm.spaceBetween(1, 'vertical'))}>
               <div className={cm.flex({ align: 'center', justify: 'between' })}>
                 <dt>{t('nav.subtotal', {}, { defaultValue: 'Subtotal' })}</dt>
                 <dd>{fmt(trip.subtotal_cents)}</dd>
@@ -235,7 +265,8 @@ export function TripDetail() {
                 cm.sp('mt', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('lg'),
-                'border-t border-outline-variant',
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('outline-variant'),
               )}
             >
               <span>{t('nav.total', {}, { defaultValue: 'Total' })}</span>
@@ -244,7 +275,7 @@ export function TripDetail() {
           </section>
 
           {cancelError ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {cancelError}
             </p>
           ) : null}
@@ -256,7 +287,10 @@ export function TripDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
               )}
             >
               {t('tripDetail.viewPropertyCta', {}, { defaultValue: 'View property' })}
@@ -284,7 +318,10 @@ export function TripDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('medium'),
-                'border border-outline rounded-full hover:bg-surface-container',
+                cm.borderWidth(),
+                cm.borderColor('outline'),
+                cm.cornerRadius('full'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('tripDetail.backToTripsCta', {}, { defaultValue: 'Back to trips' })}
@@ -297,16 +334,17 @@ export function TripDetail() {
 }
 
 function tripStatusBadge(status: string): string {
+  const cm = getClassMap()
   switch (status) {
     case 'upcoming':
-      return 'bg-info/10 text-info'
+      return cm.cn(cm.bgColor('info', 10), cm.textColor('info'))
     case 'in_progress':
-      return 'bg-primary/10 text-primary'
+      return cm.cn(cm.bgColor('primary', 10), cm.textColor('primary'))
     case 'completed':
-      return 'bg-success/10 text-success'
+      return cm.cn(cm.bgColor('success', 10), cm.textColor('success'))
     case 'cancelled':
-      return 'bg-error/10 text-error'
+      return cm.cn(cm.bgColor('error', 10), cm.textColor('error'))
     default:
-      return 'bg-surface-container text-on-surface-variant'
+      return cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
   }
 }

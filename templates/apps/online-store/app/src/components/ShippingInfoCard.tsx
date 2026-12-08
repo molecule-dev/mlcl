@@ -16,9 +16,17 @@ function ShippingInfoCard({ shippingInfo }: { shippingInfo: ShippingInfo }) {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.stack(6), 'bg-surface rounded-xl shadow-sm')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.stack(6),
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.shadow('sm'),
+      )}
+    >
       <div className={cm.cn(cm.flex({ align: 'center', gap: 3 }), cm.sp('mb', 2))}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>local_shipping</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>local_shipping</span>
         <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
           {t('shippingInfoCard.title', {}, { defaultValue: 'Shipping Info' })}
         </h2>
@@ -42,11 +50,18 @@ function ShippingInfoCard({ shippingInfo }: { shippingInfo: ShippingInfo }) {
         className={cm.cn(
           cm.sp('pt', 6),
           cm.flex({ align: 'center', gap: 3 }),
-          'border-t border-gray-50',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('gray-50'),
         )}
       >
-        <div className={cm.cn(cm.sp('p', 2), 'bg-surface-secondary rounded')}>
-          <span className={cm.cn('material-symbols-outlined text-foreground-secondary')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 2),
+            cm.bgColor('surface-secondary'),
+            cm.cornerRadius('default'),
+          )}
+        >
+          <span className={cm.cn(cm.iconGlyphFont, cm.textColor('foreground-secondary'))}>
             box_edit
           </span>
         </div>
@@ -55,7 +70,9 @@ function ShippingInfoCard({ shippingInfo }: { shippingInfo: ShippingInfo }) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'text-foreground-secondary uppercase tracking-wider',
+              cm.textColor('foreground-secondary'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
             )}
           >
             {t('shippingInfoCard.methodLabel', {}, { defaultValue: 'Method' })}

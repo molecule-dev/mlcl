@@ -135,20 +135,33 @@ export function Timesheet() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 8), cm.stack(6), 'max-w-[1400px] mx-auto')}
+      className={cm.cn(cm.sp('p', 8), cm.stack(6), cm.maxW({ px: 1400 }), cm.sp('mx', 'auto'))}
       data-test="timesheet-page"
     >
       <section className={cm.flex({ justify: 'between', align: 'end', wrap: 'wrap' })}>
         <div className={cm.stack(2)}>
-          <p className={cm.cn('text-[11px] uppercase tracking-widest font-bold text-blue-600')}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('blue-600'),
+            )}
+          >
             {t('timesheet.eyebrow', {}, { defaultValue: 'Weekly view' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-foreground')}
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('foreground'),
+            )}
           >
             {t('timesheet.title', {}, { defaultValue: 'Timesheet' })}
           </h1>
-          <p className={cm.cn(cm.textSize('lg'), 'text-foreground-secondary')}>
+          <p className={cm.cn(cm.textSize('lg'), cm.textColor('foreground-secondary'))}>
             {t(
               'timesheet.subtitle',
               {},
@@ -164,7 +177,12 @@ export function Timesheet() {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
             data-test="timesheet-prev"
           >
@@ -180,7 +198,13 @@ export function Timesheet() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-full bg-surface border border-border text-foreground hover:bg-surface-secondary tabular-nums',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.tabularNumbers,
             )}
             data-test="timesheet-today"
           >
@@ -193,7 +217,12 @@ export function Timesheet() {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'bg-surface border border-border text-foreground hover:bg-surface-secondary transition-colors',
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
+              cm.textColor('foreground'),
+              cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+              cm.transition('colors'),
             )}
             data-test="timesheet-next"
           >
@@ -209,7 +238,11 @@ export function Timesheet() {
           className={cm.cn(
             cm.sp('p', 3),
             cm.textSize('sm'),
-            'text-error bg-rose-50 border border-rose-200 rounded-lg',
+            cm.textColor('error'),
+            cm.bgColor('rose-50'),
+            cm.borderWidth(),
+            cm.borderColor('rose-200'),
+            cm.cornerRadius('lg'),
           )}
           data-test="timesheet-error"
         >
@@ -221,12 +254,28 @@ export function Timesheet() {
         </p>
       )}
 
-      <section className={cm.cn('bg-surface rounded-2xl shadow-sm overflow-hidden')}>
-        <div className="overflow-x-auto">
-          <div className="min-w-[760px]">
+      <section
+        className={cm.cn(
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.shadow('sm'),
+          cm.overflow('hidden'),
+        )}
+      >
+        <div className={cm.overflow('auto', 'x')}>
+          <div className={cm.minW({ px: 760 })}>
             <div
               className={cm.cn(
-                'grid items-center bg-surface-secondary border-b border-border text-[10px] uppercase tracking-widest font-bold text-foreground-secondary',
+                cm.display('grid'),
+                cm.alignItems('center'),
+                cm.bgColor('surface-secondary'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('border'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('foreground-secondary'),
               )}
               style={{
                 gridTemplateColumns:
@@ -242,12 +291,18 @@ export function Timesheet() {
                   className={cm.cn(
                     cm.textCenter,
                     cm.sp('py', 3),
-                    'tabular-nums',
-                    i === todayIdx ? 'text-blue-600' : '',
+                    cm.tabularNumbers,
+                    i === todayIdx ? cm.textColor('blue-600') : '',
                   )}
                 >
                   {label}
-                  <div className={cm.cn('text-[11px] tracking-normal text-foreground-secondary')}>
+                  <div
+                    className={cm.cn(
+                      cm.textSize({ px: 11 }),
+                      cm.letterSpacing('normal'),
+                      cm.textColor('foreground-secondary'),
+                    )}
+                  >
                     {days[i].getDate()}
                   </div>
                 </div>
@@ -263,7 +318,7 @@ export function Timesheet() {
                   cm.sp('py', 12),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-foreground-secondary',
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -274,7 +329,7 @@ export function Timesheet() {
                   cm.sp('py', 12),
                   cm.textCenter,
                   cm.textSize('sm'),
-                  'text-foreground-secondary',
+                  cm.textColor('foreground-secondary'),
                 )}
                 data-test="timesheet-empty"
               >
@@ -287,7 +342,12 @@ export function Timesheet() {
                   <div
                     key={r.projectId || r.projectName}
                     className={cm.cn(
-                      'grid items-center border-b border-border hover:bg-surface-secondary transition-colors',
+                      cm.display('grid'),
+                      cm.alignItems('center'),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('border'),
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                      cm.transition('colors'),
                     )}
                     style={{
                       gridTemplateColumns:
@@ -303,17 +363,19 @@ export function Timesheet() {
                       )}
                     >
                       <span
-                        className={cm.cn(cm.w(2.5), cm.h(2.5), cm.roundedFull, 'shrink-0')}
+                        className={cm.cn(cm.w(2.5), cm.h(2.5), cm.roundedFull, cm.flexShrink(0))}
                         style={{ backgroundColor: r.color }}
                       />
-                      <div className={cm.cn('min-w-0')}>
+                      <div className={cm.cn(cm.minW(0))}>
                         {r.projectId ? (
                           <Link
                             to={`/projects/${r.projectId}`}
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'text-foreground truncate hover:underline',
+                              cm.textColor('foreground'),
+                              cm.textTruncate,
+                              cm.when({ on: 'hover' }).textDecoration('underline'),
                             )}
                           >
                             {r.projectName}
@@ -323,7 +385,8 @@ export function Timesheet() {
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'text-foreground truncate',
+                              cm.textColor('foreground'),
+                              cm.textTruncate,
                             )}
                           >
                             {r.projectName}
@@ -331,7 +394,11 @@ export function Timesheet() {
                         )}
                         <p
                           className={cm.cn(
-                            'text-[11px] text-foreground-secondary truncate uppercase tracking-wider',
+                            cm.textSize({ px: 11 }),
+                            cm.textColor('foreground-secondary'),
+                            cm.textTruncate,
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('wider'),
                           )}
                         >
                           {r.client}
@@ -345,9 +412,12 @@ export function Timesheet() {
                           cm.textCenter,
                           cm.sp('py', 4),
                           cm.textSize('sm'),
-                          'tabular-nums font-mono',
-                          h === 0 ? 'text-foreground-tertiary' : 'text-foreground font-semibold',
-                          i === todayIdx ? 'bg-blue-50/40' : '',
+                          cm.tabularNumbers,
+                          cm.fontFamily('mono'),
+                          h === 0
+                            ? cm.textColor('foreground-tertiary')
+                            : cm.cn(cm.textColor('foreground'), cm.fontWeight('semibold')),
+                          i === todayIdx ? cm.bgColor('blue-50', 40) : '',
                         )}
                       >
                         {fmtHours(h)}
@@ -359,7 +429,10 @@ export function Timesheet() {
                         cm.sp('px', 6),
                         cm.sp('py', 4),
                         cm.textSize('sm'),
-                        'tabular-nums font-mono font-bold text-foreground',
+                        cm.tabularNumbers,
+                        cm.fontFamily('mono'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('foreground'),
                       )}
                     >
                       {rowTotal.toFixed(2)}
@@ -370,7 +443,13 @@ export function Timesheet() {
             )}
 
             <div
-              className={cm.cn('grid items-center bg-surface-secondary border-t-2 border-border')}
+              className={cm.cn(
+                cm.display('grid'),
+                cm.alignItems('center'),
+                cm.bgColor('surface-secondary'),
+                cm.borderWidth(2, 'top'),
+                cm.borderColor('border'),
+              )}
               style={{
                 gridTemplateColumns:
                   'minmax(220px,1.4fr) repeat(7, minmax(0,1fr)) minmax(80px,0.8fr)',
@@ -382,7 +461,9 @@ export function Timesheet() {
                   cm.sp('py', 4),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'text-foreground uppercase tracking-wider',
+                  cm.textColor('foreground'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t('timesheet.dailyTotal', {}, { defaultValue: 'Daily total' })}
@@ -394,8 +475,10 @@ export function Timesheet() {
                     cm.textCenter,
                     cm.sp('py', 4),
                     cm.textSize('sm'),
-                    'tabular-nums font-mono font-bold',
-                    i === todayIdx ? 'text-blue-700' : 'text-foreground',
+                    cm.tabularNumbers,
+                    cm.fontFamily('mono'),
+                    cm.fontWeight('bold'),
+                    i === todayIdx ? cm.textColor('blue-700') : cm.textColor('foreground'),
                   )}
                 >
                   {d > 0 ? d.toFixed(2) : '—'}
@@ -407,7 +490,10 @@ export function Timesheet() {
                   cm.sp('px', 6),
                   cm.sp('py', 4),
                   cm.textSize('lg'),
-                  'tabular-nums font-mono font-extrabold text-blue-700',
+                  cm.tabularNumbers,
+                  cm.fontFamily('mono'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('blue-700'),
                 )}
                 data-test="timesheet-total"
               >

@@ -38,8 +38,15 @@ export function ScoreBadge({ score, size = 'sm' }: ScoreBadgeProps) {
       className={cm.cn(
         cm.sp('px', 2),
         cm.sp('py', 1),
-        size === 'md' ? 'text-xs' : 'text-[10px]',
-        'inline-flex items-center gap-1 font-black uppercase tracking-widest rounded-full tabular-nums',
+        size === 'md' ? cm.textSize('xs') : cm.textSize({ px: 10 }),
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.gap(1),
+        cm.fontWeight('black'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.cornerRadius('full'),
+        cm.tabularNumbers,
       )}
       style={{ backgroundColor: TIER_BG[t], color: TIER_FG[t] }}
     >

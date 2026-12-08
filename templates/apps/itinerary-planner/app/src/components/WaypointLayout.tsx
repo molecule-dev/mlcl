@@ -46,8 +46,13 @@ const NAV_KEYS = [
   { to: '/settings', key: 'settings', defaultLabel: 'Settings', icon: 'settings' },
 ] as const
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 export function WaypointLayout() {
   const cm = getClassMap()
@@ -79,11 +84,29 @@ export function WaypointLayout() {
             aria-current={isActive ? 'page' : undefined}
             className={cm.cn(
               cm.flex({ align: 'center' }),
-              'min-h-[44px] px-3 py-2.5 rounded-lg gap-3 text-sm font-medium',
+              cm.minH({ px: 44 }),
+              cm.sp('px', 3),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('lg'),
+              cm.gap(3),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
               isActive
-                ? 'border-l-4 border-primary bg-surface-container-lowest font-bold text-primary shadow-sm'
-                : 'border-l-4 border-transparent text-on-surface-variant hover:bg-surface-container',
-              FOCUS_RING,
+                ? cm.cn(
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('primary'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('primary'),
+                    cm.shadow('sm'),
+                  )
+                : cm.cn(
+                    cm.borderWidth(4, 'left'),
+                    cm.borderColor('transparent'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  ),
+              FOCUS_RING(),
             )}
           >
             <span
@@ -101,7 +124,11 @@ export function WaypointLayout() {
 
   // Brand → /dashboard via the shared wordmark.
   const brand = (
-    <Link to="/dashboard" className={cm.cn('rounded truncate', FOCUS_RING)} aria-label={APP_NAME}>
+    <Link
+      to="/dashboard"
+      className={cm.cn(cm.cornerRadius('default'), cm.textTruncate, FOCUS_RING())}
+      aria-label={APP_NAME}
+    >
       <BrandWordmark as="span" size="sm" />
     </Link>
   )
@@ -119,10 +146,19 @@ export function WaypointLayout() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-              'w-full border-t border-outline-variant/40 pt-3',
+              cm.w('full'),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pt', 3),
             )}
           >
-            <div className="text-on-surface-variant hover:text-on-surface transition-colors">
+            <div
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
+              )}
+            >
               <UserMenu side="left" />
             </div>
           </div>

@@ -18,8 +18,13 @@ const NAV_KEYS = [
   { to: '/settings', key: 'settings', defaultLabel: 'Settings', icon: 'settings' },
 ] as const
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 /**
  * Vantage app shell — the shared `ResponsiveAppShell` composed to this app's
@@ -62,11 +67,19 @@ export function NewsAggregatorLayout() {
         className={cm.cn(
           cm.flex({ align: 'center' }),
           cm.sp('px', 3),
-          'min-h-[44px] gap-3 py-2.5 rounded-lg text-sm font-medium',
+          cm.minH({ px: 44 }),
+          cm.gap(3),
+          cm.sp('py', 2.5),
+          cm.cornerRadius('lg'),
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
           isActive
-            ? 'bg-primary-container/40 text-primary'
-            : 'text-on-surface-variant hover:bg-surface-container',
-          FOCUS_RING,
+            ? cm.cn(cm.bgColor('primary-container', 40), cm.textColor('primary'))
+            : cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              ),
+          FOCUS_RING(),
         )}
       >
         <span className={cm.cn(cm.textSize('xl'), 'material-symbols-outlined')} aria-hidden="true">
@@ -115,7 +128,7 @@ export function NewsAggregatorLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <Link to="/home" className="truncate">
+          <Link to="/home" className={cm.textTruncate}>
             <BrandWordmark as="span" size="sm" />
           </Link>
         }
@@ -131,7 +144,7 @@ export function NewsAggregatorLayout() {
         className={cm.sp('p', 4)}
         footer={<UserMenu side="left" />}
       >
-        <Link to="/home" className={cm.cn(cm.sp('mb', 6), 'block')}>
+        <Link to="/home" className={cm.cn(cm.sp('mb', 6), cm.display('block'))}>
           <BrandWordmark as="span" />
         </Link>
         {navItems}
@@ -146,7 +159,7 @@ export function NewsAggregatorLayout() {
         navLabel={navLabel}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className="h-full"
+        className={cm.h('full')}
         header={
           <Link to="/home">
             <BrandWordmark as="span" />

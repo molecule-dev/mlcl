@@ -82,7 +82,7 @@ export function Accounts() {
   const trackingTotal = tracking.reduce((acc, a) => acc + a.balance_cents, 0)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('accounts.heading', {}, { defaultValue: 'Accounts' })}
@@ -94,7 +94,9 @@ export function Accounts() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {showForm
@@ -113,13 +115,13 @@ export function Accounts() {
       ) : null}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : accounts.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('accounts.empty', {}, { defaultValue: 'No accounts yet.' })}
         </p>
       ) : (
@@ -192,13 +194,21 @@ function AddAccountForm({ onCreated }: { onCreated: () => void }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+    <form
+      onSubmit={onSubmit}
+      className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
+    >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('accounts.form.heading', {}, { defaultValue: 'New account' })}
       </h2>
-      <label className="block">
+      <label className={cm.display('block')}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('form.name', {}, { defaultValue: 'Name' })}
         </span>
@@ -209,13 +219,21 @@ function AddAccountForm({ onCreated }: { onCreated: () => void }) {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </label>
-      <label className="block">
+      <label className={cm.display('block')}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('form.type', {}, { defaultValue: 'Type' })}
         </span>
@@ -226,7 +244,10 @@ function AddAccountForm({ onCreated }: { onCreated: () => void }) {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         >
           {KINDS.map((k) => (
@@ -237,9 +258,14 @@ function AddAccountForm({ onCreated }: { onCreated: () => void }) {
         </select>
       </label>
       <div className={cm.grid({ cols: 2, gap: 'md' })}>
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('accounts.form.institution', {}, { defaultValue: 'Institution' })}
           </span>
@@ -250,13 +276,21 @@ function AddAccountForm({ onCreated }: { onCreated: () => void }) {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </label>
-        <label className="block">
+        <label className={cm.display('block')}>
           <span
-            className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.display('block'),
+              cm.sp('mb', 1),
+            )}
           >
             {t('accounts.form.mask', {}, { defaultValue: 'Last four' })}
           </span>
@@ -268,14 +302,22 @@ function AddAccountForm({ onCreated }: { onCreated: () => void }) {
             className={cm.cn(
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </label>
       </div>
-      <label className="block">
+      <label className={cm.display('block')}>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.display('block'),
+            cm.sp('mb', 1),
+          )}
         >
           {t('accounts.form.balance', {}, { defaultValue: 'Opening balance' })}
         </span>
@@ -289,7 +331,10 @@ function AddAccountForm({ onCreated }: { onCreated: () => void }) {
           className={cm.cn(
             cm.sp('px', 3),
             cm.sp('py', 2),
-            'w-full border border-outline-variant rounded-md',
+            cm.w('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant'),
+            cm.cornerRadius('md'),
           )}
         />
       </label>
@@ -305,7 +350,7 @@ function AddAccountForm({ onCreated }: { onCreated: () => void }) {
         </span>
       </label>
       {error ? (
-        <p role="alert" className={cm.cn(cm.textSize('sm'), 'text-error')}>
+        <p role="alert" className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
           {error}
         </p>
       ) : null}
@@ -317,7 +362,10 @@ function AddAccountForm({ onCreated }: { onCreated: () => void }) {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {submitting
@@ -333,25 +381,32 @@ function Group({ title, total, accounts }: { title: string; total: string; accou
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+    <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
       <header
         className={cm.cn(
           cm.sp('px', 5),
           cm.sp('py', 3),
           cm.flex({ align: 'center', justify: 'between' }),
-          'bg-surface-container border-b border-outline-variant',
+          cm.bgColor('surface-container'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
         )}
       >
         <h2
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'uppercase tracking-wide')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('semibold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wide'),
+          )}
         >
           {title}
         </h2>
-        <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'tabular-nums')}>
+        <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.tabularNumbers)}>
           {total}
         </span>
       </header>
-      <ul className="divide-y divide-outline-variant">
+      <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
         {accounts.map((a) => (
           <li key={a.id}>
             <Link
@@ -360,12 +415,12 @@ function Group({ title, total, accounts }: { title: string; total: string; accou
                 cm.sp('px', 5),
                 cm.sp('py', 4),
                 cm.flex({ align: 'center', justify: 'between' }),
-                'hover:bg-surface-container',
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
-              <div className={cm.cn('min-w-0')}>
+              <div className={cm.cn(cm.minW(0))}>
                 <p className={cm.fontWeight('semibold')}>{a.name}</p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                   {[
                     t(`accounts.kind.${a.kind}`, {}, { defaultValue: KIND_DEFAULT_LABEL[a.kind] }),
                     a.institution,
@@ -379,8 +434,8 @@ function Group({ title, total, accounts }: { title: string; total: string; accou
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'tabular-nums',
-                  a.balance_cents < 0 ? 'text-error' : '',
+                  cm.tabularNumbers,
+                  a.balance_cents < 0 ? cm.textColor('error') : '',
                 )}
               >
                 {fmt(a.balance_cents)}

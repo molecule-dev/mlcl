@@ -78,9 +78,21 @@ function downloadTaxInvoice(rows: PayoutRow[]): void {
 }
 
 const STATUS_TONES = {
-  paid: 'bg-success/15 text-success',
-  pending: 'bg-warning/15 text-warning',
-  failed: 'bg-error/15 text-error',
+  get paid() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get failed() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
 } as const
 
 function formatCents(cents: number): string {
@@ -144,13 +156,24 @@ export function VendorPayouts() {
   )
 
   return (
-    <div className={cm.cn(cm.maxW('full'), cm.mxAuto, cm.sp('p', 8), 'max-w-[1280px] space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.maxW('full'),
+        cm.mxAuto,
+        cm.sp('p', 8),
+        cm.maxW({ px: 1280 }),
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <div className={cm.cn(cm.stack(2))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-sky-700 dark:text-info',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('sky-700'),
+            cm.when({ dark: true }).textColor('info'),
           )}
         >
           {t('vendorPayouts.eyebrow', {}, { defaultValue: 'Vendor finance' })}
@@ -158,12 +181,15 @@ export function VendorPayouts() {
         <h1
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-4xl tracking-tight font-extrabold text-on-surface',
+            cm.textSize('4xl'),
+            cm.letterSpacing('tight'),
+            cm.fontWeight('extrabold'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('vendorPayouts.title', {}, { defaultValue: 'Payouts & commission' })}
         </h1>
-        <p className={'text-on-surface-variant text-lg'}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('lg'))}>
           {t(
             'vendorPayouts.subtitle',
             { appName: APP_NAME },
@@ -179,7 +205,13 @@ export function VendorPayouts() {
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center', wrap: 'wrap', gap: 'md' }),
           cm.sp('p', 8),
-          'rounded-3xl bg-gradient-to-br from-success/10 via-surface to-info/10 border border-outline-variant',
+          cm.cornerRadius('3xl'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('success', 10),
+          cm.gradientVia('surface'),
+          cm.gradientTo('info', 10),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
         )}
       >
         <div className={cm.cn(cm.stack(2))}>
@@ -187,7 +219,9 @@ export function VendorPayouts() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-success',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('success'),
             )}
           >
             {t('vendorPayouts.nextPayoutLabel', {}, { defaultValue: 'Next payout · Friday May 2' })}
@@ -195,12 +229,16 @@ export function VendorPayouts() {
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-4xl tracking-tight font-extrabold text-on-surface tabular-nums',
+              cm.textSize('4xl'),
+              cm.letterSpacing('tight'),
+              cm.fontWeight('extrabold'),
+              cm.textColor('on-surface'),
+              cm.tabularNumbers,
             )}
           >
             {formatCents(pending)}
           </p>
-          <p className={'text-on-surface-variant text-sm'}>
+          <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
             {t(
               'vendorPayouts.heroCaption',
               { account: '••• 4419' },
@@ -218,7 +256,12 @@ export function VendorPayouts() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.roundedFull,
-              'border border-on-surface text-on-surface hover:bg-on-surface hover:text-surface transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('on-surface'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('on-surface'),
+              cm.when({ on: 'hover' }).textColor('surface'),
+              cm.transition('colors'),
             )}
           >
             {t('common.exportCsv', {}, { defaultValue: 'Export CSV' })}
@@ -232,7 +275,11 @@ export function VendorPayouts() {
               cm.sp('px', 6),
               cm.sp('py', 3),
               cm.roundedFull,
-              'border border-outline-variant text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('vendorPayouts.invoiceCta', {}, { defaultValue: 'Download tax invoice' })}
@@ -241,7 +288,9 @@ export function VendorPayouts() {
       </section>
 
       {/* KPI grid */}
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'md' }).gridColumns(3))}
+      >
         <VendryKpiCard
           icon="trending_up"
           label={t('vendorPayouts.kpi.ytdGross', {}, { defaultValue: 'YTD gross sales' })}
@@ -274,22 +323,33 @@ export function VendorPayouts() {
       </section>
 
       {/* Payout history table */}
-      <section className={'overflow-hidden rounded-3xl border border-outline-variant bg-surface'}>
+      <section
+        className={cm.cn(
+          cm.overflow('hidden'),
+          cm.cornerRadius('3xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.bgColor('surface'),
+        )}
+      >
         <div
           className={cm.cn(
             cm.flex({ justify: 'between', align: 'center' }),
             cm.sp('px', 6),
             cm.sp('py', 4),
-            'border-b border-outline-variant',
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
           )}
         >
-          <h2 className={cm.cn(cm.fontWeight('bold'), 'text-xl text-on-surface')}>
+          <h2
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('xl'), cm.textColor('on-surface'))}
+          >
             {t('vendorPayouts.history', {}, { defaultValue: 'Payout history' })}
           </h2>
         </div>
-        <div className="overflow-x-auto">
+        <div className={cm.overflow('auto', 'x')}>
           <table className={cm.cn(cm.w('full'), cm.textSize('sm'))}>
-            <thead className="bg-surface-container-low">
+            <thead className={cm.bgColor('surface-container-low')}>
               <tr>
                 {[
                   { key: 'period', label: 'Period' },
@@ -305,7 +365,12 @@ export function VendorPayouts() {
                       cm.fontWeight('bold'),
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-left uppercase tracking-widest text-on-surface-variant text-[10px] whitespace-nowrap',
+                      cm.textAlign('left'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textSize({ px: 10 }),
+                      cm.whiteSpace('nowrap'),
                     )}
                   >
                     {t(`vendorPayouts.col.${col.key}`, {}, { defaultValue: col.label })}
@@ -313,22 +378,36 @@ export function VendorPayouts() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant">
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {payouts === null ? (
                 [0, 1, 2].map((i) => (
                   <tr key={i} aria-hidden>
                     <td colSpan={6} className={cm.cn(cm.sp('px', 4), cm.sp('py', 4))}>
-                      <div className="h-3 w-full animate-pulse rounded bg-outline-variant" />
+                      <div
+                        className={cm.cn(
+                          cm.h(3),
+                          cm.w('full'),
+                          cm.animation('pulse'),
+                          cm.cornerRadius('default'),
+                          cm.bgColor('outline-variant'),
+                        )}
+                      />
                     </td>
                   </tr>
                 ))
               ) : loaded.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className={cm.cn(cm.sp('p', 8), 'text-center')}>
-                    <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                  <td colSpan={6} className={cm.cn(cm.sp('p', 8), cm.textAlign('center'))}>
+                    <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                       {t('vendorPayouts.emptyTitle', {}, { defaultValue: 'No payouts yet' })}
                     </p>
-                    <p className={'text-on-surface-variant text-sm mt-1'}>
+                    <p
+                      className={cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.textSize('sm'),
+                        cm.sp('mt', 1),
+                      )}
+                    >
                       {t(
                         'vendorPayouts.emptyBody',
                         {},
@@ -342,14 +421,24 @@ export function VendorPayouts() {
                 </tr>
               ) : (
                 loaded.map((row) => (
-                  <tr key={row.id} className={'hover:bg-surface-container-low transition-colors'}>
+                  <tr
+                    key={row.id}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
+                  >
                     <td
                       className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('semibold'))}
                     >
                       {row.period}
                     </td>
                     <td
-                      className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textColor('on-surface-variant'),
+                      )}
                     >
                       {row.paid_on}
                     </td>
@@ -357,7 +446,8 @@ export function VendorPayouts() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'tabular-nums font-semibold',
+                        cm.tabularNumbers,
+                        cm.fontWeight('semibold'),
                       )}
                     >
                       {formatCents(row.gross_cents)}
@@ -366,7 +456,9 @@ export function VendorPayouts() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'tabular-nums text-sky-700 dark:text-info',
+                        cm.tabularNumbers,
+                        cm.textColor('sky-700'),
+                        cm.when({ dark: true }).textColor('info'),
                       )}
                     >
                       −{formatCents(row.commission_cents)}
@@ -375,7 +467,9 @@ export function VendorPayouts() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'tabular-nums font-bold text-success',
+                        cm.tabularNumbers,
+                        cm.fontWeight('bold'),
+                        cm.textColor('success'),
                       )}
                     >
                       {formatCents(row.net_cents)}
@@ -388,7 +482,8 @@ export function VendorPayouts() {
                           cm.sp('px', 2),
                           cm.sp('py', 1),
                           cm.roundedFull,
-                          'uppercase tracking-widest',
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
                           STATUS_TONES[row.status],
                         )}
                       >

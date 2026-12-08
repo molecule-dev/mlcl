@@ -99,11 +99,15 @@ function AddTransaction() {
   return (
     <div
       className={cm.cn(
-        'bg-background text-on-surface font-body selection:bg-primary-fixed selection:text-on-primary-fixed',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('on-primary-fixed'),
       )}
     >
       <FinanceShell>
-        <div className={cm.cn('bg-surface-container')}>
+        <div className={cm.cn(cm.bgColor('surface-container'))}>
           <AddTransactionHeader />
           <section
             className={cm.cn(cm.sp('px', 12), cm.sp('py', 12), cm.flex({ justify: 'center' }))}
@@ -111,9 +115,17 @@ function AddTransaction() {
             <div
               className={cm.cn(
                 cm.w('full'),
-                'max-w-4xl',
+                cm.maxW('4xl'),
                 cm.sp('p', 10),
-                'bg-surface-container-lowest rounded-3xl shadow-[0_32px_64px_-16px_rgba(0,0,0,0.04)]',
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('3xl'),
+                cm.shadow({
+                  x: 0,
+                  y: 32,
+                  blur: 64,
+                  spread: -16,
+                  color: { rgb: [0, 0, 0], alpha: 0.04 },
+                }),
               )}
             >
               <form className={cm.stack(10)} onSubmit={handleSubmit}>
@@ -125,7 +137,9 @@ function AddTransaction() {
                       cm.fontWeight('medium'),
                       cm.sp('p', 3),
                       cm.sp('mb', 4),
-                      'text-error bg-error-light rounded-lg',
+                      cm.textColor('error'),
+                      cm.bgColor('error-light'),
+                      cm.cornerRadius('lg'),
                     )}
                   >
                     {error}
@@ -137,13 +151,22 @@ function AddTransaction() {
                   amount={formData.amount}
                   onAmountChange={(amount) => setFormData((f) => ({ ...f, amount }))}
                 />
-                <div className={cm.cn(cm.grid({ cols: 2, gap: 'none' }), 'gap-x-12 gap-y-8')}>
-                  <div className={cm.cn(cm.stack(2), 'relative input-active-bar')}>
+                <div
+                  className={cm.cn(
+                    cm.grid({ cols: 2, gap: 'none' }),
+                    cm.columnGap(12),
+                    cm.rowGap(8),
+                  )}
+                >
+                  <div className={cm.cn(cm.stack(2), cm.position('relative'), 'input-active-bar')}>
                     <label
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.sp('px', 1),
-                        'text-[10px] tracking-widest uppercase text-outline',
+                        cm.textSize({ px: 10 }),
+                        cm.letterSpacing('widest'),
+                        cm.textTransform('uppercase'),
+                        cm.textColor('outline'),
                       )}
                     >
                       {t('addTransaction.payeeLabel', {}, { defaultValue: 'Payee / Description' })}
@@ -151,7 +174,10 @@ function AddTransaction() {
                     <div
                       className={cm.cn(
                         cm.sp('p', 4),
-                        'bg-surface-container-low rounded-t-lg transition-colors focus-within:bg-surface-container-high',
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('lg', 'top'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'focus-within' }).bgColor('surface-container-high'),
                       )}
                     >
                       <input
@@ -160,7 +186,11 @@ function AddTransaction() {
                           cm.w('full'),
                           cm.sp('p', 0),
                           cm.fontWeight('medium'),
-                          'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline-variant',
+                          cm.bgColor('transparent'),
+                          cm.borderStyle('none'),
+                          cm.when({ on: 'focus' }).ring(0),
+                          cm.textColor('on-surface'),
+                          cm.when({ part: 'placeholder' }).textColor('outline-variant'),
                         )}
                         placeholder={t(
                           'addTransaction.payeePlaceholder',
@@ -176,12 +206,15 @@ function AddTransaction() {
                       />
                     </div>
                   </div>
-                  <div className={cm.cn(cm.stack(2), 'relative input-active-bar')}>
+                  <div className={cm.cn(cm.stack(2), cm.position('relative'), 'input-active-bar')}>
                     <label
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.sp('px', 1),
-                        'text-[10px] tracking-widest uppercase text-outline',
+                        cm.textSize({ px: 10 }),
+                        cm.letterSpacing('widest'),
+                        cm.textTransform('uppercase'),
+                        cm.textColor('outline'),
                       )}
                     >
                       {t('form.category', {}, { defaultValue: 'Category' })}
@@ -190,7 +223,10 @@ function AddTransaction() {
                       className={cm.cn(
                         cm.sp('p', 4),
                         cm.flex({ align: 'center', justify: 'between' }),
-                        'bg-surface-container-low rounded-t-lg transition-colors focus-within:bg-surface-container-high',
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('lg', 'top'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'focus-within' }).bgColor('surface-container-high'),
                       )}
                     >
                       <div className={cm.flex({ align: 'center', gap: 'sm' })}>
@@ -203,7 +239,11 @@ function AddTransaction() {
                             cm.sp('p', 0),
                             cm.fontWeight('medium'),
                             cm.cursorPointer,
-                            'bg-transparent border-none focus:ring-0 text-on-surface pr-8',
+                            cm.bgColor('transparent'),
+                            cm.borderStyle('none'),
+                            cm.when({ on: 'focus' }).ring(0),
+                            cm.textColor('on-surface'),
+                            cm.sp('pr', 8),
                           )}
                           value={formData.category_id}
                           onChange={(e) =>
@@ -226,12 +266,15 @@ function AddTransaction() {
                       </div>
                     </div>
                   </div>
-                  <div className={cm.cn(cm.stack(2), 'relative input-active-bar')}>
+                  <div className={cm.cn(cm.stack(2), cm.position('relative'), 'input-active-bar')}>
                     <label
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.sp('px', 1),
-                        'text-[10px] tracking-widest uppercase text-outline',
+                        cm.textSize({ px: 10 }),
+                        cm.letterSpacing('widest'),
+                        cm.textTransform('uppercase'),
+                        cm.textColor('outline'),
                       )}
                     >
                       {t('settings.account', {}, { defaultValue: 'Account' })}
@@ -240,11 +283,14 @@ function AddTransaction() {
                       className={cm.cn(
                         cm.sp('p', 4),
                         cm.flex({ align: 'center', justify: 'between' }),
-                        'bg-surface-container-low rounded-t-lg transition-colors focus-within:bg-surface-container-high',
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('lg', 'top'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'focus-within' }).bgColor('surface-container-high'),
                       )}
                     >
                       <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                        <span className={cm.cn('material-symbols-outlined text-secondary')}>
+                        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'))}>
                           credit_card
                         </span>
                         <select
@@ -253,7 +299,11 @@ function AddTransaction() {
                             cm.sp('p', 0),
                             cm.fontWeight('medium'),
                             cm.cursorPointer,
-                            'bg-transparent border-none focus:ring-0 text-on-surface pr-8',
+                            cm.bgColor('transparent'),
+                            cm.borderStyle('none'),
+                            cm.when({ on: 'focus' }).ring(0),
+                            cm.textColor('on-surface'),
+                            cm.sp('pr', 8),
                           )}
                           value={formData.account_id}
                           onChange={(e) =>
@@ -276,12 +326,15 @@ function AddTransaction() {
                       </div>
                     </div>
                   </div>
-                  <div className={cm.cn(cm.stack(2), 'relative input-active-bar')}>
+                  <div className={cm.cn(cm.stack(2), cm.position('relative'), 'input-active-bar')}>
                     <label
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.sp('px', 1),
-                        'text-[10px] tracking-widest uppercase text-outline',
+                        cm.textSize({ px: 10 }),
+                        cm.letterSpacing('widest'),
+                        cm.textTransform('uppercase'),
+                        cm.textColor('outline'),
                       )}
                     >
                       {t('addTransaction.dateLabel', {}, { defaultValue: 'Transaction Date' })}
@@ -290,11 +343,14 @@ function AddTransaction() {
                       className={cm.cn(
                         cm.sp('p', 4),
                         cm.flex({ align: 'center' }),
-                        'bg-surface-container-low rounded-t-lg transition-colors focus-within:bg-surface-container-high',
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('lg', 'top'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'focus-within' }).bgColor('surface-container-high'),
                       )}
                     >
                       <span
-                        className={cm.cn(cm.sp('mr', 3), 'material-symbols-outlined text-outline')}
+                        className={cm.cn(cm.sp('mr', 3), cm.iconGlyphFont, cm.textColor('outline'))}
                       >
                         calendar_today
                       </span>
@@ -303,7 +359,10 @@ function AddTransaction() {
                           cm.w('full'),
                           cm.sp('p', 0),
                           cm.fontWeight('medium'),
-                          'bg-transparent border-none focus:ring-0 text-on-surface',
+                          cm.bgColor('transparent'),
+                          cm.borderStyle('none'),
+                          cm.when({ on: 'focus' }).ring(0),
+                          cm.textColor('on-surface'),
                         )}
                         type="date"
                         value={formData.date}
@@ -312,12 +371,22 @@ function AddTransaction() {
                       />
                     </div>
                   </div>
-                  <div className={cm.cn(cm.stack(2), 'col-span-2 relative input-active-bar')}>
+                  <div
+                    className={cm.cn(
+                      cm.stack(2),
+                      cm.columnSpan(2),
+                      cm.position('relative'),
+                      'input-active-bar',
+                    )}
+                  >
                     <label
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.sp('px', 1),
-                        'text-[10px] tracking-widest uppercase text-outline',
+                        cm.textSize({ px: 10 }),
+                        cm.letterSpacing('widest'),
+                        cm.textTransform('uppercase'),
+                        cm.textColor('outline'),
                       )}
                     >
                       {t('form.tags', {}, { defaultValue: 'Tags' })}
@@ -325,7 +394,10 @@ function AddTransaction() {
                     <div
                       className={cm.cn(
                         cm.sp('p', 4),
-                        'bg-surface-container-low rounded-t-lg transition-colors focus-within:bg-surface-container-high',
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('lg', 'top'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'focus-within' }).bgColor('surface-container-high'),
                       )}
                     >
                       <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 'sm' }), cm.sp('mb', 2))}>
@@ -340,7 +412,7 @@ function AddTransaction() {
                               cm.roundedFull,
                               cm.flex({ align: 'center', gap: 'xs' }),
                               cm.textPrimary,
-                              'bg-success-light',
+                              cm.bgColor('success-light'),
                             )}
                           >
                             #{tag}
@@ -353,7 +425,8 @@ function AddTransaction() {
                               )}
                               className={cm.cn(
                                 cm.cursorPointer,
-                                'material-symbols-outlined text-[14px]',
+                                cm.iconGlyphFont,
+                                cm.textSize({ px: 14 }),
                               )}
                               onClick={() =>
                                 setFormData((f) => ({
@@ -372,7 +445,11 @@ function AddTransaction() {
                           cm.w('full'),
                           cm.sp('p', 0),
                           cm.fontWeight('medium'),
-                          'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline-variant',
+                          cm.bgColor('transparent'),
+                          cm.borderStyle('none'),
+                          cm.when({ on: 'focus' }).ring(0),
+                          cm.textColor('on-surface'),
+                          cm.when({ part: 'placeholder' }).textColor('outline-variant'),
                         )}
                         placeholder={t(
                           'addTransaction.tagsPlaceholder',
@@ -394,12 +471,22 @@ function AddTransaction() {
                       />
                     </div>
                   </div>
-                  <div className={cm.cn(cm.stack(2), 'col-span-2 relative input-active-bar')}>
+                  <div
+                    className={cm.cn(
+                      cm.stack(2),
+                      cm.columnSpan(2),
+                      cm.position('relative'),
+                      'input-active-bar',
+                    )}
+                  >
                     <label
                       className={cm.cn(
                         cm.fontWeight('bold'),
                         cm.sp('px', 1),
-                        'text-[10px] tracking-widest uppercase text-outline',
+                        cm.textSize({ px: 10 }),
+                        cm.letterSpacing('widest'),
+                        cm.textTransform('uppercase'),
+                        cm.textColor('outline'),
                       )}
                     >
                       {t('addTransaction.notesLabel', {}, { defaultValue: 'Notes (Optional)' })}
@@ -407,7 +494,10 @@ function AddTransaction() {
                     <div
                       className={cm.cn(
                         cm.sp('p', 4),
-                        'bg-surface-container-low rounded-t-lg transition-colors focus-within:bg-surface-container-high',
+                        cm.bgColor('surface-container-low'),
+                        cm.cornerRadius('lg', 'top'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'focus-within' }).bgColor('surface-container-high'),
                       )}
                     >
                       <textarea
@@ -415,7 +505,12 @@ function AddTransaction() {
                           cm.w('full'),
                           cm.sp('p', 0),
                           cm.fontWeight('medium'),
-                          'bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline-variant resize-none',
+                          cm.bgColor('transparent'),
+                          cm.borderStyle('none'),
+                          cm.when({ on: 'focus' }).ring(0),
+                          cm.textColor('on-surface'),
+                          cm.when({ part: 'placeholder' }).textColor('outline-variant'),
+                          cm.resize('none'),
                         )}
                         placeholder={t(
                           'addTransaction.notesPlaceholder',

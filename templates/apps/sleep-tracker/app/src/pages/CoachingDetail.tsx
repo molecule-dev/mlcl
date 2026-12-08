@@ -91,7 +91,7 @@ export function CoachingDetail() {
   }, [http, id])
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(8, 'vertical'))}>
       <header>
         <Link
           to="/coaching"
@@ -103,19 +103,28 @@ export function CoachingDetail() {
             cm.sp('mb', 2),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('coachingDetail.backLink', {}, { defaultValue: 'All articles' })}
         </Link>
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {article?.category ?? t('coachingDetail.eyebrow', {}, { defaultValue: 'Article' })}
         </p>
         <h1
-          className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 1),
+          )}
           data-testid="coaching-detail-title"
         >
           {loading
@@ -138,14 +147,23 @@ export function CoachingDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest text-center space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+            cm.spaceBetween(3, 'vertical'),
           )}
           data-testid="coaching-detail-locked"
         >
-          <span className={cm.cn('material-symbols-outlined text-3xl')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))} aria-hidden="true">
             lock
           </span>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('coachingDetail.locked.title', {}, { defaultValue: 'This article is premium' })}
           </h2>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -162,7 +180,15 @@ export function CoachingDetail() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('shadow'),
             )}
           >
             {t('coachingDetail.locked.cta', {}, { defaultValue: 'Upgrade plan' })}
@@ -175,7 +201,11 @@ export function CoachingDetail() {
         <article
           className={cm.cn(
             cm.sp('p', 8),
-            'bg-surface-container-lowest rounded-2xl shadow-sm space-y-3 max-w-3xl',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.spaceBetween(3, 'vertical'),
+            cm.maxW('3xl'),
           )}
           data-testid="coaching-detail-body"
         >
@@ -183,28 +213,52 @@ export function CoachingDetail() {
             if (block.type === 'blank') return null
             if (block.type === 'h1') {
               return (
-                <h1 key={idx} className={cm.cn('text-3xl font-extrabold tracking-tight')}>
+                <h1
+                  key={idx}
+                  className={cm.cn(
+                    cm.textSize('3xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {block.text}
                 </h1>
               )
             }
             if (block.type === 'h2') {
               return (
-                <h2 key={idx} className={cm.cn('text-2xl font-bold tracking-tight')}>
+                <h2
+                  key={idx}
+                  className={cm.cn(
+                    cm.textSize('2xl'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {block.text}
                 </h2>
               )
             }
             if (block.type === 'h3') {
               return (
-                <h3 key={idx} className={cm.cn('text-xl font-bold tracking-tight')}>
+                <h3
+                  key={idx}
+                  className={cm.cn(
+                    cm.textSize('xl'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                  )}
+                >
                   {block.text}
                 </h3>
               )
             }
             if (block.type === 'li') {
               return (
-                <li key={idx} className={cm.cn(cm.textSize('base'), 'list-disc ml-6')}>
+                <li
+                  key={idx}
+                  className={cm.cn(cm.textSize('base'), cm.listStyle('disc'), cm.sp('ml', 6))}
+                >
                   {block.text}
                 </li>
               )
@@ -212,7 +266,11 @@ export function CoachingDetail() {
             return (
               <p
                 key={idx}
-                className={cm.cn(cm.textSize('base'), 'text-on-surface-variant leading-relaxed')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                )}
               >
                 {block.text}
               </p>
@@ -225,7 +283,11 @@ export function CoachingDetail() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'bg-surface-container-lowest rounded-2xl shadow-sm space-y-5 max-w-3xl',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+            cm.spaceBetween(5, 'vertical'),
+            cm.maxW('3xl'),
           )}
           data-testid="coaching-detail-community"
           aria-labelledby="coaching-community-heading"
@@ -241,10 +303,17 @@ export function CoachingDetail() {
             <span
               aria-hidden="true"
               className={cm.cn(
-                'inline-flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-primary',
+                cm.display('inline-flex'),
+                cm.h(7),
+                cm.w(7),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-sm')}>forum</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>forum</span>
             </span>
             {t('coachingDetail.community.heading', {}, { defaultValue: 'Members are saying' })}
           </h2>
@@ -253,8 +322,12 @@ export function CoachingDetail() {
               key={voice.key}
               className={cm.cn(
                 cm.sp('pb', 4),
-                'space-y-2',
-                idx < MEMBER_VOICES.length - 1 && 'border-b border-outline-variant/40',
+                cm.spaceBetween(2, 'vertical'),
+                idx < MEMBER_VOICES.length - 1 &&
+                  cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 40),
+                  ),
               )}
               data-testid={`coaching-community-voice-${voice.key}`}
             >
@@ -263,7 +336,18 @@ export function CoachingDetail() {
                   <span
                     aria-hidden="true"
                     className={cm.cn(
-                      'inline-flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-primary to-accent text-[10px] font-bold text-on-primary',
+                      cm.display('inline-flex'),
+                      cm.h(6),
+                      cm.w(6),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.cornerRadius('full'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary'),
+                      'to-accent',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {voice.initials}
@@ -291,7 +375,7 @@ export function CoachingDetail() {
                     <span
                       key={star}
                       aria-hidden="true"
-                      className={cm.cn('material-symbols-outlined text-[12px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))}
                       style={{ fontVariationSettings: `'FILL' ${star <= voice.stars ? 1 : 0}` }}
                     >
                       star
@@ -302,7 +386,9 @@ export function CoachingDetail() {
               <blockquote
                 className={cm.cn(
                   cm.textSize('sm'),
-                  'text-on-surface-variant italic leading-relaxed',
+                  cm.textColor('on-surface-variant'),
+                  cm.italic,
+                  cm.lineHeight('relaxed'),
                 )}
               >
                 {t(
@@ -326,7 +412,7 @@ export function CoachingDetail() {
                 >
                   <span
                     aria-hidden="true"
-                    className={cm.cn('material-symbols-outlined text-[14px]')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                   >
                     thumb_up
                   </span>

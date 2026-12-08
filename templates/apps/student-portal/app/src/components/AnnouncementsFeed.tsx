@@ -30,10 +30,27 @@ export interface AnnouncementsFeedProps {
 }
 
 const TONE_BG: Record<AnnouncementTone, string> = {
-  info: 'bg-primary/10 text-primary',
-  success: 'bg-success-light text-success',
-  warning: 'bg-warning-light text-warning',
-  error: 'bg-rose-100 text-error',
+  get info() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get warning() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get error() {
+    return getClassMap().cn(getClassMap().bgColor('rose-100'), getClassMap().textColor('error'))
+  },
 }
 
 function categoryFor(audience: ApiAnnouncement['audience']): {
@@ -88,16 +105,30 @@ export function AnnouncementsFeed({ items, title }: AnnouncementsFeedProps) {
   return (
     <section
       data-mol-id="announcements-feed"
-      className={cm.cn(cm.sp('p', 6), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.shadow('sm'),
+      )}
     >
       <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
-        <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {title ?? t('announcementsFeed.title', {}, { defaultValue: 'Latest announcements' })}
         </h2>
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'font-bold uppercase tracking-widest text-on-surface-variant',
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -113,7 +144,7 @@ export function AnnouncementsFeed({ items, title }: AnnouncementsFeedProps) {
             cm.sp('py', 6),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -124,7 +155,7 @@ export function AnnouncementsFeed({ items, title }: AnnouncementsFeedProps) {
             cm.sp('py', 6),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('announcementsFeed.empty', {}, { defaultValue: 'No announcements yet.' })}
@@ -140,7 +171,9 @@ export function AnnouncementsFeed({ items, title }: AnnouncementsFeedProps) {
                 className={cm.cn(
                   cm.flex({ align: 'start', gap: 'md' }),
                   cm.sp('py', 3),
-                  'border-b border-outline-variant/30 last:border-b-0',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 30),
+                  cm.when({ last: true }).borderWidth(0, 'bottom'),
                 )}
               >
                 <span
@@ -149,24 +182,33 @@ export function AnnouncementsFeed({ items, title }: AnnouncementsFeedProps) {
                     cm.h(10),
                     cm.roundedFull,
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'shrink-0',
+                    cm.flexShrink(0),
                     TONE_BG[tone],
                   )}
                   aria-hidden="true"
                 >
                   <span className={cm.cn('material-symbols-outlined')}>{item.icon}</span>
                 </span>
-                <div className={cm.cn('min-w-0 flex-1')}>
+                <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                   <div
                     className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }))}
                   >
-                    <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface truncate')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {item.title}
                     </p>
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'shrink-0 text-on-surface-variant tabular-nums',
+                        cm.flexShrink(0),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {item.timeLabel}
@@ -176,7 +218,8 @@ export function AnnouncementsFeed({ items, title }: AnnouncementsFeedProps) {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('mt', 1),
-                      'text-on-surface-variant leading-relaxed',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {item.body}
@@ -188,7 +231,13 @@ export function AnnouncementsFeed({ items, title }: AnnouncementsFeedProps) {
                         cm.sp('px', 2),
                         cm.sp('py', 1),
                         cm.roundedFull,
-                        'inline-block text-[10px] font-black uppercase tracking-widest bg-surface-container text-on-surface-variant',
+                        cm.display('inline-block'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.bgColor('surface-container'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {item.category}

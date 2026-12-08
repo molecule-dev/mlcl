@@ -199,7 +199,7 @@ export function Feed() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.sp('p', 1),
             cm.roundedFull,
-            'bg-surface-container-low',
+            cm.bgColor('surface-container-low'),
           )}
         >
           {SORTS.map((s) => (
@@ -213,10 +213,15 @@ export function Feed() {
                 cm.roundedFull,
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest transition-colors',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
                 sort === s
-                  ? 'bg-primary text-on-primary shadow-sm'
-                  : 'text-on-surface-variant hover:text-primary',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'), cm.shadow('sm'))
+                  : cm.cn(
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
+                    ),
               )}
               aria-pressed={sort === s}
             >
@@ -233,7 +238,8 @@ export function Feed() {
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-primary/10 text-primary',
+              cm.bgColor('primary', 10),
+              cm.textColor('primary'),
             )}
           >
             #{tag}
@@ -241,7 +247,11 @@ export function Feed() {
               type="button"
               onClick={clearTag}
               aria-label={t('feed.clearTag', {}, { defaultValue: 'Clear tag filter' })}
-              className={'material-symbols-outlined text-base hover:text-primary-hover'}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('base'),
+                cm.when({ on: 'hover' }).textColor('primary-hover'),
+              )}
             >
               close
             </button>
@@ -249,18 +259,32 @@ export function Feed() {
         )}
       </section>
 
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-3')}>
-        <section className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'lg:col-span-2')}>
+      <div
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(3))}
+      >
+        <section
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'sm' }),
+            cm.when({ from: 'lg' }).columnSpan(2),
+          )}
+        >
           {loading ? (
-            <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}
+            >
               {t('feed.loading', {}, { defaultValue: 'Loading the front page\u2026' })}
             </p>
           ) : error ? (
-            <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-error')} role="alert">
+            <p
+              className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('error'))}
+              role="alert"
+            >
               {error}
             </p>
           ) : posts.length === 0 ? (
-            <p className={cm.cn(cm.textCenter, cm.sp('py', 12), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(cm.textCenter, cm.sp('py', 12), cm.textColor('on-surface-variant'))}
+            >
               {t(
                 'feed.empty',
                 {},
@@ -284,14 +308,19 @@ export function Feed() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xs' }),
               cm.sp('p', 5),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <p
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-primary',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('primary'),
               )}
             >
               {t('feed.trendingEyebrow', {}, { defaultValue: 'Trending subs' })}

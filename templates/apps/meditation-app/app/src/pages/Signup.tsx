@@ -65,7 +65,12 @@ export function Signup() {
           {t('auth.login.alreadyHaveAccount', {}, { defaultValue: 'Already have an account?' })}{' '}
           <Link
             to="/login"
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline ml-1')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.sp('ml', 1),
+            )}
           >
             {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
           </Link>
@@ -73,7 +78,14 @@ export function Signup() {
       }
     >
       <form onSubmit={handleSubmit} className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-        <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 gap-3')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.gap(3),
+          )}
+        >
           <FloatingInput
             type="text"
             value={firstName}
@@ -126,7 +138,7 @@ export function Signup() {
         />
 
         {!passwordsMatch ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error font-medium')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('medium'))}>
             {t(
               'auth.signup.passwordsDontMatchPeriod',
               {},
@@ -140,7 +152,9 @@ export function Signup() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-lg bg-error-container text-on-error-container',
+              cm.cornerRadius('lg'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error.message}
@@ -152,7 +166,23 @@ export function Signup() {
           disabled={isSubmitting || !passwordsMatch}
           className={cm.cn(
             cm.fontWeight('bold'),
-            'w-full h-[48px] bg-accent hover:bg-accent/90 text-on-accent rounded-xl shadow-sm shadow-accent/20 active:scale-[0.98] transition-all focus:ring-2 focus:ring-offset-2 focus:ring-accent focus:outline-none mt-2 disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.w('full'),
+            cm.h({ px: 48 }),
+            cm.bgColor('accent'),
+            cm.when({ on: 'hover' }).bgColor('accent', 90),
+            cm.textColor('on-accent'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.shadowColor('accent', 20),
+            cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+            cm.transition('all'),
+            cm.when({ on: 'focus' }).ring(2),
+            cm.when({ on: 'focus' }).ringOffset(2),
+            cm.when({ on: 'focus' }).ringColor('accent'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.sp('mt', 2),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
         >
           {isSubmitting
@@ -166,14 +196,16 @@ export function Signup() {
       <div
         className={cm.cn(
           cm.flex({ wrap: 'wrap', align: 'center', justify: 'center', gap: 'md' }),
-          'mt-2',
+          cm.sp('mt', 2),
         )}
       >
         <LegalModalLinks
           linkClassName={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant hover:text-on-surface transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
           )}
           appName={APP_NAME}
           loadContent={loadContent}

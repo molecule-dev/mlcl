@@ -15,35 +15,72 @@ export function NotFound() {
         cm.minH('screen'),
         cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
         cm.sp('p', 8),
-        'bg-surface text-on-surface relative overflow-hidden text-center',
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.textAlign('center'),
       )}
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -top-40 -left-40 w-[640px] h-[640px] bg-gradient-to-br from-primary/15 to-tertiary/10 rounded-full blur-[120px] pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -40),
+          cm.offset('left', -40),
+          cm.w({ px: 640 }),
+          cm.h({ px: 640 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary', 15),
+          cm.gradientTo('tertiary', 10),
+          cm.cornerRadius('full'),
+          cm.blur({ px: 120 }),
+          cm.pointerEvents('none'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -bottom-40 -right-40 w-[480px] h-[480px] bg-gradient-to-tr from-tertiary/10 to-primary/10 rounded-full blur-[120px] pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -40),
+          cm.offset('right', -40),
+          cm.w({ px: 480 }),
+          cm.h({ px: 480 }),
+          cm.gradientDirection('tr'),
+          cm.gradientFrom('tertiary', 10),
+          cm.gradientTo('primary', 10),
+          cm.cornerRadius('full'),
+          cm.blur({ px: 120 }),
+          cm.pointerEvents('none'),
         )}
       />
 
-      <div className={cm.cn('relative z-10 max-w-2xl')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('2xl'))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mb', 4),
-            'font-bold uppercase tracking-widest text-primary',
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('notFound.eyebrow', {}, { defaultValue: '404 · Lost in translation' })}
         </p>
         <h1
           className={cm.cn(
-            'text-6xl md:text-7xl font-extrabold tracking-tighter leading-[0.95] bg-gradient-to-r from-primary via-primary-container to-tertiary bg-clip-text text-transparent',
+            cm.textSize('6xl'),
+            cm.when({ from: 'md' }).textSize('7xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tighter'),
+            cm.lineHeight({ ratio: 0.95 }),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientVia('primary-container'),
+            cm.gradientTo('tertiary'),
+            cm.bgClip('text'),
+            cm.textColor('transparent'),
           )}
         >
           {t('notFound.title', {}, { defaultValue: 'This page has no translation.' })}
@@ -52,7 +89,10 @@ export function NotFound() {
           className={cm.cn(
             cm.textSize('lg'),
             cm.sp('mt', 6),
-            'text-on-surface-variant max-w-xl mx-auto leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+            cm.sp('mx', 'auto'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -77,10 +117,21 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full inline-flex items-center gap-2 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 transition-opacity shadow-lg shadow-primary/20',
+              cm.cornerRadius('full'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textColor('on-primary'),
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 20),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               dashboard
             </span>
             {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
@@ -92,7 +143,11 @@ export function NotFound() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-full border border-outline-variant/40 hover:bg-surface-container-low transition-colors',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
             {t('notFound.home', {}, { defaultValue: 'Visit landing' })}

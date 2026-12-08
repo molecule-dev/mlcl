@@ -44,10 +44,11 @@ export function Reports() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -56,12 +57,20 @@ export function Reports() {
   const maxDay = Math.max(...report.daily_miles.map((d) => d.miles), 1)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('6xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('6xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('nav.reports', {}, { defaultValue: 'Reports' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}>
           {t('reports.subheading', {}, { defaultValue: 'Last 30 days of fleet activity' })}
         </p>
       </header>
@@ -91,8 +100,9 @@ export function Reports() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 4),
           )}
         >
@@ -125,25 +135,32 @@ export function Reports() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'uppercase tracking-wider',
-            'text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('on-surface-variant'),
             cm.sp('mb', 3),
           )}
         >
           {t('reports.byTypeHeading', {}, { defaultValue: 'By vehicle type' })}
         </h2>
-        <div className={cm.cn('overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
+        <div className={cm.cn(cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <th
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                     cm.fontWeight('medium'),
-                    'uppercase tracking-wider',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('form.type', {}, { defaultValue: 'Type' })}
@@ -153,9 +170,10 @@ export function Reports() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                     cm.fontWeight('medium'),
-                    'uppercase tracking-wider',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('reports.col.count', {}, { defaultValue: 'Count' })}
@@ -165,9 +183,10 @@ export function Reports() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                     cm.fontWeight('medium'),
-                    'uppercase tracking-wider',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('reports.col.miles', {}, { defaultValue: 'Miles' })}
@@ -177,9 +196,10 @@ export function Reports() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                     cm.fontWeight('medium'),
-                    'uppercase tracking-wider',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('reports.col.fuel', {}, { defaultValue: 'Fuel (gal)' })}
@@ -189,9 +209,10 @@ export function Reports() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'text-on-surface-variant',
+                    cm.textColor('on-surface-variant'),
                     cm.fontWeight('medium'),
-                    'uppercase tracking-wider',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
                   )}
                 >
                   {t('reports.col.mpg', {}, { defaultValue: 'MPG' })}
@@ -200,16 +221,24 @@ export function Reports() {
             </thead>
             <tbody>
               {report.by_vehicle_type.map((v) => (
-                <tr key={v.type} className={'border-b border-outline-variant'}>
+                <tr
+                  key={v.type}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                  )}
+                >
                   <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2))}>{v.type}</td>
-                  <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'font-mono')}>{v.count}</td>
-                  <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'font-mono')}>
+                  <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), cm.fontFamily('mono'))}>
+                    {v.count}
+                  </td>
+                  <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), cm.fontFamily('mono'))}>
                     {v.miles.toLocaleString()}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'font-mono')}>
+                  <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), cm.fontFamily('mono'))}>
                     {v.fuel_gal.toLocaleString()}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), 'font-mono')}>
+                  <td className={cm.cn(cm.sp('px', 3), cm.sp('py', 2), cm.fontFamily('mono'))}>
                     {(v.miles / v.fuel_gal).toFixed(1)}
                   </td>
                 </tr>
@@ -229,9 +258,10 @@ function Kpi({ label, value, accent }: { label: string; value: string; accent?: 
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}

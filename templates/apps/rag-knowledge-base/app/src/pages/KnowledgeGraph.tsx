@@ -117,7 +117,7 @@ export function KnowledgeGraph() {
     return (
       <p
         data-testid="graph-loading"
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
       >
         {t('graph.loading', {}, { defaultValue: 'Loading knowledge graph\u2026' })}
       </p>
@@ -128,15 +128,27 @@ export function KnowledgeGraph() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('graph.eyebrow', {}, { defaultValue: 'Semantic graph' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('graph.heading', {}, { defaultValue: 'Knowledge graph' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'graph.subheading',
             {},
@@ -149,14 +161,20 @@ export function KnowledgeGraph() {
         {error ? (
           <p
             data-testid="graph-error"
-            className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
           >
             {error}
           </p>
         ) : null}
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+        )}
+      >
         <EngramMetricTile
           label={t('graph.metric.nodes', {}, { defaultValue: 'Nodes' })}
           value={nodes.length.toLocaleString()}
@@ -187,7 +205,7 @@ export function KnowledgeGraph() {
       {nodes.length === 0 ? (
         <p
           data-testid="graph-empty"
-          className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t(
             'graph.empty',
@@ -208,10 +226,18 @@ export function KnowledgeGraph() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('xs'),
-                'rounded-full font-bold uppercase tracking-widest transition-all',
+                cm.cornerRadius('full'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('all'),
                 activeCluster === 'all'
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               style={{ fontSize: 11 }}
             >
@@ -230,10 +256,18 @@ export function KnowledgeGraph() {
                     cm.sp('px', 4),
                     cm.sp('py', 2),
                     cm.textSize('xs'),
-                    'rounded-full font-bold uppercase tracking-widest transition-all',
+                    cm.cornerRadius('full'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('all'),
                     active
-                      ? 'text-white'
-                      : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface',
+                      ? cm.textColor('white')
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                   style={{
                     fontSize: 11,
@@ -241,7 +275,7 @@ export function KnowledgeGraph() {
                   }}
                 >
                   <span
-                    className={cm.cn('w-2 h-2 rounded-full')}
+                    className={cm.cn(cm.w(2), cm.h(2), cm.cornerRadius('full'))}
                     style={{ background: colorForCluster(c, palette) }}
                     aria-hidden="true"
                   />
@@ -255,7 +289,12 @@ export function KnowledgeGraph() {
             data-testid="graph-svg-wrapper"
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-3xl relative overflow-hidden border border-outline-variant/30 shadow-md',
+              cm.cornerRadius('3xl'),
+              cm.position('relative'),
+              cm.overflow('hidden'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.shadow('md'),
             )}
             style={{
               background:
@@ -264,7 +303,7 @@ export function KnowledgeGraph() {
           >
             <svg
               viewBox="0 0 800 500"
-              className={cm.cn(cm.w('full'), 'block')}
+              className={cm.cn(cm.w('full'), cm.display('block'))}
               role="img"
               aria-label={t('graph.svgAria', {}, { defaultValue: 'Knowledge graph visualization' })}
             >
@@ -329,7 +368,18 @@ export function KnowledgeGraph() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'absolute bottom-4 left-4 rounded-full bg-surface/10 text-white/80 text-xs font-semibold backdrop-blur-md flex items-center gap-2',
+                cm.position('absolute'),
+                cm.offset('bottom', 4),
+                cm.offset('left', 4),
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 10),
+                cm.textColor('white', 80),
+                cm.textSize('xs'),
+                cm.fontWeight('semibold'),
+                cm.backdropBlur('md'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
               )}
             >
               <span

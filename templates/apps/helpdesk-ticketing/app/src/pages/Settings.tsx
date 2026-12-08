@@ -311,7 +311,14 @@ function Settings() {
   return (
     <AppShell topBar={<SettingsTopBar />}>
       <div
-        className={cm.cn(cm.mxAuto, cm.sp('py', 12), cm.maxW('4xl'), cm.stack(10), 'px-4 md:px-8')}
+        className={cm.cn(
+          cm.mxAuto,
+          cm.sp('py', 12),
+          cm.maxW('4xl'),
+          cm.stack(10),
+          cm.sp('px', 4),
+          cm.when({ from: 'md' }).sp('px', 8),
+        )}
       >
         <SettingsPageHeader />
         {message && (
@@ -322,10 +329,10 @@ function Settings() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.textSize('sm'),
-              'rounded-lg',
+              cm.cornerRadius('lg'),
               message.type === 'success'
-                ? 'bg-tertiary-container text-on-tertiary-container'
-                : 'bg-error-container text-on-error-container',
+                ? cm.cn(cm.bgColor('tertiary-container'), cm.textColor('on-tertiary-container'))
+                : cm.cn(cm.bgColor('error-container'), cm.textColor('on-error-container')),
               cm.flex({ justify: 'between', align: 'center' }),
             )}
           >
@@ -335,7 +342,9 @@ function Settings() {
               className={cm.cn(
                 cm.sp('ml', 4),
                 cm.textSize('xs'),
-                'underline opacity-80 hover:opacity-100',
+                cm.textDecoration('underline'),
+                cm.opacity(80),
+                cm.when({ on: 'hover' }).opacity(100),
               )}
             >
               {t('common.dismiss', {}, { defaultValue: 'Dismiss' })}

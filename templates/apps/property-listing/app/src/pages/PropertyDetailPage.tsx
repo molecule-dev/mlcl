@@ -122,26 +122,38 @@ function PropertyDetailPage() {
   }, [http, property, mortgageInputs])
   if (loading)
     return (
-      <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'py-20')}>
+      <div className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), cm.sp('py', 20))}>
         <div
           className={cm.cn(
             cm.roundedFull,
             cm.w(12),
             cm.h(12),
-            'animate-spin border-b-2 border-primary',
+            cm.animation('spin'),
+            cm.borderWidth(2, 'bottom'),
+            cm.borderColor('primary'),
           )}
         />
       </div>
     )
   if (error || !property)
     return (
-      <div className={cm.cn('bg-background text-on-surface antialiased')}>
+      <div className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}>
         <PropertyTopAppBar />
-        <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), 'max-w-7xl', 'pt-24 pb-20')}>
+        <main
+          className={cm.cn(
+            cm.mxAuto,
+            cm.sp('px', 6),
+            cm.maxW('7xl'),
+            cm.sp('pt', 24),
+            cm.sp('pb', 20),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
-              'bg-error-container text-on-error-container rounded-2xl',
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
+              cm.cornerRadius('2xl'),
             )}
           >
             {error ?? t('propertyDetail.notFound', {}, { defaultValue: 'Property not found' })}
@@ -151,19 +163,35 @@ function PropertyDetailPage() {
       </div>
     )
   return (
-    <div className={cm.cn('bg-background text-on-surface antialiased')}>
+    <div className={cm.cn(cm.bgColor('background'), cm.textColor('on-surface'), cm.antialiased)}>
       {/* TopAppBar */}
       <PropertyTopAppBar />
-      <main className={cm.cn(cm.mxAuto, cm.sp('px', 6), 'max-w-7xl', 'pt-24 pb-20')}>
+      <main
+        className={cm.cn(
+          cm.mxAuto,
+          cm.sp('px', 6),
+          cm.maxW('7xl'),
+          cm.sp('pt', 24),
+          cm.sp('pb', 20),
+        )}
+      >
         <PropertyImageGallery
           photos={property.photos ?? []}
           title={property.title}
           price={property.price}
         />
         {/* Content Grid */}
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-12')}>
+        <div
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'lg' }),
+            cm.when({ from: 'md' }).gridColumns(12),
+          )}
+        >
           {/* Left Column (65%) */}
-          <div className={cm.cn(cm.stack(8), 'md:col-span-8')} data-mol-id="property-details">
+          <div
+            className={cm.cn(cm.stack(8), cm.when({ from: 'md' }).columnSpan(8))}
+            data-mol-id="property-details"
+          >
             <div>
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('mb', 4))}>
                 <span
@@ -172,7 +200,11 @@ function PropertyDetailPage() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('bold'),
-                    'bg-primary text-on-primary rounded-md uppercase tracking-widest',
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('md'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {property.property_type}
@@ -184,7 +216,11 @@ function PropertyDetailPage() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'bg-tertiary text-on-tertiary rounded-md uppercase tracking-widest',
+                      cm.bgColor('tertiary'),
+                      cm.textColor('on-tertiary'),
+                      cm.cornerRadius('md'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                   >
                     {property.status}
@@ -195,7 +231,10 @@ function PropertyDetailPage() {
                 className={cm.cn(
                   cm.textSize('4xl'),
                   cm.sp('mb', 2),
-                  'md:text-5xl font-extrabold text-on-surface tracking-tight',
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('on-surface'),
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {property.title || property.address}
@@ -204,14 +243,18 @@ function PropertyDetailPage() {
                 className={cm.cn(
                   cm.textSize('xl'),
                   cm.fontWeight('medium'),
-                  'text-on-surface-variant',
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {property.city}, {property.state} {property.zip_code}
               </p>
               <div className={cm.cn(cm.sp('mt', 4), cm.flex({ align: 'baseline', gap: 'md' }))}>
                 <span
-                  className={cm.cn(cm.textSize('4xl'), 'font-extrabold text-primary-container')}
+                  className={cm.cn(
+                    cm.textSize('4xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.textColor('primary-container'),
+                  )}
                 >
                   {fmtPrice(property.price)}
                 </span>
@@ -234,18 +277,32 @@ function PropertyDetailPage() {
                   cm.flex({ align: 'center', gap: 'sm' }),
                 )}
               >
-                <span className={cm.cn(cm.w(8), cm.h(1), cm.roundedFull, 'bg-primary')}></span>
+                <span
+                  className={cm.cn(cm.w(8), cm.h(1), cm.roundedFull, cm.bgColor('primary'))}
+                ></span>
 
                 {t('form.description', {}, { defaultValue: 'Description' })}
               </h2>
-              <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant leading-relaxed')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {property.description}
               </p>
             </section>
             {/* Features Grid */}
             <PropertyFeaturesSection features={property.features ?? []} />
             {/* Schools Section */}
-            <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-high rounded-3xl')}>
+            <section
+              className={cm.cn(
+                cm.sp('p', 8),
+                cm.bgColor('surface-container-high'),
+                cm.cornerRadius('3xl'),
+              )}
+            >
               <h2 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
                 {t('propertyDetail.schoolDistrict', {}, { defaultValue: 'School District' })}
               </h2>
@@ -254,7 +311,8 @@ function PropertyDetailPage() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('pb', 4),
-                    'border-b border-outline-variant/30',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                 >
                   <div>
@@ -265,7 +323,7 @@ function PropertyDetailPage() {
                         { defaultValue: 'West Hills Elementary' },
                       )}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'propertyDetail.schoolMeta',
                         { grades: 'K-5', distance: '0.4 mi' },
@@ -279,7 +337,9 @@ function PropertyDetailPage() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('xl'),
-                      'bg-primary rounded-lg text-on-primary',
+                      cm.bgColor('primary'),
+                      cm.cornerRadius('lg'),
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {t(
@@ -293,14 +353,15 @@ function PropertyDetailPage() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('pb', 4),
-                    'border-b border-outline-variant/30',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                 >
                   <div>
                     <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'))}>
                       {t('propertyDetail.schoolHigh', {}, { defaultValue: 'Lincoln High School' })}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'propertyDetail.schoolMeta',
                         { grades: '9-12', distance: '1.2 mi' },
@@ -314,7 +375,9 @@ function PropertyDetailPage() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('xl'),
-                      'bg-primary rounded-lg text-on-primary',
+                      cm.bgColor('primary'),
+                      cm.cornerRadius('lg'),
+                      cm.textColor('on-primary'),
                     )}
                   >
                     {t(
@@ -328,8 +391,11 @@ function PropertyDetailPage() {
             </section>
           </div>
           {/* Right Column Sidebar (35%) */}
-          <div className={cm.cn('md:col-span-4')} data-mol-id="sidebar-container">
-            <div className={cm.cn(cm.stack(6), 'sticky top-28')}>
+          <div
+            className={cm.cn(cm.when({ from: 'md' }).columnSpan(4))}
+            data-mol-id="sidebar-container"
+          >
+            <div className={cm.cn(cm.stack(6), cm.position('sticky'), cm.offset('top', 28))}>
               {/* Agent Card */}
               <PropertyAgentCard agent={agent} />
               <PropertyMortgageCalculator
@@ -348,23 +414,45 @@ function PropertyDetailPage() {
           <div
             className={cm.cn(
               cm.w('full'),
-              'h-[450px] rounded-3xl overflow-hidden relative grayscale-[0.3] hover:grayscale-0 transition-all duration-700',
+              cm.h({ px: 450 }),
+              cm.cornerRadius('3xl'),
+              cm.overflow('hidden'),
+              cm.position('relative'),
+              cm.grayscale(30),
+              cm.when({ on: 'hover' }).grayscale(0),
+              cm.transition('all'),
+              cm.duration(700),
             )}
           >
             <img
               alt={t('propertyDetail.mapAlt', {}, { defaultValue: 'Map View' })}
-              className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               data-alt="clean overhead minimalist city map view of Portland Oregon showing lush green grids and urban planning"
               data-location="Portland, OR 97201"
               src="https://picsum.photos/seed/PropertyDetailPage-1/1200/800"
             />
-            <div className={cm.cn('absolute inset-0 bg-primary/5 pointer-events-none')}></div>
+            <div
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.inset(0),
+                cm.bgColor('primary', 5),
+                cm.pointerEvents('none'),
+              )}
+            ></div>
             {/* Glassmorphism Floating Map UI */}
             <div
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.maxW('xs'),
-                'absolute bottom-6 left-6 bg-surface/70 backdrop-blur-xl rounded-2xl shadow-xl border border-surface/20',
+                cm.position('absolute'),
+                cm.offset('bottom', 6),
+                cm.offset('left', 6),
+                cm.bgColor('surface', 70),
+                cm.backdropBlur('xl'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('xl'),
+                cm.borderWidth(),
+                cm.borderColor('surface', undefined, 20),
               )}
             >
               <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.sp('mb', 2))}>
@@ -373,7 +461,7 @@ function PropertyDetailPage() {
                 </span>
                 <p className={cm.fontWeight('bold')}>{property.address || property.title}</p>
               </div>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'propertyDetail.walkScore',
                   { neighborhood: 'Southwest Hills', score: 84, rating: 'Very Walkable' },

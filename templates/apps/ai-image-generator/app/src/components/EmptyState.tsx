@@ -27,33 +27,49 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
         cm.flex({ direction: 'col', align: 'center', justify: 'center', gap: 'md' }),
         cm.sp('p', 12),
         cm.textCenter,
-        'rounded-3xl border border-dashed border-outline-variant/30 bg-surface-container-lowest/50',
+        cm.cornerRadius('3xl'),
+        cm.borderWidth(),
+        cm.borderStyle('dashed'),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.bgColor('surface-container-lowest', 50),
       )}
     >
       <span
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'h-20 w-20 rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 text-primary',
+          cm.h(20),
+          cm.w(20),
+          cm.cornerRadius('full'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary', 20),
+          cm.gradientTo('secondary', 20),
+          cm.textColor('primary'),
         )}
         aria-hidden="true"
       >
-        <span className={cm.cn('material-symbols-outlined text-4xl')}>{icon}</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'))}>{icon}</span>
       </span>
       <h2
         className={cm.cn(
           cm.fontWeight('bold'),
           cm.textSize('xl'),
-          'tracking-tight text-on-surface',
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
         )}
       >
         {title}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-md')}>{description}</p>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('md'))}>
+        {description}
+      </p>
       {action ?? (
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant/70 font-mono uppercase tracking-widest',
+            cm.textColor('on-surface-variant', 70),
+            cm.fontFamily('mono'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
           )}
         >
           {t('emptyState.hint', {}, { defaultValue: 'Type a prompt above to begin' })}

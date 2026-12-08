@@ -90,9 +90,9 @@ function Issues() {
   }
 
   function statusColor(status?: string): string {
-    if (status === 'published') return 'text-[var(--color-status-published)]'
-    if (status === 'scheduled') return 'text-[var(--color-status-scheduled)]'
-    return 'text-[var(--color-status-draft)]'
+    if (status === 'published') return cm.textColor({ var: '--color-status-published' })
+    if (status === 'scheduled') return cm.textColor({ var: '--color-status-scheduled' })
+    return cm.textColor({ var: '--color-status-draft' })
   }
 
   function issueDate(issue: Issue): string {
@@ -113,7 +113,12 @@ function Issues() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.stack(8),
-        'px-4 pt-6 md:px-12 md:pt-10 pb-16 max-w-[1100px]',
+        cm.sp('px', 4),
+        cm.sp('pt', 6),
+        cm.when({ from: 'md' }).sp('px', 12),
+        cm.when({ from: 'md' }).sp('pt', 10),
+        cm.sp('pb', 16),
+        cm.maxW({ px: 1100 }),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
@@ -122,12 +127,13 @@ function Issues() {
             className={cm.cn(
               cm.textSize('2xl'),
               cm.fontWeight('bold'),
-              "font-['Newsreader'] text-on-background",
+              cm.fontFamily('Newsreader'),
+              cm.textColor('on-background'),
             )}
           >
             {t('issues.title', {}, { defaultValue: 'Your issues' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'issues.subhead',
               {},
@@ -140,7 +146,13 @@ function Issues() {
       {/* Filters */}
       <div
         data-mol-id="issues-filters"
-        className={cm.cn('flex flex-wrap items-center gap-2 md:gap-3')}
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexWrap('wrap'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.when({ from: 'md' }).gap(3),
+        )}
         role="tablist"
       >
         {FILTER_VALUES.map((filter) => (
@@ -157,8 +169,12 @@ function Issues() {
               cm.textSize('sm'),
               cm.fontWeight('medium'),
               activeFilter === filter
-                ? 'bg-primary text-on-primary'
-                : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                : cm.cn(
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  ),
             )}
             onClick={() => listRoute.setFilters({ status: filter === 'all' ? undefined : filter })}
           >
@@ -180,7 +196,7 @@ function Issues() {
                 cm.sp('py', 12),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.loading', {}, { defaultValue: 'Loading...' })}
@@ -190,7 +206,9 @@ function Issues() {
               role="alert"
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-xl bg-error-container text-on-error-container',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
               )}
             >
               {error}
@@ -202,7 +220,7 @@ function Issues() {
                 cm.sp('py', 12),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('issues.none', {}, { defaultValue: 'No issues here yet — write your first one.' })}
@@ -216,8 +234,14 @@ function Issues() {
                   // Stack title above the actions on phones; row on md+.
                   cm.flex({ direction: 'col', gap: 'sm' }),
                   cm.sp('p', 6),
-                  'md:flex-row md:items-center md:justify-between md:gap-4',
-                  'rounded-xl bg-surface-container-lowest hover:bg-surface-container-low transition-all',
+                  cm.when({ from: 'md' }).flexDirection('row'),
+                  cm.when({ from: 'md' }).alignItems('center'),
+                  cm.when({ from: 'md' }).justifyContent('between'),
+                  cm.when({ from: 'md' }).gap(4),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('all'),
                 )}
               >
                 <div className={cm.flex({ direction: 'col' })}>
@@ -225,13 +249,18 @@ function Issues() {
                     className={cm.cn(
                       cm.textSize('base'),
                       cm.fontWeight('semibold'),
-                      "font-['Newsreader'] text-on-surface",
+                      cm.fontFamily('Newsreader'),
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {issue.subject ?? t('issues.untitled', {}, { defaultValue: 'Untitled issue' })}
                   </span>
                   <span
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 1),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {issueDate(issue)}
                   </span>
@@ -242,7 +271,8 @@ function Issues() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'uppercase tracking-widest',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                       statusColor(issue.status),
                     )}
                   >
@@ -257,9 +287,11 @@ function Issues() {
                       to={`/issues/${issue.id}/detail`}
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'px-2 py-1.5',
+                        cm.sp('px', 2),
+                        cm.sp('py', 1.5),
                         cm.fontWeight('medium'),
-                        'text-primary hover:underline',
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       {t('issues.stats', {}, { defaultValue: 'Stats' })}
@@ -270,9 +302,11 @@ function Issues() {
                     data-mol-id={`issue-edit-${issue.id}`}
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'px-2 py-1.5',
+                      cm.sp('px', 2),
+                      cm.sp('py', 1.5),
                       cm.fontWeight('medium'),
-                      'text-on-surface-variant hover:text-primary',
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('primary'),
                     )}
                     onClick={() => navigate(`/issues/${issue.id}/edit`)}
                   >

@@ -83,7 +83,7 @@ function MobileDrawerNav({
 
   return (
     <div
-      className={cm.cn('fixed inset-0 z-50 md:hidden')}
+      className={cm.cn(cm.position('fixed'), cm.inset(0), cm.zIndex(50), cm.hiddenFrom('md'))}
       data-mol-id="mobile-drawer"
       role="dialog"
       aria-modal="true"
@@ -93,13 +93,30 @@ function MobileDrawerNav({
       <button
         type="button"
         aria-label={t('refractLayout.closeMenu', {}, { defaultValue: 'Close menu' })}
-        className={cm.cn('absolute inset-0 w-full h-full bg-black/50 cursor-default')}
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.inset(0),
+          cm.w('full'),
+          cm.h('full'),
+          cm.bgColor('black', 50),
+          cm.cursor('default'),
+        )}
         onClick={onClose}
       />
       <div
         className={cm.cn(
           cm.flex({ direction: 'col' }),
-          'absolute left-0 top-0 bottom-0 w-72 max-w-[85vw] bg-surface border-r border-outline-variant shadow-xl overflow-y-auto',
+          cm.position('absolute'),
+          cm.offset('left', 0),
+          cm.offset('top', 0),
+          cm.offset('bottom', 0),
+          cm.w(72),
+          cm.maxW({ vw: 85 }),
+          cm.bgColor('surface'),
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('outline-variant'),
+          cm.shadow('xl'),
+          cm.overflow('auto', 'y'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('p', 4))}>
@@ -110,7 +127,11 @@ function MobileDrawerNav({
             aria-label={t('refractLayout.closeMenu', {}, { defaultValue: 'Close menu' })}
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-11 h-11 rounded-full hover:bg-surface-container transition-colors',
+              cm.w(11),
+              cm.h(11),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.transition('colors'),
             )}
             data-mol-id="mobile-drawer-close"
           >
@@ -140,10 +161,20 @@ function MobileDrawerNav({
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
                   cm.sp('px', 3),
-                  'min-h-[44px] rounded-xl text-sm transition-colors',
+                  cm.minH({ px: 44 }),
+                  cm.cornerRadius('xl'),
+                  cm.textSize('sm'),
+                  cm.transition('colors'),
                   isActive
-                    ? 'bg-primary-container text-on-primary-container font-semibold'
-                    : 'text-on-surface-variant hover:bg-surface-container',
+                    ? cm.cn(
+                        cm.bgColor('primary-container'),
+                        cm.textColor('on-primary-container'),
+                        cm.fontWeight('semibold'),
+                      )
+                    : cm.cn(
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      ),
                 )}
               >
                 {item.icon ? (
@@ -172,7 +203,14 @@ function MobileTopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 3),
-        'sticky top-0 z-40 h-14 bg-surface/95 backdrop-blur border-b border-outline-variant',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.h(14),
+        cm.bgColor('surface', 95),
+        cm.backdropBlur(),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant'),
       )}
       data-mol-id="mobile-topbar"
     >
@@ -185,18 +223,28 @@ function MobileTopBar({ onOpenMenu }: { onOpenMenu: () => void }) {
         data-mol-id="mobile-menu-btn"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          '-ml-2 w-11 h-11 shrink-0 rounded-full hover:bg-surface-container transition-colors',
+          cm.sp('ml', -2),
+          cm.w(11),
+          cm.h(11),
+          cm.flexShrink(0),
+          cm.cornerRadius('full'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
+          cm.transition('colors'),
         )}
       >
         <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
           menu
         </span>
       </button>
-      <Link to="/dashboard" className={cm.cn('shrink-0 min-w-0 truncate')} aria-label={APP_NAME}>
+      <Link
+        to="/dashboard"
+        className={cm.cn(cm.flexShrink(0), cm.minW(0), cm.textTruncate)}
+        aria-label={APP_NAME}
+      >
         <BrandWordmark as="span" size="sm" />
       </Link>
-      <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-1 shrink-0')}>
-        <ThemeToggle className="w-11 h-11 shrink-0" />
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(1), cm.flexShrink(0))}>
+        <ThemeToggle className={cm.cn(cm.w(11), cm.h(11), cm.flexShrink(0))} />
         <UserMenu compact />
       </div>
     </header>
@@ -235,7 +283,13 @@ export function RefractLayout() {
 
   if (isMobile) {
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-h-screen bg-background')}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col' }),
+          cm.minH('screen'),
+          cm.bgColor('background'),
+        )}
+      >
         <MobileTopBar onOpenMenu={() => setDrawerOpen(true)} />
         {drawerOpen ? (
           <MobileDrawerNav

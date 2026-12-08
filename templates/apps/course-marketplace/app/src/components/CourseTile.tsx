@@ -41,11 +41,11 @@ function StarRow({ rating }: { rating: number }) {
   }
   return (
     <div
-      className={cm.cn(cm.flex({ align: 'center' }), 'text-[var(--market-star)]')}
+      className={cm.cn(cm.flex({ align: 'center' }), cm.textColor({ var: '--market-star' }))}
       aria-hidden="true"
     >
       {stars.map((name, i) => (
-        <span key={i} className={cm.cn('material-symbols-outlined filled-icon text-[16px]')}>
+        <span key={i} className={cm.cn(cm.iconGlyphFont, 'filled-icon', cm.textSize({ px: 16 }))}>
           {name}
         </span>
       ))}
@@ -60,15 +60,15 @@ export function CourseTile(props: CourseTileProps) {
   const badgeMap: Record<CourseTileBadge, { label: string; cls: string }> = {
     bestseller: {
       label: t('courseTile.badge.bestseller', {}, { defaultValue: 'Bestseller' }),
-      cls: 'bg-secondary-container text-on-secondary-container',
+      cls: cm.cn(cm.bgColor('secondary-container'), cm.textColor('on-secondary-container')),
     },
     new: {
       label: t('status.new', {}, { defaultValue: 'New' }),
-      cls: 'bg-primary text-on-primary',
+      cls: cm.cn(cm.bgColor('primary'), cm.textColor('on-primary')),
     },
     free: {
       label: t('nav.free', {}, { defaultValue: 'Free' }),
-      cls: 'bg-[var(--color-lectura-green)] text-white',
+      cls: cm.cn(cm.bgColor({ var: '--color-lectura-green' }), cm.textColor('white')),
     },
   }
   const badge = props.badge ? badgeMap[props.badge] : null
@@ -77,21 +77,49 @@ export function CourseTile(props: CourseTileProps) {
       to={`/courses/${props.id}`}
       data-mol-id={`course-tile-${props.id}`}
       className={cm.cn(
-        'group flex flex-col bg-surface-container-lowest rounded-xl overflow-hidden shadow-sm hover:shadow-[0px_12px_32px_rgba(75,8,201,0.08)] transition-all duration-300',
+        'group',
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.overflow('hidden'),
+        cm.shadow('sm'),
+        cm
+          .when({ on: 'hover' })
+          .shadow({ x: 0, y: 12, blur: 32, color: { rgb: [75, 8, 201], alpha: 0.08 } }),
+        cm.transition('all'),
+        cm.duration(300),
       )}
     >
-      <div className={cm.cn('relative aspect-video overflow-hidden')}>
+      <div
+        className={cm.cn(cm.position('relative'), cm.aspectRatio('video'), cm.overflow('hidden'))}
+      >
         <img
           alt={props.title}
           className={cm.cn(
-            'w-full h-full object-cover group-hover:scale-105 transition-transform duration-500',
+            cm.w('full'),
+            cm.h('full'),
+            cm.objectFit('cover'),
+            cm.when({ group: 'hover' }).scale(105),
+            cm.transition('transform'),
+            cm.duration(500),
           )}
           src={`https://picsum.photos/seed/${seed}/640/360`}
         />
         {badge && (
           <span
             className={cm.cn(
-              'absolute top-3 left-3 px-2.5 py-1 rounded text-[10px] font-bold tracking-widest uppercase shadow-sm',
+              cm.position('absolute'),
+              cm.offset('top', 3),
+              cm.offset('left', 3),
+              cm.sp('px', 2.5),
+              cm.sp('py', 1),
+              cm.cornerRadius('default'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('widest'),
+              cm.textTransform('uppercase'),
+              cm.shadow('sm'),
               badge.cls,
             )}
           >
@@ -99,25 +127,45 @@ export function CourseTile(props: CourseTileProps) {
           </span>
         )}
       </div>
-      <div className={cm.cn(cm.sp('p', 5), 'flex flex-col flex-grow gap-2')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 5),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.flexGrow(),
+          cm.gap(2),
+        )}
+      >
         <h3
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('base'),
-            'leading-tight text-on-surface line-clamp-2 group-hover:text-primary transition-colors',
+            cm.lineHeight('tight'),
+            cm.textColor('on-surface'),
+            cm.lineClamp(2),
+            cm.when({ group: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
           {props.title}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), 'text-primary-container font-medium')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary-container'),
+            cm.fontWeight('medium'),
+          )}
+        >
           {props.instructor}
         </p>
         <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), cm.sp('mt', 1))}>
-          <span className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}>
+          <span
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textColor('on-surface'))}
+          >
             {props.rating.toFixed(1)}
           </span>
           <StarRow rating={props.rating} />
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             ({props.reviewCount.toLocaleString()})
           </span>
         </div>
@@ -127,7 +175,7 @@ export function CourseTile(props: CourseTileProps) {
               className={cm.cn(
                 cm.textSize('xl'),
                 cm.fontWeight('bold'),
-                'text-[var(--color-lectura-green)]',
+                cm.textColor({ var: '--color-lectura-green' }),
               )}
               style={{ fontVariantNumeric: 'tabular-nums' }}
             >
@@ -136,7 +184,11 @@ export function CourseTile(props: CourseTileProps) {
           ) : (
             <>
               <span
-                className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
                 style={{ fontVariantNumeric: 'tabular-nums' }}
               >
                 {formatPrice(props.priceCents)}
@@ -144,7 +196,11 @@ export function CourseTile(props: CourseTileProps) {
               {props.originalPriceCents !== undefined &&
                 props.originalPriceCents > props.priceCents && (
                   <span
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-through')}
+                    className={cm.cn(
+                      cm.textSize('sm'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textDecoration('line-through'),
+                    )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {formatPrice(props.originalPriceCents)}

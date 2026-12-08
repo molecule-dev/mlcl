@@ -154,26 +154,39 @@ export function Consult() {
     navigate('/appointments')
   }
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!appointment)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('consult.notFound', {}, { defaultValue: 'Appointment not found.' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.maxW('7xl'), cm.mxAuto, 'space-y-4')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 6),
+        cm.sp('py', 6),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(4, 'vertical'),
+      )}
+    >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <Link
           to="/appointments"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          )}
         >
           ← {t('consult.backLink', {}, { defaultValue: 'All appointments' })}
         </Link>
@@ -181,19 +194,35 @@ export function Consult() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('medium'),
-            'uppercase tracking-wider text-success',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.textColor('success'),
           )}
         >
           ● {t('status.live', {}, { defaultValue: 'Live' })} · {elapsedStr}
         </p>
       </div>
 
-      <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
         {/* Video panel — spans 2 of 3 columns on desktop */}
-        <div className={'col-span-1 lg:col-span-2 space-y-3'}>
+        <div
+          className={cm.cn(
+            cm.columnSpan(1),
+            cm.when({ from: 'lg' }).columnSpan(2),
+            cm.spaceBetween(3, 'vertical'),
+          )}
+        >
           <div
             className={cm.cn(
-              'rounded-lg overflow-hidden relative',
+              cm.cornerRadius('lg'),
+              cm.overflow('hidden'),
+              cm.position('relative'),
               cm.flex({ align: 'center', justify: 'center' }),
             )}
             style={{
@@ -220,7 +249,13 @@ export function Consult() {
 
             {/* Self-view tile */}
             <div
-              className={'absolute bottom-3 right-3 rounded overflow-hidden'}
+              className={cm.cn(
+                cm.position('absolute'),
+                cm.offset('bottom', 3),
+                cm.offset('right', 3),
+                cm.cornerRadius('default'),
+                cm.overflow('hidden'),
+              )}
               style={{
                 width: '120px',
                 height: '90px',
@@ -229,7 +264,11 @@ export function Consult() {
               }}
             >
               <div
-                className={cm.cn(cm.flex({ align: 'center', justify: 'center' }), 'h-full w-full')}
+                className={cm.cn(
+                  cm.flex({ align: 'center', justify: 'center' }),
+                  cm.h('full'),
+                  cm.w('full'),
+                )}
                 style={{ color: 'white', fontSize: '2rem', opacity: 0.6 }}
               >
                 <span aria-hidden="true">👨‍⚕️</span>
@@ -241,9 +280,9 @@ export function Consult() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center', gap: 'sm' }),
-              'flex-wrap',
+              cm.flexWrap('wrap'),
               cm.sp('p', 3),
-              'rounded-lg',
+              cm.cornerRadius('lg'),
             )}
             style={{ backgroundColor: 'var(--color-consult-surface)' }}
           >
@@ -293,7 +332,8 @@ export function Consult() {
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
                 cm.flex({ align: 'center', gap: 'xs' }),
-                'rounded-full text-white',
+                cm.cornerRadius('full'),
+                cm.textColor('white'),
               )}
               style={{ backgroundColor: 'var(--color-consult-end-call)' }}
             />
@@ -308,15 +348,16 @@ export function Consult() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-wider',
-                  'text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('consult.notesHeading', {}, { defaultValue: 'Visit notes (autosaves)' })}
               </h3>
               <span
                 data-mol-id="consult-notes-status"
-                className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}
+                className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
               >
                 {notesSaving
                   ? t('common.savingEllipsis', {}, { defaultValue: 'Saving…' })
@@ -338,7 +379,10 @@ export function Consult() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'w-full border border-outline-variant rounded-md',
+                cm.w('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
               )}
               style={{ fontFamily: 'var(--font-family-mono)' }}
             />
@@ -346,13 +390,19 @@ export function Consult() {
         </div>
 
         {/* Right: patient panel */}
-        <aside className={'space-y-3'}>
+        <aside className={cm.spaceBetween(3, 'vertical')}>
           <header className={cm.cn(cm.card(), cm.sp('p', 4))}>
             <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {appointment.patient_name}
             </h2>
             {appointment.patient_dob ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mt', 1),
+                )}
+              >
                 {t(
                   'consult.dob',
                   {
@@ -366,13 +416,14 @@ export function Consult() {
             <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2))}>{appointment.reason}</p>
           </header>
 
-          <div className={cm.cn(cm.card(), cm.sp('p', 4), 'space-y-2')}>
+          <div className={cm.cn(cm.card(), cm.sp('p', 4), cm.spaceBetween(2, 'vertical'))}>
             <h3
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('consult.vitalsHeading', {}, { defaultValue: 'Vitals (last reading)' })}
@@ -385,7 +436,7 @@ export function Consult() {
                   style={{ color: VITAL_COLOR[v.state], fontFamily: 'var(--font-family-mono)' }}
                 >
                   {v.value}{' '}
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {v.unit}
                   </span>
                 </span>
@@ -398,27 +449,33 @@ export function Consult() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-wider',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 2),
               )}
             >
               {t('consult.historyHeading', {}, { defaultValue: 'Recent history' })}
             </h3>
-            <ul className={'space-y-2'}>
+            <ul className={cm.spaceBetween(2, 'vertical')}>
               {history.map((h) => (
                 <li key={h.id} className={cm.flex({ align: 'start', gap: 'sm' })}>
                   <span
-                    className={'material-symbols-outlined text-base text-primary shrink-0'}
+                    className={cm.cn(
+                      cm.iconGlyphFont,
+                      cm.textSize('base'),
+                      cm.textColor('primary'),
+                      cm.flexShrink(0),
+                    )}
                     aria-hidden="true"
                   >
                     {HISTORY_ICON[h.type]}
                   </span>
-                  <div className={cm.cn(cm.flex1, 'min-w-0')}>
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <div className={cm.cn(cm.flex1, cm.minW(0))}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {new Date(h.date).toLocaleDateString()}
                     </p>
-                    <p className={cm.cn(cm.textSize('sm'), 'truncate')}>{h.summary}</p>
+                    <p className={cm.cn(cm.textSize('sm'), cm.textTruncate)}>{h.summary}</p>
                   </div>
                 </li>
               ))}
@@ -454,7 +511,8 @@ function CallButton({
         cm.h(11),
         cm.w(11),
         cm.flex({ align: 'center', justify: 'center' }),
-        'rounded-full text-white',
+        cm.cornerRadius('full'),
+        cm.textColor('white'),
       )}
       style={{
         backgroundColor: on

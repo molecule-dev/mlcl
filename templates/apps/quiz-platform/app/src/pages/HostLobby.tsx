@@ -176,26 +176,46 @@ export function HostLobby() {
       <div
         className={cm.cn(
           cm.minH('screen'),
-          'bg-[var(--quiz-gradient-from)] text-white antialiased',
+          cm.bgColor({ var: '--quiz-gradient-from' }),
+          cm.textColor('white'),
+          cm.antialiased,
           cm.flex({ align: 'center', justify: 'center' }),
         )}
       >
         <div className={cm.cn(cm.textCenter)}>
           {error ? (
             <div>
-              <p className={cm.cn('text-base font-bold mb-4')}>{error}</p>
+              <p className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.sp('mb', 4))}>
+                {error}
+              </p>
               <button
                 type="button"
                 onClick={() => navigate(`/quiz/${quizId}`)}
                 className={cm.cn(
-                  'px-5 py-2 rounded-xl bg-amber-400 text-amber-950 text-xs font-extrabold uppercase tracking-widest',
+                  cm.sp('px', 5),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('amber-400'),
+                  cm.textColor('amber-950'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('extrabold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
               >
                 {t('hostLobby.back', {}, { defaultValue: 'Back to quiz' })}
               </button>
             </div>
           ) : (
-            <p className={cm.cn('text-sm font-bold uppercase tracking-widest opacity-80')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(80),
+              )}
+            >
               {t('hostLobby.creating', {}, { defaultValue: 'Spinning up your lobby…' })}
             </p>
           )}
@@ -208,7 +228,12 @@ export function HostLobby() {
 
   return (
     <div
-      className={cm.cn(cm.minH('screen'), 'bg-[var(--quiz-gradient-from)] text-white antialiased')}
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor({ var: '--quiz-gradient-from' }),
+        cm.textColor('white'),
+        cm.antialiased,
+      )}
       data-testid="host-lobby"
     >
       <header
@@ -222,14 +247,25 @@ export function HostLobby() {
         <button
           type="button"
           onClick={() => navigate(`/quiz/${quizId}`)}
-          className={cm.cn('text-xs font-semibold text-white/80 hover:text-white')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('semibold'),
+            cm.textColor('white', 80),
+            cm.when({ on: 'hover' }).textColor('white'),
+          )}
         >
           {t('hostLobby.exit', {}, { defaultValue: 'Cancel lobby' })}
         </button>
       </header>
 
       <main
-        className={cm.cn(cm.maxW('2xl'), 'mx-auto', cm.sp('px', 8), cm.sp('py', 6), cm.stack(8))}
+        className={cm.cn(
+          cm.maxW('2xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 8),
+          cm.sp('py', 6),
+          cm.stack(8),
+        )}
       >
         <JoinCodeHero
           joinCode={session.join_code}
@@ -241,36 +277,72 @@ export function HostLobby() {
         />
 
         {copied ? (
-          <p className={cm.cn('text-amber-200 text-xs font-bold')} data-testid="copied">
+          <p
+            className={cm.cn(cm.textColor('amber-200'), cm.textSize('xs'), cm.fontWeight('bold'))}
+            data-testid="copied"
+          >
             {t('hostLobby.copied', {}, { defaultValue: 'Join code copied to clipboard.' })}
           </p>
         ) : null}
         {starting ? (
-          <p className={cm.cn('text-amber-200 text-xs font-bold')}>
+          <p className={cm.cn(cm.textColor('amber-200'), cm.textSize('xs'), cm.fontWeight('bold'))}>
             {t('hostLobby.starting', {}, { defaultValue: 'Starting the spark…' })}
           </p>
         ) : null}
 
-        <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-3')}>
+        <section
+          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(3))}
+        >
           <div
             className={cm.cn(
-              'lg:col-span-2 rounded-3xl bg-surface/5 border border-surface/10',
+              cm.when({ from: 'lg' }).columnSpan(2),
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface', 5),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 10),
               cm.sp('p', 6),
             )}
           >
             <div
               className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}
             >
-              <h2 className={cm.cn('text-lg font-extrabold tracking-tight')}>
+              <h2
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
+              >
                 {t('hostLobby.players.title', {}, { defaultValue: 'Players in the lobby' })}
               </h2>
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-300/30 text-[10px] font-black uppercase tracking-widest',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('px', 2.5),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('emerald-500', 20),
+                  cm.textColor('emerald-200'),
+                  cm.borderWidth(),
+                  cm.borderColor('emerald-300', undefined, 30),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                 )}
                 data-testid="player-count"
               >
-                <span className={cm.cn('w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse')} />
+                <span
+                  className={cm.cn(
+                    cm.w(1.5),
+                    cm.h(1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('emerald-300'),
+                    cm.animation('pulse'),
+                  )}
+                />
                 {t(
                   'hostLobby.players.count',
                   { count: players.length },
@@ -279,7 +351,7 @@ export function HostLobby() {
               </span>
             </div>
             {players.length === 0 ? (
-              <p className={cm.cn('text-sm text-white/70')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 70))}>
                 {t(
                   'hostLobby.players.waiting',
                   { code: session.join_code },
@@ -290,7 +362,10 @@ export function HostLobby() {
               </p>
             ) : (
               <ul
-                className={cm.cn(cm.grid({ cols: 2, gap: 'sm' }), 'sm:grid-cols-3')}
+                className={cm.cn(
+                  cm.grid({ cols: 2, gap: 'sm' }),
+                  cm.when({ from: 'sm' }).gridColumns(3),
+                )}
                 data-testid="player-list"
               >
                 {players.map((p) => (
@@ -300,18 +375,32 @@ export function HostLobby() {
                       cm.flex({ align: 'center', gap: 3 }),
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'rounded-xl bg-surface/10 border border-surface/10',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface', 10),
+                      cm.borderWidth(),
+                      cm.borderColor('surface', undefined, 10),
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'w-9 h-9 rounded-full bg-amber-400 text-amber-950 flex items-center justify-center font-black text-sm',
+                        cm.w(9),
+                        cm.h(9),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('amber-400'),
+                        cm.textColor('amber-950'),
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.fontWeight('black'),
+                        cm.textSize('sm'),
                       )}
                       aria-hidden="true"
                     >
                       {p.name.slice(0, 1).toUpperCase()}
                     </span>
-                    <span className={cm.cn('text-sm font-bold')}>{p.name}</span>
+                    <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
+                      {p.name}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -319,27 +408,54 @@ export function HostLobby() {
           </div>
 
           <aside
-            className={cm.cn('rounded-3xl bg-surface/5 border border-surface/10', cm.sp('p', 6))}
+            className={cm.cn(
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface', 5),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 10),
+              cm.sp('p', 6),
+            )}
           >
-            <h2 className={cm.cn('text-lg font-extrabold tracking-tight mb-4')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 4),
+              )}
+            >
               {t('hostLobby.rules.title', {}, { defaultValue: 'House rules' })}
             </h2>
-            <ul className={cm.cn('space-y-4')}>
+            <ul className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
               {RULES.map((rule) => (
                 <li key={rule.glyph} className={cm.cn(cm.flex({ align: 'start', gap: 3 }))}>
                   <span
                     className={cm.cn(
-                      'w-9 h-9 rounded-xl flex items-center justify-center bg-amber-400/20 text-amber-200 flex-shrink-0',
+                      cm.w(9),
+                      cm.h(9),
+                      cm.cornerRadius('xl'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.bgColor('amber-400', 20),
+                      cm.textColor('amber-200'),
+                      cm.flexShrink(0),
                     )}
                     aria-hidden="true"
                   >
                     <span className="material-symbols-outlined">{rule.glyph}</span>
                   </span>
                   <div>
-                    <p className={cm.cn('font-bold text-sm')}>
+                    <p className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'))}>
                       {t(`hostLobby.rules.${rule.glyph}.title`, {}, { defaultValue: rule.title })}
                     </p>
-                    <p className={cm.cn('text-xs text-white/70 mt-0.5')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('white', 70),
+                        cm.sp('mt', 0.5),
+                      )}
+                    >
                       {t(`hostLobby.rules.${rule.glyph}.body`, {}, { defaultValue: rule.body })}
                     </p>
                   </div>

@@ -22,9 +22,15 @@ interface PriceLevelProps {
 }
 
 const SIZE_CLASS: Record<NonNullable<PriceLevelProps['size']>, string> = {
-  sm: 'text-sm',
-  md: 'text-base',
-  lg: 'text-lg',
+  get sm() {
+    return getClassMap().textSize('sm')
+  },
+  get md() {
+    return getClassMap().textSize('base')
+  },
+  get lg() {
+    return getClassMap().textSize('lg')
+  },
 }
 
 export function PriceLevel({ level, size = 'sm', ariaLabel }: PriceLevelProps) {
@@ -34,14 +40,21 @@ export function PriceLevel({ level, size = 'sm', ariaLabel }: PriceLevelProps) {
 
   return (
     <span
-      className={cm.cn('tabular-nums tracking-wide', cm.fontWeight('bold'), sizeClass)}
+      className={cm.cn(
+        cm.tabularNumbers,
+        cm.letterSpacing('wide'),
+        cm.fontWeight('bold'),
+        sizeClass,
+      )}
       aria-label={ariaLabel ?? `Price level ${active} out of 4`}
       role="img"
     >
       {[1, 2, 3, 4].map((i) => (
         <span
           key={i}
-          className={i <= active ? 'text-on-surface' : 'text-on-surface-variant/75'}
+          className={
+            i <= active ? cm.textColor('on-surface') : cm.textColor('on-surface-variant', 75)
+          }
           aria-hidden="true"
         >
           $

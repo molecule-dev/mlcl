@@ -44,16 +44,30 @@ function AiRecommendationCard() {
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-tertiary-container text-on-tertiary-container rounded-2xl shadow-sm relative overflow-hidden group',
+        cm.bgColor('tertiary-container'),
+        cm.textColor('on-tertiary-container'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        'group',
       )}
       data-mol-id="ai-recommendation-card"
     >
-      <div className={cm.cn('relative z-10')}>
-        <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 4), 'space-x-2')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center' }),
+            cm.sp('mb', 4),
+            cm.spaceBetween(2, 'horizontal'),
+          )}
+        >
           <span className={cm.cn('material-symbols-outlined')} data-icon="auto_awesome">
             auto_awesome
           </span>
-          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-headline')}>
+          <h3
+            className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('headline'))}
+          >
             {t('aiRecommendationCard.title', {}, { defaultValue: 'Curated for You' })}
           </h3>
         </div>
@@ -63,7 +77,10 @@ function AiRecommendationCard() {
             cm.w('full'),
             cm.fontWeight('bold'),
             cm.textSize('xs'),
-            'py-2.5 rounded-xl transition-all border',
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.transition('all'),
+            cm.borderWidth(),
           )}
           style={{
             /* Design shows a translucent white pill on the violet card, but
@@ -79,7 +96,16 @@ function AiRecommendationCard() {
           {ctaLabel}
         </button>
       </div>
-      <div className={cm.cn('absolute -right-4 -bottom-4 text-[100px] opacity-10 rotate-12')}>
+      <div
+        className={cm.cn(
+          cm.position('absolute'),
+          cm.offset('right', -4),
+          cm.offset('bottom', -4),
+          cm.textSize({ px: 100 }),
+          cm.opacity(10),
+          cm.rotate(12),
+        )}
+      >
         <span className={cm.cn('material-symbols-outlined')} data-icon="psychology">
           psychology
         </span>

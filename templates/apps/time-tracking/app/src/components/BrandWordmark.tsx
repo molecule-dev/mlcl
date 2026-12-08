@@ -41,9 +41,12 @@ export function BrandWordmark({
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
-        'font-bold tracking-tighter truncate leading-none',
+        cm.fontWeight('bold'),
+        cm.letterSpacing('tighter'),
+        cm.textTruncate,
+        cm.lineHeight('none'),
         textSize,
-        invert ? 'text-white' : 'text-on-surface',
+        invert ? cm.textColor('white') : cm.textColor('on-surface'),
       )}
     >
       {APP_NAME}
@@ -51,7 +54,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn(cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

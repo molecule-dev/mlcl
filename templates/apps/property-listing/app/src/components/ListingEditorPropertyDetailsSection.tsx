@@ -30,14 +30,20 @@ export default function ListingEditorPropertyDetailsSection({
           cm.textSize('xl'),
           cm.fontWeight('bold'),
           cm.sp('mb', 4),
-          'font-headline text-on-surface',
+          cm.fontFamily('headline'),
+          cm.textColor('on-surface'),
         )}
       >
         {t('listingEditorPropertyDetailsSection.title', {}, { defaultValue: 'Property Details' })}
       </h3>
       <div className={cm.cn(cm.grid({ cols: 3, gap: 'lg' }))}>
         <div
-          className={cm.cn(cm.sp('p', 6), cm.stack(4), 'bg-surface-container-lowest rounded-xl')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.stack(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+          )}
         >
           <div>
             <label
@@ -45,7 +51,11 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
                 cm.sp('px', 1),
-                'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t(
@@ -61,7 +71,10 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.sp('px', 4),
                 cm.fontWeight('semibold'),
                 cm.textSize('lg'),
-                'bg-surface-container-low border-0 rounded-xl text-on-surface',
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
               )}
               placeholder={t(
                 'listingEditorPropertyDetailsSection.pricePlaceholder',
@@ -80,7 +93,11 @@ export default function ListingEditorPropertyDetailsSection({
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
                   cm.sp('px', 1),
-                  'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t(
@@ -94,7 +111,10 @@ export default function ListingEditorPropertyDetailsSection({
                   cm.w('full'),
                   cm.sp('py', 3),
                   cm.sp('px', 4),
-                  'bg-surface-container-low border-0 rounded-xl text-on-surface',
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.cornerRadius('xl'),
+                  cm.textColor('on-surface'),
                 )}
                 placeholder={t(
                   'listingEditorPropertyDetailsSection.bedroomsPlaceholder',
@@ -112,7 +132,11 @@ export default function ListingEditorPropertyDetailsSection({
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
                   cm.sp('px', 1),
-                  'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                  cm.display('block'),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('foreground-secondary'),
                 )}
               >
                 {t(
@@ -126,7 +150,10 @@ export default function ListingEditorPropertyDetailsSection({
                   cm.w('full'),
                   cm.sp('py', 3),
                   cm.sp('px', 4),
-                  'bg-surface-container-low border-0 rounded-xl text-on-surface',
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.cornerRadius('xl'),
+                  cm.textColor('on-surface'),
                 )}
                 placeholder={t(
                   'listingEditorPropertyDetailsSection.bathroomsPlaceholder',
@@ -141,7 +168,12 @@ export default function ListingEditorPropertyDetailsSection({
           </div>
         </div>
         <div
-          className={cm.cn(cm.sp('p', 6), cm.stack(4), 'bg-surface-container-lowest rounded-xl')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.stack(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+          )}
         >
           <div>
             <label
@@ -149,7 +181,11 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
                 cm.sp('px', 1),
-                'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t(
@@ -163,7 +199,10 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.w('full'),
                 cm.sp('py', 3),
                 cm.sp('px', 4),
-                'bg-surface-container-low border-0 rounded-xl text-on-surface',
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
               )}
               placeholder={t(
                 'listingEditorPropertyDetailsSection.squareFeetPlaceholder',
@@ -181,7 +220,11 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
                 cm.sp('px', 1),
-                'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t(
@@ -195,7 +238,10 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.w('full'),
                 cm.sp('py', 3),
                 cm.sp('px', 4),
-                'bg-surface-container-low border-0 rounded-xl text-on-surface',
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
               )}
               placeholder={t(
                 'listingEditorPropertyDetailsSection.lotSizePlaceholder',
@@ -209,7 +255,12 @@ export default function ListingEditorPropertyDetailsSection({
           </div>
         </div>
         <div
-          className={cm.cn(cm.sp('p', 6), cm.stack(4), 'bg-surface-container-lowest rounded-xl')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.stack(4),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+          )}
         >
           <div>
             <label
@@ -217,7 +268,11 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
                 cm.sp('px', 1),
-                'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t(
@@ -231,7 +286,10 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.w('full'),
                 cm.sp('py', 3),
                 cm.sp('px', 4),
-                'bg-surface-container-low border-0 rounded-xl text-on-surface',
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
               )}
               placeholder={t(
                 'listingEditorPropertyDetailsSection.yearBuiltPlaceholder',
@@ -249,7 +307,11 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
                 cm.sp('px', 1),
-                'block text-[10px] uppercase tracking-widest text-foreground-secondary',
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('foreground-secondary'),
               )}
             >
               {t(
@@ -264,7 +326,11 @@ export default function ListingEditorPropertyDetailsSection({
                 cm.sp('py', 3),
                 cm.sp('px', 4),
                 cm.fontWeight('medium'),
-                'bg-surface-container-low border-0 rounded-xl text-on-surface appearance-none',
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.cornerRadius('xl'),
+                cm.textColor('on-surface'),
+                cm.appearance,
               )}
               value={style}
               onChange={(e) => onChange('style', e.target.value)}

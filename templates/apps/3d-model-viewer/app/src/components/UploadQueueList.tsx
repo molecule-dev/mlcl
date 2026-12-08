@@ -37,7 +37,13 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
         cm.w('full'),
         cm.mxAuto,
         cm.flex({ direction: 'col' }),
-        'max-w-[720px] bg-surface border border-border rounded-lg shadow-sm overflow-hidden',
+        cm.maxW({ px: 720 }),
+        cm.bgColor('surface'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
+        cm.cornerRadius('lg'),
+        cm.shadow('sm'),
+        cm.overflow('hidden'),
       )}
     >
       <div
@@ -45,10 +51,12 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
           cm.sp('px', 6),
           cm.sp('py', 4),
           cm.flex({ justify: 'between', align: 'center' }),
-          'border-b border-border bg-surface-secondary',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
+          cm.bgColor('surface-secondary'),
         )}
       >
-        <h4 className={cm.cn(cm.fontWeight('medium'), 'text-foreground')}>
+        <h4 className={cm.cn(cm.fontWeight('medium'), cm.textColor('foreground'))}>
           {t(
             'uploadQueueList.title',
             { count: items.length },
@@ -57,7 +65,14 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
         </h4>
       </div>
       {items.length === 0 ? (
-        <div className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-foreground-secondary text-sm')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.textCenter,
+            cm.textColor('foreground-secondary'),
+            cm.textSize('sm'),
+          )}
+        >
           {t(
             'uploadQueueList.empty',
             {},
@@ -65,7 +80,7 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
           )}
         </div>
       ) : (
-        <div className="divide-y divide-border">
+        <div className={cm.cn(cm.divider('y'), cm.dividerColor('border'))}>
           {items.map((item) => (
             <div
               key={item.id}
@@ -75,7 +90,8 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
               className={cm.cn(
                 cm.sp('p', 4),
                 cm.flex({ align: 'center', gap: 4 }),
-                'hover:bg-surface-secondary transition-colors',
+                cm.when({ on: 'hover' }).bgColor('surface-secondary'),
+                cm.transition('colors'),
               )}
             >
               <div
@@ -84,12 +100,16 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
                   cm.h(12),
                   cm.flex({ align: 'center', justify: 'center' }),
                   cm.shrink0,
-                  'bg-surface-secondary rounded border border-border text-foreground-tertiary',
+                  cm.bgColor('surface-secondary'),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.textColor('foreground-tertiary'),
                 )}
               >
                 <span className="material-symbols-outlined">description</span>
               </div>
-              <div className={cm.cn(cm.flex1, 'min-w-0')}>
+              <div className={cm.cn(cm.flex1, cm.minW(0))}>
                 <div
                   className={cm.cn(
                     cm.flex({ justify: 'between', align: 'baseline' }),
@@ -100,7 +120,8 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-foreground truncate',
+                      cm.textColor('foreground'),
+                      cm.textTruncate,
                     )}
                   >
                     {item.name}
@@ -108,7 +129,9 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-mono text-foreground-secondary tabular-nums',
+                      cm.fontFamily('mono'),
+                      cm.textColor('foreground-secondary'),
+                      cm.tabularNumbers,
                     )}
                   >
                     {formatSize(item.sizeBytes)}
@@ -119,7 +142,9 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
                     className={cm.cn(
                       cm.flex1,
                       cm.roundedFull,
-                      'h-1.5 bg-surface-secondary overflow-hidden',
+                      cm.h(1.5),
+                      cm.bgColor('surface-secondary'),
+                      cm.overflow('hidden'),
                     )}
                   >
                     <div
@@ -127,8 +152,12 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
                         cm.h('full'),
                         cm.roundedFull,
                         item.status === 'error'
-                          ? 'bg-error'
-                          : 'bg-gradient-to-r from-primary to-primary-container',
+                          ? cm.bgColor('error')
+                          : cm.cn(
+                              cm.gradientDirection('r'),
+                              cm.gradientFrom('primary'),
+                              cm.gradientTo('primary-container'),
+                            ),
                       )}
                       style={{ width: `${item.progress}%` }}
                     ></div>
@@ -136,12 +165,13 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-mono tabular-nums',
+                      cm.fontFamily('mono'),
+                      cm.tabularNumbers,
                       item.status === 'error'
-                        ? 'text-error'
+                        ? cm.textColor('error')
                         : item.status === 'ready'
-                          ? 'text-success'
-                          : 'text-primary',
+                          ? cm.textColor('success')
+                          : cm.textColor('primary'),
                     )}
                   >
                     {item.status === 'ready'
@@ -154,7 +184,7 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
                 {item.status === 'error' && item.error && (
                   <p
                     data-mol-id="upload-queue-error"
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-error')}
+                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), cm.textColor('error'))}
                   >
                     {item.error}
                   </p>
@@ -163,14 +193,22 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
                   <div className={cm.cn(cm.flex({ gap: 3 }), cm.sp('mt', 1))}>
                     <Link
                       data-mol-id="upload-queue-edit-link"
-                      className={cm.cn(cm.textSize('xs'), 'text-primary underline')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('primary'),
+                        cm.textDecoration('underline'),
+                      )}
                       to={`/models/${item.modelId}/edit`}
                     >
                       {t('uploadQueueList.openEditor', {}, { defaultValue: 'Open in editor' })}
                     </Link>
                     <Link
                       data-mol-id="upload-queue-view-link"
-                      className={cm.cn(cm.textSize('xs'), 'text-primary underline')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('primary'),
+                        cm.textDecoration('underline'),
+                      )}
                       to={`/models/${item.modelId}`}
                     >
                       {t('uploadQueueList.viewModel', {}, { defaultValue: 'View model' })}
@@ -183,11 +221,13 @@ function UploadQueueList({ items, onRemove }: UploadQueueListProps) {
                 className={cm.cn(
                   cm.sp('p', 2),
                   cm.shrink0,
-                  'text-foreground-tertiary hover:text-error transition-colors',
+                  cm.textColor('foreground-tertiary'),
+                  cm.when({ on: 'hover' }).textColor('error'),
+                  cm.transition('colors'),
                 )}
                 onClick={() => onRemove(item.id)}
               >
-                <span className="material-symbols-outlined text-[20px]">close</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>close</span>
               </button>
             </div>
           ))}

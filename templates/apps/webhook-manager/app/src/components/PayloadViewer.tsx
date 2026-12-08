@@ -136,7 +136,7 @@ export function PayloadViewer({
 
   return (
     <div
-      className={cm.cn('rounded-xl overflow-hidden')}
+      className={cm.cn(cm.cornerRadius('xl'), cm.overflow('hidden'))}
       style={{
         backgroundColor: 'var(--mol-color-background)',
         border: '1px solid var(--mol-color-border)',
@@ -144,22 +144,34 @@ export function PayloadViewer({
       data-mol-id="payload-viewer"
     >
       <div
-        className={cm.cn('flex items-center justify-between px-4 py-2.5')}
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.sp('px', 4),
+          cm.sp('py', 2.5),
+        )}
         style={{
           backgroundColor: 'color-mix(in srgb, var(--mol-color-background) 60%, transparent)',
           borderBottom: '1px solid var(--mol-color-border)',
         }}
       >
         <span
-          className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {eyebrow ?? t('payloadViewer.payload', {}, { defaultValue: '// payload' })}
         </span>
-        <div className={cm.cn('flex items-center gap-3')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
           {contentType ? (
             <span
-              className={cm.cn('font-mono text-[10px]')}
+              className={cm.cn(cm.fontFamily('mono'), cm.textSize({ px: 10 }))}
               style={{ color: 'var(--mol-color-text-tertiary)' }}
             >
               {contentType}
@@ -170,7 +182,19 @@ export function PayloadViewer({
               type="button"
               onClick={handleCopy}
               className={cm.cn(
-                'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-mono text-[10px] font-bold uppercase tracking-widest transition-colors hover:opacity-90',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1.5),
+                cm.sp('px', 2),
+                cm.sp('py', 0.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.transition('colors'),
+                cm.when({ on: 'hover' }).opacity(90),
               )}
               style={{
                 backgroundColor: copied
@@ -179,7 +203,7 @@ export function PayloadViewer({
                 color: copied ? 'var(--mol-color-success)' : 'var(--mol-color-secondary)',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-[12px]')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden="true">
                 {copied ? 'check' : 'content_copy'}
               </span>
               {copied
@@ -190,7 +214,13 @@ export function PayloadViewer({
         </div>
       </div>
       <pre
-        className={cm.cn('m-0 p-4 overflow-x-auto font-mono text-[13px]')}
+        className={cm.cn(
+          cm.sp('m', 0),
+          cm.sp('p', 4),
+          cm.overflow('auto', 'x'),
+          cm.fontFamily('mono'),
+          cm.textSize({ px: 13 }),
+        )}
         style={{ color: 'var(--mol-color-text)', lineHeight: 1.6 }}
       >
         {tokens
@@ -216,7 +246,12 @@ export function PayloadViewer({
           ))}
         {truncated ? (
           <span
-            className={cm.cn('block mt-2 text-[11px] italic')}
+            className={cm.cn(
+              cm.display('block'),
+              cm.sp('mt', 2),
+              cm.textSize({ px: 11 }),
+              cm.italic,
+            )}
             style={{ color: 'var(--mol-color-text-tertiary)' }}
           >
             {t(
@@ -227,7 +262,7 @@ export function PayloadViewer({
           </span>
         ) : null}
       </pre>
-      <div className={cm.cn('sr-only')}>{visibleText}</div>
+      <div className={cm.cn(cm.srOnly)}>{visibleText}</div>
     </div>
   )
 }

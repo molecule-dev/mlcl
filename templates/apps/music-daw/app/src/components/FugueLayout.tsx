@@ -55,7 +55,11 @@ export function FugueLayout() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 3),
-              'min-h-[44px] rounded-xl text-sm font-medium transition-colors',
+              cm.minH({ px: 44 }),
+              cm.cornerRadius('xl'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.transition('colors'),
               isActive
                 ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
                 : cm.cn(cm.textMuted, cm.link),
@@ -82,7 +86,7 @@ export function FugueLayout() {
         <ResponsiveAppShell.TopBar
           mobileOnly
           brand={
-            <Link to="/dashboard" className="truncate">
+            <Link to="/dashboard" className={cm.textTruncate}>
               <BrandWordmark as="span" size="sm" />
             </Link>
           }
@@ -106,7 +110,7 @@ export function FugueLayout() {
             nav, brand in the header row, close button shell-rendered. */}
         <ResponsiveAppShell.Drawer
           navLabel={navAriaLabel}
-          className={cm.cn('h-full', cm.sp('p', 4))}
+          className={cm.cn(cm.h('full'), cm.sp('p', 4))}
           header={
             <span>
               <BrandWordmark as="span" size="sm" />
@@ -118,7 +122,7 @@ export function FugueLayout() {
 
         {/* Pages own their padding; this offset only keeps the last rows
             clear of the fixed TransportBar. */}
-        <ResponsiveAppShell.Content className="pb-[72px]">
+        <ResponsiveAppShell.Content className={cm.sp('pb', { px: 72 })}>
           <Outlet />
         </ResponsiveAppShell.Content>
       </ResponsiveAppShell>

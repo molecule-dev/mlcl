@@ -80,29 +80,29 @@ export function TaxCenter() {
       key: 'federal',
       label: t('taxCenter.bucket.federal', {}, { defaultValue: 'Federal income' }),
       amount: ytd.federal,
-      tint: 'text-primary',
-      stripe: 'border-l-primary',
+      tint: cm.textColor('primary'),
+      stripe: cm.borderColor('primary', 'left'),
     },
     {
       key: 'fica',
       label: t('taxCenter.bucket.fica', {}, { defaultValue: 'Social Security' }),
       amount: ytd.fica,
-      tint: 'text-secondary',
-      stripe: 'border-l-secondary',
+      tint: cm.textColor('secondary'),
+      stripe: cm.borderColor('secondary', 'left'),
     },
     {
       key: 'state',
       label: t('taxCenter.bucket.state', {}, { defaultValue: 'State income' }),
       amount: ytd.state,
-      tint: 'text-tertiary',
-      stripe: 'border-l-tertiary',
+      tint: cm.textColor('tertiary'),
+      stripe: cm.borderColor('tertiary', 'left'),
     },
     {
       key: 'medicare',
       label: t('taxCenter.bucket.medicare', {}, { defaultValue: 'Medicare' }),
       amount: ytd.medicare,
-      tint: 'text-info',
-      stripe: 'border-l-info',
+      tint: cm.textColor('info'),
+      stripe: cm.borderColor('info', 'left'),
     },
   ]
 
@@ -116,15 +116,25 @@ export function TaxCenter() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('taxCenter.eyebrow', { year }, { defaultValue: 'Compliance · YTD {{year}}' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('taxCenter.heading', {}, { defaultValue: 'Tax center' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {totalStubs === 0
               ? t(
                   'taxCenter.emptySubheading',
@@ -138,8 +148,21 @@ export function TaxCenter() {
                 )}
           </p>
         </div>
-        <label className={cm.cn(cm.textSize('xs'), 'flex items-center gap-2')}>
-          <span className="uppercase tracking-widest text-on-surface-variant">
+        <label
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+          )}
+        >
+          <span
+            className={cm.cn(
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('taxCenter.yearLabel', {}, { defaultValue: 'Year' })}
           </span>
           <select
@@ -149,7 +172,10 @@ export function TaxCenter() {
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.textSize('sm'),
-              'rounded-lg border border-outline-variant bg-surface-container-low',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-low'),
             )}
           >
             {[year + 1, year, year - 1, year - 2].map((y) => (
@@ -162,22 +188,29 @@ export function TaxCenter() {
       </header>
 
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : error ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
       ) : (
         <>
           <section
-            className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+            className={cm.cn(
+              cm.grid({ gap: 'lg' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(4),
+            )}
           >
             {buckets.map((b) => (
               <div
                 key={b.key}
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'rounded-2xl bg-surface-container-lowest shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
                   cm.accentCard({ tone: 'custom' }),
                 )}
                 style={{
@@ -189,7 +222,8 @@ export function TaxCenter() {
                   className={cm.cn(
                     cm.textSize('2xl'),
                     cm.sp('mt', 2),
-                    'font-extrabold tabular-nums',
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
                     b.tint,
                   )}
                 >
@@ -202,7 +236,10 @@ export function TaxCenter() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest shadow-sm space-y-4',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.spaceBetween(4, 'vertical'),
             )}
           >
             <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
@@ -212,7 +249,7 @@ export function TaxCenter() {
             </div>
             <ul className={cm.stack(2)}>
               {quarters.length === 0 ? (
-                <li className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <li className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'taxCenter.noQuarters',
                     {},
@@ -227,14 +264,18 @@ export function TaxCenter() {
                       cm.sp('px', 4),
                       cm.sp('py', 4),
                       cm.grid({ cols: 12 }),
-                      'items-center bg-surface-container-low rounded-xl shadow-sm',
+                      cm.alignItems('center'),
+                      cm.bgColor('surface-container-low'),
+                      cm.cornerRadius('xl'),
+                      cm.shadow('sm'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('bold'),
-                        'col-span-3 md:col-span-2',
+                        cm.columnSpan(3),
+                        cm.when({ from: 'md' }).columnSpan(2),
                       )}
                     >
                       {t(
@@ -246,7 +287,10 @@ export function TaxCenter() {
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'col-span-3 md:col-span-2 text-on-surface-variant tabular-nums',
+                        cm.columnSpan(3),
+                        cm.when({ from: 'md' }).columnSpan(2),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {q.stub_count}{' '}
@@ -259,7 +303,11 @@ export function TaxCenter() {
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'hidden md:inline md:col-span-2 text-on-surface-variant tabular-nums',
+                        cm.display('hidden'),
+                        cm.when({ from: 'md' }).display('inline'),
+                        cm.when({ from: 'md' }).columnSpan(2),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtMoney(q.federal_tax)}
@@ -267,7 +315,11 @@ export function TaxCenter() {
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'hidden md:inline md:col-span-2 text-on-surface-variant tabular-nums',
+                        cm.display('hidden'),
+                        cm.when({ from: 'md' }).display('inline'),
+                        cm.when({ from: 'md' }).columnSpan(2),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtMoney(q.fica)}
@@ -275,7 +327,11 @@ export function TaxCenter() {
                     <span
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'hidden md:inline md:col-span-2 text-on-surface-variant tabular-nums',
+                        cm.display('hidden'),
+                        cm.when({ from: 'md' }).display('inline'),
+                        cm.when({ from: 'md' }).columnSpan(2),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtMoney(q.state_tax)}
@@ -284,7 +340,10 @@ export function TaxCenter() {
                       className={cm.cn(
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'col-span-6 md:col-span-2 text-right tabular-nums',
+                        cm.columnSpan(6),
+                        cm.when({ from: 'md' }).columnSpan(2),
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtMoney(q.total_liability)}
@@ -293,7 +352,7 @@ export function TaxCenter() {
                 ))
               )}
             </ul>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'taxCenter.disclaimer',
                 {},

@@ -9,6 +9,7 @@ import { APP_NAME } from '../branding.js'
  * the brand renders from exactly one file.
  */
 function SigilGlyph() {
+  const cm = getClassMap()
   return (
     <svg
       width="32"
@@ -16,7 +17,7 @@ function SigilGlyph() {
       viewBox="0 0 32 32"
       fill="none"
       aria-hidden="true"
-      className="text-primary shrink-0"
+      className={cm.cn(cm.textColor('primary'), cm.flexShrink(0))}
     >
       <path
         d="M16 2 L29 9 V23 L16 30 L3 23 V9 Z"
@@ -71,14 +72,17 @@ export function BrandWordmark({
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}
     >
       <SigilGlyph />
       <span
         className={cm.cn(
           cm.textSize(textSize),
-          'font-extrabold tracking-tight leading-none truncate',
-          invert ? 'text-stone-50' : 'text-primary',
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.lineHeight('none'),
+          cm.textTruncate,
+          invert ? cm.textColor('stone-50') : cm.textColor('primary'),
         )}
       >
         {APP_NAME}
@@ -90,7 +94,7 @@ export function BrandWordmark({
     <Link
       to={to}
       aria-label={APP_NAME}
-      className={cm.cn(cm.displayInlineBlock, 'shrink-0 leading-none')}
+      className={cm.cn(cm.displayInlineBlock, cm.flexShrink(0), cm.lineHeight('none'))}
     >
       {mark}
     </Link>

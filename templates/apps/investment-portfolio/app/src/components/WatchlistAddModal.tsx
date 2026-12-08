@@ -84,7 +84,11 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         cm.sp('p', 4),
-        'fixed inset-0 z-[100] bg-foreground/40 backdrop-blur-sm',
+        cm.position('fixed'),
+        cm.inset(0),
+        cm.zIndex(100),
+        cm.bgColor('foreground', 40),
+        cm.backdropBlur('sm'),
       )}
     >
       <div
@@ -97,7 +101,12 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
           onSubmit={handleSubmit}
           className={cm.cn(
             cm.w('full'),
-            'bg-surface-container-lowest rounded-2xl shadow-2xl overflow-hidden border border-outline-variant/40',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('2xl'),
+            cm.overflow('hidden'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           <header
@@ -105,7 +114,8 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
               cm.flex({ align: 'center', justify: 'between' }),
               cm.sp('px', 6),
               cm.sp('py', 5),
-              'border-b border-outline-variant',
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant'),
             )}
           >
             <h3
@@ -118,7 +128,11 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
               type="button"
               onClick={onClose}
               aria-label={t('common.close', {}, { defaultValue: 'Close' })}
-              className={cm.cn(cm.sp('p', 2), 'rounded-md hover:bg-surface-container')}
+              className={cm.cn(
+                cm.sp('p', 2),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+              )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
                 close
@@ -126,15 +140,17 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
             </button>
           </header>
 
-          <div className={cm.cn(cm.sp('p', 6), 'space-y-4')}>
-            <label className="block">
+          <div className={cm.cn(cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}>
+            <label className={cm.display('block')}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'block',
+                  cm.display('block'),
                   cm.sp('mb', 1),
-                  'uppercase tracking-wide text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('watchlist.modal.symbol', {}, { defaultValue: 'Symbol' })}
@@ -147,22 +163,31 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'w-full border border-outline-variant rounded-md bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 outline-none',
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 20),
+                  cm.outline('none'),
                 )}
               />
             </label>
 
-            <fieldset className="space-y-2">
+            <fieldset className={cm.spaceBetween(2, 'vertical')}>
               <legend
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'uppercase tracking-wide text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wide'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('watchlist.modal.alert', {}, { defaultValue: 'Alert when price (optional)' })}
               </legend>
-              <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap')}>
+              <div className={cm.cn(cm.flex({ gap: 'sm' }), cm.flexWrap('wrap'))}>
                 {(
                   [
                     {
@@ -188,10 +213,19 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'rounded-md border',
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
                       direction === opt.value
-                        ? 'bg-primary-container text-primary-dark border-primary/40'
-                        : 'border-outline-variant text-on-surface-variant hover:bg-surface-container',
+                        ? cm.cn(
+                            cm.bgColor('primary-container'),
+                            cm.textColor('primary-dark'),
+                            cm.borderColor('primary', undefined, 40),
+                          )
+                        : cm.cn(
+                            cm.borderColor('outline-variant'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          ),
                     )}
                   >
                     {opt.label}
@@ -213,13 +247,22 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
                   className={cm.cn(
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'w-full border border-outline-variant rounded-md bg-surface-container-lowest focus:ring-2 focus:ring-primary/20 outline-none',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('md'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
+                    cm.outline('none'),
                   )}
                 />
               ) : null}
             </fieldset>
 
-            {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+            {error ? (
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
+            ) : null}
           </div>
 
           <footer
@@ -227,7 +270,9 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
               cm.flex({ align: 'center', justify: 'end', gap: 'sm' }),
               cm.sp('px', 6),
               cm.sp('py', 4),
-              'border-t border-outline-variant bg-surface-container/40',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container', 40),
             )}
           >
             <button
@@ -238,7 +283,8 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant hover:text-on-surface',
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -251,7 +297,11 @@ export function WatchlistAddModal({ open, onClose, onSuccess }: WatchlistAddModa
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded-md disabled:opacity-50 disabled:cursor-not-allowed',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'disabled' }).cursor('not-allowed'),
               )}
             >
               {submitting

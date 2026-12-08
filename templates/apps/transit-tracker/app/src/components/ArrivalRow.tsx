@@ -49,7 +49,10 @@ export function ArrivalRow({
         cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' }),
         cm.sp('px', 4),
         cm.sp('py', 3),
-        'bg-surface-container-low rounded-xl ring-1 ring-outline-variant/40',
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('xl'),
+        cm.ring(1),
+        cm.ringColor('outline-variant', 40),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 'md' })}>
@@ -61,10 +64,13 @@ export function ArrivalRow({
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'text-on-surface-variant inline-flex items-center gap-1',
+              cm.textColor('on-surface-variant'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
             )}
           >
-            <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
               directions_walk
             </span>
             {t('arrivals.walkPlaceholder', {}, { defaultValue: 'Walk time unavailable' })}
@@ -72,11 +78,22 @@ export function ArrivalRow({
         </div>
       </div>
       <div className={cm.flex({ align: 'end', gap: 'md' })}>
-        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant tabular-nums')}>
+        <span
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.tabularNumbers,
+          )}
+        >
           {formatClockTime(arrival.arrivalEpochMs)}
         </span>
         <span
-          className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), 'tabular-nums leading-none')}
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('bold'),
+            cm.tabularNumbers,
+            cm.lineHeight('none'),
+          )}
           style={isDue ? { color: 'var(--color-due)' } : undefined}
           data-mol-id={`countdown-${arrival.lineCode}-${arrival.direction}`}
         >

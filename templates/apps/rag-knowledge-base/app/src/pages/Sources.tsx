@@ -175,15 +175,27 @@ export function Sources() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}>
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('sources.eyebrow', {}, { defaultValue: 'Connectors' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('sources.heading', {}, { defaultValue: 'Sources' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'sources.subheading',
             { appName: APP_NAME },
@@ -196,14 +208,20 @@ export function Sources() {
         {error ? (
           <p
             data-testid="sources-error"
-            className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
           >
             {error}
           </p>
         ) : null}
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2 sm:grid-cols-4')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(2),
+          cm.when({ from: 'sm' }).gridColumns(4),
+        )}
+      >
         <EngramMetricTile
           label={t('status.connected', {}, { defaultValue: 'Connected' })}
           value={counts.connected.toLocaleString()}
@@ -231,7 +249,7 @@ export function Sources() {
       </section>
 
       <div className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' })}>
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-bold')}>
+        <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
           {t(
             'sources.activeHeading',
             { count: sources.length },
@@ -247,7 +265,16 @@ export function Sources() {
             cm.sp('py', 2),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
-            'rounded-full bg-primary text-on-primary hover:opacity-90 transition-opacity inline-flex items-center gap-1 shadow-md shadow-primary/20',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 20),
           )}
         >
           <span
@@ -268,17 +295,24 @@ export function Sources() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-md',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('md'),
           )}
         >
-          <h3 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+          <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('sources.add.heading', {}, { defaultValue: 'Add a new source' })}
           </h3>
           <label className={cm.flex({ direction: 'col', gap: 'xs' })}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest font-bold text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
               )}
               style={{ fontSize: 10 }}
             >
@@ -291,7 +325,11 @@ export function Sources() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             >
               {KIND_OPTIONS.map((opt) => (
@@ -305,7 +343,10 @@ export function Sources() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest font-bold text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
               )}
               style={{ fontSize: 10 }}
             >
@@ -324,7 +365,11 @@ export function Sources() {
               className={cm.cn(
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface'),
+                cm.textColor('on-surface'),
               )}
             />
           </label>
@@ -333,7 +378,10 @@ export function Sources() {
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'uppercase tracking-widest font-bold text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
                 )}
                 style={{ fontSize: 10 }}
               >
@@ -348,7 +396,11 @@ export function Sources() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-lg border border-outline-variant bg-surface text-on-surface',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.textColor('on-surface'),
                 )}
               />
             </label>
@@ -363,7 +415,12 @@ export function Sources() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary disabled:opacity-50 hover:opacity-90 transition-opacity',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'disabled' }).opacity(50),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               {submitting
@@ -378,7 +435,12 @@ export function Sources() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full border border-outline-variant text-on-surface-variant hover:bg-surface-container transition-colors',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -390,7 +452,7 @@ export function Sources() {
       {loading ? (
         <p
           data-testid="sources-loading"
-          className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('sources.loading', {}, { defaultValue: 'Loading sources\u2026' })}
         </p>
@@ -400,13 +462,16 @@ export function Sources() {
           className={cm.cn(
             cm.sp('py', 12),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline-variant/40',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
-          <p className={cm.cn(cm.textSize('base'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'))}>
             {t('sources.empty.title', {}, { defaultValue: 'No sources yet.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'sources.empty.body',
               {},
@@ -417,7 +482,12 @@ export function Sources() {
       ) : (
         <section
           data-testid="sources-list"
-          className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(3),
+          )}
         >
           {sources.map((s) => (
             <SourceConnectorCard

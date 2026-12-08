@@ -32,19 +32,42 @@ export function Footer() {
   return (
     <footer
       data-mol-id="public-footer"
-      className={cm.cn('bg-surface-container border-t border-outline-variant w-full mt-12')}
+      className={cm.cn(
+        cm.bgColor('surface-container'),
+        cm.borderWidth(undefined, 'top'),
+        cm.borderColor('outline-variant'),
+        cm.w('full'),
+        cm.sp('mt', 12),
+      )}
     >
-      <div className={cm.cn('w-full max-w-7xl mx-auto px-8 py-12 flex flex-col gap-8')}>
+      <div
+        className={cm.cn(
+          cm.w('full'),
+          cm.maxW('7xl'),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 8),
+          cm.sp('py', 12),
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(8),
+        )}
+      >
         {/* Top tier — branding + hotlines */}
         <div
           className={cm.cn(
             cm.flex({ direction: 'col', justify: 'between' }),
-            'md:flex-row items-start md:items-center gap-6 pb-6 border-b border-outline-variant/50',
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.alignItems('start'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.gap(6),
+            cm.sp('pb', 6),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 50),
           )}
         >
           <div>
             <BrandWordmark as="span" variant="line" footer />
-            <p className={cm.cn(cm.textSize('sm'), 'text-secondary mt-1')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('secondary'), cm.sp('mt', 1))}>
               {t(
                 'footer.address',
                 { city: CITY_NAME },
@@ -55,44 +78,74 @@ export function Footer() {
               )}
             </p>
           </div>
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'flex-wrap gap-6')}>
-            <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.flexWrap('wrap'), cm.gap(6))}>
+            <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
               <span
-                className={cm.cn('material-symbols-outlined text-primary', 'text-[20px]')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textColor('primary'),
+                  cm.textSize({ px: 20 }),
+                )}
                 aria-hidden
               >
                 phone_in_talk
               </span>
               <div>
                 <div
-                  className={cm.cn('font-mono text-secondary uppercase tracking-wider')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textColor('secondary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                  )}
                   style={{ fontSize: '11px' }}
                 >
                   {t('footer.hotlineLabel', {}, { defaultValue: 'Direct Municipal Hotline' })}
                 </div>
-                <div className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+                <div
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   311{' '}
-                  <span className={cm.cn(cm.fontWeight('normal'), 'text-secondary')}>
+                  <span className={cm.cn(cm.fontWeight('normal'), cm.textColor('secondary'))}>
                     {t('footer.hotlineNumber', {}, { defaultValue: 'or 555-RIV-3110' })}
                   </span>
                 </div>
               </div>
             </div>
-            <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+            <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
               <span
-                className={cm.cn('material-symbols-outlined text-primary', 'text-[20px]')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textColor('primary'),
+                  cm.textSize({ px: 20 }),
+                )}
                 aria-hidden
               >
                 schedule
               </span>
               <div>
                 <div
-                  className={cm.cn('font-mono text-secondary uppercase tracking-wider')}
+                  className={cm.cn(
+                    cm.fontFamily('mono'),
+                    cm.textColor('secondary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                  )}
                   style={{ fontSize: '11px' }}
                 >
                   {t('footer.hoursLabel', {}, { defaultValue: 'Operator Hours' })}
                 </div>
-                <div className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+                <div
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t('footer.hours', {}, { defaultValue: 'Mon–Fri: 7 AM – 9 PM' })}
                 </div>
               </div>
@@ -101,14 +154,24 @@ export function Footer() {
         </div>
 
         {/* Mid tier — links */}
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'flex-wrap gap-x-6 gap-y-3')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center' }),
+            cm.flexWrap('wrap'),
+            cm.columnGap(6),
+            cm.rowGap(3),
+          )}
+        >
           {links.map((link) => (
             <Link
               key={link.to}
               to={link.to}
               className={cm.cn(
                 cm.textSize('sm'),
-                'text-secondary underline hover:text-primary transition-colors',
+                cm.textColor('secondary'),
+                cm.textDecoration('underline'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
               )}
             >
               {link.label}
@@ -117,7 +180,7 @@ export function Footer() {
         </div>
 
         {/* Bottom tier — legal */}
-        <div className={cm.cn(cm.textSize('sm'), 'text-secondary pt-2')}>
+        <div className={cm.cn(cm.textSize('sm'), cm.textColor('secondary'), cm.sp('pt', 2))}>
           <p>
             {t(
               'footer.legal',

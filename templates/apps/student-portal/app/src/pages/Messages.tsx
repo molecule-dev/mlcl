@@ -14,10 +14,30 @@ interface ThreadRow extends ApiMessage {
 }
 
 const CHANNEL_TONE = {
-  teacher: 'bg-primary/10 text-primary',
-  parent: 'bg-success-light text-success',
-  school: 'bg-warning-light text-warning',
-  other: 'bg-surface-container text-on-surface-variant',
+  get teacher() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 10),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get parent() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get school() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get other() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 } as const
 
 function classify(senderName: string | null | undefined): keyof typeof CHANNEL_TONE {
@@ -140,16 +160,29 @@ export function Messages() {
       >
         <div>
           <p
-            className={cm.cn(cm.textSize('sm'), 'font-bold uppercase tracking-widest text-primary')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
           >
             {t('nav.inbox', {}, { defaultValue: 'Inbox' })}
           </p>
           <h1
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('nav.messages', {}, { defaultValue: 'Messages' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}
+          >
             {t(
               'messages.subtitle',
               {},
@@ -168,10 +201,18 @@ export function Messages() {
             cm.sp('px', 5),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary font-semibold hover:bg-primary/90 transition-colors',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             edit
           </span>
           {t('messages.compose', {}, { defaultValue: 'New message' })}
@@ -183,14 +224,25 @@ export function Messages() {
           data-mol-id="messages-composer"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(3),
           )}
         >
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('messages.composer.title', {}, { defaultValue: 'New message' })}
           </h2>
           <label className={cm.cn(cm.flex({ direction: 'col' }), cm.textSize('sm'))}>
-            <span className={cm.cn('font-semibold mb-1')}>
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 1))}>
               {t('messages.composer.recipient', {}, { defaultValue: 'Recipient name' })}
             </span>
             <input
@@ -206,12 +258,18 @@ export function Messages() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/40',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
               )}
             />
           </label>
           <label className={cm.cn(cm.flex({ direction: 'col' }), cm.textSize('sm'))}>
-            <span className={cm.cn('font-semibold mb-1')}>
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 1))}>
               {t('messages.composer.email', {}, { defaultValue: 'Recipient email (optional)' })}
             </span>
             <input
@@ -223,12 +281,18 @@ export function Messages() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/40',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
               )}
             />
           </label>
           <label className={cm.cn(cm.flex({ direction: 'col' }), cm.textSize('sm'))}>
-            <span className={cm.cn('font-semibold mb-1')}>
+            <span className={cm.cn(cm.fontWeight('semibold'), cm.sp('mb', 1))}>
               {t('messages.composer.message', {}, { defaultValue: 'Message' })}
             </span>
             <textarea
@@ -244,14 +308,20 @@ export function Messages() {
               className={cm.cn(
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border border-outline-variant focus:outline-none focus:ring-2 focus:ring-primary/40',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 40),
               )}
             />
           </label>
           {composerError && (
             <p
               data-mol-id="composer-error"
-              className={cm.cn(cm.textSize('sm'), 'text-error font-semibold')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'), cm.fontWeight('semibold'))}
             >
               {composerError}
             </p>
@@ -266,7 +336,12 @@ export function Messages() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-full bg-primary text-on-primary font-semibold hover:bg-primary/90 disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.fontWeight('semibold'),
+                cm.when({ on: 'hover' }).bgColor('primary', 90),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {sending
@@ -284,7 +359,11 @@ export function Messages() {
                 cm.sp('px', 5),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-full border border-outline-variant text-on-surface-variant hover:text-on-surface',
+                cm.cornerRadius('full'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -294,14 +373,19 @@ export function Messages() {
       )}
 
       <section
-        className={cm.cn(cm.sp('p', 4), 'rounded-2xl bg-surface-container-lowest shadow-sm')}
+        className={cm.cn(
+          cm.sp('p', 4),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+        )}
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('messages.loading', {}, { defaultValue: 'Loading messages…' })}
           </p>
         ) : threads.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('messages.empty', {}, { defaultValue: 'No messages yet.' })}
           </p>
         ) : (
@@ -318,7 +402,12 @@ export function Messages() {
                       cm.flex({ align: 'start', gap: 'md' }),
                       cm.sp('px', 4),
                       cm.sp('py', 4),
-                      'rounded-xl hover:bg-surface-container-low transition-colors border-b border-outline-variant/30 last:border-b-0',
+                      cm.cornerRadius('xl'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant', undefined, 30),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                   >
                     <span
@@ -327,27 +416,38 @@ export function Messages() {
                         cm.h(10),
                         cm.roundedFull,
                         cm.flex({ align: 'center', justify: 'center' }),
-                        'shrink-0 font-bold text-[14px]',
+                        cm.flexShrink(0),
+                        cm.fontWeight('bold'),
+                        cm.textSize({ px: 14 }),
                         CHANNEL_TONE[channel],
                       )}
                       aria-hidden="true"
                     >
                       {initials(th.sender_name)}
                     </span>
-                    <div className={cm.cn('min-w-0 flex-1')}>
+                    <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
                       <div
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                         )}
                       >
                         <p
-                          className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface truncate')}
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('bold'),
+                            cm.textColor('on-surface'),
+                            cm.textTruncate,
+                          )}
                         >
                           {th.sender_name ??
                             t('messages.unknownSender', {}, { defaultValue: 'Unknown sender' })}
                         </p>
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'shrink-0 text-on-surface-variant')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.flexShrink(0),
+                            cm.textColor('on-surface-variant'),
+                          )}
                         >
                           {timeAgo(th.created_at)}
                         </span>
@@ -356,8 +456,10 @@ export function Messages() {
                         className={cm.cn(
                           cm.textSize('sm'),
                           cm.sp('mt', 1),
-                          'leading-relaxed',
-                          th.unread > 0 ? 'text-on-surface font-medium' : 'text-on-surface-variant',
+                          cm.lineHeight('relaxed'),
+                          th.unread > 0
+                            ? cm.cn(cm.textColor('on-surface'), cm.fontWeight('medium'))
+                            : cm.textColor('on-surface-variant'),
                         )}
                       >
                         {th.content}
@@ -370,7 +472,9 @@ export function Messages() {
                           cm.w(2),
                           cm.h(2),
                           cm.roundedFull,
-                          'bg-primary mt-2 shrink-0',
+                          cm.bgColor('primary'),
+                          cm.sp('mt', 2),
+                          cm.flexShrink(0),
                         )}
                       />
                     )}

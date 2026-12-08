@@ -25,11 +25,31 @@ export function BookingStatusPill({
     cancelled: t('status.cancelled', {}, { defaultValue: 'Cancelled' }),
   }
   const tone: Record<Status, string> = {
-    planned: 'bg-surface-secondary text-foreground border-border',
-    booked: 'bg-success/15 text-success border-success/30',
-    delayed: 'bg-warning/15 text-warning border-warning/30',
-    rebooked: 'bg-primary/15 text-primary border-primary/30',
-    cancelled: 'bg-error/15 text-error border-error/30',
+    planned: cm.cn(
+      cm.bgColor('surface-secondary'),
+      cm.textColor('foreground'),
+      cm.borderColor('border'),
+    ),
+    booked: cm.cn(
+      cm.bgColor('success', 15),
+      cm.textColor('success'),
+      cm.borderColor('success', undefined, 30),
+    ),
+    delayed: cm.cn(
+      cm.bgColor('warning', 15),
+      cm.textColor('warning'),
+      cm.borderColor('warning', undefined, 30),
+    ),
+    rebooked: cm.cn(
+      cm.bgColor('primary', 15),
+      cm.textColor('primary'),
+      cm.borderColor('primary', undefined, 30),
+    ),
+    cancelled: cm.cn(
+      cm.bgColor('error', 15),
+      cm.textColor('error'),
+      cm.borderColor('error', undefined, 30),
+    ),
   }
   return (
     <span
@@ -40,7 +60,9 @@ export function BookingStatusPill({
         cm.fontWeight('bold'),
         cm.sp('px', 3),
         cm.sp('py', 1),
-        'uppercase tracking-widest border',
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
+        cm.borderWidth(),
         tone[status],
       )}
     >

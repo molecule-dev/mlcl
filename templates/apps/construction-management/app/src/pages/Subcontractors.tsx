@@ -127,13 +127,31 @@ export function Subcontractors() {
   const [confirmTerminateId, setConfirmTerminateId] = useState<string | null>(null)
 
   return (
-    <div className={cm.cn('px-4 md:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
-          <h1 className={cm.cn('text-2xl md:text-3xl', cm.fontWeight('bold'), 'wrap-anywhere')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('bold'),
+              cm.wordBreak('anywhere'),
+            )}
+          >
             {t('subs.heading', {}, { defaultValue: 'Subcontractors' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'subs.subheading',
               { count: list.length, committed: formatMoney(totalCommitted) },
@@ -150,7 +168,9 @@ export function Subcontractors() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-md brand-gradient text-on-primary',
+            cm.cornerRadius('md'),
+            'brand-gradient',
+            cm.textColor('on-primary'),
           )}
         >
           {showForm
@@ -165,10 +185,15 @@ export function Subcontractors() {
         <form
           data-mol-id="subs-new-form"
           onSubmit={handleCreate}
-          className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         >
-          <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'md:grid-cols-2')}>
-            <label className={'block space-y-1'}>
+          <div
+            className={cm.cn(
+              cm.grid({ cols: 1, gap: 'md' }),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('subs.field.trade', {}, { defaultValue: 'Trade' })}
               </span>
@@ -182,7 +207,11 @@ export function Subcontractors() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder={t(
                   'subs.field.tradePlaceholder',
@@ -191,7 +220,7 @@ export function Subcontractors() {
                 )}
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('subs.field.company', {}, { defaultValue: 'Company' })}
               </span>
@@ -205,11 +234,15 @@ export function Subcontractors() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('subs.field.contact', {}, { defaultValue: 'Contact' })}
               </span>
@@ -222,12 +255,16 @@ export function Subcontractors() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder="(555) 210-3344"
               />
             </label>
-            <label className={'block space-y-1'}>
+            <label className={cm.cn(cm.display('block'), cm.spaceBetween(1, 'vertical'))}>
               <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                 {t('subs.field.value', {}, { defaultValue: 'Contract value (USD)' })}
               </span>
@@ -243,14 +280,18 @@ export function Subcontractors() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'min-w-0 border border-outline-variant rounded-md bg-surface',
+                  cm.minW(0),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface'),
                 )}
                 placeholder="1250000"
               />
             </label>
           </div>
           {formError && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
               {formError}
             </p>
           )}
@@ -263,7 +304,10 @@ export function Subcontractors() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-md brand-gradient text-on-primary disabled:opacity-50',
+              cm.cornerRadius('md'),
+              'brand-gradient',
+              cm.textColor('on-primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {saving
@@ -274,20 +318,32 @@ export function Subcontractors() {
       )}
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : list.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('subs.empty', {}, { defaultValue: 'No subcontractors on this project yet.' })}
         </p>
       ) : (
-        <div className={cm.cn(cm.card(), 'overflow-x-auto')}>
-          <table className={'w-full text-left text-sm'}>
+        <div className={cm.cn(cm.card(), cm.overflow('auto', 'x'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
-              <tr className={'border-b border-outline-variant'}>
+              <tr
+                className={cm.cn(
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <Th>{t('subs.col.trade', {}, { defaultValue: 'Trade' })}</Th>
                 <Th>{t('subs.col.company', {}, { defaultValue: 'Company' })}</Th>
                 <Th>{t('subs.col.contact', {}, { defaultValue: 'Contact' })}</Th>
@@ -300,23 +356,39 @@ export function Subcontractors() {
                 <tr
                   key={sub.id}
                   data-mol-id={`sub-row-${sub.id}`}
-                  className={'border-b border-outline-variant hover:bg-surface-container'}
+                  className={cm.cn(
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
+                    cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  )}
                 >
                   <td
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.fontWeight('medium'),
-                      'capitalize',
+                      cm.textTransform('capitalize'),
                     )}
                   >
                     {sub.trade}
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>{sub.company}</td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {sub.contact || '—'}
                   </td>
-                  <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}>
+                  <td
+                    className={cm.cn(
+                      cm.sp('px', 4),
+                      cm.sp('py', 3),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     {formatMoney(sub.contract_value_cents)}
                   </td>
                   <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -331,7 +403,11 @@ export function Subcontractors() {
                           type="button"
                           data-mol-id={`sub-activate-${sub.id}`}
                           onClick={() => setStatus(sub, 'active')}
-                          className={cm.cn(cm.textSize('xs'), 'text-primary hover:underline')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('primary'),
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
+                          )}
                         >
                           {t('subs.activate', {}, { defaultValue: 'Activate' })}
                         </button>
@@ -351,8 +427,15 @@ export function Subcontractors() {
                           className={cm.cn(
                             cm.textSize('xs'),
                             confirmTerminateId === sub.id
-                              ? 'font-semibold text-error underline'
-                              : 'text-error hover:underline',
+                              ? cm.cn(
+                                  cm.fontWeight('semibold'),
+                                  cm.textColor('error'),
+                                  cm.textDecoration('underline'),
+                                )
+                              : cm.cn(
+                                  cm.textColor('error'),
+                                  cm.when({ on: 'hover' }).textDecoration('underline'),
+                                ),
                           )}
                         >
                           {confirmTerminateId === sub.id
@@ -370,7 +453,7 @@ export function Subcontractors() {
       )}
 
       {actionError && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
           {actionError}
         </p>
       )}
@@ -378,7 +461,11 @@ export function Subcontractors() {
       <p>
         <Link
           to={projectId ? `/projects/${projectId}` : '/projects'}
-          className={cm.cn(cm.textSize('sm'), 'text-primary hover:underline')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('project.backToOverview', {}, { defaultValue: '← Back to project overview' })}
         </Link>
@@ -396,8 +483,9 @@ function Th({ children }: { children: React.ReactNode }) {
         cm.sp('py', 3),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'text-on-surface-variant',
-        'uppercase tracking-wider',
+        cm.textColor('on-surface-variant'),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('wider'),
       )}
     >
       {children}

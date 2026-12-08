@@ -180,7 +180,12 @@ export function LiveResults() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         {t('liveResults.loading', {}, { defaultValue: 'Loading live results…' })}
       </div>
@@ -190,12 +195,23 @@ export function LiveResults() {
   if (!poll) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 16), 'text-center text-on-surface-variant')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
       >
         <p>{error ?? t('liveResults.notFound', {}, { defaultValue: 'Poll not found.' })}</p>
         <Link
           to="/dashboard"
-          className={cm.cn('mt-4 inline-block font-bold text-primary hover:underline')}
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.display('inline-block'),
+            cm.fontWeight('bold'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
         >
           {t('auth.backToDashboard', {}, { defaultValue: 'Back to dashboard' })}
         </Link>
@@ -209,18 +225,33 @@ export function LiveResults() {
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.stack(8))}>
       <div className={cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
-          <div className={cm.flex({ align: 'center', gap: 'sm' }) + ' min-w-0'}>
+          <div className={cm.flex({ align: 'center', gap: 'sm' }) + ' ' + cm.minW(0)}>
             <Link
               to="/dashboard"
               className={cm.cn(
                 cm.textSize('xs'),
-                'inline-flex min-h-[40px] items-center text-primary hover:underline font-semibold tracking-wide uppercase',
+                cm.display('inline-flex'),
+                cm.minH({ px: 40 }),
+                cm.alignItems('center'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.fontWeight('semibold'),
+                cm.letterSpacing('wide'),
+                cm.textTransform('uppercase'),
               )}
             >
               ← {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
             </Link>
-            <span className={cm.cn('text-on-surface-variant text-xs')}>/</span>
-            <span className={cm.cn('min-w-0 truncate text-xs font-mono text-on-surface-variant')}>
+            <span className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('xs'))}>/</span>
+            <span
+              className={cm.cn(
+                cm.minW(0),
+                cm.textTruncate,
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('liveResults.pollId', { id: poll.id }, { defaultValue: 'poll · {{id}}' })}
             </span>
           </div>
@@ -228,7 +259,9 @@ export function LiveResults() {
             className={cm.cn(
               cm.sp('mt', 2),
               cm.textSize('4xl'),
-              'font-extrabold tracking-tight text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
             data-test="liveresults-title"
           >
@@ -240,7 +273,13 @@ export function LiveResults() {
             <PollStatusPill status={statusKey} emphasis />
             <QuestionTypeBadge type={poll.type} size="md" />
             {quorumPct !== null ? (
-              <span className={cm.cn('text-xs font-semibold text-on-surface-variant')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'liveResults.quorum',
                   { pct: quorumPct },
@@ -259,10 +298,18 @@ export function LiveResults() {
               cm.sp('py', 3),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-xl border border-outline-variant/30 text-on-surface hover:bg-surface-container-low transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               forum
             </span>
             {t('liveResults.openQa', {}, { defaultValue: 'Audience Q&A' })}
@@ -274,10 +321,19 @@ export function LiveResults() {
               cm.sp('py', 3),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary shadow-md shadow-primary/20 hover:opacity-90 transition-opacity',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.shadow('md'),
+              cm.shadowColor('primary', 20),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               cast
             </span>
             {t('liveResults.present', {}, { defaultValue: 'Present' })}
@@ -327,8 +383,10 @@ export function LiveResults() {
         />
       </div>
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <div className={cm.cn('lg:col-span-8 min-w-0')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8), cm.minW(0))}>
           <LiveResultsHero
             eyebrow={t('liveResults.heroEyebrow', {}, { defaultValue: 'Real-time tally' })}
             title={poll.title}
@@ -354,17 +412,34 @@ export function LiveResults() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'lg:col-span-4 min-w-0 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.minW(0),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
+            cm.shadow('sm'),
           )}
         >
           <div className={cm.sp('mb', 4)}>
-            <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('liveResults.streamEyebrow', {}, { defaultValue: 'Vote stream' })}
             </p>
             <h2
               className={cm.cn(
                 cm.textSize('lg'),
-                'font-extrabold tracking-tight text-on-surface mt-1',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+                cm.sp('mt', 1),
               )}
             >
               {t('liveResults.streamHeading', {}, { defaultValue: 'Recent ballots' })}
@@ -376,7 +451,7 @@ export function LiveResults() {
             height={64}
             stroke="var(--mol-color-success)"
             strokeWidth={2}
-            className={cm.cn('w-full h-auto')}
+            className={cm.cn(cm.w('full'), cm.h('auto'))}
             ariaLabel={t(
               'liveResults.streamAria',
               {},
@@ -385,7 +460,7 @@ export function LiveResults() {
           />
           <ul className={cm.cn(cm.sp('mt', 4), cm.stack(2))} data-test="liveresults-recent">
             {recent.length === 0 ? (
-              <li className={cm.cn('text-xs text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('liveResults.noRecent', {}, { defaultValue: 'No ballots cast yet.' })}
               </li>
             ) : (
@@ -393,7 +468,13 @@ export function LiveResults() {
                 <li key={v.id} className={cm.flex({ align: 'center', gap: 'sm' })}>
                   <span
                     className={cm.cn(
-                      'grid h-8 w-8 place-items-center rounded-full font-bold text-xs',
+                      cm.display('grid'),
+                      cm.h(8),
+                      cm.w(8),
+                      cm.placeItems('center'),
+                      cm.cornerRadius('full'),
+                      cm.fontWeight('bold'),
+                      cm.textSize('xs'),
                     )}
                     style={{
                       backgroundColor: 'color-mix(in srgb, var(--mol-color-info) 10%, transparent)',
@@ -402,12 +483,27 @@ export function LiveResults() {
                   >
                     {(v.voter_id ?? 'U')[0].toUpperCase()}
                   </span>
-                  <div className={cm.cn('min-w-0 flex-1')}>
-                    <p className={cm.cn('text-sm font-semibold text-on-surface truncate')}>
+                  <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('semibold'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {v.voter_id ??
                         t('liveResults.anonymousVoter', {}, { defaultValue: 'Anonymous voter' })}
                     </p>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                    <p
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {timeAgo(v.created_at)}
                     </p>
                   </div>

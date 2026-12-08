@@ -242,48 +242,125 @@ export function Channel() {
   const avatarGradient = AVATAR_GRADIENTS[channel.avatar_index % AVATAR_GRADIENTS.length]
 
   return (
-    <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.sp('px', 6), cm.sp('py', 6), 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.sp('px', 6),
+        cm.sp('py', 6),
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <div
-        className={cm.cn('relative h-44 md:h-56 rounded-2xl overflow-hidden shadow-md')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.h(44),
+          cm.when({ from: 'md' }).h(56),
+          cm.cornerRadius('2xl'),
+          cm.overflow('hidden'),
+          cm.shadow('md'),
+        )}
         style={{ background: bannerGradient }}
         aria-hidden="true"
       >
         <div
           className={cm.cn(
-            'absolute -right-12 -bottom-12 w-56 h-56 rounded-full bg-white/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -12),
+            cm.offset('bottom', -12),
+            cm.w(56),
+            cm.h(56),
+            cm.cornerRadius('full'),
+            cm.bgColor('white', 15),
+            cm.blur('3xl'),
           )}
         />
         <div
-          className={cm.cn('absolute right-12 top-12 w-20 h-20 rounded-full bg-black/15 blur-2xl')}
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('right', 12),
+            cm.offset('top', 12),
+            cm.w(20),
+            cm.h(20),
+            cm.cornerRadius('full'),
+            cm.bgColor('black', 15),
+            cm.blur('2xl'),
+          )}
         />
       </div>
 
       {/* Stack under `sm` so the fixed-width Subscribe button never crushes
           the channel name into one or two characters on a 390px phone. */}
-      <div className={cm.cn('flex flex-col items-start gap-4 -mt-6 px-4 sm:flex-row sm:items-end')}>
+      <div
+        className={cm.cn(
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.alignItems('start'),
+          cm.gap(4),
+          cm.sp('mt', -6),
+          cm.sp('px', 4),
+          cm.when({ from: 'sm' }).flexDirection('row'),
+          cm.when({ from: 'sm' }).alignItems('end'),
+        )}
+      >
         <div
           className={cm.cn(
-            'w-28 h-28 md:w-32 md:h-32 rounded-full shrink-0 flex items-center justify-center shadow-2xl border-4 border-background',
+            cm.w(28),
+            cm.h(28),
+            cm.when({ from: 'md' }).w(32),
+            cm.when({ from: 'md' }).h(32),
+            cm.cornerRadius('full'),
+            cm.flexShrink(0),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('center'),
+            cm.shadow('2xl'),
+            cm.borderWidth(4),
+            cm.borderColor('background'),
           )}
           style={{ background: avatarGradient }}
           aria-hidden="true"
         >
-          <span className={cm.cn('material-symbols-outlined text-[64px] text-white/85')}>
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 64 }), cm.textColor('white', 85))}
+          >
             person
           </span>
         </div>
-        <div className={cm.cn('flex-1 min-w-0 sm:pb-2 w-full')}>
-          <h1 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight truncate')}>
+        <div
+          className={cm.cn(
+            cm.flexFactor(1),
+            cm.minW(0),
+            cm.when({ from: 'sm' }).sp('pb', 2),
+            cm.w('full'),
+          )}
+        >
+          <h1
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textTruncate,
+            )}
+          >
             {channel.name}
           </h1>
           <div
             className={cm.cn(
-              'flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-1 text-sm text-on-surface-variant',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.flexWrap('wrap'),
+              cm.columnGap(2),
+              cm.rowGap(0.5),
+              cm.sp('mt', 1),
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span>@{channel.handle}</span>
             <span aria-hidden="true">·</span>
-            <span className={cm.cn('tabular-nums')}>
+            <span className={cm.cn(cm.tabularNumbers)}>
               {t(
                 'channel.subscribersCount',
                 { count: fmtCount(channel.subscriber_count) },
@@ -291,7 +368,7 @@ export function Channel() {
               )}
             </span>
             <span aria-hidden="true">·</span>
-            <span className={cm.cn('tabular-nums')}>
+            <span className={cm.cn(cm.tabularNumbers)}>
               {t(
                 'channel.videosCount',
                 { count: channel.video_count },
@@ -305,10 +382,25 @@ export function Channel() {
           type="button"
           onClick={handleSubscribe}
           className={cm.cn(
-            'px-6 h-11 rounded-full text-sm font-bold uppercase tracking-widest shadow transition-colors shrink-0',
+            cm.sp('px', 6),
+            cm.h(11),
+            cm.cornerRadius('full'),
+            cm.textSize('sm'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.shadow(),
+            cm.transition('colors'),
+            cm.flexShrink(0),
             subscribed
-              ? 'bg-surface-container-low text-on-surface border border-outline-variant hover:bg-surface-container'
-              : 'text-white hover:opacity-90',
+              ? cm.cn(
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                )
+              : cm.cn(cm.textColor('white'), cm.when({ on: 'hover' }).opacity(90)),
           )}
           style={
             !subscribed
@@ -325,10 +417,14 @@ export function Channel() {
 
       <nav
         aria-label={t('channel.tabsLabel', {}, { defaultValue: 'Channel tabs' })}
-        className={cm.cn('border-b border-outline-variant/60 px-4')}
+        className={cm.cn(
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 60),
+          cm.sp('px', 4),
+        )}
       >
         {/* Tabs scroll horizontally on phones instead of clipping the last ones. */}
-        <ul className={cm.cn(cm.flex({ gap: 'lg' }), 'overflow-x-auto')}>
+        <ul className={cm.cn(cm.flex({ gap: 'lg' }), cm.overflow('auto', 'x'))}>
           {TABS.map((s) => {
             const active = tab === s
             return (
@@ -337,10 +433,22 @@ export function Channel() {
                   type="button"
                   onClick={() => setTab(s)}
                   className={cm.cn(
-                    'px-1 py-3 text-sm font-bold uppercase tracking-widest whitespace-nowrap transition-colors border-b-2',
+                    cm.sp('px', 1),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.whiteSpace('nowrap'),
+                    cm.transition('colors'),
+                    cm.borderWidth(2, 'bottom'),
                     active
-                      ? 'text-on-surface border-primary'
-                      : 'text-on-surface-variant border-transparent hover:text-on-surface',
+                      ? cm.cn(cm.textColor('on-surface'), cm.borderColor('primary'))
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.borderColor('transparent'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                   aria-current={active}
                 >
@@ -369,26 +477,64 @@ export function Channel() {
         />
       )}
       {tab === 'playlists' && (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+            cm.textSize('sm'),
+          )}
+        >
           {t('channel.playlistsPlaceholder', {}, { defaultValue: 'Playlists coming soon.' })}
         </p>
       )}
       {tab === 'live' && (
-        <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+            cm.textSize('sm'),
+          )}
+        >
           {t('channel.livePlaceholder', {}, { defaultValue: 'No upcoming streams scheduled.' })}
         </p>
       )}
       {tab === 'about' && (
-        <div className={cm.cn('rounded-2xl bg-surface-container-lowest p-6 space-y-4 max-w-3xl')}>
-          <p className={cm.cn('text-base leading-relaxed text-on-surface')}>
+        <div
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.sp('p', 6),
+            cm.spaceBetween(4, 'vertical'),
+            cm.maxW('3xl'),
+          )}
+        >
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {channel.description}
           </p>
-          <dl className={cm.cn('grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm')}>
+          <dl
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(3),
+              cm.gap(4),
+              cm.textSize('sm'),
+            )}
+          >
             <div className={cm.accentCard({ tone: 'primary' })}>
               <dt className={cm.accentCardLabel({ tone: 'primary' })}>
                 {t('nav.subscribers', {}, { defaultValue: 'Subscribers' })}
               </dt>
-              <dd className={cm.cn('text-2xl font-extrabold tabular-nums')}>
+              <dd
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
                 {fmtCount(channel.subscriber_count)}
               </dd>
             </div>
@@ -396,7 +542,9 @@ export function Channel() {
               <dt className={cm.accentCardLabel({ tone: 'primary' })}>
                 {t('channel.aboutTotalViews', {}, { defaultValue: 'Total views' })}
               </dt>
-              <dd className={cm.cn('text-2xl font-extrabold tabular-nums')}>
+              <dd
+                className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'), cm.tabularNumbers)}
+              >
                 {fmtCount(channel.total_views)}
               </dd>
             </div>
@@ -404,7 +552,7 @@ export function Channel() {
               <dt className={cm.accentCardLabel({ tone: 'primary' })}>
                 {t('channel.aboutJoined', {}, { defaultValue: 'Joined' })}
               </dt>
-              <dd className={cm.cn('text-2xl font-extrabold')}>
+              <dd className={cm.cn(cm.textSize('2xl'), cm.fontWeight('extrabold'))}>
                 {new Date(channel.joined_at).getFullYear()}
               </dd>
             </div>

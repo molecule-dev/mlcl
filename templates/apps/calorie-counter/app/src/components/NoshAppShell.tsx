@@ -23,17 +23,20 @@ export function NoshAppShell() {
   const footer = <NoshNavFooter />
 
   return (
-    <ResponsiveAppShell sidebarWidth="md" className="text-on-surface antialiased">
+    <ResponsiveAppShell
+      sidebarWidth="md"
+      className={cm.cn(cm.textColor('on-surface'), cm.antialiased)}
+    >
       <ResponsiveAppShell.TopBar mobileOnly brand={<NoshBrand showTagline={false} />} />
       <ResponsiveAppShell.Sidebar
-        className="bg-surface-secondary border-primary-container"
+        className={cm.cn(cm.bgColor('surface-secondary'), cm.borderColor('primary-container'))}
         footer={footer}
       >
         <NoshBrand className={cm.sp('mb', 6)} />
         {nav}
       </ResponsiveAppShell.Sidebar>
       <ResponsiveAppShell.Drawer
-        className="bg-surface-secondary"
+        className={cm.bgColor('surface-secondary')}
         header={<NoshBrand showTagline={false} />}
         footer={footer}
       >
@@ -43,7 +46,9 @@ export function NoshAppShell() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'lg' }),
           cm.sp('p', 4),
-          'md:p-8 min-h-screen tabular-nums',
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.minH('screen'),
+          cm.tabularNumbers,
         )}
       >
         <Outlet />

@@ -27,10 +27,10 @@ export function Privacy() {
     >
       <div className={cm.cn(cm.stack(8))}>
         <section data-mol-id="privacy-data" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('privacy.dataTitle', {}, { defaultValue: 'What we collect' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.dataBody',
               {},
@@ -42,10 +42,10 @@ export function Privacy() {
           </p>
         </section>
         <section data-mol-id="privacy-use" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('privacy.useTitle', {}, { defaultValue: 'How data is used' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.useBody',
               {},
@@ -57,10 +57,10 @@ export function Privacy() {
           </p>
         </section>
         <section data-mol-id="privacy-rights" className={cm.cn(cm.stack(2))}>
-          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'font-display')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.fontFamily('display'))}>
             {t('privacy.rightsTitle', {}, { defaultValue: 'Your choices' })}
           </h2>
-          <p className={cm.cn(cm.prose, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.prose, cm.textColor('on-surface-variant'))}>
             {t(
               'privacy.rightsBody',
               {},

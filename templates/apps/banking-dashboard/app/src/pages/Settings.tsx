@@ -98,12 +98,14 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('settings.eyebrow', {}, { defaultValue: 'Account preferences' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mt', 1))}>
@@ -111,9 +113,17 @@ export function Settings() {
         </p>
       </header>
       <div className={cm.grid({ cols: 12, gap: 'lg' })}>
-        <aside className={cm.cn('col-span-12 md:col-span-3 self-start sticky top-4')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(3),
+            cm.alignSelf('start'),
+            cm.position('sticky'),
+            cm.offset('top', 4),
+          )}
+        >
           <nav
-            className={cm.cn('space-y-1')}
+            className={cm.cn(cm.spaceBetween(1, 'vertical'))}
             aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
           >
             {SECTIONS.map((s) => {
@@ -131,10 +141,17 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block w-full text-left rounded-md',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.cornerRadius('md'),
                     isActive
-                      ? cm.cn('bg-primary-container', cm.textPrimary)
-                      : cm.cn(cm.textMuted, 'hover:bg-surface-container hover:text-on-surface'),
+                      ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
+                      : cm.cn(
+                          cm.textMuted,
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                   aria-current={isActive ? 'page' : undefined}
                 >
@@ -149,12 +166,12 @@ export function Settings() {
           </nav>
         </aside>
 
-        <main className={cm.cn('col-span-12 md:col-span-9')}>
+        <main className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(9))}>
           {section === 'profile' && <ProfileSection />}
 
           {section === 'security' && (
-            <section className={cm.cn('space-y-4')}>
-              <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
+              <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
                 <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                   {t('settings.security.heading', {}, { defaultValue: 'Security' })}
                 </h2>
@@ -172,7 +189,10 @@ export function Settings() {
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                       cm.fontWeight('medium'),
-                      'border border-outline rounded-md hover:bg-surface-container',
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     {t('settings.changePassword', {}, { defaultValue: 'Change password' })}
@@ -187,7 +207,10 @@ export function Settings() {
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                       cm.fontWeight('medium'),
-                      'border border-outline rounded-md hover:bg-surface-container',
+                      cm.borderWidth(),
+                      cm.borderColor('outline'),
+                      cm.cornerRadius('md'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
                     )}
                   >
                     {t(
@@ -214,7 +237,7 @@ export function Settings() {
           {section === 'notifications' && <NotificationsPrefs />}
 
           {section === 'language' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('footer.language', {}, { defaultValue: 'Language' })}
               </h2>
@@ -230,7 +253,7 @@ export function Settings() {
           )}
 
           {section === 'appearance' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
               </h2>
@@ -246,7 +269,7 @@ export function Settings() {
           )}
 
           {section === 'linked_accounts' && (
-            <section className={cm.cn('space-y-3')}>
+            <section className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.linkedAccounts.heading', {}, { defaultValue: 'Linked accounts' })}
               </h2>
@@ -280,7 +303,8 @@ export function Settings() {
                                 cm.sp('px', 2),
                                 cm.textSize('xs'),
                                 cm.roundedFull,
-                                'bg-error/10 text-error',
+                                cm.bgColor('error', 10),
+                                cm.textColor('error'),
                               )}
                             >
                               {t(
@@ -291,7 +315,9 @@ export function Settings() {
                             </span>
                           ) : null}
                         </p>
-                        <p className={cm.cn(cm.textSize('xs'), cm.textMuted, 'font-mono')}>
+                        <p
+                          className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.fontFamily('mono'))}
+                        >
                           {t(
                             `settings.linkedAccounts.linkKind.${l.kind}`,
                             {},
@@ -310,7 +336,11 @@ export function Settings() {
                               return next
                             })
                           }
-                          className={cm.cn(cm.textSize('sm'), 'text-error hover:underline')}
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.textColor('error'),
+                            cm.when({ on: 'hover' }).textDecoration('underline'),
+                          )}
                         >
                           {t('settings.linkedAccounts.unlinkCta', {}, { defaultValue: 'Unlink' })}
                         </button>
@@ -327,7 +357,9 @@ export function Settings() {
                   cm.sp('px', 4),
                   cm.sp('py', 2),
                   cm.fontWeight('medium'),
-                  'border border-outline rounded-md',
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.cornerRadius('md'),
                 )}
               >
                 {linkPanelOpen
@@ -341,7 +373,7 @@ export function Settings() {
               {linkPanelOpen ? (
                 <div
                   data-mol-id="settings-link-panel"
-                  className={cm.cn(cm.card(), cm.sp('p', 4), 'space-y-3')}
+                  className={cm.cn(cm.card(), cm.sp('p', 4), cm.spaceBetween(3, 'vertical'))}
                 >
                   <Field
                     label={t(
@@ -397,8 +429,15 @@ function Field({
   const cm = getClassMap()
   const isControlled = value !== undefined
   return (
-    <label className={cm.cn('block')}>
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.cn(cm.display('block'))}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -411,7 +450,10 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
         )}
       />
     </label>
@@ -487,7 +529,7 @@ function ProfileSection() {
     <form
       data-mol-id="settings-profile-form"
       onSubmit={save}
-      className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}
+      className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('nav.profile', {}, { defaultValue: 'Profile' })}
@@ -509,7 +551,7 @@ function ProfileSection() {
         <p
           data-mol-id="settings-profile-error"
           role="alert"
-          className={cm.cn(cm.textSize('sm'), 'text-error')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
         >
           {error}
         </p>
@@ -518,7 +560,7 @@ function ProfileSection() {
         <p
           data-mol-id="settings-profile-saved"
           role="status"
-          className={cm.cn(cm.textSize('sm'), 'text-success')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
         >
           {t('settings.profile.saved', {}, { defaultValue: 'Profile saved' })}
         </p>
@@ -530,7 +572,10 @@ function ProfileSection() {
           cm.sp('px', 4),
           cm.sp('py', 2),
           cm.fontWeight('semibold'),
-          'bg-primary text-on-primary rounded-md disabled:opacity-50',
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.cornerRadius('md'),
+          cm.when({ on: 'disabled' }).opacity(50),
         )}
       >
         {saving
@@ -570,7 +615,7 @@ function NotificationsPrefs() {
   }
 
   return (
-    <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}>
+    <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}>
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('nav.notificationPreferences', {}, { defaultValue: 'Notification preferences' })}
       </h2>
@@ -661,7 +706,10 @@ function ChangePasswordPanel({ onClose }: { onClose: () => void }) {
       className={cm.cn(
         cm.sp('mt', 3),
         cm.sp('p', 4),
-        'border border-outline-variant rounded-md space-y-3',
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.cornerRadius('md'),
+        cm.spaceBetween(3, 'vertical'),
       )}
     >
       <Field
@@ -684,7 +732,7 @@ function ChangePasswordPanel({ onClose }: { onClose: () => void }) {
         <p
           data-mol-id="settings-change-password-error"
           role="alert"
-          className={cm.cn(cm.textSize('sm'), 'text-error')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
         >
           {error.message ||
             t(
@@ -698,7 +746,7 @@ function ChangePasswordPanel({ onClose }: { onClose: () => void }) {
         <p
           data-mol-id="settings-change-password-done"
           role="status"
-          className={cm.cn(cm.textSize('sm'), 'text-success')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('success'))}
         >
           {t('settings.security.passwordChanged', {}, { defaultValue: 'Password changed' })}
         </p>
@@ -711,7 +759,10 @@ function ChangePasswordPanel({ onClose }: { onClose: () => void }) {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {status === 'pending'
@@ -728,7 +779,9 @@ function ChangePasswordPanel({ onClose }: { onClose: () => void }) {
             cm.sp('px', 3),
             cm.sp('py', 2),
             cm.textSize('sm'),
-            'rounded-md text-on-surface-variant hover:bg-surface-container',
+            cm.cornerRadius('md'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -854,7 +907,10 @@ function TwoFactorPanel({ onClose }: { onClose: () => void }) {
       className={cm.cn(
         cm.sp('mt', 3),
         cm.sp('p', 4),
-        'border border-outline-variant rounded-md space-y-3',
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.cornerRadius('md'),
+        cm.spaceBetween(3, 'vertical'),
       )}
     >
       <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -883,7 +939,10 @@ function TwoFactorPanel({ onClose }: { onClose: () => void }) {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('settings.twoFactorDisable', {}, { defaultValue: 'Disable' })}
@@ -898,7 +957,11 @@ function TwoFactorPanel({ onClose }: { onClose: () => void }) {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container disabled:opacity-50',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {loading
@@ -909,7 +972,7 @@ function TwoFactorPanel({ onClose }: { onClose: () => void }) {
       ) : null}
 
       {mode === 'enable' && setup?.QRImageUrl ? (
-        <div className={cm.cn('space-y-3')}>
+        <div className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
             {t(
               'settings.twoFactorScan',
@@ -923,11 +986,17 @@ function TwoFactorPanel({ onClose }: { onClose: () => void }) {
           <img
             src={setup.QRImageUrl}
             alt={t('settings.twoFactorQrAlt', {}, { defaultValue: 'Two-factor QR code' })}
-            className={cm.cn('mx-auto', 'max-w-xs')}
+            className={cm.cn(cm.sp('mx', 'auto'), cm.maxW('xs'))}
           />
           {setup.secret ? (
             <p
-              className={cm.cn(cm.textSize('xs'), cm.textMuted, 'text-center break-all font-mono')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textMuted,
+                cm.textAlign('center'),
+                cm.wordBreak('all'),
+                cm.fontFamily('mono'),
+              )}
             >
               {setup.secret}
             </p>
@@ -942,7 +1011,7 @@ function TwoFactorPanel({ onClose }: { onClose: () => void }) {
             e.preventDefault()
             void submit(mode === 'disable' ? 'disable' : 'enable')
           }}
-          className={cm.cn('space-y-3')}
+          className={cm.cn(cm.spaceBetween(3, 'vertical'))}
         >
           <Field
             label={t('settings.twoFactorCode', {}, { defaultValue: 'Authentication code' })}
@@ -958,8 +1027,18 @@ function TwoFactorPanel({ onClose }: { onClose: () => void }) {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               mode === 'disable'
-                ? 'bg-error text-on-error rounded-md disabled:opacity-50'
-                : 'bg-primary text-on-primary rounded-md disabled:opacity-50',
+                ? cm.cn(
+                    cm.bgColor('error'),
+                    cm.textColor('on-error'),
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                  )
+                : cm.cn(
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('md'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                  ),
             )}
           >
             {loading
@@ -975,7 +1054,7 @@ function TwoFactorPanel({ onClose }: { onClose: () => void }) {
         <p
           data-mol-id="settings-two-factor-error"
           role="alert"
-          className={cm.cn(cm.textSize('sm'), 'text-error')}
+          className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
         >
           {error}
         </p>
@@ -994,7 +1073,9 @@ function TwoFactorPanel({ onClose }: { onClose: () => void }) {
           cm.sp('px', 3),
           cm.sp('py', 2),
           cm.textSize('sm'),
-          'rounded-md text-on-surface-variant hover:bg-surface-container',
+          cm.cornerRadius('md'),
+          cm.textColor('on-surface-variant'),
+          cm.when({ on: 'hover' }).bgColor('surface-container'),
         )}
       >
         {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -1046,13 +1127,14 @@ function TrustedDevicesPanel() {
   return (
     <div
       data-mol-id="settings-trusted-devices"
-      className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}
+      className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
     >
       <h3
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-wide',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
           cm.textMuted,
         )}
       >
@@ -1078,7 +1160,7 @@ function TrustedDevicesPanel() {
                         cm.sp('px', 2),
                         cm.textSize('xs'),
                         cm.roundedFull,
-                        'bg-primary-container',
+                        cm.bgColor('primary-container'),
                         cm.textPrimary,
                       )}
                     >
@@ -1157,13 +1239,21 @@ function DangerZone() {
   return (
     <div
       data-mol-id="settings-danger-zone"
-      className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3 border border-error/40')}
+      className={cm.cn(
+        cm.card(),
+        cm.sp('p', 5),
+        cm.spaceBetween(3, 'vertical'),
+        cm.borderWidth(),
+        cm.borderColor('error', undefined, 40),
+      )}
     >
       <h3
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('semibold'),
-          'uppercase tracking-wide text-error',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wide'),
+          cm.textColor('error'),
         )}
       >
         {t('settings.security.dangerZone', {}, { defaultValue: 'Danger zone' })}
@@ -1179,7 +1269,13 @@ function DangerZone() {
         <form
           data-mol-id="settings-delete-account-panel"
           onSubmit={handleDelete}
-          className={cm.cn(cm.sp('p', 4), 'border border-error/40 rounded-md space-y-3')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 40),
+            cm.cornerRadius('md'),
+            cm.spaceBetween(3, 'vertical'),
+          )}
         >
           <Field
             label={t(
@@ -1195,7 +1291,7 @@ function DangerZone() {
             <p
               data-mol-id="settings-delete-account-error"
               role="alert"
-              className={cm.cn(cm.textSize('sm'), 'text-error')}
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
             >
               {error}
             </p>
@@ -1208,7 +1304,10 @@ function DangerZone() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
-                'bg-error text-on-error rounded-md disabled:opacity-50',
+                cm.bgColor('error'),
+                cm.textColor('on-error'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {loading
@@ -1226,7 +1325,9 @@ function DangerZone() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-md text-on-surface-variant hover:bg-surface-container',
+                cm.cornerRadius('md'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -1242,7 +1343,11 @@ function DangerZone() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'border border-error text-error rounded-md hover:bg-error/10',
+            cm.borderWidth(),
+            cm.borderColor('error'),
+            cm.textColor('error'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'hover' }).bgColor('error', 10),
           )}
         >
           {t('settings.deleteAccount', {}, { defaultValue: 'Delete account' })}

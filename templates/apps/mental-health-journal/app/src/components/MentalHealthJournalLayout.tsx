@@ -80,14 +80,26 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
   }, null)
 
   return (
-    <div className="min-h-screen bg-background text-on-surface">
+    <div className={cm.cn(cm.minH('screen'), cm.bgColor('background'), cm.textColor('on-surface'))}>
       <header
         className={cm.cn(
-          'sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-outline-variant',
+          cm.position('sticky'),
+          cm.offset('top', 0),
+          cm.zIndex(40),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur(),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant'),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'h-14 px-3')}>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between' }),
+            cm.h(14),
+            cm.sp('px', 3),
+          )}
+        >
+          <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}>
             <button
               type="button"
               onClick={() => setDrawerOpen((open) => !open)}
@@ -100,7 +112,14 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
               }
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'w-11 h-11 shrink-0 rounded-full text-on-surface bg-transparent hover:bg-surface-container transition-colors',
+                cm.w(11),
+                cm.h(11),
+                cm.flexShrink(0),
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface'),
+                cm.bgColor('transparent'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
               <span className="material-symbols-outlined" aria-hidden="true">
@@ -109,7 +128,7 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
             </button>
             <Link
               to="/home"
-              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'truncate')}
+              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.textTruncate)}
             >
               <BrandWordmark as="span" size="sm" />
             </Link>
@@ -130,7 +149,13 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
                 { defaultValue: 'Close menu' },
               )}
               onClick={() => setDrawerOpen(false)}
-              className="fixed inset-0 top-14 z-30 bg-black/20"
+              className={cm.cn(
+                cm.position('fixed'),
+                cm.inset(0),
+                cm.offset('top', 14),
+                cm.zIndex(30),
+                cm.bgColor('black', 20),
+              )}
             />
             <nav
               id="mobile-primary-nav"
@@ -140,11 +165,19 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
                 { defaultValue: 'Primary navigation' },
               )}
               className={cm.cn(
-                'absolute left-0 right-0 top-14 z-40 bg-surface shadow-lg border-b border-outline-variant',
+                cm.position('absolute'),
+                cm.offset('left', 0),
+                cm.offset('right', 0),
+                cm.offset('top', 14),
+                cm.zIndex(40),
+                cm.bgColor('surface'),
+                cm.shadow('lg'),
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
                 cm.sp('p', 2),
               )}
             >
-              <ul className="space-y-1">
+              <ul className={cm.spaceBetween(1, 'vertical')}>
                 {navItems.map((item) => {
                   const isActive = item.key === activeKey
                   return (
@@ -156,7 +189,9 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
                         className={cm.cn(
                           cm.flex({ align: 'center', gap: 'sm' }),
                           cm.sp('px', 4),
-                          'min-h-[44px] text-base rounded-xl',
+                          cm.minH({ px: 44 }),
+                          cm.textSize('base'),
+                          cm.cornerRadius('xl'),
                           cm.fontWeight('medium'),
                           isActive
                             ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
@@ -177,7 +212,7 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
         ) : null}
       </header>
 
-      <main className="min-w-0">
+      <main className={cm.minW(0)}>
         <Outlet />
       </main>
     </div>
@@ -185,6 +220,7 @@ function MobileShell({ navItems }: { navItems: NavItem[] }) {
 }
 
 export function MentalHealthJournalLayout() {
+  const cm = getClassMap()
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const { t } = useTranslation()
   const navItems = useNavItems()
@@ -202,7 +238,7 @@ export function MentalHealthJournalLayout() {
         {},
         { defaultValue: 'Primary navigation' },
       )}
-      sidebarWidthClass="w-60"
+      sidebarWidthClass={cm.w(60)}
     />
   )
 }

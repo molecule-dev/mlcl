@@ -95,7 +95,13 @@ export function AlbumCardGrid({ albums, limit, emptyMessage }: AlbumCardGridProp
     return (
       <p
         data-testid="album-grid-empty"
-        className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant text-sm italic')}
+        className={cm.cn(
+          cm.sp('py', 12),
+          cm.textCenter,
+          cm.textColor('on-surface-variant'),
+          cm.textSize('sm'),
+          cm.italic,
+        )}
       >
         {emptyMessage ?? t('albumCardGrid.empty', {}, { defaultValue: 'No albums curated yet.' })}
       </p>
@@ -107,7 +113,10 @@ export function AlbumCardGrid({ albums, limit, emptyMessage }: AlbumCardGridProp
       data-testid="album-grid"
       className={cm.cn(
         cm.grid({ gap: 'lg' }),
-        'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+        cm.gridColumns(1),
+        cm.when({ from: 'sm' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(3),
+        cm.when({ from: 'xl' }).gridColumns(4),
       )}
     >
       {visible.map((album, idx) => {
@@ -118,46 +127,93 @@ export function AlbumCardGrid({ albums, limit, emptyMessage }: AlbumCardGridProp
             key={album.id}
             to={`/albums/${album.id}`}
             data-testid={`album-card-${album.id}`}
-            className={
-              'group block bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300'
-            }
+            className={cm.cn(
+              'group',
+              cm.display('block'),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.overflow('hidden'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('all'),
+              cm.duration(300),
+            )}
           >
-            <div className="relative aspect-[16/10]">
+            <div className={cm.cn(cm.position('relative'), cm.aspectRatio([16, 10]))}>
               <div
-                className={
-                  'absolute inset-x-3 top-2 h-3 rounded-t-md bg-surface-container-high opacity-70'
-                }
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(3, 'x'),
+                  cm.offset('top', 2),
+                  cm.h(3),
+                  cm.cornerRadius('md', 'top'),
+                  cm.bgColor('surface-container-high'),
+                  cm.opacity(70),
+                )}
                 aria-hidden="true"
               />
               <div
-                className={
-                  'absolute inset-x-2 top-1 h-3 rounded-t-md bg-surface-container-highest opacity-90'
-                }
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(2, 'x'),
+                  cm.offset('top', 1),
+                  cm.h(3),
+                  cm.cornerRadius('md', 'top'),
+                  cm.bgColor('surface-container-highest'),
+                  cm.opacity(90),
+                )}
                 aria-hidden="true"
               />
               <div
-                className={
-                  'absolute inset-0 mt-2 mx-1 rounded-md flex items-center justify-center overflow-hidden'
-                }
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.sp('mt', 2),
+                  cm.sp('mx', 1),
+                  cm.cornerRadius('md'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.overflow('hidden'),
+                )}
                 style={{ background: gradient }}
                 aria-hidden="true"
               >
                 <span
-                  className={
-                    'material-symbols-outlined text-[56px] text-white/30 group-hover:scale-110 transition-transform duration-300'
-                  }
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 56 }),
+                    cm.textColor('white', 30),
+                    cm.when({ group: 'hover' }).scale(110),
+                    cm.transition('transform'),
+                    cm.duration(300),
+                  )}
                 >
                   photo_album
                 </span>
                 <div
-                  className={
-                    'absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/40 to-transparent'
-                  }
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.inset(0, 'x'),
+                    cm.offset('bottom', 0),
+                    cm.h(12),
+                    cm.gradientDirection('t'),
+                    cm.gradientFrom('black', 40),
+                    cm.gradientTo('transparent'),
+                  )}
                 />
               </div>
             </div>
             <div className={cm.cn(cm.sp('p', 4))}>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'albumCardGrid.curatedBy',
                   { curator: display.curator },
@@ -167,19 +223,35 @@ export function AlbumCardGrid({ albums, limit, emptyMessage }: AlbumCardGridProp
               <h3
                 className={cm.cn(
                   cm.textSize('lg'),
-                  'font-extrabold tracking-tight mt-1 line-clamp-1 group-hover:text-primary transition-colors',
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.sp('mt', 1),
+                  cm.lineClamp(1),
+                  cm.when({ group: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
                 style={{ fontFamily: 'Playfair Display, Georgia, serif' }}
               >
                 {display.title}
               </h3>
-              <p className={'text-xs text-on-surface-variant line-clamp-2 mt-1.5 leading-relaxed'}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineClamp(2),
+                  cm.sp('mt', 1.5),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {display.description}
               </p>
               <div
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'sm' }),
-                  'mt-3 text-[11px] text-on-surface-variant tabular-nums',
+                  cm.sp('mt', 3),
+                  cm.textSize({ px: 11 }),
+                  cm.textColor('on-surface-variant'),
+                  cm.tabularNumbers,
                 )}
               >
                 <span>

@@ -53,16 +53,34 @@ export function Monitoring() {
     <DatabaseAdminLayout>
       <div
         data-mol-id="monitoring-page"
-        className={cm.cn('flex-1 overflow-y-auto p-6 space-y-4')}
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.overflow('auto', 'y'),
+          cm.sp('p', 6),
+          cm.spaceBetween(4, 'vertical'),
+        )}
         aria-label={t('monitoring.title', {}, { defaultValue: 'Monitoring' })}
       >
-        <header className={cm.cn('flex items-center justify-between')}>
-          <h1 className={cm.cn('text-2xl font-bold')}>
+        <header
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+          )}
+        >
+          <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>
             {t('monitoring.title', {}, { defaultValue: 'Monitoring' })}
           </h1>
         </header>
 
-        <div className={cm.cn('grid grid-cols-2 md:grid-cols-4 gap-3')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+            cm.gap(3),
+          )}
+        >
           <Stat
             label={t('monitoring.totalQueries', {}, { defaultValue: 'Total queries' })}
             value={total}
@@ -85,15 +103,31 @@ export function Monitoring() {
           />
         </div>
 
-        <section className={cm.cn('rounded border border-border bg-surface p-4')}>
-          <h2 className={cm.cn('text-sm font-bold uppercase text-muted mb-2')}>
+        <section
+          className={cm.cn(
+            cm.cornerRadius('default'),
+            cm.borderWidth(),
+            cm.borderColor('border'),
+            cm.bgColor('surface'),
+            cm.sp('p', 4),
+          )}
+        >
+          <h2
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              'text-muted',
+              cm.sp('mb', 2),
+            )}
+          >
             {t('nav.connections', {}, { defaultValue: 'Connections' })}
           </h2>
-          <div data-mol-id="mon-connections-count" className={cm.cn('text-sm')}>
+          <div data-mol-id="mon-connections-count" className={cm.cn(cm.textSize('sm'))}>
             {connections.length}
           </div>
           {!loaded && (
-            <div className={cm.cn('text-xs text-muted')}>
+            <div className={cm.cn(cm.textSize('xs'), 'text-muted')}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </div>
           )}
@@ -106,9 +140,19 @@ export function Monitoring() {
 function Stat({ label, value, dataMolId }: { label: string; value: number; dataMolId: string }) {
   const cm = getClassMap()
   return (
-    <div className={cm.cn('rounded border border-border bg-surface p-3')}>
-      <div className={cm.cn('text-xs uppercase text-muted')}>{label}</div>
-      <div data-mol-id={dataMolId} className={cm.cn('font-mono text-2xl')}>
+    <div
+      className={cm.cn(
+        cm.cornerRadius('default'),
+        cm.borderWidth(),
+        cm.borderColor('border'),
+        cm.bgColor('surface'),
+        cm.sp('p', 3),
+      )}
+    >
+      <div className={cm.cn(cm.textSize('xs'), cm.textTransform('uppercase'), 'text-muted')}>
+        {label}
+      </div>
+      <div data-mol-id={dataMolId} className={cm.cn(cm.fontFamily('mono'), cm.textSize('2xl'))}>
         {value}
       </div>
     </div>

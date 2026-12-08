@@ -133,7 +133,15 @@ export function Categories() {
   )
 
   return (
-    <div className={cm.cn('p-4 md:p-8', cm.maxW('5xl'), cm.mxAuto, 'space-y-10')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
       <PageHeader
         eyebrow={t('nav.library', {}, { defaultValue: 'Library' })}
         heading={t('categories.heading', {}, { defaultValue: 'Categories & tags' })}
@@ -155,11 +163,14 @@ export function Categories() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'rounded-md text-white hover:opacity-90 transition-opacity',
+              cm.cornerRadius('md'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
             style={{ background: 'var(--color-primary)' }}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               add
             </span>
             {t('categories.newCategory', {}, { defaultValue: 'New category' })}
@@ -173,7 +184,10 @@ export function Categories() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'md' }),
             cm.sp('p', 5),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/40',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
           )}
         >
           {formError && (
@@ -183,7 +197,12 @@ export function Categories() {
                 cm.textSize('xs'),
                 cm.sp('px', 3),
                 cm.sp('py', 2),
-                'rounded-md bg-error-container/30 text-error border border-error/30 break-words',
+                cm.cornerRadius('md'),
+                cm.bgColor('error-container', 30),
+                cm.textColor('error'),
+                cm.borderWidth(),
+                cm.borderColor('error', undefined, 30),
+                cm.wordBreak('words'),
               )}
             >
               {formError}
@@ -196,7 +215,11 @@ export function Categories() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 1),
-                'block uppercase tracking-widest text-on-surface-variant font-mono',
+                cm.display('block'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
               )}
             >
               {t('form.name', {}, { defaultValue: 'Name' })}
@@ -217,19 +240,30 @@ export function Categories() {
                 cm.sp('px', 3),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-md border border-outline-variant bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary',
+                cm.cornerRadius('md'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.bgColor('surface-container-lowest'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 20),
+                cm.when({ on: 'focus' }).borderColor('primary'),
               )}
             />
           </div>
 
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-2')}>
+          <div className={cm.cn(cm.grid({ gap: 'md' }), cm.gridColumns(2))}>
             <div>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'block uppercase tracking-widest text-on-surface-variant font-mono',
+                  cm.display('block'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {t('categories.iconLabel', {}, { defaultValue: 'Icon' })}
@@ -247,13 +281,26 @@ export function Categories() {
                       { defaultValue: `Icon: ${i}` },
                     )}
                     className={cm.cn(
-                      'w-9 h-9 rounded-md flex items-center justify-center border transition-colors',
+                      cm.w(9),
+                      cm.h(9),
+                      cm.cornerRadius('md'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.borderWidth(),
+                      cm.transition('colors'),
                       icon === i
-                        ? 'bg-primary-container border-primary'
-                        : 'border-outline-variant hover:bg-surface-container',
+                        ? cm.cn(cm.bgColor('primary-container'), cm.borderColor('primary'))
+                        : cm.cn(
+                            cm.borderColor('outline-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          ),
                     )}
                   >
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                      aria-hidden="true"
+                    >
                       {i}
                     </span>
                   </button>
@@ -267,7 +314,11 @@ export function Categories() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'block uppercase tracking-widest text-on-surface-variant font-mono',
+                  cm.display('block'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {t('categories.colorLabel', {}, { defaultValue: 'Color' })}
@@ -285,8 +336,14 @@ export function Categories() {
                       { defaultValue: `Color: ${c}` },
                     )}
                     className={cm.cn(
-                      'w-9 h-9 rounded-full border-2 transition-all',
-                      color === c ? 'ring-2 ring-offset-2 ring-primary' : 'border-transparent',
+                      cm.w(9),
+                      cm.h(9),
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(2),
+                      cm.transition('all'),
+                      color === c
+                        ? cm.cn(cm.ring(2), cm.ringOffset(2), cm.ringColor('primary'))
+                        : cm.borderColor('transparent'),
                     )}
                     style={{ background: c }}
                   />
@@ -303,7 +360,9 @@ export function Categories() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'rounded-md hover:bg-surface-container text-on-surface',
+                cm.cornerRadius('md'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -316,7 +375,9 @@ export function Categories() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'rounded-md text-white disabled:opacity-50',
+                cm.cornerRadius('md'),
+                cm.textColor('white'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{ background: 'var(--color-primary)' }}
             >
@@ -336,7 +397,10 @@ export function Categories() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 3),
-            'uppercase tracking-widest text-on-surface-variant font-mono',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontFamily('mono'),
           )}
         >
           {t('categories.yourCategoriesHeading', {}, { defaultValue: 'Your categories' })}
@@ -349,7 +413,12 @@ export function Categories() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.sp('mb', 3),
-              'rounded-md bg-error-container/30 text-error border border-error/30 break-words',
+              cm.cornerRadius('md'),
+              cm.bgColor('error-container', 30),
+              cm.textColor('error'),
+              cm.borderWidth(),
+              cm.borderColor('error', undefined, 30),
+              cm.wordBreak('words'),
             )}
           >
             {rowError}
@@ -369,11 +438,13 @@ export function Categories() {
           />
         )}
         {cats.loading && cats.data.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('categories.loading', {}, { defaultValue: 'Loading categories…' })}
           </p>
         ) : cats.data.length === 0 && !cats.error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('py', 4))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('py', 4))}
+          >
             {t(
               'categories.empty',
               {},
@@ -392,16 +463,30 @@ export function Categories() {
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.sp('p', 4),
-                    'rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex-wrap',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.flexWrap('wrap'),
                   )}
                 >
                   <span
                     className={cm.cn(
-                      'w-10 h-10 rounded-lg flex items-center justify-center text-white shrink-0',
+                      cm.w(10),
+                      cm.h(10),
+                      cm.cornerRadius('lg'),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.textColor('white'),
+                      cm.flexShrink(0),
                     )}
                     style={{ background: row.color }}
                   >
-                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                      aria-hidden="true"
+                    >
                       {row.icon}
                     </span>
                   </span>
@@ -409,21 +494,26 @@ export function Categories() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'flex-1 min-w-[120px] text-on-surface break-words',
+                      cm.flexFactor(1),
+                      cm.minW({ px: 120 }),
+                      cm.textColor('on-surface'),
+                      cm.wordBreak('words'),
                     )}
                   >
                     {row.name}
                   </p>
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}>
                     <button
                       type="button"
                       onClick={() => handleEdit(row)}
                       className={cm.cn(
                         cm.sp('px', 3),
-                        'min-h-[36px]',
+                        cm.minH({ px: 36 }),
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
-                        'rounded-md hover:bg-surface-container text-on-surface',
+                        cm.cornerRadius('md'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.textColor('on-surface'),
                       )}
                     >
                       {t('common.edit', {}, { defaultValue: 'Edit' })}

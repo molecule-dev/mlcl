@@ -146,8 +146,16 @@ export function Budget() {
   }
 
   const inputCls = cm.cn(
-    'w-full rounded-xl border border-outline-variant/60 bg-input-background px-3 py-2',
-    'focus:outline-none focus:ring-2 focus:ring-primary/40',
+    cm.w('full'),
+    cm.cornerRadius('xl'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 60),
+    cm.bgColor('input-background'),
+    cm.sp('px', 3),
+    cm.sp('py', 2),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 40),
   )
 
   const estimatedTotal = data?.estimated_total_cents ?? 0
@@ -156,21 +164,51 @@ export function Budget() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), cm.sp('px', 8), 'max-w-6xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('px', 8),
+        cm.maxW('6xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-budget"
     >
-      <header className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), 'flex-wrap gap-4')}>
+      <header
+        className={cm.cn(
+          cm.flex({ align: 'end', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
+      >
         <div>
           <p
-            className={cm.cn('text-xs font-black uppercase tracking-widest')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+            )}
             style={{ color: 'var(--color-accent)' }}
           >
             {t('budget.eyebrow', {}, { defaultValue: 'Money' })}
           </p>
-          <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('budget.title', {}, { defaultValue: 'Budget' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'mt-2 text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 2),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+            )}
+          >
             {t(
               'budget.subtitle',
               {},
@@ -183,7 +221,13 @@ export function Budget() {
           onClick={() => setShowForm((v) => !v)}
           data-mol-id="budget-toggle-form"
           className={cm.cn(
-            'px-4 py-2.5 rounded-xl font-bold text-white shadow-md shadow-primary/30',
+            cm.sp('px', 4),
+            cm.sp('py', 2.5),
+            cm.cornerRadius('xl'),
+            cm.fontWeight('bold'),
+            cm.textColor('white'),
+            cm.shadow('md'),
+            cm.shadowColor('primary', 30),
           )}
           style={{ background: 'var(--color-primary)' }}
         >
@@ -197,7 +241,12 @@ export function Budget() {
         <p
           className={cm.cn(
             cm.sp('p', 3),
-            'mt-4 rounded-xl bg-error-light text-error font-bold text-sm',
+            cm.sp('mt', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
           )}
           data-mol-id="budget-error"
           role="alert"
@@ -210,31 +259,66 @@ export function Budget() {
       <section
         className={cm.cn(
           cm.sp('p', 6),
-          'mt-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+          cm.sp('mt', 6),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
         )}
         data-mol-id="budget-totals"
       >
         <div
-          className={cm.cn(cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }), 'gap-4')}
+          className={cm.cn(
+            cm.flex({ align: 'center', justify: 'between', wrap: 'wrap' }),
+            cm.gap(4),
+          )}
         >
           <div>
             <p
-              className={cm.cn('text-xs font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: overBudget ? 'var(--color-error)' : 'var(--color-success)' }}
             >
               {overBudget
                 ? t('budget.spentOver', {}, { defaultValue: 'Spent — over estimate' })
                 : t('budget.spentWithin', {}, { defaultValue: 'Spent — within estimate' })}
             </p>
-            <p className={cm.cn('text-3xl font-extrabold tabular-nums tracking-tight mt-1')}>
+            <p
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
+                cm.sp('mt', 1),
+              )}
+            >
               {formatMoney(actualTotal)}{' '}
-              <span className={cm.cn('text-lg font-bold text-on-surface-variant')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 / {formatMoney(estimatedTotal)}
               </span>
             </p>
           </div>
           <p
-            className={cm.cn('px-3 py-1.5 rounded-full text-xs font-black uppercase tracking-wide')}
+            className={cm.cn(
+              cm.sp('px', 3),
+              cm.sp('py', 1.5),
+              cm.cornerRadius('full'),
+              cm.textSize('xs'),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+            )}
             style={{
               background: overBudget ? 'var(--color-budget-over-bg)' : 'var(--color-budget-ok-bg)',
               color: overBudget ? 'var(--color-budget-over)' : 'var(--color-budget-ok)',
@@ -255,7 +339,13 @@ export function Budget() {
           </p>
         </div>
         <div
-          className={cm.cn('mt-4 h-2.5 w-full rounded-full overflow-hidden')}
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.h(2.5),
+            cm.w('full'),
+            cm.cornerRadius('full'),
+            cm.overflow('hidden'),
+          )}
           style={{ background: 'var(--color-toggle-off)' }}
           role="progressbar"
           aria-label={t('budget.progressAria', {}, { defaultValue: 'Budget spent' })}
@@ -266,7 +356,7 @@ export function Budget() {
           aria-valuemax={100}
         >
           <div
-            className={cm.cn('h-full rounded-full')}
+            className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
             style={{
               width: `${
                 estimatedTotal > 0
@@ -285,15 +375,26 @@ export function Budget() {
           data-mol-id="budget-add-form"
           className={cm.cn(
             cm.sp('p', 6),
-            'mt-6 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
-            'grid gap-4 sm:grid-cols-2 lg:grid-cols-5',
+            cm.sp('mt', 6),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
+            cm.display('grid'),
+            cm.gap(4),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'lg' }).gridColumns(5),
           )}
         >
           <label className={cm.cn(cm.stack(1))}>
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('budget.form.label', {}, { defaultValue: 'Line item' })}
@@ -312,7 +413,10 @@ export function Budget() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('budget.form.category', {}, { defaultValue: 'Category' })}
@@ -336,7 +440,10 @@ export function Budget() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('budget.form.estimated', {}, { defaultValue: 'Estimated ($)' })}
@@ -355,7 +462,10 @@ export function Budget() {
             <span
               className={cm.cn(
                 cm.textSize('xs'),
-                'font-black uppercase tracking-widest text-on-surface-variant',
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('budget.form.actual', {}, { defaultValue: 'Actual ($)' })}
@@ -376,7 +486,13 @@ export function Budget() {
               disabled={saving || !form.label.trim()}
               data-mol-id="budget-form-submit"
               className={cm.cn(
-                'w-full px-5 py-2.5 rounded-xl font-bold text-white disabled:opacity-50',
+                cm.w('full'),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('white'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
               style={{ background: 'var(--color-primary)' }}
             >
@@ -390,11 +506,18 @@ export function Budget() {
 
       {/* Category rollup */}
       {data && data.by_category.length > 0 ? (
-        <section className={cm.cn('mt-8')} data-mol-id="budget-categories">
-          <h2 className={cm.cn('text-lg font-bold mb-3')}>
+        <section className={cm.cn(cm.sp('mt', 8))} data-mol-id="budget-categories">
+          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
             {t('budget.byCategory', {}, { defaultValue: 'By category' })}
           </h2>
-          <div className={cm.cn('grid gap-4 sm:grid-cols-2 lg:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(4),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {data.by_category.map((cat) => {
               const catOver = cat.actual_cents > cat.estimated_cents
               return (
@@ -403,14 +526,30 @@ export function Budget() {
                   data-mol-id={`budget-category-${cat.category}`}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-2xl bg-surface border border-outline-variant/40',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
                   )}
                 >
                   <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                    <p className={cm.cn('text-sm font-black uppercase tracking-wide')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('black'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wide'),
+                      )}
+                    >
                       {t(`budget.category.${cat.category}`, {}, { defaultValue: cat.category })}
                     </p>
-                    <span className={cm.cn('text-xs text-on-surface-variant tabular-nums')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
+                      )}
+                    >
                       {t(
                         'budget.lines',
                         { count: cat.count },
@@ -418,19 +557,38 @@ export function Budget() {
                       )}
                     </span>
                   </div>
-                  <p className={cm.cn('text-xl font-extrabold tabular-nums mt-2')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                      cm.sp('mt', 2),
+                    )}
+                  >
                     {formatMoney(cat.actual_cents)}
-                    <span className={cm.cn('text-sm font-bold text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {' '}
                       / {formatMoney(cat.estimated_cents)}
                     </span>
                   </p>
                   <div
-                    className={cm.cn('mt-2 h-1.5 w-full rounded-full overflow-hidden')}
+                    className={cm.cn(
+                      cm.sp('mt', 2),
+                      cm.h(1.5),
+                      cm.w('full'),
+                      cm.cornerRadius('full'),
+                      cm.overflow('hidden'),
+                    )}
                     style={{ background: 'var(--color-toggle-off)' }}
                   >
                     <div
-                      className={cm.cn('h-full rounded-full')}
+                      className={cm.cn(cm.h('full'), cm.cornerRadius('full'))}
                       style={{
                         width: `${
                           cat.estimated_cents > 0
@@ -453,11 +611,13 @@ export function Budget() {
 
       {/* Upcoming installments — remaining balances, largest first */}
       {data && data.items.some((item) => item.estimated_cents - (item.actual_cents ?? 0) > 0) ? (
-        <section className={cm.cn('mt-8')} data-mol-id="budget-installments">
-          <h2 className={cm.cn('text-lg font-bold mb-1')}>
+        <section className={cm.cn(cm.sp('mt', 8))} data-mol-id="budget-installments">
+          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.sp('mb', 1))}>
             {t('budget.installmentsTitle', {}, { defaultValue: 'Upcoming installments' })}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mb-3')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 3))}
+          >
             {t(
               'budget.installmentsHelp',
               {},
@@ -467,7 +627,14 @@ export function Budget() {
               },
             )}
           </p>
-          <ul className={cm.cn('grid gap-3 sm:grid-cols-2 lg:grid-cols-3')}>
+          <ul
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(3),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {data.items
               .map((item) => ({ item, remaining: item.estimated_cents - (item.actual_cents ?? 0) }))
               .filter(({ remaining }) => remaining > 0)
@@ -479,20 +646,35 @@ export function Budget() {
                   data-mol-id={`budget-installment-${item.id}`}
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 40),
+                    cm.shadow('sm'),
                   )}
                 >
-                  <p className={cm.cn(cm.textSize('sm'), 'font-bold')}>{item.label}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>{item.label}</p>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(`budget.category.${item.category}`, {}, { defaultValue: item.category })}
                   </p>
                   <p
-                    className={cm.cn('mt-2 text-lg font-extrabold tabular-nums')}
+                    className={cm.cn(
+                      cm.sp('mt', 2),
+                      cm.textSize('lg'),
+                      cm.fontWeight('extrabold'),
+                      cm.tabularNumbers,
+                    )}
                     data-mol-id={`budget-installment-amount-${item.id}`}
                   >
                     {formatMoney(remaining)}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.sp('mt', 1),
+                    )}
+                  >
                     {t(
                       'budget.installmentsBalance',
                       { paid: formatMoney(item.actual_cents ?? 0) },
@@ -508,16 +690,26 @@ export function Budget() {
       {/* Line items table */}
       <div
         className={cm.cn(
-          'mt-8 rounded-2xl bg-surface border border-outline-variant/40 shadow-sm overflow-x-auto',
+          cm.sp('mt', 8),
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.shadow('sm'),
+          cm.overflow('auto', 'x'),
         )}
         data-mol-id="budget-table"
       >
         {loading ? (
-          <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t('common.loading', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : !data || data.items.length === 0 ? (
-          <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'budget.empty',
               {},
@@ -525,11 +717,17 @@ export function Budget() {
             )}
           </p>
         ) : (
-          <table className={cm.cn('w-full text-left', cm.textSize('sm'))}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.textSize('sm'))}>
             <thead>
               <tr
                 className={cm.cn(
-                  'text-xs font-black uppercase tracking-widest text-on-surface-variant border-b border-outline-variant/40',
+                  cm.textSize('xs'),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant', undefined, 40),
                 )}
               >
                 <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -551,8 +749,8 @@ export function Budget() {
                     th — an abs-positioned sr-only child of a static ancestor
                     escapes every overflow clip up to the viewport and widens
                     the document's horizontal scroll area on mobile. */}
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'relative')}>
-                  <span className="sr-only">
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.position('relative'))}>
+                  <span className={cm.srOnly}>
                     {t('common.actions', {}, { defaultValue: 'Actions' })}
                   </span>
                 </th>
@@ -565,13 +763,21 @@ export function Budget() {
                   <tr
                     key={item.id}
                     data-mol-id={`budget-row-${item.id}`}
-                    className={cm.cn('border-b border-outline-variant/20 last:border-0')}
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant', undefined, 20),
+                      cm.when({ last: true }).borderWidth(0),
+                    )}
                   >
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'font-bold')}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('bold'))}>
                       {item.label}
                     </td>
                     <td
-                      className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-on-surface-variant')}
+                      className={cm.cn(
+                        cm.sp('px', 4),
+                        cm.sp('py', 3),
+                        cm.textColor('on-surface-variant'),
+                      )}
                     >
                       {t(`budget.category.${item.category}`, {}, { defaultValue: item.category })}
                     </td>
@@ -591,7 +797,7 @@ export function Budget() {
                               { defaultValue: 'Estimated dollars for {{label}}' },
                             )}
                             data-mol-id={`budget-edit-estimated-${item.id}`}
-                            className={cm.cn(inputCls, 'max-w-[7rem]')}
+                            className={cm.cn(inputCls, cm.maxW({ rem: 7 }))}
                           />
                         </td>
                         <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
@@ -606,14 +812,14 @@ export function Budget() {
                               { defaultValue: 'Actual dollars for {{label}}' },
                             )}
                             data-mol-id={`budget-edit-actual-${item.id}`}
-                            className={cm.cn(inputCls, 'max-w-[7rem]')}
+                            className={cm.cn(inputCls, cm.maxW({ rem: 7 }))}
                           />
                         </td>
                         <td
                           className={cm.cn(
                             cm.sp('px', 4),
                             cm.sp('py', 3),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {item.vendor ?? '—'}
@@ -626,7 +832,13 @@ export function Budget() {
                               disabled={saving}
                               data-mol-id={`budget-save-${item.id}`}
                               className={cm.cn(
-                                'px-3 py-1.5 rounded-lg text-xs font-bold text-white disabled:opacity-50',
+                                cm.sp('px', 3),
+                                cm.sp('py', 1.5),
+                                cm.cornerRadius('lg'),
+                                cm.textSize('xs'),
+                                cm.fontWeight('bold'),
+                                cm.textColor('white'),
+                                cm.when({ on: 'disabled' }).opacity(50),
                               )}
                               style={{ background: 'var(--color-success)' }}
                             >
@@ -637,7 +849,13 @@ export function Budget() {
                               onClick={() => setEditingId(null)}
                               data-mol-id={`budget-cancel-${item.id}`}
                               className={cm.cn(
-                                'px-3 py-1.5 rounded-lg text-xs font-bold border border-outline-variant/60',
+                                cm.sp('px', 3),
+                                cm.sp('py', 1.5),
+                                cm.cornerRadius('lg'),
+                                cm.textSize('xs'),
+                                cm.fontWeight('bold'),
+                                cm.borderWidth(),
+                                cm.borderColor('outline-variant', undefined, 60),
                               )}
                             >
                               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -647,15 +865,15 @@ export function Budget() {
                       </>
                     ) : (
                       <>
-                        <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'tabular-nums')}>
+                        <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.tabularNumbers)}>
                           {formatMoney(item.estimated_cents)}
                         </td>
-                        <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'tabular-nums')}>
+                        <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.tabularNumbers)}>
                           {item.actual_cents == null ? (
-                            <span className={cm.cn('text-on-surface-variant')}>—</span>
+                            <span className={cm.cn(cm.textColor('on-surface-variant'))}>—</span>
                           ) : item.actual_cents > item.estimated_cents ? (
                             <span
-                              className={cm.cn('font-bold')}
+                              className={cm.cn(cm.fontWeight('bold'))}
                               style={{ color: 'var(--color-error)' }}
                             >
                               {formatMoney(item.actual_cents)}
@@ -668,7 +886,7 @@ export function Budget() {
                           className={cm.cn(
                             cm.sp('px', 4),
                             cm.sp('py', 3),
-                            'text-on-surface-variant',
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {item.vendor ?? '—'}
@@ -694,11 +912,22 @@ export function Budget() {
                               )}
                               data-mol-id={`budget-edit-${item.id}`}
                               className={cm.cn(
-                                'flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
+                                cm.display('flex'),
+                                cm.h(9),
+                                cm.w(9),
+                                cm.alignItems('center'),
+                                cm.justifyContent('center'),
+                                cm.cornerRadius('full'),
+                                cm.textColor('on-surface-variant'),
+                                cm.when({ on: 'hover' }).textColor('on-surface'),
+                                cm.when({ on: 'hover' }).bgColor('surface-variant'),
+                                cm.when({ on: 'focus-visible' }).outline(),
+                                cm.when({ on: 'focus-visible' }).outline(2),
+                                cm.when({ on: 'focus-visible' }).outlineColor('primary'),
                               )}
                             >
                               <span
-                                className="material-symbols-outlined text-[20px]"
+                                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                                 aria-hidden="true"
                               >
                                 edit
@@ -707,7 +936,7 @@ export function Budget() {
                             <ConfirmButton
                               label={
                                 <span
-                                  className="material-symbols-outlined text-[20px]"
+                                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                                   aria-hidden="true"
                                 >
                                   delete

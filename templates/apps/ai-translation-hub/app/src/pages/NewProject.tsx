@@ -204,7 +204,7 @@ export function NewProject() {
         cm.maxW('5xl'),
         cm.mxAuto,
         cm.minH('screen'),
-        'w-full',
+        cm.w('full'),
       )}
     >
       <PageHeading
@@ -223,7 +223,11 @@ export function NewProject() {
       <ol
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
-          'p-4 bg-surface-container-lowest rounded-xl border border-surface-container/50',
+          cm.sp('p', 4),
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('surface-container', undefined, 50),
         )}
       >
         {STEPS.map((s, i) => {
@@ -240,12 +244,21 @@ export function NewProject() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'rounded-full ',
+                  cm.cornerRadius('full'),
                   isActive
-                    ? 'bg-primary text-on-primary shadow-sm shadow-primary/30'
+                    ? cm.cn(
+                        cm.bgColor('primary'),
+                        cm.textColor('on-primary'),
+                        cm.shadow('sm'),
+                        cm.shadowColor('primary', 30),
+                      )
                     : isDone
-                      ? 'bg-success-light text-success'
-                      : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                      ? cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
+                      : cm.cn(
+                          cm.bgColor('surface-container-low'),
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                 )}
               >
                 <span
@@ -255,17 +268,20 @@ export function NewProject() {
                     cm.h(6),
                     cm.fontWeight('bold'),
                     cm.textSize('xs'),
-                    'rounded-full',
+                    cm.cornerRadius('full'),
                     isActive
-                      ? 'bg-on-primary text-primary'
+                      ? cm.cn(cm.bgColor('on-primary'), cm.textColor('primary'))
                       : isDone
-                        ? 'bg-success text-on-primary'
-                        : 'bg-surface-container-high text-on-surface-variant',
+                        ? cm.cn(cm.bgColor('success'), cm.textColor('on-primary'))
+                        : cm.cn(
+                            cm.bgColor('surface-container-high'),
+                            cm.textColor('on-surface-variant'),
+                          ),
                   )}
                 >
                   {isDone ? (
                     <span
-                      className={cm.cn('material-symbols-outlined text-base')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       aria-hidden="true"
                     >
                       check
@@ -277,7 +293,7 @@ export function NewProject() {
                 {t(`newProject.step.${s.key}`, {}, { defaultValue: s.defaultLabel })}
               </button>
               {i < STEPS.length - 1 && (
-                <span className={cm.cn('text-on-surface-variant')} aria-hidden="true">
+                <span className={cm.cn(cm.textColor('on-surface-variant'))} aria-hidden="true">
                   ›
                 </span>
               )}
@@ -287,8 +303,21 @@ export function NewProject() {
       </ol>
 
       {step === 'upload' && (
-        <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6 items-start')}>
-          <div className={cm.cn('lg:col-span-2', cm.flex({ direction: 'col', gap: 'md' }))}>
+        <section
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(3),
+            cm.gap(6),
+            cm.alignItems('start'),
+          )}
+        >
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(2),
+              cm.flex({ direction: 'col', gap: 'md' }),
+            )}
+          >
             <button
               type="button"
               data-mol-id="np-upload-dropzone"
@@ -307,14 +336,22 @@ export function NewProject() {
               className={cm.cn(
                 cm.sp('p', 8),
                 cm.w('full'),
-                'rounded-2xl border-2 border-dashed text-center cursor-pointer ',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(2),
+                cm.borderStyle('dashed'),
+                cm.textAlign('center'),
+                cm.cursor('pointer'),
                 isDragging
-                  ? 'border-primary bg-primary-fixed/40'
-                  : 'border-outline-variant/40 bg-surface-container-lowest hover:border-primary',
+                  ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-fixed', 40))
+                  : cm.cn(
+                      cm.borderColor('outline-variant', undefined, 40),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.when({ on: 'hover' }).borderColor('primary'),
+                    ),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-5xl text-primary')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize('5xl'), cm.textColor('primary'))}
                 aria-hidden="true"
               >
                 cloud_upload
@@ -326,7 +363,13 @@ export function NewProject() {
                   { defaultValue: 'Drop files to start translating' },
                 )}
               </p>
-              <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.sp('mt', 2),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'newProject.uploadHint',
                   {},
@@ -343,7 +386,14 @@ export function NewProject() {
                   <span
                     key={f}
                     className={cm.cn(
-                      'px-3 py-1 rounded-full bg-secondary-fixed/50 text-on-secondary-fixed text-xs font-mono font-medium',
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('secondary-fixed', 50),
+                      cm.textColor('on-secondary-fixed'),
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.fontWeight('medium'),
                     )}
                   >
                     {f}
@@ -356,7 +406,7 @@ export function NewProject() {
               type="file"
               accept=".json,.csv,.tsv,.txt,application/json,text/csv,text/tab-separated-values,text/plain"
               data-mol-id="np-upload-input"
-              className={cm.cn('hidden')}
+              className={cm.cn(cm.display('hidden'))}
               onChange={(e) => {
                 const file = e.target.files?.[0]
                 void handleFile(file)
@@ -369,11 +419,13 @@ export function NewProject() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
-                  'rounded-xl bg-success-light text-success',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('success-light'),
+                  cm.textColor('success'),
                 )}
               >
                 <div className={cm.flex({ align: 'center', gap: 'sm' })}>
-                  <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     task_alt
                   </span>
                   <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
@@ -392,7 +444,9 @@ export function NewProject() {
                     cm.sp('py', 1),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'rounded-full bg-success-light hover:bg-success/20',
+                    cm.cornerRadius('full'),
+                    cm.bgColor('success-light'),
+                    cm.when({ on: 'hover' }).bgColor('success', 20),
                   )}
                 >
                   {t('newProject.uploadClear', {}, { defaultValue: 'Clear' })}
@@ -404,7 +458,10 @@ export function NewProject() {
                 role="alert"
                 className={cm.cn(
                   cm.sp('p', 3),
-                  'rounded-xl bg-error-container text-on-error-container text-sm',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
+                  cm.textSize('sm'),
                 )}
               >
                 {uploadError}
@@ -414,7 +471,10 @@ export function NewProject() {
           <aside
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-surface-container/50',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container', undefined, 50),
             )}
           >
             <h3
@@ -422,7 +482,9 @@ export function NewProject() {
                 cm.textSize('xs'),
                 cm.sp('mb', 3),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('newProject.tipsHeading', {}, { defaultValue: 'What to upload' })}
@@ -430,7 +492,12 @@ export function NewProject() {
             <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.textSize('sm'))}>
               <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary text-base mt-0.5')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('primary'),
+                    cm.textSize('base'),
+                    cm.sp('mt', 0.5),
+                  )}
                   aria-hidden="true"
                 >
                   check_circle
@@ -445,7 +512,12 @@ export function NewProject() {
               </li>
               <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary text-base mt-0.5')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('primary'),
+                    cm.textSize('base'),
+                    cm.sp('mt', 0.5),
+                  )}
                   aria-hidden="true"
                 >
                   check_circle
@@ -460,7 +532,12 @@ export function NewProject() {
               </li>
               <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary text-base mt-0.5')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('primary'),
+                    cm.textSize('base'),
+                    cm.sp('mt', 0.5),
+                  )}
                   aria-hidden="true"
                 >
                   check_circle
@@ -475,12 +552,17 @@ export function NewProject() {
               </li>
               <li className={cm.flex({ align: 'start', gap: 'sm' })}>
                 <span
-                  className={cm.cn('material-symbols-outlined text-primary text-base mt-0.5')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textColor('primary'),
+                    cm.textSize('base'),
+                    cm.sp('mt', 0.5),
+                  )}
                   aria-hidden="true"
                 >
                   info
                 </span>
-                <span className={cm.cn('text-on-surface-variant')}>
+                <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                   {t(
                     'newProject.tip.optional',
                     {},
@@ -500,7 +582,10 @@ export function NewProject() {
         <section
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest border border-surface-container/50',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
           )}
         >
           <h3
@@ -508,7 +593,9 @@ export function NewProject() {
               cm.textSize('sm'),
               cm.sp('mb', 4),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('newProject.languagesHeading', {}, { defaultValue: 'Selected language pairs' })}
@@ -522,10 +609,23 @@ export function NewProject() {
               type="button"
               aria-expanded={showAddTarget}
               className={cm.cn(
-                'inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-mono font-semibold border border-dashed border-outline-variant/50 text-on-surface-variant hover:bg-surface-container-low ',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 3),
+                cm.sp('py', 1.5),
+                cm.cornerRadius('full'),
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('semibold'),
+                cm.borderWidth(),
+                cm.borderStyle('dashed'),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 {showAddTarget ? 'close' : 'add'}
               </span>
               {showAddTarget
@@ -548,7 +648,15 @@ export function NewProject() {
                   className={cm.cn(
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface hover:bg-primary-fixed ',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.gap(1),
+                    cm.sp('px', 3),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface'),
+                    cm.when({ on: 'hover' }).bgColor('primary-fixed'),
                   )}
                 >
                   <LanguagePairBadge source="en" target={s} size="sm" />
@@ -564,7 +672,10 @@ export function NewProject() {
           className={cm.cn(
             cm.sp('p', 6),
             cm.flex({ direction: 'col', gap: 'lg' }),
-            'rounded-2xl bg-surface-container-lowest border border-surface-container/50',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
           )}
         >
           <div>
@@ -573,7 +684,11 @@ export function NewProject() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 2),
-                'block font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.display('block'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('newProject.nameLabel', {}, { defaultValue: 'Project name' })}
@@ -593,7 +708,12 @@ export function NewProject() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -603,12 +723,20 @@ export function NewProject() {
                 cm.textSize('sm'),
                 cm.sp('mb', 4),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('newProject.assistHeading', {}, { defaultValue: 'AI assistance mode' })}
             </h3>
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(3),
+              )}
+            >
               {ASSIST_MODES.map((mode) => {
                 const isActive = mode.key === assist
                 return (
@@ -619,14 +747,23 @@ export function NewProject() {
                     className={cm.cn(
                       cm.sp('p', 4),
                       cm.flex({ direction: 'col', align: 'start', gap: 'sm' }),
-                      'rounded-xl border-2 text-left ',
+                      cm.cornerRadius('xl'),
+                      cm.borderWidth(2),
+                      cm.textAlign('left'),
                       isActive
-                        ? 'border-primary bg-primary-fixed/40'
-                        : 'border-outline-variant/30 hover:border-primary/40',
+                        ? cm.cn(cm.borderColor('primary'), cm.bgColor('primary-fixed', 40))
+                        : cm.cn(
+                            cm.borderColor('outline-variant', undefined, 30),
+                            cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                          ),
                     )}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-2xl text-primary')}
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize('2xl'),
+                        cm.textColor('primary'),
+                      )}
                       aria-hidden="true"
                     >
                       {mode.icon}
@@ -645,7 +782,11 @@ export function NewProject() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.sp('mb', 2),
-                'block font-bold uppercase tracking-widest text-on-surface-variant',
+                cm.display('block'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('newProject.deadlineLabel', {}, { defaultValue: 'Deadline' })}
@@ -660,7 +801,12 @@ export function NewProject() {
                 cm.w('full'),
                 cm.sp('px', 4),
                 cm.sp('py', 2),
-                'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(0),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
+                cm.when({ on: 'focus' }).outline('none'),
               )}
             />
           </div>
@@ -669,7 +815,10 @@ export function NewProject() {
               role="alert"
               className={cm.cn(
                 cm.sp('p', 3),
-                'rounded-xl bg-error-container text-on-error-container text-sm',
+                cm.cornerRadius('xl'),
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
+                cm.textSize('sm'),
               )}
             >
               {createError}
@@ -687,7 +836,9 @@ export function NewProject() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-full text-on-surface-variant hover:text-on-surface ',
+            cm.cornerRadius('full'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
           )}
         >
           {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -705,7 +856,18 @@ export function NewProject() {
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-full inline-flex items-center gap-2 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 shadow-sm shadow-primary/30 disabled:opacity-60',
+            cm.cornerRadius('full'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.textColor('on-primary'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.shadow('sm'),
+            cm.shadowColor('primary', 30),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {step === 'workflow'
@@ -713,7 +875,7 @@ export function NewProject() {
               ? t('common.creatingEllipsis', {}, { defaultValue: 'Creating…' })
               : t('newProject.create', {}, { defaultValue: 'Create project' })
             : t('common.continue', {}, { defaultValue: 'Continue' })}
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_forward
           </span>
         </button>

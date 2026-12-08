@@ -217,11 +217,20 @@ export function RepositoryDetail() {
 
   return (
     <div className={cm.cn(cm.flex1, cm.sp('px', 8), cm.sp('py', 8), cm.stack(6))}>
-      <div className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
-        <Link to="/repos" className={cm.cn('hover:text-primary transition-colors')}>
+      <div
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
+        <Link
+          to="/repos"
+          className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'), cm.transition('colors'))}
+        >
           {t('repositoryDetail.crumbRepos', {}, { defaultValue: 'Repositories' })}
         </Link>
-        <span className={cm.cn('mx-2 opacity-60')}>/</span>
+        <span className={cm.cn(cm.sp('mx', 2), cm.opacity(60))}>/</span>
         <span>{repoLabel}</span>
       </div>
 
@@ -233,7 +242,10 @@ export function RepositoryDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-primary font-mono',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.fontFamily('mono'),
             )}
           >
             {t(
@@ -247,12 +259,15 @@ export function RepositoryDetail() {
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 1),
-              'tracking-tight font-mono',
+              cm.letterSpacing('tight'),
+              cm.fontFamily('mono'),
             )}
           >
             {repoLabel}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'repositoryDetail.subheading',
               {},
@@ -262,10 +277,16 @@ export function RepositoryDetail() {
         </div>
       </header>
 
-      {error ? <p className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}>{error}</p> : null}
+      {error ? (
+        <p className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}>{error}</p>
+      ) : null}
 
       <nav
-        className={cm.cn(cm.flex({ gap: 'sm' }), 'border-b border-outline-variant/40')}
+        className={cm.cn(
+          cm.flex({ gap: 'sm' }),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 40),
+        )}
         aria-label={t('repositoryDetail.tabsLabel', {}, { defaultValue: 'Repository sections' })}
       >
         {TAB_KEYS.map((tab) => {
@@ -282,10 +303,15 @@ export function RepositoryDetail() {
                 cm.sp('py', 3),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'border-b-2 transition-colors',
+                cm.borderWidth(2, 'bottom'),
+                cm.transition('colors'),
                 active
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-on-surface-variant hover:text-on-surface',
+                  ? cm.cn(cm.borderColor('primary'), cm.textColor('primary'))
+                  : cm.cn(
+                      cm.borderColor('transparent'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               {t(`repositoryDetail.tab.${tab}`, {}, { defaultValue: TAB_DEFAULTS[tab] })}
@@ -294,7 +320,14 @@ export function RepositoryDetail() {
         })}
       </nav>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-4 gap-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(4),
+          cm.gap(6),
+        )}
+      >
         {kpis.map((kpi) => (
           <article
             key={kpi.key}
@@ -302,18 +335,21 @@ export function RepositoryDetail() {
               cm.sp('p', 5),
               cm.stack(2),
               cm.accentCard({ tone: 'custom' }),
-              'rounded-2xl bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
             style={{ ['--mol-accent' as string]: kpi.accent }}
           >
-            <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), 'font-mono')}>
+            <p className={cm.cn(cm.accentCardLabel({ tone: 'custom' }), cm.fontFamily('mono'))}>
               {t(`repositoryDetail.kpi.${kpi.key}`, {}, { defaultValue: kpi.label })}
             </p>
             <p
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'tabular-nums tracking-tight',
+                cm.tabularNumbers,
+                cm.letterSpacing('tight'),
               )}
             >
               {kpi.value}
@@ -322,8 +358,17 @@ export function RepositoryDetail() {
         ))}
       </section>
 
-      <section className={cm.cn('grid grid-cols-1 lg:grid-cols-3 gap-6')}>
-        <div className={cm.cn('lg:col-span-2 space-y-6')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.gap(6),
+        )}
+      >
+        <div
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2), cm.spaceBetween(6, 'vertical'))}
+        >
           {activeTab === 'prs' ? (
             <div>
               <h2
@@ -331,7 +376,7 @@ export function RepositoryDetail() {
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 4),
-                  'tracking-tight',
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('repositoryDetail.recentHeading', {}, { defaultValue: 'Recent pull requests' })}
@@ -351,7 +396,14 @@ export function RepositoryDetail() {
               ) : (
                 <ul
                   className={cm.cn(
-                    'divide-y divide-outline-variant/40 bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm border border-outline-variant/30',
+                    cm.divider('y'),
+                    cm.dividerColor('outline-variant', 40),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.overflow('hidden'),
+                    cm.shadow('sm'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
                   )}
                 >
                   {visiblePRs.map((pr) => (
@@ -371,7 +423,7 @@ export function RepositoryDetail() {
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 4),
-                  'tracking-tight',
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('repositoryDetail.reviewsHeading', {}, { defaultValue: 'Recent reviews' })}
@@ -391,7 +443,14 @@ export function RepositoryDetail() {
               ) : (
                 <ul
                   className={cm.cn(
-                    'bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm border border-outline-variant/30 divide-y divide-outline-variant/30',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('2xl'),
+                    cm.overflow('hidden'),
+                    cm.shadow('sm'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.divider('y'),
+                    cm.dividerColor('outline-variant', 30),
                   )}
                 >
                   {reviewsForRepo.map((r) => (
@@ -404,7 +463,11 @@ export function RepositoryDetail() {
                       )}
                     >
                       <span
-                        className="material-symbols-outlined text-[18px] text-on-surface-variant"
+                        className={cm.cn(
+                          cm.iconGlyphFont,
+                          cm.textSize({ px: 18 }),
+                          cm.textColor('on-surface-variant'),
+                        )}
                         aria-hidden="true"
                       >
                         rate_review
@@ -412,17 +475,36 @@ export function RepositoryDetail() {
                       <Link
                         to={`/prs/${r.pr_id}`}
                         className={cm.cn(
-                          'flex-1 min-w-0 font-mono text-sm text-on-surface truncate hover:text-primary transition-colors',
+                          cm.flexFactor(1),
+                          cm.minW(0),
+                          cm.fontFamily('mono'),
+                          cm.textSize('sm'),
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                          cm.transition('colors'),
                         )}
                       >
                         {prs.find((p) => p.id === r.pr_id)?.title ?? r.pr_id}
                       </Link>
-                      <span className={cm.cn('text-xs font-mono text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.fontFamily('mono'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {r.status}
                       </span>
                       {r.quality_score !== null && r.quality_score !== undefined ? (
                         <span
-                          className={cm.cn('text-xs font-mono tabular-nums font-bold text-success')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.fontFamily('mono'),
+                            cm.tabularNumbers,
+                            cm.fontWeight('bold'),
+                            cm.textColor('success'),
+                          )}
                         >
                           {(r.quality_score / 10).toFixed(1)}
                         </span>
@@ -438,7 +520,11 @@ export function RepositoryDetail() {
             <div
               className={cm.cn(
                 cm.sp('p', 5),
-                'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
               )}
             >
               <h2
@@ -446,12 +532,18 @@ export function RepositoryDetail() {
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'tracking-tight',
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('repositoryDetail.rulesHeading', {}, { defaultValue: 'Rules' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 3))}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
+                )}
+              >
                 {t(
                   'repositoryDetail.rulesDescription',
                   {},
@@ -465,7 +557,13 @@ export function RepositoryDetail() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'inline-block rounded-full bg-primary-dark text-white hover:opacity-90 transition-opacity shadow-sm',
+                  cm.display('inline-block'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary-dark'),
+                  cm.textColor('white'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
+                  cm.shadow('sm'),
                 )}
               >
                 {t('repositoryDetail.openRulesCta', {}, { defaultValue: 'Open rules editor' })}
@@ -477,7 +575,11 @@ export function RepositoryDetail() {
             <div
               className={cm.cn(
                 cm.sp('p', 5),
-                'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+                cm.cornerRadius('2xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
               )}
             >
               <h2
@@ -485,12 +587,12 @@ export function RepositoryDetail() {
                   cm.textSize('xl'),
                   cm.fontWeight('bold'),
                   cm.sp('mb', 2),
-                  'tracking-tight',
+                  cm.letterSpacing('tight'),
                 )}
               >
                 {t('repositoryDetail.settingsHeading', {}, { defaultValue: 'Repository settings' })}
               </h2>
-              <dl className={cm.cn(cm.stack(2), cm.textSize('sm'), 'font-mono')}>
+              <dl className={cm.cn(cm.stack(2), cm.textSize('sm'), cm.fontFamily('mono'))}>
                 <div className={cm.flex({ justify: 'between' })}>
                   <dt className={cm.textMuted}>
                     {t('repositoryDetail.provider', {}, { defaultValue: 'Provider' })}
@@ -514,7 +616,7 @@ export function RepositoryDetail() {
           ) : null}
         </div>
 
-        <div className={cm.cn('space-y-6')}>
+        <div className={cm.cn(cm.spaceBetween(6, 'vertical'))}>
           <ScoreCard
             score={repoScore}
             label={t('repositoryDetail.repoScoreLabel', {}, { defaultValue: 'Repo health' })}
@@ -545,7 +647,11 @@ export function RepositoryDetail() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
             data-mol-id="repo-health-trend"
           >
@@ -554,13 +660,16 @@ export function RepositoryDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 3),
-                'uppercase tracking-widest text-on-surface-variant font-mono',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
               )}
             >
               {t('repositoryDetail.healthTrendHeading', {}, { defaultValue: 'Code health trend' })}
             </h3>
             {healthTrend.length === 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'repositoryDetail.healthTrendEmpty',
                   {},
@@ -574,7 +683,7 @@ export function RepositoryDetail() {
               <>
                 <svg
                   viewBox="0 0 200 60"
-                  className={cm.cn('w-full h-16')}
+                  className={cm.cn(cm.w('full'), cm.h(16))}
                   aria-label={t(
                     'repositoryDetail.healthTrendAria',
                     {},
@@ -590,7 +699,14 @@ export function RepositoryDetail() {
                     strokeLinecap="round"
                   />
                 </svg>
-                <p className={cm.cn('text-xs font-mono tabular-nums text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'repositoryDetail.healthTrendRange',
                     {
@@ -607,18 +723,34 @@ export function RepositoryDetail() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
             data-mol-id="repo-issue-hotspots"
           >
             <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 3))}>
               <span
                 className={cm.cn(
-                  'w-7 h-7 rounded-md bg-red-500/10 inline-flex items-center justify-center',
+                  cm.w(7),
+                  cm.h(7),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('red-500', 10),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[16px] text-error">
+                <span
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 16 }),
+                    cm.textColor('error'),
+                  )}
+                >
                   local_fire_department
                 </span>
               </span>
@@ -626,14 +758,17 @@ export function RepositoryDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant font-mono',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('mono'),
                 )}
               >
                 {t('repositoryDetail.hotspotsHeading', {}, { defaultValue: 'Issue hotspots' })}
               </h3>
             </div>
             {hotspots.length === 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'repositoryDetail.hotspotsEmpty',
                   {},
@@ -650,12 +785,24 @@ export function RepositoryDetail() {
                     <Link
                       to={`/prs/${h.prId}`}
                       className={cm.cn(
-                        'text-xs font-medium text-on-surface truncate block hover:text-primary transition-colors',
+                        cm.textSize('xs'),
+                        cm.fontWeight('medium'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                        cm.display('block'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {h.title}
                     </Link>
-                    <span className={cm.cn('text-[10px] font-mono text-error')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize({ px: 10 }),
+                        cm.fontFamily('mono'),
+                        cm.textColor('error'),
+                      )}
+                    >
                       {t(
                         'repositoryDetail.hotspotFailedCount',
                         { count: h.count },
@@ -671,7 +818,11 @@ export function RepositoryDetail() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
             data-mol-id="repo-active-rules"
           >
@@ -680,13 +831,16 @@ export function RepositoryDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 3),
-                'uppercase tracking-widest text-on-surface-variant font-mono',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
               )}
             >
               {t('repositoryDetail.activeRulesHeading', {}, { defaultValue: 'Active rules' })}
             </h3>
             {activeRules.length === 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'repositoryDetail.activeRulesEmpty',
                   {},
@@ -700,20 +854,34 @@ export function RepositoryDetail() {
                 {activeRules.map((r) => (
                   <li key={r.id} className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }))}>
                     <span
-                      className={cm.cn('w-1.5 h-1.5 rounded-full bg-success shrink-0')}
+                      className={cm.cn(
+                        cm.w(1.5),
+                        cm.h(1.5),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('success'),
+                        cm.flexShrink(0),
+                      )}
                       aria-hidden="true"
                     />
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'font-mono text-on-surface truncate flex-1',
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                        cm.flexFactor(1),
                       )}
                     >
                       {r.name}
                     </span>
                     <span
                       className={cm.cn(
-                        'text-[9px] font-extrabold uppercase tracking-widest font-mono text-on-surface-variant',
+                        cm.textSize({ px: 9 }),
+                        cm.fontWeight('extrabold'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {r.severity}
@@ -726,11 +894,18 @@ export function RepositoryDetail() {
               to="/rules"
               data-mol-id="repo-detail-manage-rules"
               className={cm.cn(
-                'inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline mt-3',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.sp('mt', 3),
               )}
             >
               {t('repositoryDetail.manageRulesCta', {}, { defaultValue: 'Manage rules' })}
-              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
@@ -739,7 +914,11 @@ export function RepositoryDetail() {
           <article
             className={cm.cn(
               cm.sp('p', 5),
-              'rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
             )}
           >
             <h3
@@ -747,13 +926,16 @@ export function RepositoryDetail() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.sp('mb', 3),
-                'uppercase tracking-widest text-on-surface-variant font-mono',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('mono'),
               )}
             >
               {t('repositoryDetail.contributorsHeading', {}, { defaultValue: 'Top contributors' })}
             </h3>
             {contributors.length === 0 ? (
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'repositoryDetail.contributorsEmpty',
                   {},
@@ -766,17 +948,40 @@ export function RepositoryDetail() {
                   <li key={c.name} className={cm.cn(cm.flex({ align: 'center', gap: 'md' }))}>
                     <span
                       className={cm.cn(
-                        'w-7 h-7 rounded-full bg-surface-variant inline-flex items-center justify-center text-[10px] font-bold uppercase text-on-surface',
+                        cm.w(7),
+                        cm.h(7),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('surface-variant'),
+                        cm.display('inline-flex'),
+                        cm.alignItems('center'),
+                        cm.justifyContent('center'),
+                        cm.textSize({ px: 10 }),
+                        cm.fontWeight('bold'),
+                        cm.textTransform('uppercase'),
+                        cm.textColor('on-surface'),
                       )}
                       aria-hidden="true"
                     >
                       {c.name.slice(0, 2)}
                     </span>
-                    <span className={cm.cn('flex-1 text-sm font-medium text-on-surface truncate')}>
+                    <span
+                      className={cm.cn(
+                        cm.flexFactor(1),
+                        cm.textSize('sm'),
+                        cm.fontWeight('medium'),
+                        cm.textColor('on-surface'),
+                        cm.textTruncate,
+                      )}
+                    >
                       {c.name}
                     </span>
                     <span
-                      className={cm.cn('text-xs font-mono tabular-nums text-on-surface-variant')}
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
+                      )}
                     >
                       {t(
                         'repositoryDetail.prsCount',

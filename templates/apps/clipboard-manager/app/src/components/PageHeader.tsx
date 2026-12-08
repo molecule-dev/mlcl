@@ -24,7 +24,9 @@ export function PageHeader({ eyebrow, heading, description, actions }: PageHeade
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'md' }),
         cm.sp('mb', 6),
-        'md:flex-row md:items-end md:justify-between',
+        cm.when({ from: 'md' }).flexDirection('row'),
+        cm.when({ from: 'md' }).alignItems('end'),
+        cm.when({ from: 'md' }).justifyContent('between'),
       )}
     >
       <div>
@@ -34,7 +36,10 @@ export function PageHeader({ eyebrow, heading, description, actions }: PageHeade
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary font-mono',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+              cm.fontFamily('mono'),
             )}
           >
             {eyebrow}
@@ -44,7 +49,8 @@ export function PageHeader({ eyebrow, heading, description, actions }: PageHeade
           className={cm.cn(
             cm.textSize('3xl'),
             cm.fontWeight('bold'),
-            'tracking-tight text-on-surface',
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {heading}
@@ -54,7 +60,8 @@ export function PageHeader({ eyebrow, heading, description, actions }: PageHeade
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mt', 1),
-              'text-on-surface-variant max-w-2xl',
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
             )}
           >
             {description}
@@ -62,7 +69,7 @@ export function PageHeader({ eyebrow, heading, description, actions }: PageHeade
         )}
       </div>
       {actions && (
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-shrink-0')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexShrink(0))}>
           {actions}
         </div>
       )}

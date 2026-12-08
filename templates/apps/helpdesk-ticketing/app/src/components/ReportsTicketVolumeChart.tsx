@@ -31,7 +31,11 @@ function ReportsTicketVolumeChart({
       className={cm.cn(
         cm.sp('p', 8),
         cm.stack(6),
-        'bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-sm',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.shadow('sm'),
       )}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }))}>
@@ -40,12 +44,13 @@ function ReportsTicketVolumeChart({
             className={cm.cn(
               cm.textSize('lg'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('reportsTicketVolumeChart.title', {}, { defaultValue: 'Ticket Volume' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'reportsTicketVolumeChart.subtitle',
               {},
@@ -59,7 +64,11 @@ function ReportsTicketVolumeChart({
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.fontWeight('bold'),
-              'text-[10px] border border-outline-variant rounded hover:bg-surface-container-low',
+              cm.textSize({ px: 10 }),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('default'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
             onClick={handleCsvExport}
           >
@@ -70,7 +79,11 @@ function ReportsTicketVolumeChart({
               cm.sp('px', 3),
               cm.sp('py', 1),
               cm.fontWeight('bold'),
-              'text-[10px] border border-outline-variant rounded hover:bg-surface-container-low',
+              cm.textSize({ px: 10 }),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('default'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-low'),
             )}
             onClick={() => window.print()}
           >
@@ -82,7 +95,9 @@ function ReportsTicketVolumeChart({
         className={cm.cn(
           cm.flex({ align: 'end', justify: 'between', gap: 4 }),
           cm.sp('px', 4),
-          'h-[300px] border-b border-outline-variant/20',
+          cm.h({ px: 300 }),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 20),
         )}
       >
         {loading ? (
@@ -93,7 +108,13 @@ function ReportsTicketVolumeChart({
               cm.h('full'),
             )}
           >
-            <span className={cm.cn(cm.fontWeight('medium'), 'text-[10px] text-on-surface-variant')}>
+            <span
+              className={cm.cn(
+                cm.fontWeight('medium'),
+                cm.textSize({ px: 10 }),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
             </span>
           </div>
@@ -111,7 +132,11 @@ function ReportsTicketVolumeChart({
                 <div
                   className={cm.cn(
                     cm.w('full'),
-                    'bg-primary/30 rounded-t-sm relative group transition-all',
+                    cm.bgColor('primary', 30),
+                    cm.cornerRadius('sm', 'top'),
+                    cm.position('relative'),
+                    'group',
+                    cm.transition('all'),
                   )}
                   style={{ height: h }}
                 >
@@ -119,14 +144,28 @@ function ReportsTicketVolumeChart({
                     className={cm.cn(
                       cm.sp('py', 1),
                       cm.sp('px', 2),
-                      'absolute -top-8 left-1/2 -translate-x-1/2 bg-on-surface text-surface text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity',
+                      cm.position('absolute'),
+                      cm.offset('top', -8),
+                      cm.offset('left', '1/2'),
+                      cm.translateX('-1/2'),
+                      cm.bgColor('on-surface'),
+                      cm.textColor('surface'),
+                      cm.textSize({ px: 10 }),
+                      cm.cornerRadius('default'),
+                      cm.opacity(0),
+                      cm.when({ group: 'hover' }).opacity(100),
+                      cm.transition('opacity'),
                     )}
                   >
                     {v.count}
                   </div>
                 </div>
                 <span
-                  className={cm.cn(cm.fontWeight('medium'), 'text-[10px] text-on-surface-variant')}
+                  className={cm.cn(
+                    cm.fontWeight('medium'),
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('on-surface-variant'),
+                  )}
                 >
                   {v.label}
                 </span>

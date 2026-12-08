@@ -57,8 +57,14 @@ export function CountdownTimer({
     ? t('countdownTimer.ended', {}, { defaultValue: 'Ended' })
     : `${pad(tick.d)}:${pad(tick.h)}:${pad(tick.m)}:${pad(tick.s)}`
 
-  const sizeClass = size === 'lg' ? 'text-xl' : size === 'sm' ? 'text-xs' : 'text-sm'
-  const padClass = variant === 'overlay' ? 'px-3 py-2' : size === 'lg' ? 'px-4 py-2' : 'px-3 py-1.5'
+  const sizeClass =
+    size === 'lg' ? cm.textSize('xl') : size === 'sm' ? cm.textSize('xs') : cm.textSize('sm')
+  const padClass =
+    variant === 'overlay'
+      ? cm.cn(cm.sp('px', 3), cm.sp('py', 2))
+      : size === 'lg'
+        ? cm.cn(cm.sp('px', 4), cm.sp('py', 2))
+        : cm.cn(cm.sp('px', 3), cm.sp('py', 1.5))
 
   return (
     <div
@@ -66,7 +72,11 @@ export function CountdownTimer({
         cm.flex({ align: 'center', gap: 'xs' }),
         padClass,
         sizeClass,
-        'rounded-md font-mono tracking-widest tabular-nums text-white',
+        cm.cornerRadius('md'),
+        cm.fontFamily('mono'),
+        cm.letterSpacing('widest'),
+        cm.tabularNumbers,
+        cm.textColor('white'),
       )}
       style={{
         backgroundColor: ended
@@ -79,19 +89,22 @@ export function CountdownTimer({
       <span
         className={cm.cn(
           'material-symbols-outlined',
-          size === 'lg' ? 'text-base' : 'text-sm',
-          urgent && !ended ? 'animate-pulse' : '',
+          size === 'lg' ? cm.textSize('base') : cm.textSize('sm'),
+          urgent && !ended ? cm.animation('pulse') : '',
         )}
         aria-hidden="true"
       >
         timer
       </span>
-      <span className={cm.cn('font-medium')}>{text}</span>
+      <span className={cm.cn(cm.fontWeight('medium'))}>{text}</span>
       {showLabel && !ended ? (
         <span
           className={cm.cn(
-            'uppercase tracking-wider opacity-70 ml-1',
-            size === 'sm' ? 'text-[9px]' : 'text-[10px]',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.opacity(70),
+            cm.sp('ml', 1),
+            size === 'sm' ? cm.textSize({ px: 9 }) : cm.textSize({ px: 10 }),
           )}
         >
           {urgent

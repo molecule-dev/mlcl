@@ -39,15 +39,21 @@ export function BrandWordmark({
   const { t } = useTranslation()
   const glyphSize = size === 'sm' ? 20 : size === 'xl' ? 40 : size === 'lg' ? 30 : 24
   const textSize =
-    size === 'sm' ? 'text-lg' : size === 'xl' ? 'text-5xl' : size === 'lg' ? 'text-3xl' : 'text-2xl'
+    size === 'sm'
+      ? cm.textSize('lg')
+      : size === 'xl'
+        ? cm.textSize('5xl')
+        : size === 'lg'
+          ? cm.textSize('3xl')
+          : cm.textSize('2xl')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.minW(0))}
     >
       <span
         aria-hidden="true"
-        className={cm.cn('material-symbols-outlined shrink-0')}
+        className={cm.cn(cm.iconGlyphFont, cm.flexShrink(0))}
         style={{
           fontSize: glyphSize,
           fontVariationSettings: "'FILL' 1",
@@ -56,12 +62,15 @@ export function BrandWordmark({
       >
         restaurant
       </span>
-      <span className={cm.cn('flex flex-col min-w-0')}>
+      <span className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.minW(0))}>
         <span
           className={cm.cn(
-            'font-bold tracking-tight leading-none truncate',
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight('none'),
+            cm.textTruncate,
             textSize,
-            invert ? 'text-surface' : 'text-primary',
+            invert ? cm.textColor('surface') : cm.textColor('primary'),
           )}
         >
           {APP_NAME}
@@ -70,7 +79,12 @@ export function BrandWordmark({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'text-primary/70 font-medium tracking-wide uppercase mt-1 whitespace-nowrap',
+              cm.textColor('primary', 70),
+              cm.fontWeight('medium'),
+              cm.letterSpacing('wide'),
+              cm.textTransform('uppercase'),
+              cm.sp('mt', 1),
+              cm.whiteSpace('nowrap'),
             )}
           >
             {t('brand.tagline', {}, { defaultValue: 'Friendly tracking' })}
@@ -81,7 +95,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <Link to="/" className={cm.cn('group shrink-0')} aria-label={APP_NAME}>
+    <Link to="/" className={cm.cn('group', cm.flexShrink(0))} aria-label={APP_NAME}>
       {mark}
     </Link>
   )

@@ -49,7 +49,10 @@ export function LineMapSvg({
       aria-label={t('lineMap.ariaLabel', {}, { defaultValue: 'Route map with stops' })}
       className={cm.cn(
         cm.w('full'),
-        'rounded-2xl bg-surface-container-low ring-1 ring-outline-variant/40',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-low'),
+        cm.ring(1),
+        cm.ringColor('outline-variant', 40),
       )}
     >
       <polyline

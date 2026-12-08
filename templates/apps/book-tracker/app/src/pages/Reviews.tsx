@@ -61,30 +61,49 @@ export function Reviews() {
     }
   }, [http, t])
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('3xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('3xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('reviews.eyebrow', {}, { defaultValue: 'What stayed with you' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight', cm.sp('mt', 2))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 2),
+          )}
+        >
           {t('reviews.heading', {}, { defaultValue: 'Reviews, Essays & Companion Reflections' })}
         </h1>
-        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('lg'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {t(
             'reviews.subheading',
             { count: reviews.length },
@@ -94,7 +113,14 @@ export function Reviews() {
       </header>
 
       {reviews.length === 0 ? (
-        <p className={cm.cn(cm.card(), cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.card(),
+            cm.sp('p', 12),
+            cm.textCenter,
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'reviews.empty',
             {},
@@ -105,14 +131,16 @@ export function Reviews() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textPrimary,
-              'inline-flex items-center py-2.5',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.sp('py', 2.5),
             )}
           >
             {t('reviews.browseLink', {}, { defaultValue: 'Browse shelves →' })}
           </Link>
         </p>
       ) : (
-        <ul className={cm.cn('space-y-4')}>
+        <ul className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           {reviews.map((r) => (
             <li key={r.id}>
               <ReviewCard
@@ -137,10 +165,13 @@ export function Reviews() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'text-primary',
+              cm.textColor('primary'),
             )}
           >
-            <span className="material-symbols-outlined text-secondary text-lg" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('secondary'), cm.textSize('lg'))}
+              aria-hidden="true"
+            >
               ink_pen
             </span>
             {t('reviews.scrapsHeading', {}, { defaultValue: 'Desk Scraps & Drafts' })}
@@ -151,7 +182,9 @@ export function Reviews() {
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
-              'rounded bg-surface-container text-secondary',
+              cm.cornerRadius('default'),
+              cm.bgColor('surface-container'),
+              cm.textColor('secondary'),
             )}
           >
             {t(
@@ -161,18 +194,25 @@ export function Reviews() {
             )}
           </span>
         </div>
-        <ul className={cm.cn('space-y-3', cm.sp('mt', 4))}>
+        <ul className={cm.cn(cm.spaceBetween(3, 'vertical'), cm.sp('mt', 4))}>
           {DRAFT_FRAGMENTS.map((d) => (
             <li
               key={d.key}
               className={cm.cn(
                 cm.sp('p', 4),
-                'rounded-lg bg-surface-container-lowest border border-outline-variant',
+                cm.cornerRadius('lg'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
               )}
             >
               <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
                 <p
-                  className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(`reviews.scrapsTitle.${d.key}`, {}, { defaultValue: d.title })}
                 </p>
@@ -181,7 +221,10 @@ export function Reviews() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'rounded bg-surface-container-low text-secondary shrink-0',
+                    cm.cornerRadius('default'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('secondary'),
+                    cm.flexShrink(0),
                   )}
                 >
                   {t(`reviews.scrapsStage.${d.key}`, {}, { defaultValue: d.stage })}
@@ -190,7 +233,8 @@ export function Reviews() {
               <p
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'text-on-surface-variant truncate',
+                  cm.textColor('on-surface-variant'),
+                  cm.textTruncate,
                   cm.sp('mt', 1),
                 )}
               >
@@ -202,9 +246,9 @@ export function Reviews() {
         <p
           className={cm.cn(
             cm.textSize('xs'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
             cm.sp('mt', 3),
-            'leading-relaxed',
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(

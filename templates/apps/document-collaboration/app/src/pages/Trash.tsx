@@ -98,14 +98,19 @@ export function Trash() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')} data-testid="trash-root">
+    <div
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}
+      data-testid="trash-root"
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' })}>
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('extrabold'),
-              'uppercase tracking-widest text-secondary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('secondary'),
             )}
           >
             {t('trash.eyebrow', {}, { defaultValue: 'Studio' })}
@@ -115,12 +120,14 @@ export function Trash() {
               cm.sp('mt', 1),
               cm.textSize('3xl'),
               cm.fontWeight('extrabold'),
-              'tracking-tight',
+              cm.letterSpacing('tight'),
             )}
           >
             {t('trash.heading', {}, { defaultValue: 'Trash' })}
           </h1>
-          <p className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'trash.subtitle',
               {},
@@ -149,7 +156,10 @@ export function Trash() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.accentCard({ tone: 'error' }),
-            'rounded-xl bg-error/5 text-sm text-error',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 5),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -157,19 +167,35 @@ export function Trash() {
       ) : null}
 
       {loading ? (
-        <p className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : docs.length === 0 ? (
         <p
-          className={cm.cn(cm.sp('py', 16), 'text-center text-sm text-on-surface-variant')}
+          className={cm.cn(
+            cm.sp('py', 16),
+            cm.textAlign('center'),
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+          )}
           data-testid="trash-empty"
         >
           {t('trash.empty', {}, { defaultValue: 'Nothing to recover.' })}
         </p>
       ) : (
         <div
-          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2 xl:grid-cols-3')}
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'sm' }).gridColumns(2),
+            cm.when({ from: 'xl' }).gridColumns(3),
+          )}
           data-testid="trash-grid"
         >
           {docs.map((d) => (
@@ -192,7 +218,15 @@ export function Trash() {
                       cm.sp('px', 3),
                       cm.sp('py', 1),
                       cm.fontWeight('extrabold'),
-                      'rounded-full border border-primary text-[10px] uppercase tracking-widest text-primary hover:bg-primary/10 disabled:opacity-50',
+                      cm.cornerRadius('full'),
+                      cm.borderWidth(),
+                      cm.borderColor('primary'),
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).bgColor('primary', 10),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     data-testid={`trash-restore-${d.id}`}
                   >

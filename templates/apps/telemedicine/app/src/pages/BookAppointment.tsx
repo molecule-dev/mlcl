@@ -132,28 +132,48 @@ export function BookAppointmentPage() {
     cm.sp('px', 3),
     cm.sp('py', 2),
     cm.textSize('sm'),
-    'w-full border border-outline-variant rounded-md bg-surface',
+    cm.w('full'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant'),
+    cm.cornerRadius('md'),
+    cm.bgColor('surface'),
   )
-  const labelClass = cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))
+  const labelClass = cm.cn(
+    cm.textSize('sm'),
+    cm.fontWeight('medium'),
+    cm.display('block'),
+    cm.sp('mb', 1),
+  )
   const primaryButtonClass = cm.cn(
     cm.sp('px', 4),
     cm.sp('py', 2),
     cm.fontWeight('semibold'),
-    'rounded-md bg-primary text-on-primary hover:bg-primary/90 transition-colors disabled:opacity-50',
+    cm.cornerRadius('md'),
+    cm.bgColor('primary'),
+    cm.textColor('on-primary'),
+    cm.when({ on: 'hover' }).bgColor('primary', 90),
+    cm.transition('colors'),
+    cm.when({ on: 'disabled' }).opacity(50),
   )
 
   if (!providerId) {
     return (
       <div
-        className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('3xl'), cm.mxAuto, 'space-y-4')}
+        className={cm.cn(
+          cm.sp('px', 8),
+          cm.sp('py', 8),
+          cm.maxW('3xl'),
+          cm.mxAuto,
+          cm.spaceBetween(4, 'vertical'),
+        )}
       >
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('booking.title', {}, { defaultValue: 'Book Appointment' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('booking.selectProvider', {}, { defaultValue: 'Please select a provider first.' })}
         </p>
-        <Link to="/providers" className={cm.cn(primaryButtonClass, 'inline-block')}>
+        <Link to="/providers" className={cm.cn(primaryButtonClass, cm.display('inline-block'))}>
           {t('booking.findProvider', {}, { defaultValue: 'Find a Provider' })}
         </Link>
       </div>
@@ -163,21 +183,27 @@ export function BookAppointmentPage() {
   return (
     <div
       data-mol-id="page-book-appointment"
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('3xl'), cm.mxAuto, 'space-y-6')}
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('3xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
     >
-      <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+      <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
         {t('booking.title', {}, { defaultValue: 'Book Appointment' })}
       </h1>
 
       {provider && (
-        <div className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-1')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(1, 'vertical'))}>
           <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
             {provider.title} {provider.first_name} {provider.last_name}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {provider.specialty}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-primary')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), cm.textColor('primary'))}>
             {t(
               'booking.fee',
               { fee: provider.consultation_fee },
@@ -190,7 +216,7 @@ export function BookAppointmentPage() {
       <form
         data-mol-id="form-book-appointment"
         onSubmit={handleSubmit}
-        className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-5')}
+        className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(5, 'vertical'))}
       >
         <div>
           <label className={labelClass}>
@@ -218,11 +244,17 @@ export function BookAppointmentPage() {
             {t('booking.selectTime', {}, { defaultValue: 'Select Time' })}
           </label>
           {slotsReady && slots.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('booking.noSlots', {}, { defaultValue: 'No available slots.' })}
             </p>
           ) : (
-            <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-2 sm:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'sm' }),
+                cm.gridColumns(2),
+                cm.when({ from: 'sm' }).gridColumns(3),
+              )}
+            >
               {slots.map((slot) => {
                 const isSelected = selectedSlot === slot.id
                 return (
@@ -234,10 +266,23 @@ export function BookAppointmentPage() {
                       'slot-button',
                       cm.sp('px', 3),
                       cm.sp('py', 2),
-                      'flex flex-col items-start rounded-md border text-left transition-colors',
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.alignItems('start'),
+                      cm.cornerRadius('md'),
+                      cm.borderWidth(),
+                      cm.textAlign('left'),
+                      cm.transition('colors'),
                       isSelected
-                        ? 'border-primary bg-primary-container text-on-primary-container'
-                        : 'border-outline-variant hover:bg-surface-container',
+                        ? cm.cn(
+                            cm.borderColor('primary'),
+                            cm.bgColor('primary-container'),
+                            cm.textColor('on-primary-container'),
+                          )
+                        : cm.cn(
+                            cm.borderColor('outline-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          ),
                     )}
                     onClick={() => setSelectedSlot(slot.id)}
                     data-slot-starts-at={slot.starts_at}
@@ -246,7 +291,7 @@ export function BookAppointmentPage() {
                     <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'))}>
                       {formatSlotDate(slot)}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {formatSlotTime(slot)}
                     </span>
                   </button>
@@ -284,7 +329,7 @@ export function BookAppointmentPage() {
             : t('booking.confirm', {}, { defaultValue: 'Confirm Booking' })}
         </button>
         {error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')} role="alert">
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))} role="alert">
             {error}
           </p>
         ) : null}

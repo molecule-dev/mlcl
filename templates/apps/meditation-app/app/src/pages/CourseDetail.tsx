@@ -79,7 +79,11 @@ export function CourseDetail() {
           eyebrow={
             <Link
               to="/courses"
-              className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               ← {t('stillpoint.courseDetail.back', {}, { defaultValue: 'Courses' })}
             </Link>
@@ -87,7 +91,7 @@ export function CourseDetail() {
         />
         <div
           data-testid="course-loading"
-          className={cm.cn(cm.sp('p', 12), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('p', 12), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </div>
@@ -103,7 +107,11 @@ export function CourseDetail() {
           eyebrow={
             <Link
               to="/courses"
-              className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+              className={cm.cn(
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               ← {t('stillpoint.courseDetail.back', {}, { defaultValue: 'Courses' })}
             </Link>
@@ -114,7 +122,11 @@ export function CourseDetail() {
           className={cm.cn(
             cm.sp('p', 12),
             cm.textCenter,
-            'rounded-2xl border border-dashed border-outline text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('stillpoint.courseDetail.notFound', {}, { defaultValue: 'Course not found.' })}
@@ -130,7 +142,11 @@ export function CourseDetail() {
         eyebrow={
           <Link
             to="/courses"
-            className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
           >
             ← {t('stillpoint.courseDetail.back', {}, { defaultValue: 'Courses' })}
           </Link>
@@ -142,27 +158,50 @@ export function CourseDetail() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 8),
-          'rounded-[2rem] text-white relative overflow-hidden bg-gradient-to-br from-[var(--color-hero-from)] via-primary to-[var(--color-cat-mindfulness)]',
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('white'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom({ var: '--color-hero-from' }),
+          cm.gradientVia('primary'),
+          cm.gradientTo({ var: '--color-cat-mindfulness' }),
         )}
       >
         <div
           className={cm.cn(
-            'absolute -top-24 -left-20 w-80 h-80 bg-surface/10 rounded-full blur-3xl',
+            cm.position('absolute'),
+            cm.offset('top', -24),
+            cm.offset('left', -20),
+            cm.w(80),
+            cm.h(80),
+            cm.bgColor('surface', 10),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -bottom-32 -right-20 w-96 h-96 bg-accent/30 rounded-full blur-3xl',
+            cm.position('absolute'),
+            cm.offset('bottom', -32),
+            cm.offset('right', -20),
+            cm.w(96),
+            cm.h(96),
+            cm.bgColor('accent', 30),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative z-10 max-w-2xl')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10), cm.maxW('2xl'))}>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-white/70',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
             )}
           >
             {t(
@@ -172,7 +211,14 @@ export function CourseDetail() {
             )}
           </span>
           {course.description ? (
-            <p className={cm.cn(cm.textSize('lg'), 'text-white/90 mt-3 leading-relaxed')}>
+            <p
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.textColor('white', 90),
+                cm.sp('mt', 3),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {course.description}
             </p>
           ) : null}
@@ -183,18 +229,32 @@ export function CourseDetail() {
         data-testid="course-curriculum"
         className={cm.cn(
           cm.sp('p', 6),
-          'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline/30',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.shadow('sm'),
+          cm.borderWidth(),
+          cm.borderColor('outline', undefined, 30),
         )}
       >
-        <h2 className={cm.cn(cm.fontWeight('bold'), 'text-lg text-on-surface tracking-tight mb-4')}>
+        <h2
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.textSize('lg'),
+            cm.textColor('on-surface'),
+            cm.letterSpacing('tight'),
+            cm.sp('mb', 4),
+          )}
+        >
           {t('stillpoint.courseDetail.curriculumHeading', {}, { defaultValue: 'Curriculum' })}
         </h2>
         {(course.days ?? []).length === 0 ? (
-          <div className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant')}>
+          <div className={cm.cn(cm.sp('p', 6), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('stillpoint.courseDetail.noDays', {}, { defaultValue: 'Curriculum coming soon.' })}
           </div>
         ) : (
-          <ul className={cm.cn('list-none divide-y divide-outline/30')}>
+          <ul
+            className={cm.cn(cm.listStyle('none'), cm.divider('y'), cm.dividerColor('outline', 30))}
+          >
             {(course.days ?? []).map((d) => {
               const session = d.session_id ? sessionMap.get(d.session_id) : null
               const minutes = session
@@ -215,14 +275,17 @@ export function CourseDetail() {
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.fontWeight('bold'),
-                        'w-9 h-9 rounded-full text-xs',
+                        cm.w(9),
+                        cm.h(9),
+                        cm.cornerRadius('full'),
+                        cm.textSize('xs'),
                       )}
                       style={{ backgroundColor: accent.softBg, color: accent.fg }}
                     >
                       {d.day_number}
                     </span>
                     <div>
-                      <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                      <p className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>
                         {d.title ??
                           session?.title ??
                           t(
@@ -232,7 +295,7 @@ export function CourseDetail() {
                           )}
                       </p>
                       {minutes ? (
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {t('common.minutesMin', { minutes }, { defaultValue: '{{minutes}} min' })}
                         </p>
                       ) : null}
@@ -248,12 +311,17 @@ export function CourseDetail() {
                         cm.sp('py', 2),
                         cm.textSize('sm'),
                         cm.fontWeight('semibold'),
-                        'min-h-[40px] rounded-full bg-primary text-white hover:bg-primary/90 transition-colors',
+                        cm.minH({ px: 40 }),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary'),
+                        cm.textColor('white'),
+                        cm.when({ on: 'hover' }).bgColor('primary', 90),
+                        cm.transition('colors'),
                       )}
                     >
                       <span
                         aria-hidden="true"
-                        className={cm.cn('material-symbols-outlined text-base')}
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                       >
                         play_circle
                       </span>
@@ -263,7 +331,10 @@ export function CourseDetail() {
                     <span
                       className={cm.cn(
                         cm.textSize('xs'),
-                        'uppercase tracking-widest font-bold text-on-surface-variant',
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t('stillpoint.courseDetail.locked', {}, { defaultValue: 'Locked' })}

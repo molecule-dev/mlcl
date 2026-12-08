@@ -114,7 +114,7 @@ export function DocumentDetail() {
     return (
       <p
         data-mol-id="document-detail-loading"
-        className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+        className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
       >
         {t('documentDetail.loading', {}, { defaultValue: 'Loading document…' })}
       </p>
@@ -126,10 +126,13 @@ export function DocumentDetail() {
         data-mol-id="document-detail-not-found"
         className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.stack(4))}
       >
-        <p className={cm.cn('text-error')}>
+        <p className={cm.cn(cm.textColor('error'))}>
           {error || t('documentDetail.notFound', {}, { defaultValue: 'Document not found.' })}
         </p>
-        <Link to="/documents" className={cm.cn('underline text-primary')}>
+        <Link
+          to="/documents"
+          className={cm.cn(cm.textDecoration('underline'), cm.textColor('primary'))}
+        >
           {t('documentDetail.back', {}, { defaultValue: 'All documents' })}
         </Link>
       </div>
@@ -176,7 +179,14 @@ export function DocumentDetail() {
   return (
     <div
       data-mol-id="document-detail-page"
-      className={cm.cn('px-4 sm:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(6))}
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(6),
+      )}
     >
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <Link
@@ -185,7 +195,12 @@ export function DocumentDetail() {
           className={cm.cn(
             cm.textSize('xs'),
             cm.flex({ align: 'center', gap: 'xs' }),
-            'uppercase tracking-widest text-on-surface-variant font-bold hover:text-primary transition-colors',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.fontWeight('bold'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
           style={{ fontSize: 10 }}
         >
@@ -203,7 +218,11 @@ export function DocumentDetail() {
         >
           <h1
             data-mol-id="document-detail-title"
-            className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
           >
             {record.original_name}
           </h1>
@@ -214,7 +233,7 @@ export function DocumentDetail() {
             ) : null}
           </div>
         </div>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {[
             record.page_count
               ? t(
@@ -243,7 +262,7 @@ export function DocumentDetail() {
         {error ? (
           <p
             data-mol-id="document-detail-error"
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.italic)}
           >
             {error}
           </p>
@@ -251,17 +270,31 @@ export function DocumentDetail() {
         {reprocessNote ? (
           <p
             data-mol-id="document-reprocess-note"
-            className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'), cm.italic)}
           >
             {reprocessNote}
           </p>
         ) : null}
       </header>
 
-      <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.gap(6),
+          cm.alignItems('stretch'),
+        )}
+      >
         <section
           className={cm.cn(
-            'lg:col-span-7 rounded-xl border border-outline-variant/40 overflow-hidden flex flex-col',
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.overflow('hidden'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
           )}
           style={{ background: 'var(--color-surface-container)' }}
         >
@@ -270,7 +303,9 @@ export function DocumentDetail() {
               cm.sp('px', 4),
               cm.sp('py', 3),
               cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'sm' }),
-              'bg-surface border-b border-outline-variant/40',
+              cm.bgColor('surface'),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <div className={cm.flex({ align: 'center', gap: 'xs' })}>
@@ -280,7 +315,9 @@ export function DocumentDetail() {
                 onClick={() => setZoom((z) => Math.max(50, z - 10))}
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'rounded-md hover:bg-surface-container-high transition-colors',
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
                 aria-label={t('documentDetail.zoomOut', {}, { defaultValue: 'Zoom out' })}
               >
@@ -294,7 +331,13 @@ export function DocumentDetail() {
               </button>
               <span
                 data-mol-id="document-zoom-level"
-                className={cm.cn('text-xs font-mono tabular-nums w-12 text-center')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
+                  cm.w(12),
+                  cm.textAlign('center'),
+                )}
               >
                 {zoom}%
               </span>
@@ -304,7 +347,9 @@ export function DocumentDetail() {
                 onClick={() => setZoom((z) => Math.min(200, z + 10))}
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'rounded-md hover:bg-surface-container-high transition-colors',
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
                 aria-label={t('documentDetail.zoomIn', {}, { defaultValue: 'Zoom in' })}
               >
@@ -320,7 +365,9 @@ export function DocumentDetail() {
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs', wrap: 'wrap' }),
-                'text-xs font-mono tabular-nums',
+                cm.textSize('xs'),
+                cm.fontFamily('mono'),
+                cm.tabularNumbers,
               )}
             >
               <button
@@ -330,7 +377,10 @@ export function DocumentDetail() {
                 disabled={page <= 1}
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'rounded-md hover:bg-surface-container-high transition-colors disabled:opacity-40',
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(40),
                 )}
                 aria-label={t('documentDetail.prevPage', {}, { defaultValue: 'Previous page' })}
               >
@@ -352,7 +402,10 @@ export function DocumentDetail() {
                 disabled={page >= totalPages}
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'rounded-md hover:bg-surface-container-high transition-colors disabled:opacity-40',
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(40),
                 )}
                 aria-label={t('documentDetail.nextPage', {}, { defaultValue: 'Next page' })}
               >
@@ -372,7 +425,9 @@ export function DocumentDetail() {
                 onClick={handleRotate}
                 className={cm.cn(
                   cm.sp('p', 2),
-                  'rounded-md hover:bg-surface-container-high transition-colors',
+                  cm.cornerRadius('md'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
                 )}
                 aria-label={t('documentDetail.rotate', {}, { defaultValue: 'Rotate' })}
               >
@@ -392,7 +447,17 @@ export function DocumentDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md text-xs font-bold uppercase tracking-widest border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors disabled:opacity-50',
+                  cm.cornerRadius('md'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
                 style={{ fontSize: 10 }}
                 aria-label={t('documentDetail.reprocess', {}, { defaultValue: 'Reprocess' })}
@@ -408,7 +473,15 @@ export function DocumentDetail() {
                 className={cm.cn(
                   cm.sp('px', 3),
                   cm.sp('py', 2),
-                  'rounded-md text-xs font-bold uppercase tracking-widest bg-primary text-on-primary hover:opacity-90 transition-opacity',
+                  cm.cornerRadius('md'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.transition('opacity'),
                 )}
                 style={{ fontSize: 10 }}
               >
@@ -417,10 +490,25 @@ export function DocumentDetail() {
             </div>
           </header>
 
-          <div className={cm.cn('flex-1 overflow-auto p-6 flex justify-center')}>
+          <div
+            className={cm.cn(
+              cm.flexFactor(1),
+              cm.overflow('auto'),
+              cm.sp('p', 6),
+              cm.display('flex'),
+              cm.justifyContent('center'),
+            )}
+          >
             <div
               data-mol-id="document-preview-pane"
-              className={cm.cn('bg-surface shadow-lg relative flex items-center justify-center')}
+              className={cm.cn(
+                cm.bgColor('surface'),
+                cm.shadow('lg'),
+                cm.position('relative'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+              )}
               style={{
                 width: `${((8.5 * zoom) / 100) * 96}px`,
                 minHeight: `${((11 * zoom) / 100) * 96}px`,
@@ -432,10 +520,16 @@ export function DocumentDetail() {
                 <img
                   src={record.preview_url}
                   alt={record.original_name}
-                  className={cm.cn('max-w-full max-h-full object-contain')}
+                  className={cm.cn(cm.maxW('full'), cm.maxH('full'), cm.objectFit('contain'))}
                 />
               ) : (
-                <div className={cm.cn('p-10 text-center text-on-surface-variant')}>
+                <div
+                  className={cm.cn(
+                    cm.sp('p', 10),
+                    cm.textAlign('center'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   <span
                     className={cm.cn('material-symbols-outlined')}
                     style={{ fontSize: 64 }}
@@ -447,7 +541,11 @@ export function DocumentDetail() {
                     {t('documentDetail.noPreview', {}, { defaultValue: 'Preview unavailable' })}
                   </p>
                   <p
-                    className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.sp('mt', 2),
+                      cm.textColor('on-surface-variant'),
+                    )}
                   >
                     {t(
                       'documentDetail.downloadHint',
@@ -461,7 +559,11 @@ export function DocumentDetail() {
               {activeFieldId ? (
                 <div
                   data-mol-id="document-field-highlight"
-                  className={cm.cn('absolute pointer-events-none animate-pulse')}
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.pointerEvents('none'),
+                    cm.animation('pulse'),
+                  )}
                   style={{
                     inset: '40% 22% 33% 22%',
                     border: '2px solid var(--color-primary-container)',
@@ -478,21 +580,39 @@ export function DocumentDetail() {
         <aside
           data-mol-id="document-extracted-panel"
           className={cm.cn(
-            'lg:col-span-5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 shadow-sm flex flex-col',
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
+            cm.display('flex'),
+            cm.flexDirection('col'),
           )}
         >
           <header
-            className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), 'border-b border-outline-variant/40')}
+            className={cm.cn(
+              cm.sp('px', 5),
+              cm.sp('py', 4),
+              cm.borderWidth(undefined, 'bottom'),
+              cm.borderColor('outline-variant', undefined, 40),
+            )}
           >
             <div className={cm.flex({ align: 'center', justify: 'between' })}>
-              <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+              <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
                 {t('documentDetail.extracted.heading', {}, { defaultValue: 'Extracted fields' })}
               </h2>
               {typeof record.classification_confidence === 'number' ? (
                 <ConfidencePill value={record.classification_confidence} />
               ) : null}
             </div>
-            <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'documentDetail.extracted.subheading',
                 { count: record.extracted_fields.length },
@@ -501,11 +621,16 @@ export function DocumentDetail() {
             </p>
           </header>
 
-          <div className={cm.cn('flex-1 overflow-auto')}>
+          <div className={cm.cn(cm.flexFactor(1), cm.overflow('auto'))}>
             {record.extracted_fields.length === 0 ? (
               <p
                 data-mol-id="document-extracted-empty"
-                className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant text-sm')}
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                )}
               >
                 {t(
                   'documentDetail.extracted.empty',
@@ -520,14 +645,19 @@ export function DocumentDetail() {
                   className={cm.cn(
                     cm.sp('px', 5),
                     cm.sp('py', 4),
-                    'border-b border-outline-variant/30 last:border-b-0',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.when({ last: true }).borderWidth(0, 'bottom'),
                   )}
                 >
                   <h3
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.sp('mb', 2),
-                      'uppercase tracking-widest text-on-surface-variant font-bold',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.fontWeight('bold'),
                     )}
                     style={{ fontSize: 10 }}
                   >
@@ -537,7 +667,7 @@ export function DocumentDetail() {
                       { defaultValue: groupName },
                     )}
                   </h3>
-                  <ul className={cm.cn('space-y-2')}>
+                  <ul className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
                     {fields.map((f) => {
                       const active = activeFieldId === f.id
                       return (
@@ -551,8 +681,12 @@ export function DocumentDetail() {
                               cm.sp('py', 2),
                               cm.w('full'),
                               cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                              'rounded-lg transition-colors text-left',
-                              active ? 'bg-primary/10' : 'hover:bg-surface-container-low',
+                              cm.cornerRadius('lg'),
+                              cm.transition('colors'),
+                              cm.textAlign('left'),
+                              active
+                                ? cm.bgColor('primary', 10)
+                                : cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                               active && cm.accentCard({ tone: 'custom' }),
                             )}
                             style={
@@ -561,14 +695,16 @@ export function DocumentDetail() {
                                 : undefined
                             }
                           >
-                            <span className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+                            <span className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
                               <span
                                 className={cm.cn(
                                   cm.textSize('xs'),
-                                  'uppercase tracking-widest font-bold',
+                                  cm.textTransform('uppercase'),
+                                  cm.letterSpacing('widest'),
+                                  cm.fontWeight('bold'),
                                   active
                                     ? cm.accentCardLabel({ tone: 'custom' })
-                                    : 'text-on-surface-variant',
+                                    : cm.textColor('on-surface-variant'),
                                 )}
                                 style={{ fontSize: 10 }}
                               >
@@ -577,7 +713,9 @@ export function DocumentDetail() {
                               <span
                                 className={cm.cn(
                                   cm.textSize('sm'),
-                                  'font-mono tabular-nums truncate',
+                                  cm.fontFamily('mono'),
+                                  cm.tabularNumbers,
+                                  cm.textTruncate,
                                 )}
                               >
                                 {f.field_value}
@@ -601,34 +739,52 @@ export function DocumentDetail() {
           data-mol-id="document-summary-card"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
             cm.accentCard({ tone: 'custom' }),
           )}
           style={{ ['--mol-accent' as string]: 'var(--color-type-form)' }}
         >
           <header className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 3))}>
             <span
-              className={cm.cn('material-symbols-outlined text-tertiary')}
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('tertiary'))}
               style={{ fontSize: 20 }}
               aria-hidden="true"
             >
               auto_awesome
             </span>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('documentDetail.summary.heading', {}, { defaultValue: 'AI summary' })}
             </h2>
           </header>
           <p
-            className={cm.cn(cm.textSize('base'), 'leading-relaxed text-on-surface')}
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface'),
+            )}
             style={{ lineHeight: 1.75 }}
           >
             {record.summary}
           </p>
           {record.classification_reasoning ? (
-            <details className={cm.cn('mt-4 text-sm text-on-surface-variant')}>
+            <details
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               <summary
                 className={cm.cn(
-                  'cursor-pointer font-bold text-on-surface hover:text-primary transition-colors',
+                  cm.cursor('pointer'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
                 {t(
@@ -637,7 +793,7 @@ export function DocumentDetail() {
                   { defaultValue: 'Why this was classified as a {{type}}' },
                 )}
               </summary>
-              <p className={cm.cn(cm.sp('mt', 2), 'leading-relaxed')}>
+              <p className={cm.cn(cm.sp('mt', 2), cm.lineHeight('relaxed'))}>
                 {record.classification_reasoning}
               </p>
             </details>
@@ -645,17 +801,24 @@ export function DocumentDetail() {
           {record.suggested_filing_path ? (
             <div className={cm.cn(cm.sp('mt', 4), cm.flex({ align: 'center', gap: 'sm' }))}>
               <span
-                className={cm.cn('material-symbols-outlined text-on-surface-variant')}
+                className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'))}
                 style={{ fontSize: 16 }}
                 aria-hidden="true"
               >
                 folder_open
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('documentDetail.summary.filing', {}, { defaultValue: 'Filed to' })}
               </span>
               <code
-                className={cm.cn('text-xs font-mono px-2 py-1 rounded-md bg-surface-container')}
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.sp('px', 2),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('md'),
+                  cm.bgColor('surface-container'),
+                )}
               >
                 {record.suggested_filing_path}
               </code>
@@ -669,14 +832,18 @@ export function DocumentDetail() {
           data-mol-id="document-audit-timeline"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
           )}
         >
           <header className={cm.cn(cm.sp('mb', 4))}>
-            <h2 className={cm.cn(cm.textSize('lg'), 'font-bold')}>
+            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
               {t('documentDetail.audit.heading', {}, { defaultValue: 'Audit timeline' })}
             </h2>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'documentDetail.audit.subheading',
                 {},
@@ -684,26 +851,50 @@ export function DocumentDetail() {
               )}
             </p>
           </header>
-          <ol className={cm.cn('border-l-2 border-outline-variant/40 pl-5 space-y-4')}>
+          <ol
+            className={cm.cn(
+              cm.borderWidth(2, 'left'),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.sp('pl', 5),
+              cm.spaceBetween(4, 'vertical'),
+            )}
+          >
             {record.events.map((ev) => (
-              <li key={ev.id} className={cm.cn('relative')}>
+              <li key={ev.id} className={cm.cn(cm.position('relative'))}>
                 <span
                   className={cm.cn(
-                    'absolute -left-[27px] top-1 w-3 h-3 rounded-full bg-primary border-4 border-surface-container-lowest',
+                    cm.position('absolute'),
+                    cm.offset('left', { px: -27 }),
+                    cm.offset('top', 1),
+                    cm.w(3),
+                    cm.h(3),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('primary'),
+                    cm.borderWidth(4),
+                    cm.borderColor('surface-container-lowest'),
                   )}
                   aria-hidden="true"
                 />
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'uppercase tracking-widest text-on-surface-variant font-bold',
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontWeight('bold'),
                   )}
                   style={{ fontSize: 10 }}
                 >
                   {ev.event_type} · {fmtDateTime(ev.created_at)}
                 </p>
-                <p className={cm.cn(cm.textSize('sm'), 'mt-0.5')}>{ev.details}</p>
-                <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant font-mono')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 0.5))}>{ev.details}</p>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontFamily('mono'),
+                  )}
+                >
                   {ev.actor}
                 </p>
               </li>

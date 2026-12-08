@@ -65,7 +65,9 @@ export function Login() {
             to="/signup"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-primary hover:underline underline-offset-4',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
             )}
           >
             {t('login.signupCta', {}, { defaultValue: 'Create an account and start saving' })}
@@ -76,7 +78,7 @@ export function Login() {
       <form
         data-mol-id="login-form"
         onSubmit={handleSubmit}
-        className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')}
+        className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
       >
         {error && <AuthAlert tone="error">{error}</AuthAlert>}
 
@@ -104,7 +106,8 @@ export function Login() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
               cm.textSize('sm'),
-              'cursor-pointer text-on-surface-variant',
+              cm.cursor('pointer'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             <input
@@ -112,7 +115,12 @@ export function Login() {
               checked={remember}
               onChange={(e) => setRemember(e.target.checked)}
               className={cm.cn(
-                'h-4 w-4 rounded border-outline-variant text-primary focus:ring-primary/30',
+                cm.h(4),
+                cm.w(4),
+                cm.cornerRadius('default'),
+                cm.borderColor('outline-variant'),
+                cm.textColor('primary'),
+                cm.when({ on: 'focus' }).ringColor('primary', 30),
               )}
             />
             {t('auth.login.rememberMe', {}, { defaultValue: 'Remember me' })}
@@ -123,7 +131,8 @@ export function Login() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'text-primary hover:underline',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('auth.login.forgotPassword', {}, { defaultValue: 'Forgot password?' })}

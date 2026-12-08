@@ -38,7 +38,13 @@ export function HealthSummaryTriad({
   const { t } = useTranslation()
 
   return (
-    <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-3')}>
+    <section
+      className={cm.cn(
+        cm.grid({ gap: 'lg' }),
+        cm.gridColumns(1),
+        cm.when({ from: 'md' }).gridColumns(3),
+      )}
+    >
       <Card
         icon="cruelty_free"
         accent="healthy"
@@ -94,7 +100,13 @@ function Card({ icon, accent, eyebrow, value, unit, meta, link }: CardProps) {
     <article
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest hover:-translate-y-0.5 hover:shadow-lg transition-all group h-full',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('lg'),
+        cm.transition('all'),
+        'group',
+        cm.h('full'),
         cm.accentCard({ tone: 'custom' }),
       )}
       style={{ ['--mol-accent' as string]: ACCENT_BORDER[accent] }}
@@ -103,7 +115,11 @@ function Card({ icon, accent, eyebrow, value, unit, meta, link }: CardProps) {
         <div
           className={cm.cn(
             cm.sp('p', 3),
-            'bg-surface rounded-xl shadow-sm group-hover:scale-110 transition-transform',
+            cm.bgColor('surface'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            cm.when({ group: 'hover' }).scale(110),
+            cm.transition('transform'),
           )}
           style={{ color: ACCENT_BORDER[accent] }}
         >
@@ -114,21 +130,30 @@ function Card({ icon, accent, eyebrow, value, unit, meta, link }: CardProps) {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
             cm.accentCardLabel({ tone: 'custom' }),
           )}
         >
           {eyebrow}
         </span>
       </div>
-      <p className={cm.cn('text-4xl font-extrabold tracking-tight tabular-nums')}>
+      <p
+        className={cm.cn(
+          cm.textSize('4xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.tabularNumbers,
+        )}
+      >
         {value}
         <span
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('medium'),
             cm.sp('ml', 2),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {unit}
@@ -139,7 +164,7 @@ function Card({ icon, accent, eyebrow, value, unit, meta, link }: CardProps) {
           cm.textSize('xs'),
           cm.sp('mt', 2),
           cm.fontWeight('medium'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
         )}
       >
         {meta}
@@ -147,7 +172,7 @@ function Card({ icon, accent, eyebrow, value, unit, meta, link }: CardProps) {
     </article>
   )
   return link ? (
-    <Link to={link} className={cm.cn('block')}>
+    <Link to={link} className={cm.cn(cm.display('block'))}>
       {inner}
     </Link>
   ) : (

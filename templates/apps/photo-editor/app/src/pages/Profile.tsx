@@ -89,7 +89,12 @@ export function Profile() {
       {/* Hero band */}
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] border border-[var(--photo-border)] mb-8',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.borderWidth(),
+          cm.borderColor({ var: '--photo-border' }),
+          cm.sp('mb', 8),
         )}
         style={{
           background:
@@ -98,25 +103,70 @@ export function Profile() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-[var(--photo-accent)]/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--photo-accent' }, 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-10 -top-10 w-48 h-48 rounded-full bg-[var(--photo-secondary)]/20 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -10),
+            cm.offset('top', -10),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor({ var: '--photo-secondary' }, 20),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 p-8 lg:p-10 items-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(8),
+            cm.sp('p', 8),
+            cm.when({ from: 'lg' }).sp('p', 10),
+            cm.alignItems('center'),
           )}
         >
-          <div className={cm.cn('lg:col-span-3 flex flex-col items-center lg:items-start')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(3),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.when({ from: 'lg' }).alignItems('start'),
+            )}
+          >
             <div
               className={cm.cn(
-                'w-32 h-32 rounded-full bg-gradient-to-br from-[var(--photo-accent)] via-[var(--photo-panel-text-highlight)] to-[var(--photo-danger)] flex items-center justify-center text-white text-5xl font-extrabold shadow-xl border-4 border-surface/40',
+                cm.w(32),
+                cm.h(32),
+                cm.cornerRadius('full'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom({ var: '--photo-accent' }),
+                cm.gradientVia({ var: '--photo-panel-text-highlight' }),
+                cm.gradientTo({ var: '--photo-danger' }),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
+                cm.textColor('white'),
+                cm.textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.shadow('xl'),
+                cm.borderWidth(4),
+                cm.borderColor('surface', undefined, 40),
               )}
               aria-hidden="true"
             >
@@ -124,13 +174,27 @@ export function Profile() {
             </div>
             <div
               className={cm.cn(
-                'mt-3 inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-widest bg-foreground/30 backdrop-blur text-white',
+                cm.sp('mt', 3),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('px', 3),
+                cm.sp('py', 1),
+                cm.cornerRadius('full'),
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor('foreground', 30),
+                cm.backdropBlur(),
+                cm.textColor('white'),
               )}
               data-mol-id="profile-plan-badge"
               data-plan-key={billing?.planKey ?? 'unknown'}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[14px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                 style={{ fontVariationSettings: "'FILL' 1" }}
                 aria-hidden="true"
               >
@@ -145,10 +209,15 @@ export function Profile() {
                 : t('profile.plan.loading', {}, { defaultValue: 'Loading plan…' })}
             </div>
           </div>
-          <div className={cm.cn('lg:col-span-9')}>
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(9))}>
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-white/75',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('white', 75),
               )}
               data-mol-id="profile-handle"
             >
@@ -156,19 +225,40 @@ export function Profile() {
             </p>
             <h2
               className={cm.cn(
-                'text-4xl md:text-5xl font-extrabold tracking-tighter text-white mt-2 leading-[1.02]',
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.textColor('white'),
+                cm.sp('mt', 2),
+                cm.lineHeight({ ratio: 1.02 }),
               )}
               data-mol-id="profile-display-name"
             >
               {displayName}
             </h2>
             <p
-              className={cm.cn('text-base md:text-lg text-white/85 leading-relaxed mt-4 max-w-2xl')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.when({ from: 'md' }).textSize('lg'),
+                cm.textColor('white', 85),
+                cm.lineHeight('relaxed'),
+                cm.sp('mt', 4),
+                cm.maxW('2xl'),
+              )}
               data-mol-id="profile-email"
             >
               {user?.email ?? ''}
             </p>
-            <div className={cm.cn('mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 6),
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.when({ from: 'sm' }).gridColumns(4),
+                cm.gap(3),
+              )}
+            >
               <ProfileStat
                 statId="frames"
                 value={String(samplePhotos.length)}
@@ -200,7 +290,12 @@ export function Profile() {
 
       {loadError && (
         <div
-          className={cm.cn('rounded-2xl p-4 mb-6 text-sm')}
+          className={cm.cn(
+            cm.cornerRadius('2xl'),
+            cm.sp('p', 4),
+            cm.sp('mb', 6),
+            cm.textSize('sm'),
+          )}
           style={{
             color: 'var(--mol-color-error)',
             border: '1px solid color-mix(in srgb, var(--mol-color-error) 40%, transparent)',
@@ -213,12 +308,17 @@ export function Profile() {
       )}
 
       {/* Featured grid */}
-      <section className={cm.cn('mb-10')}>
+      <section className={cm.cn(cm.sp('mb', 10))}>
         <div className={cm.cn(cm.flex({ align: 'end', justify: 'between' }), cm.sp('mb', 5))}>
           <div>
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-accent' }),
               )}
             >
               {t('profile.gallery.eyebrow', {}, { defaultValue: '// public showcase' })}
@@ -226,7 +326,10 @@ export function Profile() {
             <h3
               className={cm.cn(
                 cm.textSize('2xl'),
-                'font-extrabold tracking-tight text-[var(--photo-text)] mt-1',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
+                cm.sp('mt', 1),
               )}
             >
               {t('profile.gallery.title', {}, { defaultValue: 'Recent frames' })}
@@ -235,7 +338,16 @@ export function Profile() {
           <Link
             to="/library"
             className={cm.cn(
-              'inline-block px-1 py-2 font-mono text-[11px] uppercase tracking-widest text-[var(--photo-panel-text-accent)] hover:text-[var(--photo-danger)] transition-colors',
+              cm.display('inline-block'),
+              cm.sp('px', 1),
+              cm.sp('py', 2),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 11 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor({ var: '--photo-panel-text-accent' }),
+              cm.when({ on: 'hover' }).textColor({ var: '--photo-danger' }),
+              cm.transition('colors'),
             )}
           >
             {t('profile.gallery.viewAll', {}, { defaultValue: 'See library →' })}
@@ -244,7 +356,15 @@ export function Profile() {
         {loading ? (
           <div
             className={cm.cn(
-              'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)] p-6 text-center text-sm italic text-[var(--photo-text-muted)]',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
             )}
             data-mol-id="profile-frames-loading"
           >
@@ -253,7 +373,15 @@ export function Profile() {
         ) : featured.length === 0 ? (
           <div
             className={cm.cn(
-              'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)] p-6 text-center text-sm italic text-[var(--photo-text-muted)]',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
             )}
             data-mol-id="profile-frames-empty"
           >
@@ -266,7 +394,12 @@ export function Profile() {
         ) : (
           <ul
             className={cm.cn(
-              'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 auto-rows-[180px]',
+              cm.display('grid'),
+              cm.gridColumns(2),
+              cm.when({ from: 'md' }).gridColumns(3),
+              cm.when({ from: 'lg' }).gridColumns(4),
+              cm.gap(3),
+              cm.gridAutoTracks({ px: 180 }),
             )}
           >
             {featured.map((photo) => (
@@ -282,7 +415,12 @@ export function Profile() {
           <div>
             <p
               className={cm.cn(
-                'text-[10px] font-mono font-bold uppercase tracking-widest text-[var(--photo-panel-text-accent)]',
+                cm.textSize({ px: 10 }),
+                cm.fontFamily('mono'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor({ var: '--photo-panel-text-accent' }),
               )}
             >
               {t('profile.albums.eyebrow', {}, { defaultValue: '// curated stacks' })}
@@ -290,7 +428,10 @@ export function Profile() {
             <h3
               className={cm.cn(
                 cm.textSize('2xl'),
-                'font-extrabold tracking-tight text-[var(--photo-text)] mt-1',
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor({ var: '--photo-text' }),
+                cm.sp('mt', 1),
               )}
             >
               {t('profile.albums.title', {}, { defaultValue: 'Albums' })}
@@ -300,37 +441,75 @@ export function Profile() {
         {sampleAlbums.length === 0 ? (
           <div
             className={cm.cn(
-              'rounded-2xl border border-[var(--photo-border)] bg-[var(--photo-surface)] p-6 text-center text-sm italic text-[var(--photo-text-muted)]',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor({ var: '--photo-border' }),
+              cm.bgColor({ var: '--photo-surface' }),
+              cm.sp('p', 6),
+              cm.textAlign('center'),
+              cm.textSize('sm'),
+              cm.italic,
+              cm.textColor({ var: '--photo-text-muted' }),
             )}
             data-mol-id="profile-albums-empty"
           >
             {t('profile.albums.empty', {}, { defaultValue: 'No albums yet.' })}
           </div>
         ) : (
-          <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+              cm.gap(4),
+            )}
+          >
             {sampleAlbums.map((album) => (
               <Link
                 key={album.id}
                 to={`/album/${album.id}`}
                 className={cm.cn(
-                  'group block bg-[var(--photo-surface)] border border-[var(--photo-border)] rounded-2xl overflow-hidden hover:border-[var(--photo-accent)]/50 transition-all hover:-translate-y-0.5',
+                  'group',
+                  cm.display('block'),
+                  cm.bgColor({ var: '--photo-surface' }),
+                  cm.borderWidth(),
+                  cm.borderColor({ var: '--photo-border' }),
+                  cm.cornerRadius('2xl'),
+                  cm.overflow('hidden'),
+                  cm.when({ on: 'hover' }).borderColor({ var: '--photo-accent' }, undefined, 50),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
                 )}
               >
                 <div
-                  className={cm.cn('relative aspect-[16/10] flex items-center justify-center')}
+                  className={cm.cn(
+                    cm.position('relative'),
+                    cm.aspectRatio([16, 10]),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                  )}
                   style={{
                     background: COVER_GRADIENTS[album.cover_index % COVER_GRADIENTS.length],
                   }}
                 >
                   <div
                     className={cm.cn(
-                      'absolute inset-0 bg-[radial-gradient(circle_at_2px_2px,rgba(255,255,255,0.18)_1px,transparent_0)] [background-size:18px_18px] opacity-50',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.appStyle('photo-dot-grid-18'),
+                      cm.opacity(50),
                     )}
                     aria-hidden="true"
                   />
                   <span
                     className={cm.cn(
-                      'material-symbols-outlined text-[56px] text-white/85 group-hover:scale-105 transition-transform',
+                      cm.iconGlyphFont,
+                      cm.textSize({ px: 56 }),
+                      cm.textColor('white', 85),
+                      cm.when({ group: 'hover' }).scale(105),
+                      cm.transition('transform'),
                     )}
                     aria-hidden="true"
                   >
@@ -340,14 +519,27 @@ export function Profile() {
                 <div className={cm.cn(cm.sp('p', 4))}>
                   <h4
                     className={cm.cn(
-                      'text-base font-bold tracking-tight text-[var(--photo-text)] line-clamp-1 group-hover:text-[var(--photo-panel-text-highlight)] transition-colors',
+                      cm.textSize('base'),
+                      cm.fontWeight('bold'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor({ var: '--photo-text' }),
+                      cm.lineClamp(1),
+                      cm
+                        .when({ group: 'hover' })
+                        .textColor({ var: '--photo-panel-text-highlight' }),
+                      cm.transition('colors'),
                     )}
                   >
                     {album.title}
                   </h4>
                   <p
                     className={cm.cn(
-                      'text-[10px] font-mono uppercase tracking-widest text-[var(--photo-text-muted)] mt-2',
+                      cm.textSize({ px: 10 }),
+                      cm.fontFamily('mono'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor({ var: '--photo-text-muted' }),
+                      cm.sp('mt', 2),
                     )}
                   >
                     {album.photo_count}{' '}
@@ -374,16 +566,37 @@ function ProfileStat({ statId, value, labelKey, defaultLabel }: ProfileStatProps
   const { t } = useTranslation()
   const cm = getClassMap()
   return (
-    <div className={cm.cn('rounded-xl bg-surface/10 backdrop-blur border border-surface/15 p-3')}>
+    <div
+      className={cm.cn(
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface', 10),
+        cm.backdropBlur(),
+        cm.borderWidth(),
+        cm.borderColor('surface', undefined, 15),
+        cm.sp('p', 3),
+      )}
+    >
       <p
-        className={cm.cn('text-2xl font-extrabold tabular-nums tracking-tight text-white')}
+        className={cm.cn(
+          cm.textSize('2xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.letterSpacing('tight'),
+          cm.textColor('white'),
+        )}
         data-mol-id={`profile-stat-${statId}`}
       >
         {value}
       </p>
       <p
         className={cm.cn(
-          'text-[10px] font-mono font-bold uppercase tracking-widest text-white/75 mt-1',
+          cm.textSize({ px: 10 }),
+          cm.fontFamily('mono'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('white', 75),
+          cm.sp('mt', 1),
         )}
       >
         {t(labelKey, {}, { defaultValue: defaultLabel })}

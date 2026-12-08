@@ -9,12 +9,42 @@ interface ProjectStatusPillProps {
 }
 
 const TONE: Record<ProjectStatus, string> = {
-  draft: 'bg-surface-container-high text-on-surface-variant',
-  in_progress: 'bg-primary-fixed/50 text-on-primary-fixed',
-  in_review: 'bg-tertiary-container/15 text-tertiary',
-  approved: 'bg-success-light text-success',
-  archived: 'bg-surface-variant text-on-surface-variant',
-  pending: 'bg-warning-light text-warning',
+  get draft() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container-high'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get in_progress() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-fixed', 50),
+      getClassMap().textColor('on-primary-fixed'),
+    )
+  },
+  get in_review() {
+    return getClassMap().cn(
+      getClassMap().bgColor('tertiary-container', 15),
+      getClassMap().textColor('tertiary'),
+    )
+  },
+  get approved() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success-light'),
+      getClassMap().textColor('success'),
+    )
+  },
+  get archived() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-variant'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning-light'),
+      getClassMap().textColor('warning'),
+    )
+  },
 }
 
 const DEFAULTS: Record<ProjectStatus, string> = {
@@ -40,7 +70,14 @@ export function ProjectStatusPill({ status }: ProjectStatusPillProps) {
     <span
       className={cm.cn(
         cm.fontWeight('bold'),
-        'inline-flex items-center px-2 py-1 rounded text-[10px] uppercase tracking-widest',
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.sp('px', 2),
+        cm.sp('py', 1),
+        cm.cornerRadius('default'),
+        cm.textSize({ px: 10 }),
+        cm.textTransform('uppercase'),
+        cm.letterSpacing('widest'),
         TONE[status],
       )}
     >

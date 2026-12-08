@@ -124,8 +124,16 @@ export function SeatingChart() {
   }
 
   const inputCls = cm.cn(
-    'w-full rounded-xl border border-outline-variant/60 bg-input-background px-3 py-2',
-    'focus:outline-none focus:ring-2 focus:ring-primary/40',
+    cm.w('full'),
+    cm.cornerRadius('xl'),
+    cm.borderWidth(),
+    cm.borderColor('outline-variant', undefined, 60),
+    cm.bgColor('input-background'),
+    cm.sp('px', 3),
+    cm.sp('py', 2),
+    cm.when({ on: 'focus' }).outline('none'),
+    cm.when({ on: 'focus' }).ring(2),
+    cm.when({ on: 'focus' }).ringColor('primary', 40),
   )
 
   const tables = data?.tables ?? []
@@ -135,20 +143,44 @@ export function SeatingChart() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), cm.sp('px', 8), 'max-w-6xl w-full mx-auto')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('px', 8),
+        cm.maxW('6xl'),
+        cm.w('full'),
+        cm.sp('mx', 'auto'),
+      )}
       data-mol-id="page-seating"
     >
       <header>
         <p
-          className={cm.cn('text-xs font-black uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
           style={{ color: 'var(--color-accent)' }}
         >
           {t('seating.eyebrow', {}, { defaultValue: 'Reception' })}
         </p>
-        <h1 className={cm.cn('text-4xl font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('seating.title', {}, { defaultValue: 'Seating Studio & Floorplan Arrangement' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'mt-2 text-on-surface-variant max-w-xl')}>
+        <p
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.sp('mt', 2),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('xl'),
+          )}
+        >
           {t(
             'seating.subtitle',
             { seated: seatedCount, capacity: totalCapacity, pool: pool.length },
@@ -164,7 +196,12 @@ export function SeatingChart() {
         <p
           className={cm.cn(
             cm.sp('p', 3),
-            'mt-4 rounded-xl bg-error-light text-error font-bold text-sm',
+            cm.sp('mt', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.fontWeight('bold'),
+            cm.textSize('sm'),
           )}
           data-mol-id="seating-error"
           role="alert"
@@ -173,7 +210,14 @@ export function SeatingChart() {
         </p>
       ) : null}
 
-      <div className={cm.cn('mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.display('grid'),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridTemplate([{ fr: 1 }, { rem: 20 }]),
+        )}
+      >
         {/* Tables */}
         <div>
           <form
@@ -181,15 +225,22 @@ export function SeatingChart() {
             data-mol-id="seating-add-table-form"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.shadow('sm'),
               cm.flex({ align: 'end', gap: 'sm', wrap: 'wrap' }),
             )}
           >
-            <label className={cm.cn(cm.stack(1), 'flex-1 min-w-[10rem]')}>
+            <label className={cm.cn(cm.stack(1), cm.flexFactor(1), cm.minW({ rem: 10 }))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('seating.form.name', {}, { defaultValue: 'Table name' })}
@@ -204,11 +255,14 @@ export function SeatingChart() {
                 className={inputCls}
               />
             </label>
-            <label className={cm.cn(cm.stack(1), 'max-w-[7rem]')}>
+            <label className={cm.cn(cm.stack(1), cm.maxW({ rem: 7 }))}>
               <span
                 className={cm.cn(
                   cm.textSize('xs'),
-                  'font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('seating.form.capacity', {}, { defaultValue: 'Seats' })}
@@ -227,7 +281,14 @@ export function SeatingChart() {
               type="submit"
               disabled={saving || !tableName.trim()}
               data-mol-id="seating-form-submit"
-              className={cm.cn('px-4 py-2.5 rounded-xl font-bold text-white disabled:opacity-50')}
+              className={cm.cn(
+                cm.sp('px', 4),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('xl'),
+                cm.fontWeight('bold'),
+                cm.textColor('white'),
+                cm.when({ on: 'disabled' }).opacity(50),
+              )}
               style={{ background: 'var(--color-primary)' }}
             >
               {saving
@@ -237,11 +298,23 @@ export function SeatingChart() {
           </form>
 
           {loading ? (
-            <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t('common.loading', {}, { defaultValue: 'Loading…' })}
             </p>
           ) : tables.length === 0 ? (
-            <p className={cm.cn(cm.sp('p', 6), cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'seating.emptyTables',
                 {},
@@ -249,14 +322,28 @@ export function SeatingChart() {
               )}
             </p>
           ) : (
-            <div className={cm.cn('mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3')}>
+            <div
+              className={cm.cn(
+                cm.sp('mt', 4),
+                cm.display('grid'),
+                cm.gap(4),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'xl' }).gridColumns(3),
+              )}
+            >
               {tables.map((table) => {
                 const full = table.seated_count >= table.capacity
                 return (
                   <section
                     key={table.id}
                     data-mol-id={`seating-table-${table.id}`}
-                    className={cm.cn(cm.sp('p', 4), 'rounded-2xl bg-surface border-2 shadow-sm')}
+                    className={cm.cn(
+                      cm.sp('p', 4),
+                      cm.cornerRadius('2xl'),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(2),
+                      cm.shadow('sm'),
+                    )}
                     style={{
                       borderColor: table.over_capacity
                         ? 'var(--color-error)'
@@ -266,10 +353,17 @@ export function SeatingChart() {
                     }}
                   >
                     <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-                      <h2 className={cm.cn('font-bold')}>{table.name}</h2>
+                      <h2 className={cm.cn(cm.fontWeight('bold'))}>{table.name}</h2>
                       <span
                         className={cm.cn(
-                          'px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest tabular-nums',
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('black'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.tabularNumbers,
                         )}
                         style={{
                           background: table.over_capacity
@@ -283,9 +377,11 @@ export function SeatingChart() {
                         {table.seated_count}/{table.capacity}
                       </span>
                     </div>
-                    <ul className={cm.cn(cm.stack(1), 'mt-3')}>
+                    <ul className={cm.cn(cm.stack(1), cm.sp('mt', 3))}>
                       {table.guests.length === 0 ? (
-                        <li className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <li
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t('seating.emptyTable', {}, { defaultValue: 'No one seated yet' })}
                         </li>
                       ) : (
@@ -295,10 +391,19 @@ export function SeatingChart() {
                             data-mol-id={`seating-seat-${guest.id}`}
                             className={cm.cn(
                               cm.flex({ align: 'center', justify: 'between', gap: 'xs' }),
-                              'px-2.5 py-1.5 rounded-lg bg-surface-container',
+                              cm.sp('px', 2.5),
+                              cm.sp('py', 1.5),
+                              cm.cornerRadius('lg'),
+                              cm.bgColor('surface-container'),
                             )}
                           >
-                            <span className={cm.cn(cm.textSize('xs'), 'font-bold truncate')}>
+                            <span
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.fontWeight('bold'),
+                                cm.textTruncate,
+                              )}
+                            >
                               {guest.name}
                             </span>
                             <button
@@ -312,11 +417,23 @@ export function SeatingChart() {
                               )}
                               data-mol-id={`seating-unseat-${guest.id}`}
                               className={cm.cn(
-                                'flex h-9 w-9 items-center justify-center rounded-full text-on-surface-variant hover:text-error hover:bg-error-light disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-error',
+                                cm.display('flex'),
+                                cm.h(9),
+                                cm.w(9),
+                                cm.alignItems('center'),
+                                cm.justifyContent('center'),
+                                cm.cornerRadius('full'),
+                                cm.textColor('on-surface-variant'),
+                                cm.when({ on: 'hover' }).textColor('error'),
+                                cm.when({ on: 'hover' }).bgColor('error-light'),
+                                cm.when({ on: 'disabled' }).opacity(50),
+                                cm.when({ on: 'focus-visible' }).outline(),
+                                cm.when({ on: 'focus-visible' }).outline(2),
+                                cm.when({ on: 'focus-visible' }).outlineColor('error'),
                               )}
                             >
                               <span
-                                className="material-symbols-outlined text-[20px]"
+                                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                                 aria-hidden="true"
                               >
                                 close
@@ -327,7 +444,7 @@ export function SeatingChart() {
                       )}
                     </ul>
                     {/* Seat from pool */}
-                    <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'mt-3')}>
+                    <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.sp('mt', 3))}>
                       <select
                         defaultValue=""
                         onChange={(e) => {
@@ -358,7 +475,7 @@ export function SeatingChart() {
                       <ConfirmButton
                         label={
                           <span
-                            className="material-symbols-outlined text-[20px]"
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                             aria-hidden="true"
                           >
                             delete
@@ -393,17 +510,37 @@ export function SeatingChart() {
         <aside
           className={cm.cn(
             cm.sp('p', 5),
-            'rounded-2xl bg-surface border border-outline-variant/40 shadow-sm self-start',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.shadow('sm'),
+            cm.alignSelf('start'),
           )}
           data-mol-id="seating-pool"
         >
-          <h2 className={cm.cn('text-lg font-bold')}>
+          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>
             {t('seating.poolTitle', {}, { defaultValue: 'Unseated guest pool' })}
-            <span className={cm.cn('ml-2 text-sm font-bold text-on-surface-variant tabular-nums')}>
+            <span
+              className={cm.cn(
+                cm.sp('ml', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+                cm.tabularNumbers,
+              )}
+            >
               {pool.length}
             </span>
           </h2>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant mt-1 mb-4')}>
+          <p
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mt', 1),
+              cm.sp('mb', 4),
+            )}
+          >
             {t(
               'seating.poolHelp',
               {},
@@ -412,7 +549,7 @@ export function SeatingChart() {
           </p>
           <ul className={cm.cn(cm.stack(1))}>
             {pool.length === 0 ? (
-              <li className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <li className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('seating.poolEmpty', {}, { defaultValue: 'Everyone has a seat. 🥂' })}
               </li>
             ) : (
@@ -422,14 +559,24 @@ export function SeatingChart() {
                   data-mol-id={`seating-pool-${guest.id}`}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between', gap: 'xs' }),
-                    'px-2.5 py-1.5 rounded-lg bg-surface-container',
+                    cm.sp('px', 2.5),
+                    cm.sp('py', 1.5),
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('surface-container'),
                   )}
                 >
-                  <span className={cm.cn(cm.textSize('xs'), 'font-bold truncate')}>
+                  <span
+                    className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'), cm.textTruncate)}
+                  >
                     {guest.name}
                   </span>
                   <span
-                    className={cm.cn('text-[9px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.textSize({ px: 9 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--color-status-neutral)' }}
                   >
                     {guest.rsvp_status}

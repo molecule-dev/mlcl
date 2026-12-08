@@ -7,15 +7,54 @@ import { StatPill } from '../components/StatPill.js'
 import type { CourseRow, GradeRow } from '../lib/api.js'
 
 const GRADE_TONE: Record<string, string> = {
-  A: 'bg-success/15 text-success',
-  'A−': 'bg-success/15 text-success',
-  'A-': 'bg-success/15 text-success',
-  'B+': 'bg-primary-container text-on-primary-container',
-  B: 'bg-primary-container text-on-primary-container',
-  'B-': 'bg-secondary/15 text-secondary-dark',
-  C: 'bg-secondary/15 text-secondary-dark',
-  D: 'bg-error/15 text-error',
-  F: 'bg-error/15 text-error',
+  get A() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get 'A−'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get 'A-'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get 'B+'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get B() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary-container'),
+      getClassMap().textColor('on-primary-container'),
+    )
+  },
+  get 'B-'() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary-dark'),
+    )
+  },
+  get C() {
+    return getClassMap().cn(
+      getClassMap().bgColor('secondary', 15),
+      getClassMap().textColor('secondary-dark'),
+    )
+  },
+  get D() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get F() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
 }
 
 function letterFromPct(pct: number, fallback: string | null): string {
@@ -114,22 +153,37 @@ export function Grades() {
   return (
     <div className={cm.stack(8)} data-testid="grades-root">
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div className={cm.stack(1)}>
-          <span className={cm.cn('text-[11px] font-black uppercase tracking-widest text-success')}>
+          <span
+            className={cm.cn(
+              cm.textSize({ px: 11 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('success'),
+            )}
+          >
             {t('grades.eyebrow', {}, { defaultValue: 'Gradebook' })}
           </span>
           <h1
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('grades.title', {}, { defaultValue: 'Grades & feedback' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-xl')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('xl'))}
+          >
             {t(
               'grades.body',
               {},
@@ -145,13 +199,20 @@ export function Grades() {
       {error ? (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 4), 'rounded-xl bg-error-container text-on-error-container')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+          )}
         >
           {error}
         </div>
       ) : null}
 
-      <section className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-3')}>
+      <section
+        className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'md' }).gridColumns(3))}
+      >
         <StatPill
           icon="grade"
           tone="success"
@@ -174,7 +235,7 @@ export function Grades() {
       </section>
 
       {loading ? (
-        <div className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+        <div className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('grades.loading', {}, { defaultValue: 'Loading grades…' })}
         </div>
       ) : courseSummaries.length === 0 ? (
@@ -182,7 +243,9 @@ export function Grades() {
           className={cm.cn(
             cm.sp('p', 8),
             cm.textCenter,
-            'rounded-2xl bg-surface-container-lowest text-on-surface-variant',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -196,7 +259,7 @@ export function Grades() {
         </div>
       ) : (
         <div
-          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'lg:grid-cols-2')}
+          className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(2))}
           data-testid="grades-list"
         >
           {courseSummaries.map(({ course, rows, pct, letter }) => {
@@ -207,7 +270,12 @@ export function Grades() {
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(4),
-                  'rounded-2xl bg-surface-container-lowest border border-outline-variant/10 hover:shadow-md transition-shadow',
+                  cm.cornerRadius('2xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 10),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.transition('shadow'),
                 )}
               >
                 <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
@@ -217,13 +285,22 @@ export function Grades() {
                         cm.sp('px', 3),
                         cm.sp('py', 1),
                         cm.fontWeight('bold'),
-                        'text-[10px] uppercase tracking-widest rounded-full bg-primary-container text-on-primary-container',
+                        cm.textSize({ px: 10 }),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('widest'),
+                        cm.cornerRadius('full'),
+                        cm.bgColor('primary-container'),
+                        cm.textColor('on-primary-container'),
                       )}
                     >
                       {course?.code ?? '—'}
                     </span>
                     <h2
-                      className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}
+                      className={cm.cn(
+                        cm.textSize('lg'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('on-surface'),
+                      )}
                     >
                       {course?.title ?? t('nav.course', {}, { defaultValue: 'Course' })}
                     </h2>
@@ -234,8 +311,13 @@ export function Grades() {
                       cm.sp('py', 2),
                       cm.fontWeight('bold'),
                       cm.textSize('lg'),
-                      'rounded-2xl tracking-tight',
-                      GRADE_TONE[letter] ?? 'bg-primary-container text-on-primary-container',
+                      cm.cornerRadius('2xl'),
+                      cm.letterSpacing('tight'),
+                      GRADE_TONE[letter] ??
+                        cm.cn(
+                          cm.bgColor('primary-container'),
+                          cm.textColor('on-primary-container'),
+                        ),
                     )}
                   >
                     {letter}
@@ -255,7 +337,7 @@ export function Grades() {
                         { defaultValue: '{{value}}% running average' },
                       )}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t(
                         'grades.assignmentsCount',
                         { n: rows.length },
@@ -266,13 +348,19 @@ export function Grades() {
                   <div
                     className={cm.cn(
                       cm.w('full'),
-                      'h-2 rounded-full bg-surface-container-high overflow-hidden',
+                      cm.h(2),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('surface-container-high'),
+                      cm.overflow('hidden'),
                     )}
                   >
                     <div
                       className={cm.cn(
                         cm.h('full'),
-                        'bg-gradient-to-r from-primary via-tertiary to-secondary',
+                        cm.gradientDirection('r'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientVia('tertiary'),
+                        cm.gradientTo('secondary'),
                       )}
                       style={{ width: `${pct}%` }}
                     ></div>
@@ -283,7 +371,13 @@ export function Grades() {
                     className={cm.cn(
                       cm.sp('p', 4),
                       cm.textSize('sm'),
-                      'rounded-xl bg-surface-container-low text-on-surface italic leading-relaxed border-l-4 border-primary',
+                      cm.cornerRadius('xl'),
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface'),
+                      cm.italic,
+                      cm.lineHeight('relaxed'),
+                      cm.borderWidth(4, 'left'),
+                      cm.borderColor('primary'),
                     )}
                   >
                     {latest.feedback}

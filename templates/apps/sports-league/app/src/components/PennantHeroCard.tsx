@@ -67,18 +67,27 @@ export function PennantHeroCard({
       className={cm.cn(
         cm.flex({ direction: 'col', justify: 'between' }),
         cm.sp('p', 10),
-        'min-h-[320px] lg:col-span-8 rounded-[2rem] text-white relative overflow-hidden shadow-xl',
+        cm.minH({ px: 320 }),
+        cm.when({ from: 'lg' }).columnSpan(8),
+        cm.cornerRadius({ rem: 2 }),
+        cm.textColor('white'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        cm.shadow('xl'),
       )}
       style={{
         background: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
       }}
     >
-      <div className={cm.cn('relative z-10')}>
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.sp('mb', 2),
-            'font-black uppercase tracking-[0.28em] text-white/70',
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.28 }),
+            cm.textColor('white', 70),
           )}
         >
           {t('pennantHeroCard.eyebrow', {}, { defaultValue: 'Top of the table' })}
@@ -88,15 +97,20 @@ export function PennantHeroCard({
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
-            'tracking-tight',
+            cm.letterSpacing('tight'),
           )}
         >
           {leaderName}
         </h2>
-        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'baseline', gap: 'md' }), cm.flexWrap('wrap'))}>
           <span
             className={cm.cn(
-              'text-6xl md:text-7xl font-extrabold tracking-tighter tabular-nums leading-none',
+              cm.textSize('6xl'),
+              cm.when({ from: 'md' }).textSize('7xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tighter'),
+              cm.tabularNumbers,
+              cm.lineHeight('none'),
             )}
             style={{ fontFamily: "'JetBrains Mono', monospace" }}
           >
@@ -106,7 +120,9 @@ export function PennantHeroCard({
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-widest text-white/80',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 80),
             )}
           >
             {t('pennantHeroCard.pointsLabel', {}, { defaultValue: 'PTS' })}
@@ -119,17 +135,28 @@ export function PennantHeroCard({
               cm.roundedFull,
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'bg-surface/20 backdrop-blur-md uppercase tracking-widest tabular-nums',
+              cm.bgColor('surface', 20),
+              cm.backdropBlur('md'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.tabularNumbers,
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-sm')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}>
               military_tech
             </span>
             {record}
           </span>
         </div>
         {gamesAhead ? (
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3), 'text-white/80 tabular-nums')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.sp('mt', 3),
+              cm.textColor('white', 80),
+              cm.tabularNumbers,
+            )}
+          >
             {t(
               'pennantHeroCard.gamesAhead',
               { value: gamesAhead },
@@ -140,10 +167,15 @@ export function PennantHeroCard({
       </div>
 
       {formString ? (
-        <div className={cm.cn(cm.sp('mt', 6), 'relative z-10')}>
+        <div className={cm.cn(cm.sp('mt', 6), cm.position('relative'), cm.zIndex(10))}>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-[0.28em] text-white/60 mb-2',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing({ em: 0.28 }),
+              cm.textColor('white', 60),
+              cm.sp('mb', 2),
             )}
           >
             {t('pennantHeroCard.formLabel', {}, { defaultValue: 'Last 10' })}
@@ -155,12 +187,12 @@ export function PennantHeroCard({
               .map((r, i) => {
                 const toneBg =
                   r === 'W'
-                    ? 'bg-win'
+                    ? cm.bgColor('win')
                     : r === 'L'
-                      ? 'bg-loss'
+                      ? cm.bgColor('loss')
                       : r === 'D'
-                        ? 'bg-draw'
-                        : 'bg-surface/20'
+                        ? cm.bgColor('draw')
+                        : cm.bgColor('surface', 20)
                 const toneColor =
                   r === 'W' || r === 'L' || r === 'D'
                     ? 'var(--color-on-traffic)' /* dark navy — passes on all traffic-light colors */
@@ -169,9 +201,16 @@ export function PennantHeroCard({
                   <span
                     key={`${r}-${i}`}
                     className={cm.cn(
-                      'inline-flex items-center justify-center w-6 h-6 rounded-md text-[11px] font-extrabold',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.w(6),
+                      cm.h(6),
+                      cm.cornerRadius('md'),
+                      cm.textSize({ px: 11 }),
+                      cm.fontWeight('extrabold'),
                       toneBg,
-                      r !== 'W' && r !== 'L' && r !== 'D' ? 'text-white/70' : undefined,
+                      r !== 'W' && r !== 'L' && r !== 'D' ? cm.textColor('white', 70) : undefined,
                     )}
                     style={toneColor ? { color: toneColor } : undefined}
                     aria-hidden="true"
@@ -184,7 +223,15 @@ export function PennantHeroCard({
         </div>
       ) : null}
 
-      <div className={cm.cn(cm.sp('mt', 6), cm.h(20), cm.w('full'), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.sp('mt', 6),
+          cm.h(20),
+          cm.w('full'),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         <svg
           className={cm.cn(cm.w('full'), cm.h('full'))}
           viewBox="0 0 400 100"
@@ -207,7 +254,12 @@ export function PennantHeroCard({
           cm.w(80),
           cm.h(80),
           cm.roundedFull,
-          'absolute -right-20 -bottom-20 bg-surface/10 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', -20),
+          cm.offset('bottom', -20),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
         aria-hidden="true"
       />
@@ -216,7 +268,11 @@ export function PennantHeroCard({
           cm.w(20),
           cm.h(20),
           cm.roundedFull,
-          'absolute right-12 top-10 blur-xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('right', 12),
+          cm.offset('top', 10),
+          cm.blur('xl'),
+          cm.pointerEvents('none'),
         )}
         style={{ backgroundColor: 'rgba(16, 185, 129, 0.35)' }}
         aria-hidden="true"

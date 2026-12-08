@@ -91,14 +91,24 @@ function IssueDetail() {
   return (
     // Chrome (sidebar/topbar/drawer) comes from StudioLayout; this is content
     // only — padding stays inside the page.
-    <div className={cm.cn('px-4 pt-6 md:px-12 md:pt-10 pb-16 md:pb-24', 'max-w-[1200px]')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.sp('pt', 6),
+        cm.when({ from: 'md' }).sp('px', 12),
+        cm.when({ from: 'md' }).sp('pt', 10),
+        cm.sp('pb', 16),
+        cm.when({ from: 'md' }).sp('pb', 24),
+        cm.maxW({ px: 1200 }),
+      )}
+    >
       {loading ? (
         <div
           className={cm.cn(
             cm.sp('py', 12),
             cm.textCenter,
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('common.loading', {}, { defaultValue: 'Loading...' })}
@@ -106,18 +116,35 @@ function IssueDetail() {
       ) : error ? (
         <div
           role="alert"
-          className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-error-container text-on-error-container')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+          )}
         >
           {error}
         </div>
       ) : issue ? (
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-10 lg:flex-row lg:items-start')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col' }),
+            cm.gap(10),
+            cm.when({ from: 'lg' }).flexDirection('row'),
+            cm.when({ from: 'lg' }).alignItems('start'),
+          )}
+        >
           {/* Rendered issue */}
-          <article data-mol-id="issue-detail-body" className={cm.cn(cm.flex1, 'max-w-[680px]')}>
+          <article
+            data-mol-id="issue-detail-body"
+            className={cm.cn(cm.flex1, cm.maxW({ px: 680 }))}
+          >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {issue.publish_at
@@ -131,7 +158,10 @@ function IssueDetail() {
             <h2
               className={cm.cn(
                 cm.textSize('3xl'),
-                "font-black font-['Newsreader'] text-on-background mt-2",
+                cm.fontWeight('black'),
+                cm.fontFamily('Newsreader'),
+                cm.textColor('on-background'),
+                cm.sp('mt', 2),
               )}
             >
               {issue.subject}
@@ -141,7 +171,8 @@ function IssueDetail() {
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.sp('mt', 2),
-                  'italic text-on-surface-variant',
+                  cm.italic,
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {issue.preview_text}
@@ -156,13 +187,16 @@ function IssueDetail() {
                       className={cm.cn(
                         cm.textSize('xl'),
                         cm.fontWeight('bold'),
-                        "font-['Newsreader'] text-on-surface mt-8 mb-4",
+                        cm.fontFamily('Newsreader'),
+                        cm.textColor('on-surface'),
+                        cm.sp('mt', 8),
+                        cm.sp('mb', 4),
                       )}
                     >
                       {p.slice(3)}
                     </h3>
                   ) : p.startsWith('- ') ? (
-                    <ul key={i} className="list-disc pl-6">
+                    <ul key={i} className={cm.cn(cm.listStyle('disc'), cm.sp('pl', 6))}>
                       {p.split('\n').map((li, j) => (
                         <li key={j} className={cm.textSize('base')}>
                           {li.replace(/^- /, '')}
@@ -186,7 +220,10 @@ function IssueDetail() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('medium'),
-                'text-primary hover:underline mt-8 inline-block',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.sp('mt', 8),
+                cm.display('inline-block'),
               )}
             >
               {t('issueDetail.viewPublic', {}, { defaultValue: 'View the public page' })}
@@ -196,17 +233,22 @@ function IssueDetail() {
           {/* Per-issue stats */}
           <aside
             data-mol-id="issue-detail-stats"
-            className={cm.cn('lg:w-[360px] w-full', cm.stack(6))}
+            className={cm.cn(cm.when({ from: 'lg' }).w({ px: 360 }), cm.w('full'), cm.stack(6))}
           >
             <div
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-xl bg-surface-container-lowest',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
                 cm.stack(4),
               )}
             >
               <h3
-                className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('issueDetail.deliveryTitle', {}, { defaultValue: 'Delivery' })}
               </h3>
@@ -225,7 +267,7 @@ function IssueDetail() {
                 value={`${(stats?.clicked ?? 0).toLocaleString()} (${stats?.click_rate ?? 0}%)`}
                 dataMolId="issue-stats-clicked"
               />
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'issueDetail.demoNote',
                   {},
@@ -237,12 +279,19 @@ function IssueDetail() {
               </p>
             </div>
 
-            <div className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface-container-lowest')}>
+            <div
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+              )}
+            >
               <h3
                 className={cm.cn(
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'text-on-surface mb-1',
+                  cm.textColor('on-surface'),
+                  cm.sp('mb', 1),
                 )}
               >
                 {t(
@@ -251,7 +300,13 @@ function IssueDetail() {
                   { defaultValue: 'Circulation Velocity & Open Trajectory' },
                 )}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), cm.sp('mb', 4), 'text-on-surface-variant')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.sp('mb', 4),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t('issueDetail.opensOverTime', {}, { defaultValue: 'Opens over time' })}
               </p>
               <div
@@ -265,7 +320,10 @@ function IssueDetail() {
                     title={`${point.date}: ${point.count}`}
                     className={cm.cn(
                       cm.flex1,
-                      'rounded-t bg-primary/70 hover:bg-primary transition-all',
+                      cm.cornerRadius('default', 'top'),
+                      cm.bgColor('primary', 70),
+                      cm.when({ on: 'hover' }).bgColor('primary'),
+                      cm.transition('all'),
                     )}
                     style={{ height: `${Math.max(4, (point.count / maxOpens) * 100)}%` }}
                   />
@@ -278,16 +336,21 @@ function IssueDetail() {
               data-mol-id="issue-detail-links"
               className={cm.cn(
                 cm.sp('p', 6),
-                'rounded-xl bg-surface-container-lowest',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
                 cm.stack(3),
               )}
             >
               <h3
-                className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}
+                className={cm.cn(
+                  cm.textSize('lg'),
+                  cm.fontWeight('semibold'),
+                  cm.textColor('on-surface'),
+                )}
               >
                 {t('issueDetail.links', {}, { defaultValue: 'Link & Citation Trajectory' })}
               </h3>
-              <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'issueDetail.linksHint',
                   { count: trackedLinks.length },
@@ -297,7 +360,7 @@ function IssueDetail() {
                 )}
               </p>
               {trackedLinks.length === 0 ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                   {t(
                     'issueDetail.linksEmpty',
                     {},
@@ -315,7 +378,15 @@ function IssueDetail() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.fontWeight('semibold'),
-                          'shrink-0 w-6 h-6 rounded-sm bg-surface-container text-tertiary flex items-center justify-center',
+                          cm.flexShrink(0),
+                          cm.w(6),
+                          cm.h(6),
+                          cm.cornerRadius('sm'),
+                          cm.bgColor('surface-container'),
+                          cm.textColor('tertiary'),
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
                         )}
                         aria-hidden
                       >
@@ -325,7 +396,11 @@ function IssueDetail() {
                         href={link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-primary hover:underline break-all"
+                        className={cm.cn(
+                          cm.textColor('primary'),
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
+                          cm.wordBreak('all'),
+                        )}
                       >
                         {link}
                       </a>
@@ -356,8 +431,8 @@ function StatPill({
       data-mol-id={dataMolId}
       className={cm.cn(cm.flex({ justify: 'between' }), cm.textSize('sm'))}
     >
-      <span className="text-on-surface-variant">{label}</span>
-      <span className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>{value}</span>
+      <span className={cm.textColor('on-surface-variant')}>{label}</span>
+      <span className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>{value}</span>
     </div>
   )
 }

@@ -66,12 +66,12 @@ export function ResetPassword() {
             cm.textPrimary,
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
         </Link>
       }
     >
-      <form onSubmit={handleSubmit} className={cm.cn('space-y-4')}>
+      <form onSubmit={handleSubmit} className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
         <AuthInput
           type="email"
           value={email}
@@ -129,7 +129,9 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {t('resetPassword.mismatchError', {}, { defaultValue: 'Passwords don’t match.' })}
@@ -141,7 +143,9 @@ export function ResetPassword() {
             className={cm.cn(
               cm.sp('p', 3),
               cm.textSize('sm'),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {confirmError.message}
@@ -155,7 +159,14 @@ export function ResetPassword() {
             cm.sp('py', 3),
             cm.fontWeight('bold'),
             cm.textSize('base'),
-            'w-full text-white rounded-xl shadow-md hover:shadow-lg transition-all disabled:opacity-60 disabled:cursor-not-allowed',
+            cm.w('full'),
+            cm.textColor('white'),
+            cm.cornerRadius('xl'),
+            cm.shadow('md'),
+            cm.when({ on: 'hover' }).shadow('lg'),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
+            cm.when({ on: 'disabled' }).cursor('not-allowed'),
           )}
           style={{
             background:

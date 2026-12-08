@@ -29,7 +29,12 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
   return (
     <section
       className={cm.cn(
-        'bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/10 overflow-hidden',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 10),
+        cm.overflow('hidden'),
       )}
       data-mol-id="grade-breakdown-table"
     >
@@ -38,10 +43,11 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('px', 6),
           cm.sp('py', 5),
-          'border-b border-border',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('border'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-headline')}>
+        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('headline'))}>
           {t('gradeBreakdownTable.sectionTitle', {}, { defaultValue: 'Recent Assessments' })}
         </h2>
       </div>
@@ -51,11 +57,16 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
             cm.sp('p', 10),
-            'text-on-surface-variant gap-2',
+            cm.textColor('on-surface-variant'),
+            cm.gap(2),
           )}
           data-mol-id="grade-breakdown-empty"
         >
-          <span className={cm.cn('material-symbols-outlined text-3xl text-outline/60')}>grade</span>
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('outline', 60))}
+          >
+            grade
+          </span>
           <p className={cm.cn(cm.textSize('sm'), cm.textCenter)}>
             {t(
               'gradeBreakdownTable.empty',
@@ -68,16 +79,19 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
           </p>
         </div>
       ) : (
-        <div className={cm.cn('overflow-x-auto custom-scrollbar')}>
-          <table className={cm.cn(cm.w('full'), 'text-left border-collapse')}>
+        <div className={cm.cn(cm.overflow('auto', 'x'), 'custom-scrollbar')}>
+          <table className={cm.cn(cm.w('full'), cm.textAlign('left'), cm.tableBorders('collapse'))}>
             <thead>
-              <tr className={cm.cn('bg-surface-container-low/50')}>
+              <tr className={cm.cn(cm.bgColor('surface-container-low', 50))}>
                 <th
                   className={cm.cn(
                     cm.sp('px', 6),
                     cm.sp('py', 4),
                     cm.fontWeight('bold'),
-                    'text-[10px] text-foreground-secondary uppercase tracking-widest',
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('foreground-secondary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('nav.course', {}, { defaultValue: 'Course' })}
@@ -87,7 +101,10 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
                     cm.sp('px', 6),
                     cm.sp('py', 4),
                     cm.fontWeight('bold'),
-                    'text-[10px] text-foreground-secondary uppercase tracking-widest',
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('foreground-secondary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('gradeBreakdownTable.columnAssignment', {}, { defaultValue: 'Assignment' })}
@@ -98,7 +115,10 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
                     cm.sp('py', 4),
                     cm.fontWeight('bold'),
                     cm.textRight,
-                    'text-[10px] text-foreground-secondary uppercase tracking-widest',
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('foreground-secondary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('gradeBreakdownTable.columnScore', {}, { defaultValue: 'Score' })}
@@ -109,7 +129,10 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
                     cm.sp('py', 4),
                     cm.fontWeight('bold'),
                     cm.textCenter,
-                    'text-[10px] text-foreground-secondary uppercase tracking-widest',
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('foreground-secondary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('gradeBreakdownTable.columnGrade', {}, { defaultValue: 'Grade' })}
@@ -120,14 +143,17 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
                     cm.sp('py', 4),
                     cm.fontWeight('bold'),
                     cm.textRight,
-                    'text-[10px] text-foreground-secondary uppercase tracking-widest',
+                    cm.textSize({ px: 10 }),
+                    cm.textColor('foreground-secondary'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('form.date', {}, { defaultValue: 'Date' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-border/50')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('border', 50))}>
               {grades.map((grade, i) => {
                 const score = Number(grade.score) || 0
                 const maxScore = Number(grade.max_score) || 100
@@ -146,21 +172,29 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
                 return (
                   <tr
                     key={i}
-                    className={cm.cn('hover:bg-surface-secondary/80 transition-colors group')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-secondary', 80),
+                      cm.transition('colors'),
+                      'group',
+                    )}
                   >
                     <td
                       className={cm.cn(
                         cm.sp('px', 6),
                         cm.sp('py', 5),
                         cm.fontWeight('semibold'),
-                        'text-foreground',
+                        cm.textColor('foreground'),
                       )}
                     >
                       {courseName ||
                         t('gradeBreakdownTable.unknownCourse', {}, { defaultValue: '—' })}
                     </td>
                     <td
-                      className={cm.cn(cm.sp('px', 6), cm.sp('py', 5), 'text-foreground-secondary')}
+                      className={cm.cn(
+                        cm.sp('px', 6),
+                        cm.sp('py', 5),
+                        cm.textColor('foreground-secondary'),
+                      )}
                     >
                       {assignmentName ||
                         t('gradeBreakdownTable.unknownAssignment', {}, { defaultValue: '—' })}
@@ -171,7 +205,7 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
                         cm.sp('py', 5),
                         cm.textRight,
                         cm.fontWeight('medium'),
-                        pct < 78 && 'text-error',
+                        pct < 78 && cm.textColor('error'),
                       )}
                     >
                       {t(
@@ -186,7 +220,12 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
                           cm.fontWeight('bold'),
                           cm.w(8),
                           cm.h(8),
-                          'inline-flex items-center justify-center rounded-lg bg-secondary/10 text-secondary',
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.justifyContent('center'),
+                          cm.cornerRadius('lg'),
+                          cm.bgColor('secondary', 10),
+                          cm.textColor('secondary'),
                         )}
                       >
                         {t(
@@ -202,7 +241,7 @@ function GradeBreakdownTable({ grades = [] }: { grades?: Grade[] }) {
                         cm.sp('py', 5),
                         cm.textRight,
                         cm.textSize('sm'),
-                        'text-foreground-secondary',
+                        cm.textColor('foreground-secondary'),
                       )}
                     >
                       {formatDate(submittedAt)}

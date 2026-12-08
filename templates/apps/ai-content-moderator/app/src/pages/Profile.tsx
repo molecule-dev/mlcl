@@ -151,11 +151,18 @@ export function Profile() {
     <SiftLayout>
       <header>
         <h1
-          className={cm.cn('text-4xl font-bold tracking-tight font-headline text-on-surface mb-2')}
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('bold'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('headline'),
+            cm.textColor('on-surface'),
+            cm.sp('mb', 2),
+          )}
         >
           {t('profile.heading', {}, { defaultValue: 'Your profile' })}
         </h1>
-        <p className={cm.cn('text-on-surface-variant')}>
+        <p className={cm.cn(cm.textColor('on-surface-variant'))}>
           {t(
             'profile.subheading',
             { appName: APP_NAME },
@@ -169,7 +176,12 @@ export function Profile() {
           role="alert"
           className={cm.cn(
             cm.accentCard({ tone: 'error' }),
-            'rounded-lg bg-error-light pr-4 py-3 text-sm text-error',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-light'),
+            cm.sp('pr', 4),
+            cm.sp('py', 3),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -180,7 +192,12 @@ export function Profile() {
           role="status"
           className={cm.cn(
             cm.accentCard({ tone: 'success' }),
-            'rounded-lg bg-success-light pr-4 py-3 text-sm text-success',
+            cm.cornerRadius('lg'),
+            cm.bgColor('success-light'),
+            cm.sp('pr', 4),
+            cm.sp('py', 3),
+            cm.textSize('sm'),
+            cm.textColor('success'),
           )}
         >
           {feedback}
@@ -190,29 +207,56 @@ export function Profile() {
       <section className={cm.cn(cm.grid({ cols: 12, gap: 6 }))}>
         <article
           className={cm.cn(
-            'col-span-12 lg:col-span-8 rounded-xl bg-surface-container-lowest shadow-sm p-6 space-y-6',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+            cm.spaceBetween(6, 'vertical'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-5')}>
+          <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(5))}>
             <span
               className={cm.cn(
-                'w-20 h-20 rounded-full bg-primary/10 text-primary font-bold text-2xl inline-flex items-center justify-center',
+                cm.w(20),
+                cm.h(20),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary', 10),
+                cm.textColor('primary'),
+                cm.fontWeight('bold'),
+                cm.textSize('2xl'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
             >
               {avatarInitials() || '?'}
             </span>
             <div>
-              <p className={cm.cn('text-base font-bold text-on-surface')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {name || t('profile.unnamed', {}, { defaultValue: 'Unnamed reviewer' })}
               </p>
-              <p className={cm.cn('text-xs text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {email || t('profile.noEmail', {}, { defaultValue: 'No email on file' })}
               </p>
               <button
                 type="button"
                 onClick={uploadAvatar}
                 className={cm.cn(
-                  'mt-2 text-primary text-xs font-bold uppercase tracking-wider hover:underline',
+                  cm.sp('mt', 2),
+                  cm.textColor('primary'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.when({ on: 'hover' }).textDecoration('underline'),
                 )}
               >
                 {t('profile.changeAvatar', {}, { defaultValue: 'Upload new avatar' })}
@@ -229,7 +273,19 @@ export function Profile() {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 className={cm.cn(
-                  'w-full bg-surface-container-low border-0 border-b-2 border-transparent focus:border-primary focus:outline-none text-on-surface text-base px-4 py-3 rounded-lg transition-colors',
+                  cm.w('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('transparent'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.textColor('on-surface'),
+                  cm.textSize('base'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('lg'),
+                  cm.transition('colors'),
                 )}
               />
             </Field>
@@ -243,7 +299,19 @@ export function Profile() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 className={cm.cn(
-                  'w-full bg-surface-container-low border-0 border-b-2 border-transparent focus:border-primary focus:outline-none text-on-surface text-base px-4 py-3 rounded-lg transition-colors',
+                  cm.w('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.borderWidth(2, 'bottom'),
+                  cm.borderColor('transparent'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.textColor('on-surface'),
+                  cm.textSize('base'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('lg'),
+                  cm.transition('colors'),
                 )}
               />
             </Field>
@@ -255,7 +323,16 @@ export function Profile() {
                   persistPrefs({ ...prefs, role: event.target.value as (typeof ROLES)[number] })
                 }
                 className={cm.cn(
-                  'w-full bg-surface-container-low border border-surface-container rounded-lg px-3 py-3 text-sm focus:border-primary focus:outline-none',
+                  cm.w('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface-container'),
+                  cm.cornerRadius('lg'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               >
                 {ROLES.map((r) => (
@@ -269,7 +346,16 @@ export function Profile() {
                 value={prefs.timezone}
                 onChange={(event) => persistPrefs({ ...prefs, timezone: event.target.value })}
                 className={cm.cn(
-                  'w-full bg-surface-container-low border border-surface-container rounded-lg px-3 py-3 text-sm focus:border-primary focus:outline-none',
+                  cm.w('full'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface-container'),
+                  cm.cornerRadius('lg'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).outline('none'),
                 )}
               >
                 {TIMEZONES.map((tz) => (
@@ -281,7 +367,13 @@ export function Profile() {
 
           <div
             className={cm.cn(
-              'flex items-center justify-end gap-3 pt-4 border-t border-surface-container',
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('end'),
+              cm.gap(3),
+              cm.sp('pt', 4),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('surface-container'),
             )}
           >
             <button
@@ -289,7 +381,19 @@ export function Profile() {
               onClick={resetForm}
               disabled={saving}
               className={cm.cn(
-                'border border-outline-variant text-on-surface text-xs font-bold uppercase tracking-wide px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors disabled:opacity-60',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.textColor('on-surface'),
+                cm.textSize('xs'),
+                cm.fontWeight('bold'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -300,7 +404,20 @@ export function Profile() {
               disabled={saving || !user?.id}
               data-mol-id="save-profile"
               className={cm.cn(
-                'bg-gradient-to-br from-primary to-primary-container text-white font-bold text-xs uppercase tracking-wide px-4 py-2 rounded-lg hover:shadow-md transition-shadow disabled:opacity-60',
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.textColor('white'),
+                cm.fontWeight('bold'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('lg'),
+                cm.when({ on: 'hover' }).shadow('md'),
+                cm.transition('shadow'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {saving
@@ -312,13 +429,25 @@ export function Profile() {
 
         <aside
           className={cm.cn(
-            'col-span-12 lg:col-span-4 rounded-xl bg-surface-container-lowest shadow-sm p-6 space-y-4',
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.sp('p', 6),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
-          <h2 className={cm.cn('text-base font-bold text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('nav.notificationPreferences', {}, { defaultValue: 'Notification preferences' })}
           </h2>
-          <p className={cm.cn('text-xs text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'profile.notificationsBody',
               { appName: APP_NAME },
@@ -331,14 +460,39 @@ export function Profile() {
             <label
               key={channel}
               className={cm.cn(
-                'flex items-center justify-between gap-3 rounded-lg border border-surface-container bg-surface-container-low/40 px-4 py-3 cursor-pointer',
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(3),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('surface-container'),
+                cm.bgColor('surface-container-low', 40),
+                cm.sp('px', 4),
+                cm.sp('py', 3),
+                cm.cursor('pointer'),
               )}
             >
               <span>
-                <span className={cm.cn('block text-sm font-semibold text-on-surface capitalize')}>
+                <span
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.textSize('sm'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                    cm.textTransform('capitalize'),
+                  )}
+                >
                   {t(`profile.channel.${channel}`, {}, { defaultValue: channel })}
                 </span>
-                <span className={cm.cn('block text-xs text-on-surface-variant mt-0.5')}>
+                <span
+                  className={cm.cn(
+                    cm.display('block'),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 0.5),
+                  )}
+                >
                   {channel === 'email'
                     ? t(
                         'profile.channelDesc.email',
@@ -367,7 +521,12 @@ export function Profile() {
                     notify: { ...prefs.notify, [channel]: event.target.checked },
                   })
                 }
-                className={cm.cn('w-5 h-5 rounded text-primary')}
+                className={cm.cn(
+                  cm.w(5),
+                  cm.h(5),
+                  cm.cornerRadius('default'),
+                  cm.textColor('primary'),
+                )}
               />
             </label>
           ))}
@@ -384,7 +543,14 @@ function Field({ id, label, children }: { id: string; label: string; children: R
       <label
         htmlFor={id}
         className={cm.cn(
-          'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-2',
+          cm.display('block'),
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+          cm.fontFamily('label'),
+          cm.sp('mb', 2),
         )}
       >
         {label}

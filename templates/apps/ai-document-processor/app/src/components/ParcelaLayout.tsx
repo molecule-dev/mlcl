@@ -1,5 +1,6 @@
 import { useTranslation } from '@molecule/app-react'
 import { SidebarLayout } from '@molecule/app-sidebar-layout-react'
+import { getClassMap } from '@molecule/app-ui'
 
 import { APP_NAME } from '../branding.js'
 import { useIsMobile } from '../lib/use-is-mobile.js'
@@ -27,6 +28,7 @@ const NAV_KEYS = [
  * `data-mol-id`s are never duplicated in the DOM.
  */
 export function ParcelaLayout() {
+  const cm = getClassMap()
   const { t } = useTranslation()
   const isMobile = useIsMobile()
 
@@ -49,7 +51,14 @@ export function ParcelaLayout() {
       // Styled host for the shared control — bare, it reads as an unstyled
       // browser widget in the shared shell's bordered footer row.
       userMenu={
-        <div className="w-full text-on-surface-variant hover:text-on-surface transition-colors">
+        <div
+          className={cm.cn(
+            cm.w('full'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.transition('colors'),
+          )}
+        >
           <UserMenu />
         </div>
       }

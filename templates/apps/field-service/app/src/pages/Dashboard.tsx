@@ -217,6 +217,7 @@ export function Dashboard() {
 
   /** Live per-tech telemetry: current status derived from their job states. */
   const fleet = useMemo(() => {
+    const cm = getClassMap()
     return technicians
       .filter((tech) => tech.active)
       .map((tech) => {
@@ -228,24 +229,24 @@ export function Dashboard() {
           .sort((a, b) => (a.scheduled_start ?? '').localeCompare(b.scheduled_start ?? ''))[0]
         const status = onSite
           ? {
-              tone: 'bg-success' as const,
+              tone: cm.bgColor('success'),
               label: t('dashboard.fleet.onSite', {}, { defaultValue: 'On site' }),
               detail: onSite.title,
             }
           : rolling
             ? {
-                tone: 'bg-warning' as const,
+                tone: cm.bgColor('warning'),
                 label: t('dashboard.fleet.enRoute', {}, { defaultValue: 'En route' }),
                 detail: rolling.title,
               }
             : next
               ? {
-                  tone: 'bg-info' as const,
+                  tone: cm.bgColor('info'),
                   label: t('dashboard.fleet.scheduled', {}, { defaultValue: 'Scheduled' }),
                   detail: next.title,
                 }
               : {
-                  tone: 'bg-surface-variant' as const,
+                  tone: cm.bgColor('surface-variant'),
                   label: t('dashboard.fleet.available', {}, { defaultValue: 'Available' }),
                   detail: t('dashboard.fleet.standby', {}, { defaultValue: 'Standing by at shop' }),
                 }
@@ -259,13 +260,23 @@ export function Dashboard() {
   }, [technicians, jobs, t])
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between', gap: 'md', wrap: 'wrap' })}>
         <div>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
             {t('dashboard.heading', {}, { defaultValue: "Today's board" })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subheading',
               { count: todayJobs.length },
@@ -281,7 +292,9 @@ export function Dashboard() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             + {t('dashboard.newQuote', {}, { defaultValue: 'New quote' })}
@@ -292,7 +305,9 @@ export function Dashboard() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded-md',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('dashboard.openDispatch', {}, { defaultValue: 'Open dispatch' })}
@@ -323,9 +338,9 @@ export function Dashboard() {
       </div>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('dashboard.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
@@ -337,11 +352,18 @@ export function Dashboard() {
                 cm.sp('py', 4),
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'border-b border-outline-variant',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
               )}
             >
               <span
-                className="material-symbols-outlined text-base align-middle mr-2 text-primary"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.verticalAlign('middle'),
+                  cm.sp('mr', 2),
+                  cm.textColor('primary'),
+                )}
                 aria-hidden="true"
               >
                 alt_route
@@ -356,16 +378,27 @@ export function Dashboard() {
               {pipeline.map((stage) => (
                 <li
                   key={stage.key}
-                  className={cm.cn(cm.card(), cm.sp('p', 3), cm.stack(1), 'bg-surface-container')}
+                  className={cm.cn(
+                    cm.card(),
+                    cm.sp('p', 3),
+                    cm.stack(1),
+                    cm.bgColor('surface-container'),
+                  )}
                 >
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.roundedFull,
-                      'h-7 w-7 bg-primary-container text-on-primary-container',
+                      cm.h(7),
+                      cm.w(7),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
                     )}
                   >
-                    <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                    <span
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                      aria-hidden="true"
+                    >
                       {stage.icon}
                     </span>
                   </span>
@@ -373,7 +406,7 @@ export function Dashboard() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'text-on-surface-variant',
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {stage.label}
@@ -387,41 +420,56 @@ export function Dashboard() {
           </section>
 
           <div className={cm.grid({ cols: 3, gap: 'lg' })}>
-            <section className={cm.cn(cm.card(), 'col-span-2')}>
+            <section className={cm.cn(cm.card(), cm.columnSpan(2))}>
               <h2
                 className={cm.cn(
                   cm.sp('px', 5),
                   cm.sp('py', 4),
                   cm.textSize('lg'),
                   cm.fontWeight('semibold'),
-                  'border-b border-outline-variant',
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
                 )}
               >
                 {t('dashboard.todayHeading', {}, { defaultValue: "Today's Live Jobs Board" })}
               </h2>
               {todayJobs.length === 0 ? (
                 <p
-                  className={cm.cn(cm.sp('p', 8), cm.textCenter, 'text-on-surface-variant text-sm')}
+                  className={cm.cn(
+                    cm.sp('p', 8),
+                    cm.textCenter,
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('sm'),
+                  )}
                 >
                   {t('dashboard.todayEmpty', {}, { defaultValue: 'No jobs scheduled for today.' })}
                 </p>
               ) : (
                 <ul>
                   {todayJobs.map((j) => (
-                    <li key={j.id} className={'border-b border-outline-variant last:border-b-0'}>
+                    <li
+                      key={j.id}
+                      className={cm.cn(
+                        cm.borderWidth(undefined, 'bottom'),
+                        cm.borderColor('outline-variant'),
+                        cm.when({ last: true }).borderWidth(0, 'bottom'),
+                      )}
+                    >
                       <Link
                         to={`/jobs/${j.id}`}
                         className={cm.cn(
                           cm.sp('px', 5),
                           cm.sp('py', 4),
                           cm.flex({ align: 'center', gap: 'md' }),
-                          'hover:bg-surface-container',
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
                         )}
                       >
                         <span
                           className={cm.cn(
                             cm.textSize('sm'),
-                            'font-mono text-on-surface-variant w-16',
+                            cm.fontFamily('mono'),
+                            cm.textColor('on-surface-variant'),
+                            cm.w(16),
                           )}
                         >
                           {formatTime(j.scheduled_start) || '—'}
@@ -431,7 +479,11 @@ export function Dashboard() {
                             {j.title}
                           </span>
                           <span
-                            className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.display('block'),
+                              cm.textColor('on-surface-variant'),
+                            )}
                           >
                             {j.customer}
                             {unassignedJobIds.has(j.id)
@@ -461,7 +513,8 @@ export function Dashboard() {
                     cm.sp('py', 4),
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
-                    'border-b border-outline-variant',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
                   )}
                 >
                   {t('dashboard.quotesHeading', {}, { defaultValue: 'Quotes waiting' })}
@@ -471,7 +524,8 @@ export function Dashboard() {
                     className={cm.cn(
                       cm.sp('p', 6),
                       cm.textCenter,
-                      'text-on-surface-variant text-sm',
+                      cm.textColor('on-surface-variant'),
+                      cm.textSize('sm'),
                     )}
                   >
                     {t(
@@ -483,20 +537,32 @@ export function Dashboard() {
                 ) : (
                   <ul>
                     {openQuotes.map((q) => (
-                      <li key={q.id} className={'border-b border-outline-variant last:border-b-0'}>
+                      <li
+                        key={q.id}
+                        className={cm.cn(
+                          cm.borderWidth(undefined, 'bottom'),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ last: true }).borderWidth(0, 'bottom'),
+                        )}
+                      >
                         <Link
                           to={`/quotes/${q.id}`}
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
-                            'block hover:bg-surface-container',
+                            cm.display('block'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
                           )}
                         >
                           <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                             {q.customer}
                           </span>
                           <span
-                            className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.display('block'),
+                              cm.textColor('on-surface-variant'),
+                            )}
                           >
                             {q.title} · {formatMoney(q.total_cents)}
                           </span>
@@ -510,7 +576,11 @@ export function Dashboard() {
                     to="/quotes"
                     className={cm.cn(
                       cm.textSize('sm'),
-                      'font-medium text-primary hover:underline inline-block py-2',
+                      cm.fontWeight('medium'),
+                      cm.textColor('primary'),
+                      cm.when({ on: 'hover' }).textDecoration('underline'),
+                      cm.display('inline-block'),
+                      cm.sp('py', 2),
                     )}
                   >
                     {t('dashboard.allQuotes', {}, { defaultValue: 'All quotes →' })}
@@ -525,7 +595,8 @@ export function Dashboard() {
                     cm.sp('py', 4),
                     cm.textSize('lg'),
                     cm.fontWeight('semibold'),
-                    'border-b border-outline-variant',
+                    cm.borderWidth(undefined, 'bottom'),
+                    cm.borderColor('outline-variant'),
                   )}
                 >
                   {t('dashboard.invoicesHeading', {}, { defaultValue: 'Recent invoices' })}
@@ -535,7 +606,8 @@ export function Dashboard() {
                     className={cm.cn(
                       cm.sp('p', 6),
                       cm.textCenter,
-                      'text-on-surface-variant text-sm',
+                      cm.textColor('on-surface-variant'),
+                      cm.textSize('sm'),
                     )}
                   >
                     {t('dashboard.invoicesEmpty', {}, { defaultValue: 'No invoices yet.' })}
@@ -543,28 +615,39 @@ export function Dashboard() {
                 ) : (
                   <ul>
                     {invoices.map((i) => (
-                      <li key={i.id} className={'border-b border-outline-variant last:border-b-0'}>
+                      <li
+                        key={i.id}
+                        className={cm.cn(
+                          cm.borderWidth(undefined, 'bottom'),
+                          cm.borderColor('outline-variant'),
+                          cm.when({ last: true }).borderWidth(0, 'bottom'),
+                        )}
+                      >
                         <Link
                           to={`/invoices/${i.id}`}
                           className={cm.cn(
                             cm.sp('px', 5),
                             cm.sp('py', 3),
                             cm.flex({ align: 'center', justify: 'between' }),
-                            'hover:bg-surface-container',
+                            cm.when({ on: 'hover' }).bgColor('surface-container'),
                           )}
                         >
                           <span>
-                            <span className={cm.cn(cm.textSize('sm'), 'font-mono')}>
+                            <span className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}>
                               {i.number}
                             </span>
                             <span
-                              className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}
+                              className={cm.cn(
+                                cm.textSize('xs'),
+                                cm.display('block'),
+                                cm.textColor('on-surface-variant'),
+                              )}
                             >
                               {i.customer}
                             </span>
                           </span>
                           <span className={cm.flex({ align: 'center', gap: 'sm' })}>
-                            <span className={cm.cn(cm.textSize('sm'), 'font-mono')}>
+                            <span className={cm.cn(cm.textSize('sm'), cm.fontFamily('mono'))}>
                               {formatMoney(i.total_cents)}
                             </span>
                             <StatusBadge
@@ -589,11 +672,18 @@ export function Dashboard() {
                 cm.sp('py', 4),
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'border-b border-outline-variant',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
               )}
             >
               <span
-                className="material-symbols-outlined text-base align-middle mr-2 text-primary"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.verticalAlign('middle'),
+                  cm.sp('mr', 2),
+                  cm.textColor('primary'),
+                )}
                 aria-hidden="true"
               >
                 receipt_long
@@ -605,7 +695,14 @@ export function Dashboard() {
               )}
             </h2>
             {recentProof.length === 0 ? (
-              <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant text-sm')}>
+              <p
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                )}
+              >
                 {t(
                   'dashboard.proofEmpty',
                   {},
@@ -615,24 +712,38 @@ export function Dashboard() {
             ) : (
               <ul>
                 {recentProof.map((j) => (
-                  <li key={j.id} className={'border-b border-outline-variant last:border-b-0'}>
+                  <li
+                    key={j.id}
+                    className={cm.cn(
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
+                    )}
+                  >
                     <Link
                       to={`/jobs/${j.id}`}
                       className={cm.cn(
                         cm.sp('px', 5),
                         cm.sp('py', 3),
                         cm.flex({ align: 'center', gap: 'md' }),
-                        'hover:bg-surface-container',
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
                       )}
                     >
                       <span
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
                           cm.roundedFull,
-                          'h-7 w-7 shrink-0 bg-success-container text-on-success-container',
+                          cm.h(7),
+                          cm.w(7),
+                          cm.flexShrink(0),
+                          cm.bgColor('success-container'),
+                          cm.textColor('on-success-container'),
                         )}
                       >
-                        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                        <span
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                          aria-hidden="true"
+                        >
                           check_circle
                         </span>
                       </span>
@@ -640,7 +751,13 @@ export function Dashboard() {
                         <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                           {j.title}
                         </span>
-                        <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.display('block'),
+                            cm.textColor('on-surface-variant'),
+                          )}
+                        >
                           {j.technician ?? j.customer}
                           {j.scheduled_start ? ` · ${formatDate(j.scheduled_start)}` : ''}
                         </span>
@@ -664,11 +781,18 @@ export function Dashboard() {
                 cm.sp('py', 4),
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'border-b border-outline-variant',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant'),
               )}
             >
               <span
-                className="material-symbols-outlined text-base align-middle mr-2 text-primary"
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize('base'),
+                  cm.verticalAlign('middle'),
+                  cm.sp('mr', 2),
+                  cm.textColor('primary'),
+                )}
                 aria-hidden="true"
               >
                 fmd_good
@@ -682,7 +806,10 @@ export function Dashboard() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-primary-container text-primary uppercase tracking-wider',
+                  cm.bgColor('primary-container'),
+                  cm.textColor('primary'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -693,7 +820,14 @@ export function Dashboard() {
               </span>
             </h2>
             {fleet.length === 0 ? (
-              <p className={cm.cn(cm.sp('p', 6), cm.textCenter, 'text-on-surface-variant text-sm')}>
+              <p
+                className={cm.cn(
+                  cm.sp('p', 6),
+                  cm.textCenter,
+                  cm.textColor('on-surface-variant'),
+                  cm.textSize('sm'),
+                )}
+              >
                 {t('dashboard.fleet.empty', {}, { defaultValue: 'No active technicians yet.' })}
               </p>
             ) : (
@@ -705,14 +839,22 @@ export function Dashboard() {
                       cm.sp('px', 5),
                       cm.sp('py', 3),
                       cm.flex({ align: 'center', gap: 'md' }),
-                      'border-b border-outline-variant last:border-b-0',
+                      cm.borderWidth(undefined, 'bottom'),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ last: true }).borderWidth(0, 'bottom'),
                     )}
                   >
                     <span
                       className={cm.cn(
                         cm.flex({ align: 'center', justify: 'center' }),
                         cm.roundedFull,
-                        'h-9 w-9 shrink-0 font-bold bg-primary-container text-on-primary-container text-xs',
+                        cm.h(9),
+                        cm.w(9),
+                        cm.flexShrink(0),
+                        cm.fontWeight('bold'),
+                        cm.bgColor('primary-container'),
+                        cm.textColor('on-primary-container'),
+                        cm.textSize('xs'),
                       )}
                       aria-hidden="true"
                     >
@@ -726,7 +868,13 @@ export function Dashboard() {
                       <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>
                         {tech.name}
                       </span>
-                      <span className={cm.cn(cm.textSize('xs'), 'block text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
+                        )}
+                      >
                         {tech.trade} ·{' '}
                         {t(
                           'technicians.openJobs',
@@ -739,10 +887,18 @@ export function Dashboard() {
                     </span>
                     <span className={cm.flex({ align: 'center', gap: 'xs' })}>
                       <span
-                        className={cm.cn('inline-block h-2 w-2 rounded-full', status.tone)}
+                        className={cm.cn(
+                          cm.display('inline-block'),
+                          cm.h(2),
+                          cm.w(2),
+                          cm.cornerRadius('full'),
+                          status.tone,
+                        )}
                         aria-hidden="true"
                       />
-                      <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                      <span
+                        className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                      >
                         {status.label}
                       </span>
                     </span>
@@ -769,15 +925,22 @@ function Kpi({
   const cm = getClassMap()
   const toneClass =
     tone === 'success'
-      ? 'text-success'
+      ? cm.textColor('success')
       : tone === 'warning'
-        ? 'text-warning'
+        ? cm.textColor('warning')
         : tone === 'info'
-          ? 'text-info'
-          : 'text-on-surface'
+          ? cm.textColor('info')
+          : cm.textColor('on-surface')
   return (
     <div className={cm.cn(cm.card(), cm.sp('p', 5))}>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant uppercase tracking-wider')}>
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textColor('on-surface-variant'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
+        )}
+      >
         {label}
       </p>
       <p className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'), cm.sp('mt', 2), toneClass)}>

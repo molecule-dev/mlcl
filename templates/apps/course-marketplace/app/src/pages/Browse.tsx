@@ -176,25 +176,57 @@ export function Browse() {
   const visible = courses.slice(listRoute.offset, listRoute.offset + listRoute.pageSize)
 
   return (
-    <div className={cm.cn('min-h-screen flex flex-col bg-background')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('background'),
+      )}
+    >
       <Header />
-      <main className={cm.cn(cm.sp('px', 6), cm.sp('py', 12), 'max-w-7xl mx-auto w-full flex-1')}>
-        <div className={cm.cn('mb-10')}>
+      <main
+        className={cm.cn(
+          cm.sp('px', 6),
+          cm.sp('py', 12),
+          cm.maxW('7xl'),
+          cm.sp('mx', 'auto'),
+          cm.w('full'),
+          cm.flexFactor(1),
+        )}
+      >
+        <div className={cm.cn(cm.sp('mb', 10))}>
           <p
             className={cm.cn(
-              'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2',
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.sp('mb', 2),
             )}
           >
             {t('browse.eyebrow', { appName: APP_NAME }, { defaultValue: '{{appName}} archive' })}
           </p>
           <h1
             className={cm.cn(
-              'text-4xl md:text-5xl font-extrabold tracking-tight text-on-surface mb-4',
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+              cm.sp('mb', 4),
             )}
           >
             {t('browse.title', {}, { defaultValue: 'Browse every course' })}
           </h1>
-          <p className={cm.cn('text-on-surface-variant max-w-xl leading-relaxed')}>
+          <p
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.maxW('xl'),
+              cm.lineHeight('relaxed'),
+            )}
+          >
             {t(
               'browse.subtitle',
               {},
@@ -206,21 +238,40 @@ export function Browse() {
           </p>
         </div>
 
-        <div className={cm.cn('grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-10 items-start')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridTemplate([{ px: 260 }, { fr: 1 }]),
+            cm.gap(10),
+            cm.alignItems('start'),
+          )}
+        >
           <aside
             className={cm.cn(
-              'bg-surface-container-lowest rounded-2xl shadow-sm p-6 space-y-6 lg:sticky lg:top-8',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+              cm.sp('p', 6),
+              cm.spaceBetween(6, 'vertical'),
+              cm.when({ from: 'lg' }).position('sticky'),
+              cm.when({ from: 'lg' }).offset('top', 8),
             )}
           >
             <div>
               <h3
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
                 )}
               >
                 {t('form.category', {}, { defaultValue: 'Category' })}
               </h3>
-              <div className={cm.cn('flex flex-wrap gap-2')}>
+              <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
                 {categories.map((c) => (
                   <button
                     disabled={c === activeCategory && !query}
@@ -239,10 +290,19 @@ export function Browse() {
                         })
                     }}
                     className={cm.cn(
-                      'rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
+                      cm.cornerRadius('full'),
+                      cm.sp('px', 4),
+                      cm.sp('py', 1.5),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.transition('colors'),
                       activeCategory === c
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-low text-on-surface hover:bg-surface-container-high',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                        : cm.cn(
+                            cm.bgColor('surface-container-low'),
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                          ),
                     )}
                   >
                     {c}
@@ -253,17 +313,27 @@ export function Browse() {
             <div>
               <h3
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
                 )}
               >
                 {t('browse.filter.level', {}, { defaultValue: 'Level' })}
               </h3>
-              <ul className={cm.cn('space-y-2 text-sm')}>
+              <ul className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
                 {LEVELS.map((l) => (
                   <li key={l.id}>
                     <label
                       className={cm.cn(
-                        'flex items-center gap-3 cursor-pointer hover:text-primary transition-colors',
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(3),
+                        cm.cursor('pointer'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       <input
@@ -280,7 +350,11 @@ export function Browse() {
                           }
                         }}
                         className={cm.cn(
-                          'w-4 h-4 rounded-full border-outline-variant/30 text-primary',
+                          cm.w(4),
+                          cm.h(4),
+                          cm.cornerRadius('full'),
+                          cm.borderColor('outline-variant', undefined, 30),
+                          cm.textColor('primary'),
                         )}
                       />
                       <span>{t(l.labelKey, {}, { defaultValue: l.labelDefault })}</span>
@@ -292,17 +366,27 @@ export function Browse() {
             <div>
               <h3
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-3',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.sp('mb', 3),
                 )}
               >
                 {t('form.price', {}, { defaultValue: 'Price' })}
               </h3>
-              <ul className={cm.cn('space-y-2 text-sm')}>
+              <ul className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.textSize('sm'))}>
                 {PRICE_BUCKETS.map((b) => (
                   <li key={b.id}>
                     <label
                       className={cm.cn(
-                        'flex items-center gap-3 cursor-pointer hover:text-primary transition-colors',
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(3),
+                        cm.cursor('pointer'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       <input
@@ -318,7 +402,13 @@ export function Browse() {
                             listRoute.setFilters({ price: undefined })
                           }
                         }}
-                        className={cm.cn('w-4 h-4 rounded border-outline-variant/30 text-primary')}
+                        className={cm.cn(
+                          cm.w(4),
+                          cm.h(4),
+                          cm.cornerRadius('default'),
+                          cm.borderColor('outline-variant', undefined, 30),
+                          cm.textColor('primary'),
+                        )}
                       />
                       <span>{t(b.labelKey, {}, { defaultValue: b.labelDefault })}</span>
                     </label>
@@ -329,9 +419,28 @@ export function Browse() {
           </aside>
 
           <section>
-            <div className={cm.cn('flex items-center justify-between gap-4 mb-6 flex-wrap')}>
-              <div className={cm.cn('flex items-center gap-3 flex-wrap')}>
-                <p className={cm.cn('text-sm text-on-surface-variant')} data-mol-id="results-count">
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+                cm.gap(4),
+                cm.sp('mb', 6),
+                cm.flexWrap('wrap'),
+              )}
+            >
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.flexWrap('wrap'),
+                )}
+              >
+                <p
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+                  data-mol-id="results-count"
+                >
                   {loading
                     ? t('browse.loading', {}, { defaultValue: 'Loading courses…' })
                     : t(
@@ -347,12 +456,23 @@ export function Browse() {
                     data-mol-id="clear-search"
                     aria-label={t('browse.clearSearch', {}, { defaultValue: 'Clear search' })}
                     className={cm.cn(
-                      'inline-flex items-center gap-1.5 bg-primary-fixed text-on-primary-fixed px-3 py-1 rounded-full text-sm font-medium hover:bg-primary-fixed-dim transition-colors',
+                      cm.display('inline-flex'),
+                      cm.alignItems('center'),
+                      cm.gap(1.5),
+                      cm.bgColor('primary-fixed'),
+                      cm.textColor('on-primary-fixed'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('medium'),
+                      cm.when({ on: 'hover' }).bgColor('primary-fixed-dim'),
+                      cm.transition('colors'),
                     )}
                   >
                     {t('browse.searchChip', { query }, { defaultValue: '“{{query}}”' })}
                     <span
-                      className={cm.cn('material-symbols-outlined text-[16px]')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))}
                       aria-hidden="true"
                     >
                       close
@@ -360,11 +480,15 @@ export function Browse() {
                   </button>
                 )}
               </div>
-              <div className={cm.cn('flex items-center gap-3')}>
+              <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(3))}>
                 <label
                   htmlFor="sort"
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('browse.sort', {}, { defaultValue: 'Sort by' })}
@@ -376,9 +500,20 @@ export function Browse() {
                     listRoute.setFilters({ sort: e.target.value })
                   }}
                   data-mol-id="sort-select"
-                  className={
-                    'bg-surface-container-lowest rounded-full px-4 py-2 text-sm font-medium text-on-surface shadow-sm border border-outline-variant/20 focus:outline-none focus:border-primary'
-                  }
+                  className={cm.cn(
+                    cm.bgColor('surface-container-lowest'),
+                    cm.cornerRadius('full'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface'),
+                    cm.shadow('sm'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 20),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                  )}
                 >
                   {SORT_OPTIONS.map((o) => (
                     <option key={o.id} value={o.id}>
@@ -393,7 +528,13 @@ export function Browse() {
                 role="alert"
                 data-mol-id="browse-error"
                 className={cm.cn(
-                  'px-4 py-3 rounded-xl bg-error-container text-on-error-container text-sm mb-6',
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('error-container'),
+                  cm.textColor('on-error-container'),
+                  cm.textSize('sm'),
+                  cm.sp('mb', 6),
                 )}
               >
                 {error}
@@ -403,13 +544,24 @@ export function Browse() {
               <div
                 data-mol-id="browse-empty"
                 className={cm.cn(
-                  'bg-surface-container-lowest rounded-2xl shadow-sm p-12 text-center',
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.sp('p', 12),
+                  cm.textAlign('center'),
                 )}
               >
-                <p className={cm.cn('text-lg font-bold text-on-surface mb-2')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('bold'),
+                    cm.textColor('on-surface'),
+                    cm.sp('mb', 2),
+                  )}
+                >
                   {t('browse.empty.title', {}, { defaultValue: 'No courses match your filters' })}
                 </p>
-                <p className={cm.cn('text-on-surface-variant text-sm')}>
+                <p className={cm.cn(cm.textColor('on-surface-variant'), cm.textSize('sm'))}>
                   {t(
                     'browse.empty.body',
                     {},
@@ -418,7 +570,15 @@ export function Browse() {
                 </p>
               </div>
             )}
-            <div className={cm.cn('grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.when({ from: 'sm' }).gridColumns(2),
+                cm.when({ from: 'xl' }).gridColumns(3),
+                cm.gap(6),
+              )}
+            >
               {visible.map((c) => (
                 <CourseTile
                   key={c.id}
@@ -436,7 +596,13 @@ export function Browse() {
             </div>
             {totalPages > 1 && (
               <nav
-                className={cm.cn('mt-12 flex items-center justify-center gap-2')}
+                className={cm.cn(
+                  cm.sp('mt', 12),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.gap(2),
+                )}
                 aria-label="Pagination"
               >
                 <button
@@ -444,11 +610,22 @@ export function Browse() {
                   onClick={() => listRoute.setPage(Math.max(1, page - 1))}
                   disabled={page === 1}
                   aria-label={t('browse.prev', {}, { defaultValue: 'Previous page' })}
-                  className={
-                    'w-10 h-10 rounded-full bg-surface-container-lowest text-on-surface flex items-center justify-center shadow-sm disabled:opacity-50 hover:bg-surface-container-low transition-colors'
-                  }
+                  className={cm.cn(
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                  )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[20px]')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                     chevron_left
                   </span>
                 </button>
@@ -462,10 +639,19 @@ export function Browse() {
                     }}
                     data-mol-id={`page-${n}`}
                     className={cm.cn(
-                      'w-10 h-10 rounded-full text-sm font-bold transition-colors',
+                      cm.w(10),
+                      cm.h(10),
+                      cm.cornerRadius('full'),
+                      cm.textSize('sm'),
+                      cm.fontWeight('bold'),
+                      cm.transition('colors'),
                       page === n
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container-lowest text-on-surface hover:bg-surface-container-low',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                        : cm.cn(
+                            cm.bgColor('surface-container-lowest'),
+                            cm.textColor('on-surface'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                          ),
                     )}
                   >
                     {n}
@@ -476,11 +662,22 @@ export function Browse() {
                   onClick={() => listRoute.setPage(Math.min(totalPages, page + 1))}
                   disabled={page === totalPages}
                   aria-label={t('browse.next', {}, { defaultValue: 'Next page' })}
-                  className={
-                    'w-10 h-10 rounded-full bg-surface-container-lowest text-on-surface flex items-center justify-center shadow-sm disabled:opacity-50 hover:bg-surface-container-low transition-colors'
-                  }
+                  className={cm.cn(
+                    cm.w(10),
+                    cm.h(10),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface'),
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('center'),
+                    cm.shadow('sm'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                    cm.transition('colors'),
+                  )}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-[20px]')}>
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                     chevron_right
                   </span>
                 </button>

@@ -21,11 +21,46 @@ interface VendryKpiCardProps {
 }
 
 const toneToTokens: Record<VendryKpiTone, { iconBg: string; iconText: string }> = {
-  primary: { iconBg: 'bg-primary/10', iconText: 'text-primary' },
-  secondary: { iconBg: 'bg-secondary/10', iconText: 'text-secondary' },
-  info: { iconBg: 'bg-info/10', iconText: 'text-info' },
-  success: { iconBg: 'bg-success/10', iconText: 'text-success' },
-  warning: { iconBg: 'bg-warning/10', iconText: 'text-warning' },
+  primary: {
+    get iconBg() {
+      return getClassMap().bgColor('primary', 10)
+    },
+    get iconText() {
+      return getClassMap().textColor('primary')
+    },
+  },
+  secondary: {
+    get iconBg() {
+      return getClassMap().bgColor('secondary', 10)
+    },
+    get iconText() {
+      return getClassMap().textColor('secondary')
+    },
+  },
+  info: {
+    get iconBg() {
+      return getClassMap().bgColor('info', 10)
+    },
+    get iconText() {
+      return getClassMap().textColor('info')
+    },
+  },
+  success: {
+    get iconBg() {
+      return getClassMap().bgColor('success', 10)
+    },
+    get iconText() {
+      return getClassMap().textColor('success')
+    },
+  },
+  warning: {
+    get iconBg() {
+      return getClassMap().bgColor('warning', 10)
+    },
+    get iconText() {
+      return getClassMap().textColor('warning')
+    },
+  },
   error: { iconBg: 'bg-error/10', iconText: 'text-error' },
 }
 
@@ -60,10 +95,10 @@ export function VendryKpiCard({
   const accent = accentTone(tone)
   const trendClass =
     trendDirection === 'up'
-      ? 'bg-success/10 text-success'
+      ? cm.cn(cm.bgColor('success', 10), cm.textColor('success'))
       : trendDirection === 'down'
-        ? 'bg-error/10 text-error'
-        : 'bg-surface-container text-on-surface-variant'
+        ? cm.cn(cm.bgColor('error', 10), cm.textColor('error'))
+        : cm.cn(cm.bgColor('surface-container'), cm.textColor('on-surface-variant'))
   const trendIcon =
     trendDirection === 'up'
       ? 'trending_up'
@@ -76,13 +111,23 @@ export function VendryKpiCard({
       className={cm.cn(
         cm.sp('p', 6),
         cm.accentCard({ tone: accent.tone }),
-        'group overflow-hidden rounded-2xl border border-outline-variant bg-surface transition-all hover:shadow-md hover:-translate-y-0.5',
+        'group',
+        cm.overflow('hidden'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant'),
+        cm.bgColor('surface'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
       )}
       style={accent.style}
       data-tone={tone}
     >
       <div className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), cm.sp('mb', 4))}>
-        <div className={cm.cn(cm.sp('p', 2), 'rounded-xl', tokens.iconBg, tokens.iconText)}>
+        <div
+          className={cm.cn(cm.sp('p', 2), cm.cornerRadius('xl'), tokens.iconBg, tokens.iconText)}
+        >
           <span className="material-symbols-outlined" aria-hidden>
             {icon}
           </span>
@@ -110,13 +155,18 @@ export function VendryKpiCard({
       <p
         className={cm.cn(
           cm.fontWeight('bold'),
-          'text-3xl mt-1 text-on-surface tabular-nums font-extrabold tracking-tight',
+          cm.textSize('3xl'),
+          cm.sp('mt', 1),
+          cm.textColor('on-surface'),
+          cm.tabularNumbers,
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
         )}
       >
         {value}
       </p>
       {caption && (
-        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.sp('mt', 2), cm.textColor('on-surface-variant'))}>
           {caption}
         </p>
       )}

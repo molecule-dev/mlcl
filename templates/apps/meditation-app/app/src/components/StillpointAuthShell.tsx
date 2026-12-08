@@ -37,21 +37,51 @@ export function StillpointAuthShell({
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.minH('screen'), 'bg-surface text-on-surface antialiased flex')}>
+    <div
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+        cm.display('flex'),
+      )}
+    >
       <aside
         className={cm.cn(
-          'hidden lg:flex w-1/2 bg-gradient-to-br from-[var(--color-hero-from)] via-primary to-[var(--color-cat-mindfulness)] relative overflow-hidden items-center justify-center flex-col p-12',
+          cm.display('hidden'),
+          cm.when({ from: 'lg' }).display('flex'),
+          cm.w('1/2'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom({ var: '--color-hero-from' }),
+          cm.gradientVia('primary'),
+          cm.gradientTo({ var: '--color-cat-mindfulness' }),
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.flexDirection('col'),
+          cm.sp('p', 12),
         )}
         aria-hidden="true"
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'absolute inset-0 opacity-25 pointer-events-none',
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.opacity(25),
+            cm.pointerEvents('none'),
           )}
         >
           <svg
-            className={cm.cn('w-[140%] h-[140%] stroke-white fill-none stroke-[1] opacity-70')}
+            className={cm.cn(
+              cm.w({ percent: 140 }),
+              cm.h({ percent: 140 }),
+              cm.strokeColor('white'),
+              cm.fillNone,
+              cm.strokeWidth(1),
+              cm.opacity(70),
+            )}
             viewBox="0 0 100 100"
           >
             {[10, 18, 26, 34, 42].map((r) => (
@@ -61,18 +91,50 @@ export function StillpointAuthShell({
         </div>
         <div
           className={cm.cn(
-            'absolute -top-24 -left-24 w-96 h-96 bg-surface/10 rounded-full blur-3xl',
+            cm.position('absolute'),
+            cm.offset('top', -24),
+            cm.offset('left', -24),
+            cm.w(96),
+            cm.h(96),
+            cm.bgColor('surface', 10),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
           )}
         />
         <div
           className={cm.cn(
-            'absolute -bottom-32 -right-20 w-80 h-80 bg-accent/30 rounded-full blur-3xl',
+            cm.position('absolute'),
+            cm.offset('bottom', -32),
+            cm.offset('right', -20),
+            cm.w(80),
+            cm.h(80),
+            cm.bgColor('accent', 30),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
           )}
         />
-        <div className={cm.cn('absolute top-1/4 right-1/4 text-5xl opacity-30 select-none')}>
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('top', '1/4'),
+            cm.offset('right', '1/4'),
+            cm.textSize('5xl'),
+            cm.opacity(30),
+            cm.userSelect('none'),
+          )}
+        >
           🪷
         </div>
-        <div className={cm.cn('absolute bottom-1/4 left-1/4 text-4xl opacity-25 select-none')}>
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.offset('bottom', '1/4'),
+            cm.offset('left', '1/4'),
+            cm.textSize('4xl'),
+            cm.opacity(25),
+            cm.userSelect('none'),
+          )}
+        >
           🌙
         </div>
         {/* tabIndex -1: this decorative aside is aria-hidden, so its logo link
@@ -82,16 +144,21 @@ export function StillpointAuthShell({
           tabIndex={-1}
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center' }),
-            'relative z-10 text-center',
+            cm.position('relative'),
+            cm.zIndex(10),
+            cm.textAlign('center'),
           )}
         >
-          <span className={cm.cn('leading-none mb-4')}>
+          <span className={cm.cn(cm.lineHeight('none'), cm.sp('mb', 4))}>
             <BrandWordmark as="span" size="lg" invert />
           </span>
           <span
             className={cm.cn(
               cm.textSize('xl'),
-              'text-white/85 font-medium max-w-sm leading-relaxed',
+              cm.textColor('white', 85),
+              cm.fontWeight('medium'),
+              cm.maxW('sm'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t('stillpoint.auth.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -102,39 +169,70 @@ export function StillpointAuthShell({
       <main
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-full lg:w-1/2 bg-surface p-6 sm:p-12',
+          cm.w('full'),
+          cm.when({ from: 'lg' }).w('1/2'),
+          cm.bgColor('surface'),
+          cm.sp('p', 6),
+          cm.when({ from: 'sm' }).sp('p', 12),
         )}
       >
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), 'w-full max-w-[440px]')}>
-          <Link to="/" className={cm.cn('lg:hidden text-center mb-2 block')}>
-            <span className={cm.cn('block')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'lg' }),
+            cm.w('full'),
+            cm.maxW({ px: 440 }),
+          )}
+        >
+          <Link
+            to="/"
+            className={cm.cn(
+              cm.hiddenFrom('lg'),
+              cm.textAlign('center'),
+              cm.sp('mb', 2),
+              cm.display('block'),
+            )}
+          >
+            <span className={cm.cn(cm.display('block'))}>
               <BrandWordmark as="span" size="lg" />
             </span>
-            <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1 block')}>
+            <span
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mt', 1),
+                cm.display('block'),
+              )}
+            >
               {t('stillpoint.auth.tagline', {}, { defaultValue: APP_TAGLINE })}
             </span>
           </Link>
 
-          <header className={cm.cn(cm.textCenter, 'lg:text-left')}>
+          <header className={cm.cn(cm.textCenter, cm.when({ from: 'lg' }).textAlign('left'))}>
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.sp('mb', 2),
-                'text-3xl text-on-surface leading-tight',
+                cm.textSize('3xl'),
+                cm.textColor('on-surface'),
+                cm.lineHeight('tight'),
               )}
             >
               {heading}
             </h2>
             {subheading ? (
-              <p className={cm.cn(cm.textSize('lg'), 'text-on-surface-variant')}>{subheading}</p>
+              <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-surface-variant'))}>
+                {subheading}
+              </p>
             ) : null}
           </header>
 
           {children}
 
           {footer ? (
-            <footer className={cm.cn(cm.textCenter, 'mt-2')}>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{footer}</p>
+            <footer className={cm.cn(cm.textCenter, cm.sp('mt', 2))}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                {footer}
+              </p>
             </footer>
           ) : null}
         </div>

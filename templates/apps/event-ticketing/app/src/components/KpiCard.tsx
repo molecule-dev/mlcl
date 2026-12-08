@@ -54,7 +54,14 @@ export function KpiCard({
         cm.sp('p', 5),
         cm.stack(3),
         cm.accentCard({ tone: 'custom' }),
-        'bg-surface rounded-2xl border border-outline-variant/40 shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all',
+        cm.bgColor('surface'),
+        cm.cornerRadius('2xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('all'),
       )}
       style={{ ['--mol-accent' as string]: accentColor }}
     >
@@ -62,7 +69,12 @@ export function KpiCard({
         <p className={cm.accentCardLabel({ tone: 'custom' })}>{label}</p>
         {icon ? (
           <span
-            className={cm.cn('material-symbols-outlined text-lg p-1.5 rounded-lg')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize('lg'),
+              cm.sp('p', 1.5),
+              cm.cornerRadius('lg'),
+            )}
             style={{ color: accentColor, background: `${accentColor}1a` }}
             aria-hidden="true"
           >
@@ -70,19 +82,30 @@ export function KpiCard({
           </span>
         ) : null}
       </div>
-      <p className={cm.cn('text-3xl font-extrabold tracking-tight tabular-nums text-on-surface')}>
+      <p
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.tabularNumbers,
+          cm.textColor('on-surface'),
+        )}
+      >
         {value}
       </p>
       {trend ? (
         <div className={cm.flex({ align: 'center', gap: 'xs' })}>
           <span
-            className={cm.cn('material-symbols-outlined text-base')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
             style={{ color: trendColor }}
             aria-hidden="true"
           >
             {trendIcon}
           </span>
-          <span className={cm.cn(cm.textSize('xs'), 'font-bold')} style={{ color: trendColor }}>
+          <span
+            className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'))}
+            style={{ color: trendColor }}
+          >
             {trendLabel ?? t('kpiCard.flat', {}, { defaultValue: 'No change' })}
           </span>
         </div>

@@ -6,12 +6,26 @@ function HeroSection() {
   const cm = getClassMap()
   const { t } = useTranslation()
   return (
-    <section className={cm.cn(cm.sp('px', 6), 'py-24 md:py-36 border-b border-outline-variant/10')}>
-      <div className={cm.cn('max-w-7xl', cm.mxAuto, cm.textCenter)}>
+    <section
+      className={cm.cn(
+        cm.sp('px', 6),
+        cm.sp('py', 24),
+        cm.when({ from: 'md' }).sp('py', 36),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 10),
+      )}
+    >
+      <div className={cm.cn(cm.maxW('7xl'), cm.mxAuto, cm.textCenter)}>
         <h1
           className={cm.cn(
             cm.sp('mb', 8),
-            'font-headline text-6xl md:text-8xl lg:text-9xl tracking-tight leading-[0.9] text-on-surface',
+            cm.fontFamily('headline'),
+            cm.textSize('6xl'),
+            cm.when({ from: 'md' }).textSize('8xl'),
+            cm.when({ from: 'lg' }).textSize('9xl'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 0.9 }),
+            cm.textColor('on-surface'),
           )}
         >
           {t('heroSection.headline', {}, { defaultValue: 'Human stories & ideas.' })}
@@ -22,7 +36,10 @@ function HeroSection() {
             cm.maxW('2xl'),
             cm.mxAuto,
             cm.sp('mb', 10),
-            'font-body md:text-2xl text-on-surface-variant italic',
+            cm.fontFamily('body'),
+            cm.when({ from: 'md' }).textSize('2xl'),
+            cm.textColor('on-surface-variant'),
+            cm.italic,
           )}
         >
           {t(

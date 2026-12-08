@@ -159,15 +159,32 @@ function CoursesPage() {
       desktopTopBar={
         <TopNavBar contextCrumb={t('coursesPage.crumb', {}, { defaultValue: 'Courses' })} />
       }
-      className={cm.cn(cm.surface, 'font-body text-on-surface antialiased')}
-      contentClassName={cm.cn(cm.stack(10), cm.sp('px', 8), cm.sp('pb', 12), 'pt-6 md:pt-24')}
+      className={cm.cn(
+        cm.surface,
+        cm.fontFamily('body'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
+      contentClassName={cm.cn(
+        cm.stack(10),
+        cm.sp('px', 8),
+        cm.sp('pb', 12),
+        cm.sp('pt', 6),
+        cm.when({ from: 'md' }).sp('pt', 24),
+      )}
       contentMolId="courses-page"
     >
       <header className={cm.stack(2)}>
-        <h1 className={cm.cn(cm.textSize('4xl'), cm.fontWeight('extrabold'), 'tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('coursesPage.heading', {}, { defaultValue: 'Courses' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-2xl')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}>
           {t(
             'coursesPage.subheading',
             {},
@@ -176,7 +193,7 @@ function CoursesPage() {
         </p>
         {query ? (
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             data-mol-id="courses-search-summary"
           >
             {t(
@@ -186,7 +203,10 @@ function CoursesPage() {
             )}{' '}
             <button
               type="button"
-              className={cm.cn(cm.textPrimary, 'hover:underline')}
+              className={cm.cn(
+                cm.textPrimary,
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
               data-mol-id="courses-search-clear"
               onClick={() => navigate('/courses')}
             >
@@ -200,7 +220,11 @@ function CoursesPage() {
         <div
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error-container/30 text-on-error-container border border-outline-variant/20',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 20),
           )}
           role="alert"
           data-mol-id="courses-error"
@@ -214,7 +238,7 @@ function CoursesPage() {
           {t('coursesPage.myHeading', {}, { defaultValue: 'My courses' })}
         </h2>
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : myFiltered.length === 0 ? (
@@ -222,7 +246,11 @@ function CoursesPage() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textSize('sm'),
-              'text-on-surface-variant rounded-2xl border border-outline-variant/20 bg-surface-container-lowest',
+              cm.textColor('on-surface-variant'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.bgColor('surface-container-lowest'),
             )}
             data-mol-id="my-courses-empty"
           >
@@ -242,21 +270,38 @@ function CoursesPage() {
                 )}
           </p>
         ) : (
-          <div className={cm.cn('grid gap-6 sm:grid-cols-2 lg:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(6),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {myFiltered.map((course) => (
               <article
                 key={course.id}
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(4),
-                  'rounded-2xl border border-outline-variant/15 bg-surface-container-lowest shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
                 )}
                 data-mol-id={`my-course-${course.id}`}
               >
                 <div className={cm.stack(1)}>
                   <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{course.name}</h3>
                   {course.description ? (
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-clamp-2')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.lineClamp(2),
+                      )}
+                    >
                       {course.description}
                     </p>
                   ) : null}
@@ -276,7 +321,7 @@ function CoursesPage() {
                         { defaultValue: '{{percent}}% complete' },
                       )}
                     </span>
-                    <span className={'text-on-surface-variant'}>
+                    <span className={cm.textColor('on-surface-variant')}>
                       {t(
                         'coursesPage.progressFraction',
                         {
@@ -291,13 +336,17 @@ function CoursesPage() {
                     className={cm.cn(
                       cm.roundedFull,
                       cm.w('full'),
-                      'h-1.5 bg-surface-container-highest overflow-hidden',
+                      cm.h(1.5),
+                      cm.bgColor('surface-container-highest'),
+                      cm.overflow('hidden'),
                     )}
                   >
                     <div
                       className={cm.cn(
                         cm.h('full'),
-                        'bg-gradient-to-r from-primary to-primary-container',
+                        cm.gradientDirection('r'),
+                        cm.gradientFrom('primary'),
+                        cm.gradientTo('primary-container'),
                       )}
                       style={{ width: `${course.progress?.percentage ?? 0}%` }}
                     />
@@ -310,7 +359,12 @@ function CoursesPage() {
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
                     cm.w('full'),
-                    'py-2.5 bg-primary text-on-primary rounded-xl hover:bg-primary/90 transition-all',
+                    cm.sp('py', 2.5),
+                    cm.bgColor('primary'),
+                    cm.textColor('on-primary'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('primary', 90),
+                    cm.transition('all'),
                   )}
                   data-mol-id={`btn-continue-${course.id}`}
                   onClick={() => navigate(`/course/${course.id}`)}
@@ -328,7 +382,7 @@ function CoursesPage() {
           {t('coursesPage.catalogHeading', {}, { defaultValue: 'Browse catalog' })}
         </h2>
         {loading ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : browse.length === 0 ? (
@@ -336,7 +390,11 @@ function CoursesPage() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.textSize('sm'),
-              'text-on-surface-variant rounded-2xl border border-outline-variant/20 bg-surface-container-lowest',
+              cm.textColor('on-surface-variant'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.bgColor('surface-container-lowest'),
             )}
             data-mol-id="catalog-empty"
           >
@@ -353,21 +411,38 @@ function CoursesPage() {
                 )}
           </p>
         ) : (
-          <div className={cm.cn('grid gap-6 sm:grid-cols-2 lg:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(6),
+              cm.when({ from: 'sm' }).gridColumns(2),
+              cm.when({ from: 'lg' }).gridColumns(3),
+            )}
+          >
             {browse.map((course) => (
               <article
                 key={course.id}
                 className={cm.cn(
                   cm.sp('p', 6),
                   cm.stack(4),
-                  'rounded-2xl border border-outline-variant/15 bg-surface-container-lowest shadow-sm',
+                  cm.cornerRadius('2xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 15),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.shadow('sm'),
                 )}
                 data-mol-id={`catalog-course-${course.id}`}
               >
                 <div className={cm.stack(1)}>
                   <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}>{course.name}</h3>
                   {course.description ? (
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-clamp-3')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface-variant'),
+                        cm.lineClamp(3),
+                      )}
+                    >
                       {course.description}
                     </p>
                   ) : null}
@@ -379,7 +454,15 @@ function CoursesPage() {
                     cm.fontWeight('semibold'),
                     cm.textSize('sm'),
                     cm.w('full'),
-                    'py-2.5 bg-surface-container-low text-primary rounded-xl hover:bg-primary hover:text-on-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed',
+                    cm.sp('py', 2.5),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('primary'),
+                    cm.cornerRadius('xl'),
+                    cm.when({ on: 'hover' }).bgColor('primary'),
+                    cm.when({ on: 'hover' }).textColor('on-primary'),
+                    cm.transition('all'),
+                    cm.when({ on: 'disabled' }).opacity(50),
+                    cm.when({ on: 'disabled' }).cursor('not-allowed'),
                   )}
                   data-mol-id={`btn-enroll-${course.id}`}
                   disabled={enrolling === course.id}

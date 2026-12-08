@@ -21,7 +21,13 @@ export function LandingTopNavBar() {
     <nav
       data-mol-id="landing-nav"
       className={cm.cn(
-        'sticky top-0 z-50 bg-surface/80 backdrop-blur-md border-b border-outline-variant/40',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <div
@@ -30,7 +36,9 @@ export function LandingTopNavBar() {
           cm.sp('px', 6),
           cm.sp('py', 4),
           cm.flex({ align: 'center', justify: 'between' }),
-          'flex-wrap gap-x-4 gap-y-2',
+          cm.flexWrap('wrap'),
+          cm.columnGap(4),
+          cm.rowGap(2),
           cm.mxAuto,
         )}
       >
@@ -38,13 +46,20 @@ export function LandingTopNavBar() {
           to="/"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
-            'min-w-0 whitespace-nowrap shrink-0',
+            cm.minW(0),
+            cm.whiteSpace('nowrap'),
+            cm.flexShrink(0),
           )}
         >
           <BrandWordmark as="span" />
         </Link>
         <div
-          className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'min-w-0 flex-wrap gap-y-2')}
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'md' }),
+            cm.minW(0),
+            cm.flexWrap('wrap'),
+            cm.rowGap(2),
+          )}
         >
           <Link
             to="/pricing"
@@ -52,8 +67,11 @@ export function LandingTopNavBar() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'hidden sm:inline whitespace-nowrap',
-              'text-on-surface-variant hover:text-on-surface',
+              cm.display('hidden'),
+              cm.when({ from: 'sm' }).display('inline'),
+              cm.whiteSpace('nowrap'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
             )}
           >
             {t('nav.pricing', {}, { defaultValue: 'Pricing' })}
@@ -67,8 +85,15 @@ export function LandingTopNavBar() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'whitespace-nowrap shrink-0',
-                'bg-primary text-on-primary rounded-lg shadow-sm transition-all hover:bg-primary-dark active:scale-95',
+                cm.whiteSpace('nowrap'),
+                cm.flexShrink(0),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('lg'),
+                cm.shadow('sm'),
+                cm.transition('all'),
+                cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                cm.when({ on: 'active' }).scale(95),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -81,8 +106,9 @@ export function LandingTopNavBar() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('medium'),
-                  'whitespace-nowrap',
-                  'text-on-surface-variant hover:text-on-surface',
+                  cm.whiteSpace('nowrap'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -95,8 +121,15 @@ export function LandingTopNavBar() {
                   cm.sp('py', 2),
                   cm.fontWeight('semibold'),
                   cm.textSize('sm'),
-                  'whitespace-nowrap shrink-0',
-                  'bg-primary text-on-primary rounded-lg shadow-sm transition-all hover:bg-primary-dark active:scale-95',
+                  cm.whiteSpace('nowrap'),
+                  cm.flexShrink(0),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.cornerRadius('lg'),
+                  cm.shadow('sm'),
+                  cm.transition('all'),
+                  cm.when({ on: 'hover' }).bgColor('primary-dark'),
+                  cm.when({ on: 'active' }).scale(95),
                 )}
               >
                 {t('landing.getStarted', {}, { defaultValue: 'Open an account' })}

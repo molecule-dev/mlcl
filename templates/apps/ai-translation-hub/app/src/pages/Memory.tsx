@@ -32,9 +32,10 @@ interface ApiMemoryRow {
 }
 
 const SCORE_TONE = (score: number): string => {
-  if (score >= 95) return 'bg-success-light text-success'
-  if (score >= 80) return 'bg-warning-light text-warning'
-  return 'bg-tertiary-container/15 text-tertiary'
+  const cm = getClassMap()
+  if (score >= 95) return cm.cn(cm.bgColor('success-light'), cm.textColor('success'))
+  if (score >= 80) return cm.cn(cm.bgColor('warning-light'), cm.textColor('warning'))
+  return cm.cn(cm.bgColor('tertiary-container', 15), cm.textColor('tertiary'))
 }
 
 function adapt(row: ApiMemoryRow, idx: number): MemoryEntry {
@@ -249,7 +250,7 @@ export function Memory() {
         cm.maxW('7xl'),
         cm.mxAuto,
         cm.minH('screen'),
-        'w-full',
+        cm.w('full'),
       )}
     >
       <PageHeading
@@ -271,7 +272,7 @@ export function Memory() {
               accept=".tmx,.xml,.tsv,.txt"
               onChange={handleFileChosen}
               data-mol-id="memory-import-file"
-              className="hidden"
+              className={cm.display('hidden')}
             />
             <button
               data-mol-id="memory-import"
@@ -283,10 +284,21 @@ export function Memory() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full inline-flex items-center gap-2 text-on-primary bg-gradient-to-br from-primary to-primary-container hover:opacity-90 shadow-sm shadow-primary/30 disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.textColor('on-primary'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.shadow('sm'),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 upload_file
               </span>
               {importing
@@ -302,10 +314,17 @@ export function Memory() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full inline-flex items-center gap-2 border border-outline-variant/40 text-on-surface hover:bg-surface-container-low',
+                cm.cornerRadius('full'),
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 add
               </span>
               {t('memory.addEntry', {}, { defaultValue: 'Add entry' })}
@@ -321,16 +340,28 @@ export function Memory() {
           className={cm.cn(
             cm.sp('p', 5),
             cm.flex({ direction: 'col', gap: 'sm' }),
-            'bg-surface-container-lowest rounded-xl border border-surface-container/50 shadow-sm',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('surface-container', undefined, 50),
+            cm.shadow('sm'),
           )}
         >
-          <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'sm' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             <label
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('memory.field.source', {}, { defaultValue: 'Source text' })}
@@ -344,7 +375,13 @@ export function Memory() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-serif-content',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  'font-serif-content',
                 )}
               />
             </label>
@@ -353,7 +390,9 @@ export function Memory() {
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('memory.field.target', {}, { defaultValue: 'Target text' })}
@@ -367,7 +406,13 @@ export function Memory() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-serif-content',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  'font-serif-content',
                 )}
               />
             </label>
@@ -376,7 +421,9 @@ export function Memory() {
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('memory.field.sourceLang', {}, { defaultValue: 'Source language' })}
@@ -389,7 +436,14 @@ export function Memory() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-mono uppercase',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
                 )}
               />
             </label>
@@ -398,7 +452,9 @@ export function Memory() {
                 cm.flex({ direction: 'col', gap: 'xs' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('memory.field.targetLang', {}, { defaultValue: 'Target language' })}
@@ -411,7 +467,14 @@ export function Memory() {
                   cm.w('full'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-lg bg-surface-container-low border-0 focus:ring-2 focus:ring-primary/30 focus:outline-none font-mono uppercase',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(0),
+                  cm.when({ on: 'focus' }).ring(2),
+                  cm.when({ on: 'focus' }).ringColor('primary', 30),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.fontFamily('mono'),
+                  cm.textTransform('uppercase'),
                 )}
               />
             </label>
@@ -426,7 +489,11 @@ export function Memory() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full text-on-primary bg-primary hover:opacity-90 disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.textColor('on-primary'),
+                cm.bgColor('primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
               {creating
@@ -441,7 +508,10 @@ export function Memory() {
                 cm.sp('py', 2),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-full bg-surface-container-low text-on-surface hover:bg-surface-container',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -455,7 +525,10 @@ export function Memory() {
           role="status"
           className={cm.cn(
             cm.sp('p', 3),
-            'rounded-xl bg-primary-fixed/40 text-on-primary-fixed text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-fixed', 40),
+            cm.textColor('on-primary-fixed'),
+            cm.textSize('sm'),
           )}
         >
           {importStatus}
@@ -467,7 +540,10 @@ export function Memory() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-xl bg-error-container text-on-error-container text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -475,7 +551,7 @@ export function Memory() {
       )}
 
       {loading && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('memory.loading', {}, { defaultValue: 'Loading memory…' })}
         </p>
       )}
@@ -486,7 +562,7 @@ export function Memory() {
             cm.textSize('sm'),
             cm.textCenter,
             cm.sp('py', 12),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t(
@@ -506,7 +582,12 @@ export function Memory() {
             key={m.id}
             className={cm.cn(
               cm.sp('p', 5),
-              'bg-surface-container-lowest rounded-xl border border-surface-container/50 shadow-sm hover:shadow-md ',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('surface-container', undefined, 50),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).shadow('md'),
             )}
           >
             <header
@@ -519,7 +600,13 @@ export function Memory() {
                 <span
                   className={cm.cn(
                     cm.fontWeight('bold'),
-                    'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-mono',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.sp('px', 2.5),
+                    cm.sp('py', 1),
+                    cm.cornerRadius('full'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontFamily('mono'),
                     SCORE_TONE(m.match_score),
                   )}
                 >
@@ -530,7 +617,11 @@ export function Memory() {
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
-                      'font-mono uppercase tracking-widest font-bold text-on-surface-variant',
+                      cm.fontFamily('mono'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.fontWeight('bold'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t(
@@ -541,7 +632,13 @@ export function Memory() {
                   </span>
                 )}
               </div>
-              <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('xs'),
+                  cm.fontFamily('mono'),
+                  cm.textColor('on-surface-variant'),
+                )}
+              >
                 {t(
                   'memory.used',
                   { count: m.used_count, when: m.last_used },
@@ -549,12 +646,21 @@ export function Memory() {
                 )}
               </span>
             </header>
-            <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.grid({ gap: 'md' }),
+                cm.gridColumns(1),
+                cm.when({ from: 'md' }).gridColumns(2),
+              )}
+            >
               <div
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.accentCard({ tone: 'custom' }),
-                  'bg-source-pane rounded-lg font-serif-content text-sm',
+                  'bg-source-pane',
+                  cm.cornerRadius('lg'),
+                  'font-serif-content',
+                  cm.textSize('sm'),
                 )}
                 style={{ ['--mol-accent' as string]: 'var(--color-secondary)' }}
               >
@@ -564,7 +670,10 @@ export function Memory() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.accentCard({ tone: 'primary' }),
-                  'bg-target-pane rounded-lg font-serif-content text-sm',
+                  'bg-target-pane',
+                  cm.cornerRadius('lg'),
+                  'font-serif-content',
+                  cm.textSize('sm'),
                 )}
               >
                 {m.target}

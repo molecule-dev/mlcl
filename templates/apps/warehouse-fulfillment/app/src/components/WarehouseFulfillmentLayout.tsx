@@ -145,7 +145,7 @@ export function WarehouseFulfillmentLayout() {
   // Navy brand pass — the shared shell ships `cm.surface`; the last-wins
   // tailwind-merge in `cm.cn` lets these className overrides recolor the
   // Sidebar and Drawer to the navy rail with white text.
-  const navy = 'bg-[var(--color-sidebar)] text-white'
+  const navy = cm.cn(cm.bgColor({ var: '--color-sidebar' }), cm.textColor('white'))
 
   const navLabel = t(
     'warehouseFulfillmentLayout.drawerAria',
@@ -164,7 +164,11 @@ export function WarehouseFulfillmentLayout() {
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('mb', 2),
-          'text-[10px] font-bold uppercase tracking-[0.2em] text-white/50',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing({ em: 0.2 }),
+          cm.textColor('white', 50),
         )}
       >
         {t(section.titleKey, {}, { defaultValue: section.titleDefault })}
@@ -181,15 +185,26 @@ export function WarehouseFulfillmentLayout() {
                   cm.sp('px', 3),
                   cm.sp('py', 2),
                   cm.textSize('sm'),
-                  'rounded-md transition-colors',
+                  cm.cornerRadius('md'),
+                  cm.transition('colors'),
                   isActive
-                    ? 'bg-primary/15 text-white font-semibold border-l-[3px] border-primary'
-                    : 'text-white/70 hover:bg-surface/5 hover:text-white',
+                    ? cm.cn(
+                        cm.bgColor('primary', 15),
+                        cm.textColor('white'),
+                        cm.fontWeight('semibold'),
+                        cm.borderWidth({ px: 3 }, 'left'),
+                        cm.borderColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.textColor('white', 70),
+                        cm.when({ on: 'hover' }).bgColor('surface', 5),
+                        cm.when({ on: 'hover' }).textColor('white'),
+                      ),
                 )
               }
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[20px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
                 data-icon={item.icon}
               >
                 {item.icon}
@@ -228,7 +243,12 @@ export function WarehouseFulfillmentLayout() {
       <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.sp('mb', 3))}>
         <div
           className={cm.cn(
-            'h-9 w-9 rounded-full bg-gradient-to-br from-primary to-secondary',
+            cm.h(9),
+            cm.w(9),
+            cm.cornerRadius('full'),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('secondary'),
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.textSize('sm'),
@@ -236,11 +256,11 @@ export function WarehouseFulfillmentLayout() {
         >
           {userName.slice(0, 1).toUpperCase()}
         </div>
-        <div className={cm.cn('min-w-0 flex-1')}>
-          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+          <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.textTruncate)}>
             {userName}
           </p>
-          <p className={cm.cn('truncate text-[11px] text-white/55')}>
+          <p className={cm.cn(cm.textTruncate, cm.textSize({ px: 11 }), cm.textColor('white', 55))}>
             {user?.role ||
               t('warehouseFulfillmentLayout.role', {}, { defaultValue: 'Dock supervisor' })}
           </p>
@@ -255,10 +275,18 @@ export function WarehouseFulfillmentLayout() {
           cm.sp('py', 2),
           cm.textSize('xs'),
           cm.fontWeight('semibold'),
-          'rounded-md border border-surface/10 text-white/70 hover:bg-surface/5 hover:text-white transition-colors uppercase tracking-wider',
+          cm.cornerRadius('md'),
+          cm.borderWidth(),
+          cm.borderColor('surface', undefined, 10),
+          cm.textColor('white', 70),
+          cm.when({ on: 'hover' }).bgColor('surface', 5),
+          cm.when({ on: 'hover' }).textColor('white'),
+          cm.transition('colors'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-[16px]')} data-icon="logout">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} data-icon="logout">
           logout
         </span>
         {t('settings.logOut', {}, { defaultValue: 'Sign out' })}
@@ -278,12 +306,20 @@ export function WarehouseFulfillmentLayout() {
       )}
       className={className}
     >
-      <span className={cm.cn('material-symbols-outlined text-[22px]')} data-icon="notifications">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))} data-icon="notifications">
         notifications
       </span>
       <span
         className={cm.cn(
-          'absolute right-2 top-2 h-2 w-2 rounded-full bg-error ring-2 ring-surface',
+          cm.position('absolute'),
+          cm.offset('right', 2),
+          cm.offset('top', 2),
+          cm.h(2),
+          cm.w(2),
+          cm.cornerRadius('full'),
+          cm.bgColor('error'),
+          cm.ring(2),
+          cm.ringColor('surface'),
         )}
         aria-hidden="true"
       />
@@ -301,7 +337,7 @@ export function WarehouseFulfillmentLayout() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <div className={cm.cn('min-w-0')}>
+          <div className={cm.cn(cm.minW(0))}>
             <BrandWordmark
               as="span"
               size="sm"
@@ -324,11 +360,20 @@ export function WarehouseFulfillmentLayout() {
               )}
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'center' }),
-                'inline-flex h-11 w-11 rounded-lg bg-gradient-to-br from-primary to-primary-dark text-on-primary shadow shadow-primary/30',
+                cm.display('inline-flex'),
+                cm.h(11),
+                cm.w(11),
+                cm.cornerRadius('lg'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-dark'),
+                cm.textColor('on-primary'),
+                cm.shadow(),
+                cm.shadowColor('primary', 30),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[22px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}
                 data-icon="qr_code_scanner"
               >
                 qr_code_scanner
@@ -355,18 +400,35 @@ export function WarehouseFulfillmentLayout() {
           /* Operator block + a styled theme/account row — white-on-navy
              tokens so the controls don't render bare (or invisible) on the
              navy rail. */
-          <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'w-full')}>
+          <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.w('full'))}>
             {operatorBlock}
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
-                'w-full border-t border-white/15 pt-3',
+                cm.w('full'),
+                cm.borderWidth(undefined, 'top'),
+                cm.borderColor('white', undefined, 15),
+                cm.sp('pt', 3),
               )}
             >
-              <div className="text-white/70 hover:text-white transition-colors">
+              <div
+                className={cm.cn(
+                  cm.textColor('white', 70),
+                  cm.when({ on: 'hover' }).textColor('white'),
+                  cm.transition('colors'),
+                )}
+              >
                 <UserMenu />
               </div>
-              <div className="text-white/70 hover:text-white transition-colors rounded-lg hover:bg-white/10">
+              <div
+                className={cm.cn(
+                  cm.textColor('white', 70),
+                  cm.when({ on: 'hover' }).textColor('white'),
+                  cm.transition('colors'),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).bgColor('white', 10),
+                )}
+              >
                 <ThemeToggle />
               </div>
             </div>
@@ -376,7 +438,16 @@ export function WarehouseFulfillmentLayout() {
         <div className={cm.cn(cm.sp('px', 6), cm.sp('pt', 6), cm.sp('pb', 2))}>{brandBlock}</div>
         {/* The shell's Sidebar already renders the <nav> landmark; this wrapper
             only carries the rail's padding + internal scroll. */}
-        <div className={cm.cn(cm.sp('px', 3), cm.sp('pb', 4), 'flex-1 overflow-y-auto')}>{nav}</div>
+        <div
+          className={cm.cn(
+            cm.sp('px', 3),
+            cm.sp('pb', 4),
+            cm.flexFactor(1),
+            cm.overflow('auto', 'y'),
+          )}
+        >
+          {nav}
+        </div>
       </ResponsiveAppShell.Sidebar>
 
       {/*
@@ -386,7 +457,7 @@ export function WarehouseFulfillmentLayout() {
         left-panel geometry (the shared panel ships no height token).
       */}
       <ResponsiveAppShell.Drawer
-        className={cm.cn(navy, 'h-full')}
+        className={cm.cn(navy, cm.h('full'))}
         navLabel={navLabel}
         header={brandBlock}
         footer={operatorBlock}
@@ -404,19 +475,39 @@ export function WarehouseFulfillmentLayout() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', gap: 'md' }),
             cm.sp('px', 8),
-            'sticky top-0 z-30 hidden h-16 border-b border-outline-variant/60 bg-surface/80 backdrop-blur-md md:flex',
+            cm.position('sticky'),
+            cm.offset('top', 0),
+            cm.zIndex(30),
+            cm.display('hidden'),
+            cm.h(16),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.bgColor('surface', 80),
+            cm.backdropBlur('md'),
+            cm.when({ from: 'md' }).display('flex'),
           )}
         >
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), 'flex-1 min-w-0')}>
+          <div
+            className={cm.cn(cm.flex({ align: 'center', gap: 'md' }), cm.flexFactor(1), cm.minW(0))}
+          >
             <div
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'sm' }),
                 cm.sp('px', 4),
                 cm.h(10),
-                'w-full max-w-[480px] rounded-lg border border-transparent bg-background-secondary text-on-surface-variant focus-within:border-primary focus-within:bg-surface transition-colors',
+                cm.w('full'),
+                cm.maxW({ px: 480 }),
+                cm.cornerRadius('lg'),
+                cm.borderWidth(),
+                cm.borderColor('transparent'),
+                cm.bgColor('background-secondary'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'focus-within' }).borderColor('primary'),
+                cm.when({ on: 'focus-within' }).bgColor('surface'),
+                cm.transition('colors'),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-[18px]')} data-icon="search">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} data-icon="search">
                 search
               </span>
               <input
@@ -432,14 +523,30 @@ export function WarehouseFulfillmentLayout() {
                   { defaultValue: 'Search orders, SKUs, bins…' },
                 )}
                 className={cm.cn(
-                  'w-full bg-transparent border-none outline-none text-sm text-on-surface placeholder:text-on-surface-variant',
+                  cm.w('full'),
+                  cm.bgColor('transparent'),
+                  cm.borderStyle('none'),
+                  cm.outline('none'),
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface'),
+                  cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
                 )}
               />
               <kbd
                 className={cm.cn(
-                  'hidden md:inline-flex',
+                  cm.display('hidden'),
+                  cm.when({ from: 'md' }).display('inline-flex'),
                   cm.flex({ align: 'center', justify: 'center' }),
-                  'h-5 min-w-[20px] rounded border border-outline-variant bg-surface px-1.5 font-mono text-[10px] text-on-surface-variant',
+                  cm.h(5),
+                  cm.minW({ px: 20 }),
+                  cm.cornerRadius('default'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.bgColor('surface'),
+                  cm.sp('px', 1.5),
+                  cm.fontFamily('mono'),
+                  cm.textSize({ px: 10 }),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 /
@@ -455,11 +562,21 @@ export function WarehouseFulfillmentLayout() {
                 cm.h(10),
                 cm.fontWeight('bold'),
                 cm.textSize('xs'),
-                'rounded-lg bg-gradient-to-br from-primary to-primary-dark text-on-primary shadow shadow-primary/30 hover:opacity-95 transition-all uppercase tracking-wider',
+                cm.cornerRadius('lg'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-dark'),
+                cm.textColor('on-primary'),
+                cm.shadow(),
+                cm.shadowColor('primary', 30),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.transition('all'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined text-[18px]')}
+                className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                 data-icon="qr_code_scanner"
               >
                 qr_code_scanner
@@ -468,19 +585,35 @@ export function WarehouseFulfillmentLayout() {
             </NavLink>
             {notificationsBell(
               cm.cn(
-                'relative inline-flex h-10 w-10',
+                cm.position('relative'),
+                cm.display('inline-flex'),
+                cm.h(10),
+                cm.w(10),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-full text-on-surface-variant hover:bg-background-secondary hover:text-on-surface transition-colors',
+                cm.cornerRadius('full'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('background-secondary'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.transition('colors'),
               ),
             )}
             <NavLink
               to="/profile"
               className={cm.cn(
-                'inline-flex h-9 w-9 rounded-full ring-2 ring-outline-variant overflow-hidden text-white',
+                cm.display('inline-flex'),
+                cm.h(9),
+                cm.w(9),
+                cm.cornerRadius('full'),
+                cm.ring(2),
+                cm.ringColor('outline-variant'),
+                cm.overflow('hidden'),
+                cm.textColor('white'),
                 cm.flex({ align: 'center', justify: 'center' }),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'bg-gradient-to-br from-primary to-secondary',
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('secondary'),
               )}
             >
               {userName.slice(0, 1).toUpperCase()}
@@ -489,7 +622,14 @@ export function WarehouseFulfillmentLayout() {
         </header>
 
         {/* Page padding wraps the routed content — `.Content` stays a bare <main>. */}
-        <div className={cm.cn('px-4 py-6 md:px-8 md:py-8')}>
+        <div
+          className={cm.cn(
+            cm.sp('px', 4),
+            cm.sp('py', 6),
+            cm.when({ from: 'md' }).sp('px', 8),
+            cm.when({ from: 'md' }).sp('py', 8),
+          )}
+        >
           <Outlet />
         </div>
       </ResponsiveAppShell.Content>

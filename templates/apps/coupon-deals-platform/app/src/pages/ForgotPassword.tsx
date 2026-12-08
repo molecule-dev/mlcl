@@ -69,7 +69,9 @@ export function ForgotPassword() {
             to="/login"
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-primary hover:underline underline-offset-4',
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+              cm.underlineOffset(4),
             )}
           >
             ← {t('auth.backToSignIn', {}, { defaultValue: 'Back to sign in' })}
@@ -78,16 +80,20 @@ export function ForgotPassword() {
       }
     >
       {sent ? (
-        <div className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5 items-center')}>
+        <div className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5), cm.alignItems('center'))}>
           <span
             aria-hidden="true"
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'h-16 w-16 rounded-full bg-secondary/20 text-secondary',
+              cm.h(16),
+              cm.w(16),
+              cm.cornerRadius('full'),
+              cm.bgColor('secondary', 20),
+              cm.textColor('secondary'),
             )}
           >
             <span
-              className="material-symbols-outlined text-4xl"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               mark_email_read
@@ -108,7 +114,7 @@ export function ForgotPassword() {
         <form
           data-mol-id="forgot-password-form"
           onSubmit={handleSubmit}
-          className={cm.cn(cm.flex({ direction: 'col' }), 'gap-5')}
+          className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(5))}
         >
           {error && <AuthAlert tone="error">{error}</AuthAlert>}
           <AuthTextField

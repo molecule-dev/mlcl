@@ -100,12 +100,14 @@ export function Notifications() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('notifications.eyebrow', {}, { defaultValue: 'Your activity' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         </h1>
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mt', 1))}>
@@ -127,7 +129,10 @@ export function Notifications() {
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary-container text-on-primary-container uppercase tracking-wider',
+                cm.bgColor('primary-container'),
+                cm.textColor('on-primary-container'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
               )}
             >
               {t(
@@ -144,7 +149,10 @@ export function Notifications() {
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'bg-success-light text-success uppercase tracking-wider',
+                  cm.bgColor('success-light'),
+                  cm.textColor('success'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {t(
@@ -165,7 +173,13 @@ export function Notifications() {
                   cm.sp('py', 1),
                   cm.textSize('xs'),
                   cm.fontWeight('semibold'),
-                  'border border-outline rounded-full hover:bg-surface-container disabled:opacity-50 uppercase tracking-wider',
+                  cm.borderWidth(),
+                  cm.borderColor('outline'),
+                  cm.cornerRadius('full'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container'),
+                  cm.when({ on: 'disabled' }).opacity(50),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
                 )}
               >
                 {readAllBusy
@@ -190,10 +204,16 @@ export function Notifications() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.roundedFull,
               cm.sp('mb', 4),
-              'h-16 w-16 mx-auto bg-primary-container/40',
+              cm.h(16),
+              cm.w(16),
+              cm.sp('mx', 'auto'),
+              cm.bgColor('primary-container', 40),
             )}
           >
-            <span className="material-symbols-outlined text-3xl text-primary" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'), cm.textColor('primary'))}
+              aria-hidden="true"
+            >
               restaurant
             </span>
           </div>
@@ -211,7 +231,7 @@ export function Notifications() {
       ) : (
         <ul
           data-testid="notifications-list"
-          className="space-y-2"
+          className={cm.spaceBetween(2, 'vertical')}
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         >
           {notifs.map((n) => {
@@ -220,7 +240,9 @@ export function Notifications() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'start', gap: 'md' }),
-                  'bg-surface rounded-xl shadow-sm',
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('xl'),
+                  cm.shadow('sm'),
                   n.unread ? cm.accentCard({ tone: 'primary' }) : '',
                 )}
               >
@@ -228,19 +250,25 @@ export function Notifications() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
-                    'h-10 w-10 bg-primary-container text-on-primary-container shrink-0',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.bgColor('primary-container'),
+                    cm.textColor('on-primary-container'),
+                    cm.flexShrink(0),
                   )}
                 >
                   <span className="material-symbols-outlined" aria-hidden="true">
                     {TYPE_ICON[n.type] ?? 'notifications'}
                   </span>
                 </div>
-                <div className={'flex-1 min-w-0'}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
                   <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
                     <h2 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                       {n.title}
                     </h2>
-                    <span className={cm.cn(cm.textSize('xs'), cm.textMuted, 'whitespace-nowrap')}>
+                    <span
+                      className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.whiteSpace('nowrap'))}
+                    >
                       {fmtRelative(n.created_at)}
                     </span>
                   </div>
@@ -261,7 +289,7 @@ export function Notifications() {
                     onClick={() => {
                       if (n.unread) void markRead(n.id)
                     }}
-                    className="block"
+                    className={cm.display('block')}
                   >
                     {Inner}
                   </Link>
@@ -273,7 +301,7 @@ export function Notifications() {
                       if (n.unread) void markRead(n.id)
                     }}
                     data-testid="notification-mark-read"
-                    className="block w-full text-left"
+                    className={cm.cn(cm.display('block'), cm.w('full'), cm.textAlign('left'))}
                   >
                     {Inner}
                   </button>

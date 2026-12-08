@@ -81,21 +81,37 @@ export function Coaching() {
   const featured = articles.find((a) => a.slug.includes('wind-down')) ?? articles[0]
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(8, 'vertical'))}>
       <header>
         <p
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[10px] uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('coaching.eyebrow', {}, { defaultValue: 'Coaching' })}
         </p>
-        <h1 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight', cm.sp('mt', 1))}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.sp('mt', 1),
+          )}
+        >
           {t('coaching.heading', {}, { defaultValue: 'Programs personalised to your nights' })}
         </h1>
         <p
-          className={cm.cn(cm.textSize('lg'), cm.sp('mt', 3), 'text-on-surface-variant max-w-2xl')}
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.sp('mt', 3),
+            cm.textColor('on-surface-variant'),
+            cm.maxW('2xl'),
+          )}
         >
           {t(
             'coaching.subheading',
@@ -110,7 +126,13 @@ export function Coaching() {
 
       {featured && (
         <section
-          className={cm.cn(cm.sp('p', 8), 'rounded-[2rem] text-white relative overflow-hidden')}
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.cornerRadius({ rem: 2 }),
+            cm.textColor('white'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
+          )}
           style={{
             background:
               'linear-gradient(135deg, var(--color-hero-gradient-start) 0%, #6c5ce7 50%, #a78bfa 100%)',
@@ -119,24 +141,49 @@ export function Coaching() {
         >
           <div
             className={cm.cn(
-              'absolute -right-12 -top-16 w-56 h-56 rounded-full bg-surface/15 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -12),
+              cm.offset('top', -16),
+              cm.w(56),
+              cm.h(56),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.blur('3xl'),
             )}
           />
           <div
-            className={cm.cn('absolute -left-16 -bottom-16 w-64 h-64 rounded-full blur-3xl')}
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.offset('left', -16),
+              cm.offset('bottom', -16),
+              cm.w(64),
+              cm.h(64),
+              cm.cornerRadius('full'),
+              cm.blur('3xl'),
+            )}
             style={{ background: 'rgba(255, 255, 255, 0.15)' }}
           />
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-white/75 relative z-10',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 75),
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
           >
             {t('coaching.activeBanner.eyebrow', {}, { defaultValue: 'Featured article' })}
           </p>
           <h2
             className={cm.cn(
-              'text-3xl md:text-4xl font-extrabold tracking-tight relative z-10',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.position('relative'),
+              cm.zIndex(10),
               cm.sp('mt', 1),
             )}
           >
@@ -150,7 +197,16 @@ export function Coaching() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'inline-flex items-center gap-2 rounded-full bg-surface shadow-md hover:shadow-lg transition-shadow relative z-10',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface'),
+              cm.shadow('md'),
+              cm.when({ on: 'hover' }).shadow('lg'),
+              cm.transition('shadow'),
+              cm.position('relative'),
+              cm.zIndex(10),
             )}
             style={{ color: 'var(--color-primary)' }}
           >
@@ -162,10 +218,21 @@ export function Coaching() {
 
       {!loading && articles.length === 0 ? (
         <section
-          className={cm.cn(cm.sp('p', 8), 'rounded-2xl bg-surface-container-lowest text-center')}
+          className={cm.cn(
+            cm.sp('p', 8),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+          )}
           data-testid="coaching-empty"
         >
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('coaching.empty.title', {}, { defaultValue: 'No coaching articles yet' })}
           </h2>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.sp('mt', 2))}>
@@ -178,7 +245,11 @@ export function Coaching() {
         </section>
       ) : (
         <section
-          className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 md:grid-cols-2')}
+          className={cm.cn(
+            cm.grid({ gap: 'lg' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(2),
+          )}
           data-testid="coaching-list"
         >
           {articles.map((p) => {
@@ -189,7 +260,14 @@ export function Coaching() {
                 to={`/coaching/${p.id}`}
                 className={cm.cn(
                   cm.sp('p', 6),
-                  'block bg-surface-container-lowest rounded-2xl shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all group',
+                  cm.display('block'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).shadow('md'),
+                  cm.when({ on: 'hover' }).translateY(-0.5),
+                  cm.transition('all'),
+                  'group',
                   cm.accentCard({ tone: 'custom' }),
                 )}
                 style={{ ['--mol-accent' as string]: palette.fg }}
@@ -203,12 +281,15 @@ export function Coaching() {
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-12 w-12 rounded-xl shrink-0',
+                      cm.h(12),
+                      cm.w(12),
+                      cm.cornerRadius('xl'),
+                      cm.flexShrink(0),
                     )}
                     style={{ backgroundColor: palette.bg, color: palette.fg }}
                   >
                     <span
-                      className={cm.cn('material-symbols-outlined text-2xl')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))}
                       aria-hidden="true"
                       style={{ fontVariationSettings: "'FILL' 1" }}
                     >
@@ -219,7 +300,11 @@ export function Coaching() {
                     className={cm.cn(
                       cm.sp('px', 3),
                       cm.fontWeight('bold'),
-                      'text-[10px] py-1 rounded-full uppercase tracking-widest',
+                      cm.textSize({ px: 10 }),
+                      cm.sp('py', 1),
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
                     )}
                     style={{ backgroundColor: palette.bg, color: palette.fg }}
                   >
@@ -230,7 +315,8 @@ export function Coaching() {
                   className={cm.cn(
                     cm.textSize('xl'),
                     cm.fontWeight('bold'),
-                    'group-hover:text-primary transition-colors',
+                    cm.when({ group: 'hover' }).textColor('primary'),
+                    cm.transition('colors'),
                   )}
                 >
                   {p.title}
@@ -252,7 +338,10 @@ export function Coaching() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {new Date(p.published_at).toLocaleDateString(undefined, {
@@ -270,7 +359,7 @@ export function Coaching() {
                     )}
                   >
                     {t('coaching.read', {}, { defaultValue: 'Read' })}
-                    <span className={cm.cn('material-symbols-outlined text-base')}>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                       arrow_forward
                     </span>
                   </span>

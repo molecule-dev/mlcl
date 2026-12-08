@@ -37,7 +37,10 @@ function TicketInfoBar({
       className={cm.cn(
         cm.flex({ wrap: 'wrap', align: 'center', justify: 'between', gap: 4 }),
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl shadow-sm dark:shadow-none',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.shadow('sm'),
+        cm.when({ dark: true }).shadow('none'),
       )}
     >
       <div className={cm.flex({ align: 'center', wrap: 'wrap', gap: 4 })}>
@@ -47,7 +50,11 @@ function TicketInfoBar({
             cm.sp('py', 1),
             cm.roundedFull,
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-wider bg-error-container text-on-error-container',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.bgColor('error-container'),
+            cm.textColor('on-error-container'),
           )}
           data-mol-id="badge-priority"
         >
@@ -59,7 +66,11 @@ function TicketInfoBar({
             cm.sp('py', 1),
             cm.roundedFull,
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-wider bg-secondary-container text-on-secondary-container',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
+            cm.bgColor('secondary-container'),
+            cm.textColor('on-secondary-container'),
           )}
           data-mol-id="badge-status"
         >
@@ -81,7 +92,14 @@ function TicketInfoBar({
               cm.sp('py', 1),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'rounded-lg border border-outline-variant bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.bgColor('surface-container-lowest'),
+              cm.when({ on: 'focus' }).outline('none'),
+              cm.when({ on: 'focus' }).ring(2),
+              cm.when({ on: 'focus' }).ringColor('primary'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {STATUS_OPTIONS.map((s) => (
@@ -92,13 +110,16 @@ function TicketInfoBar({
           </select>
         ) : null}
       </div>
-      <div className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 2 }), 'min-w-[200px]')}>
+      <div
+        className={cm.cn(cm.flex({ direction: 'col', align: 'end', gap: 2 }), cm.minW({ px: 200 }))}
+      >
         <div
           className={cm.cn(
             cm.flex({ justify: 'between', align: 'center', gap: 3 }),
             cm.w('full'),
             cm.fontWeight('semibold'),
-            'text-[11px] text-on-surface-variant',
+            cm.textSize({ px: 11 }),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>{t('ticketInfoBar.slaLabel', {}, { defaultValue: 'SLA Response' })}</span>
@@ -108,14 +129,18 @@ function TicketInfoBar({
           className={cm.cn(
             cm.w('full'),
             cm.roundedFull,
-            'h-1.5 bg-surface-container-high overflow-hidden',
+            cm.h(1.5),
+            cm.bgColor('surface-container-high'),
+            cm.overflow('hidden'),
           )}
         >
           <div
             className={cm.cn(
               cm.h('full'),
               cm.roundedFull,
-              'bg-primary-container transition-all duration-500',
+              cm.bgColor('primary-container'),
+              cm.transition('all'),
+              cm.duration(500),
             )}
             style={{ width: `${barPct}%` }}
           />

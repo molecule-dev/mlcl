@@ -126,7 +126,11 @@ export function Notifications() {
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'border border-outline rounded-md hover:bg-surface-container disabled:opacity-50',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             data-testid="notifications-read-all"
           >
@@ -141,21 +145,21 @@ export function Notifications() {
         ) : null}
       </header>
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : notifs.length === 0 ? (
         <p
-          className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
           data-testid="notifications-empty"
         >
           {t('nav.noNewNotifications', {}, { defaultValue: 'No new notifications.' })}
         </p>
       ) : (
         <ul
-          className={cm.cn('max-w-3xl space-y-2')}
+          className={cm.cn(cm.maxW('3xl'), cm.spaceBetween(2, 'vertical'))}
           aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
         >
           {notifs.map((n) => (
@@ -165,7 +169,7 @@ export function Notifications() {
                   cm.card(),
                   cm.sp('p', 4),
                   cm.flex({ align: 'start', gap: 'md' }),
-                  n.unread ? cm.accentCard({ tone: 'primary' }) : 'pl-[30px]',
+                  n.unread ? cm.accentCard({ tone: 'primary' }) : cm.sp('pl', { px: 30 }),
                 )}
               >
                 <div
@@ -174,14 +178,16 @@ export function Notifications() {
                     cm.flex({ align: 'center', justify: 'center' }),
                     cm.roundedFull,
                     cm.textPrimary,
-                    'h-10 w-10 bg-primary-container',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.bgColor('primary-container'),
                   )}
                 >
                   <span className="material-symbols-outlined" aria-hidden="true">
                     {TYPE_ICON[n.type]}
                   </span>
                 </div>
-                <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                <div className={cm.cn(cm.flex1, cm.minW(0))}>
                   <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
                     {n.href ? (
                       <Link
@@ -192,7 +198,7 @@ export function Notifications() {
                         className={cm.cn(
                           cm.textSize('base'),
                           cm.fontWeight('semibold'),
-                          'hover:underline',
+                          cm.when({ on: 'hover' }).textDecoration('underline'),
                         )}
                       >
                         {n.title}
@@ -202,7 +208,9 @@ export function Notifications() {
                         {n.title}
                       </h2>
                     )}
-                    <span className={cm.cn(cm.textSize('xs'), cm.textMuted, 'whitespace-nowrap')}>
+                    <span
+                      className={cm.cn(cm.textSize('xs'), cm.textMuted, cm.whiteSpace('nowrap'))}
+                    >
                       {fmtRelativeShort(n.created_at)}
                     </span>
                   </div>
@@ -219,7 +227,8 @@ export function Notifications() {
                         cm.textSize('xs'),
                         cm.fontWeight('semibold'),
                         cm.textPrimary,
-                        'hover:underline disabled:opacity-50',
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                       data-testid={`notif-read-${n.id}`}
                     >

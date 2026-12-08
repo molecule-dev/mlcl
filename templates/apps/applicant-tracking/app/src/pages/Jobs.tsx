@@ -24,11 +24,33 @@ interface Job {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  open: 'bg-success/15 text-success',
-  filled: 'bg-info/15 text-info',
-  paused: 'bg-warning/15 text-warning',
-  closed: 'bg-surface-container line-through',
-  draft: 'bg-surface-container text-on-surface-variant',
+  get open() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get filled() {
+    return getClassMap().cn(getClassMap().bgColor('info', 15), getClassMap().textColor('info'))
+  },
+  get paused() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get closed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textDecoration('line-through'),
+    )
+  },
+  get draft() {
+    return getClassMap().cn(
+      getClassMap().bgColor('surface-container'),
+      getClassMap().textColor('on-surface-variant'),
+    )
+  },
 }
 
 const STATUS_DEFAULT_LABEL: Record<string, string> = {
@@ -67,7 +89,15 @@ export function Jobs() {
   }, [http, t])
 
   return (
-    <div data-mol-id="page-jobs" className={cm.cn(cm.sp('py', 8), 'px-4 md:px-8 space-y-6')}>
+    <div
+      data-mol-id="page-jobs"
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <header className={cm.flex({ align: 'center', justify: 'between' })}>
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'))}>
           {t('jobs.heading', {}, { defaultValue: 'Jobs' })}
@@ -79,7 +109,9 @@ export function Jobs() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
           )}
         >
           {t('jobs.newCta', {}, { defaultValue: 'Post job' })}
@@ -87,58 +119,59 @@ export function Jobs() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : jobs.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('jobs.empty', {}, { defaultValue: 'No jobs yet.' })}
         </p>
       ) : (
-        <section className={cm.cn(cm.card(), 'overflow-hidden')}>
-          <table className={cm.cn('w-full')}>
+        <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
+          <table className={cm.cn(cm.w('full'))}>
             <thead
               className={cm.cn(
-                'bg-surface-container',
+                cm.bgColor('surface-container'),
                 cm.textSize('xs'),
-                'uppercase tracking-wide',
-                'text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wide'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               <tr>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('jobs.col.title', {}, { defaultValue: 'Job' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('jobs.col.department', {}, { defaultValue: 'Dept' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('form.location', {}, { defaultValue: 'Location' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('jobs.col.applicants', {}, { defaultValue: 'Applicants' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('jobs.col.stages', {}, { defaultValue: 'By stage' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-left')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('left'))}>
                   {t('nav.status', {}, { defaultValue: 'Status' })}
                 </th>
-                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-right')}>
+                <th className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('right'))}>
                   {t('jobs.col.daysOpen', {}, { defaultValue: 'Days open' })}
                 </th>
               </tr>
             </thead>
-            <tbody className={cm.cn('divide-y divide-outline-variant')}>
+            <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
               {jobs.map((j) => {
                 const stage = j.by_stage ?? {}
                 return (
                   <tr
                     key={j.id}
                     data-mol-id="jobs-row"
-                    className={cm.cn('hover:bg-surface-container')}
+                    className={cm.cn(cm.when({ on: 'hover' }).bgColor('surface-container'))}
                   >
                     <td
                       className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.fontWeight('semibold'))}
@@ -146,7 +179,7 @@ export function Jobs() {
                       <Link
                         to={`/jobs/${j.id}`}
                         data-mol-id="jobs-row-link"
-                        className={cm.cn('hover:text-primary')}
+                        className={cm.cn(cm.when({ on: 'hover' }).textColor('primary'))}
                       >
                         {j.title}
                       </Link>
@@ -159,7 +192,7 @@ export function Jobs() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-on-surface-variant',
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {j.location ?? '\u2014'}
@@ -168,7 +201,8 @@ export function Jobs() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-right tabular-nums',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
                         cm.fontWeight('semibold'),
                       )}
                     >
@@ -179,8 +213,8 @@ export function Jobs() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('xs'),
-                        'text-on-surface-variant',
-                        'tabular-nums',
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {stage.sourced ?? 0}
@@ -214,8 +248,9 @@ export function Jobs() {
                       className={cm.cn(
                         cm.sp('px', 4),
                         cm.sp('py', 3),
-                        'text-right tabular-nums',
-                        'text-on-surface-variant',
+                        cm.textAlign('right'),
+                        cm.tabularNumbers,
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       {j.days_open ?? 0}

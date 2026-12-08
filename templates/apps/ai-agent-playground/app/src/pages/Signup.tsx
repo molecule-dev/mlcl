@@ -53,17 +53,39 @@ function Signup() {
       className={cm.cn(
         cm.flex({ align: 'center', justify: 'center' }),
         cm.minH('screen'),
-        'bg-surface-container-lowest text-on-surface font-body relative overflow-hidden bg-terminal-pattern',
+        cm.bgColor('surface-container-lowest'),
+        cm.textColor('on-surface'),
+        cm.fontFamily('body'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+        'bg-terminal-pattern',
       )}
     >
       {/* Ambient Glow Background */}
       <div
         className={cm.cn(
           cm.roundedFull,
-          'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/5 blur-[120px] pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', '1/2'),
+          cm.offset('left', '1/2'),
+          cm.translateX('-1/2'),
+          cm.translateY('-1/2'),
+          cm.w({ px: 800 }),
+          cm.h({ px: 800 }),
+          cm.bgColor('primary', 5),
+          cm.blur({ px: 120 }),
+          cm.pointerEvents('none'),
         )}
       ></div>
-      <div className={cm.cn(cm.w('full'), cm.maxW('[420px]'), cm.sp('mx', 4), 'relative z-10')}>
+      <div
+        className={cm.cn(
+          cm.w('full'),
+          cm.maxW('[420px]'),
+          cm.sp('mx', 4),
+          cm.position('relative'),
+          cm.zIndex(10),
+        )}
+      >
         {/* Logo Section */}
         <div className={cm.cn(cm.textCenter, cm.sp('mb', 8))}>
           <h1
@@ -71,7 +93,9 @@ function Signup() {
               cm.fontWeight('bold'),
               cm.textSize('4xl'),
               cm.sp('mb', 2),
-              'font-headline tracking-tighter text-on-surface',
+              cm.fontFamily('headline'),
+              cm.letterSpacing('tighter'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('signup.brandName', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
@@ -79,7 +103,10 @@ function Signup() {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'font-label text-on-surface-variant/70 uppercase tracking-widest',
+              cm.fontFamily('label'),
+              cm.textColor('on-surface-variant', 70),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('signup.tagline', {}, { defaultValue: 'Agent development platform' })}
@@ -89,14 +116,24 @@ function Signup() {
         <div
           className={cm.cn(
             cm.sp('p', 8),
-            'bg-surface-container-low rounded-lg relative border border-outline-variant/15',
+            cm.bgColor('surface-container-low'),
+            cm.cornerRadius('lg'),
+            cm.position('relative'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
           )}
         >
           {/* Glassmorphism subtle overlay */}
           <div
-            className={
-              'absolute inset-0 bg-surface-variant/5 backdrop-blur-[24px] rounded-lg -z-10 pointer-events-none'
-            }
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(0),
+              cm.bgColor('surface-variant', 5),
+              cm.backdropBlur({ px: 24 }),
+              cm.cornerRadius('lg'),
+              cm.zIndex(-10),
+              cm.pointerEvents('none'),
+            )}
           ></div>
           <form className={cm.stack(5)} onSubmit={handleSubmit}>
             <div className={cm.stack(4)}>
@@ -105,7 +142,10 @@ function Signup() {
                 <label
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'block font-label text-on-surface-variant mb-1.5',
+                    cm.display('block'),
+                    cm.fontFamily('label'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mb', 1.5),
                   )}
                   htmlFor="email"
                 >
@@ -117,7 +157,18 @@ function Signup() {
                     cm.textSize('sm'),
                     cm.sp('px', 4),
                     cm.sp('py', 3),
-                    'bg-surface-container-lowest text-on-surface font-label rounded-lg border border-outline-variant/15 focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none transition-colors placeholder:text-on-surface-variant/40',
+                    cm.bgColor('surface-container-lowest'),
+                    cm.textColor('on-surface'),
+                    cm.fontFamily('label'),
+                    cm.cornerRadius('lg'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
+                    cm.when({ on: 'focus' }).borderColor('secondary'),
+                    cm.when({ on: 'focus' }).ring(1),
+                    cm.when({ on: 'focus' }).ringColor('secondary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.transition('colors'),
+                    cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 40),
                   )}
                   data-mol-id="signup-email"
                   id="email"
@@ -135,15 +186,25 @@ function Signup() {
               </div>
               {/* Password Input */}
               <div>
-                <div className={cm.cn(cm.flex({ justify: 'between', align: 'center' }), 'mb-1.5')}>
+                <div
+                  className={cm.cn(
+                    cm.flex({ justify: 'between', align: 'center' }),
+                    cm.sp('mb', 1.5),
+                  )}
+                >
                   <label
-                    className={cm.cn(cm.textSize('xs'), 'block font-label text-on-surface-variant')}
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.display('block'),
+                      cm.fontFamily('label'),
+                      cm.textColor('on-surface-variant'),
+                    )}
                     htmlFor="password"
                   >
                     {t('auth.login.password', {}, { defaultValue: 'Password' })}
                   </label>
                 </div>
-                <div className="relative">
+                <div className={cm.position('relative')}>
                   <input
                     className={cm.cn(
                       cm.w('full'),
@@ -151,7 +212,18 @@ function Signup() {
                       cm.sp('px', 4),
                       cm.sp('py', 3),
                       cm.sp('pr', 10),
-                      'bg-surface-container-lowest text-on-surface font-label rounded-lg border border-outline-variant/15 focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none transition-colors placeholder:text-on-surface-variant/40',
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('on-surface'),
+                      cm.fontFamily('label'),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant', undefined, 15),
+                      cm.when({ on: 'focus' }).borderColor('secondary'),
+                      cm.when({ on: 'focus' }).ring(1),
+                      cm.when({ on: 'focus' }).ringColor('secondary'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.transition('colors'),
+                      cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 40),
                     )}
                     data-mol-id="signup-password"
                     id="password"
@@ -166,7 +238,12 @@ function Signup() {
                       cm.flex({ align: 'center' }),
                       cm.sp('pl', 3),
                       cm.sp('pr', 3),
-                      'absolute inset-y-0 right-0 text-on-surface-variant/50 hover:text-on-surface transition-colors',
+                      cm.position('absolute'),
+                      cm.inset(0, 'y'),
+                      cm.offset('right', 0),
+                      cm.textColor('on-surface-variant', 50),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                      cm.transition('colors'),
                     )}
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
@@ -176,7 +253,7 @@ function Signup() {
                       { defaultValue: 'Toggle password visibility' },
                     )}
                   >
-                    <span className="material-symbols-outlined text-[20px]">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>
                       {showPassword ? 'visibility_off' : 'visibility'}
                     </span>
                   </button>
@@ -185,7 +262,10 @@ function Signup() {
             </div>
             {/* Sign In Button */}
             {error && (
-              <p role="alert" className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-error')}>
+              <p
+                role="alert"
+                className={cm.cn(cm.textSize('xs'), cm.textCenter, cm.textColor('error'))}
+              >
                 {error}
               </p>
             )}
@@ -196,7 +276,12 @@ function Signup() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.flex({ align: 'center', justify: 'center', gap: 2 }),
-                'kinetic-gradient text-on-primary-fixed font-headline tracking-tight rounded-lg transition-all',
+                'kinetic-gradient',
+                cm.textColor('on-primary-fixed'),
+                cm.fontFamily('headline'),
+                cm.letterSpacing('tight'),
+                cm.cornerRadius('lg'),
+                cm.transition('all'),
               )}
               type="submit"
               disabled={loading}
@@ -207,7 +292,7 @@ function Signup() {
                   ? t('common.creatingAccountEllipsis', {}, { defaultValue: 'Creating account…' })
                   : t('auth.signup.createAccount', {}, { defaultValue: 'Create account' })}
               </span>
-              <span className="material-symbols-outlined text-[18px]">person_add</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>person_add</span>
             </button>
             {/*
         OAuth buttons render only when a provider bond is wired into the
@@ -219,13 +304,23 @@ function Signup() {
         </div>
         {/* Footer */}
         <div className={cm.cn(cm.sp('mt', 8), cm.textCenter)}>
-          <p className={cm.cn(cm.textSize('sm'), 'font-body text-on-surface-variant')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontFamily('body'),
+              cm.textColor('on-surface-variant'),
+            )}
+          >
             {t('signup.haveAccount', {}, { defaultValue: 'Already have an account?' })}
 
             <Link
-              className={
-                'font-label text-secondary hover:text-secondary-fixed transition-colors ml-1'
-              }
+              className={cm.cn(
+                cm.fontFamily('label'),
+                cm.textColor('secondary'),
+                cm.when({ on: 'hover' }).textColor('secondary-fixed'),
+                cm.transition('colors'),
+                cm.sp('ml', 1),
+              )}
               to="/login"
             >
               {t('signup.signIn', {}, { defaultValue: 'Sign in →' })}

@@ -195,12 +195,17 @@ function TestChat() {
   // bar: bot chip in the leading slot, Test/Deploy + user menu in actions.
   const shellLeading = (
     <div
-      className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 text-indigo-600 dark:text-indigo-400')}
+      className={cm.cn(
+        cm.flex({ align: 'center' }),
+        cm.gap(2),
+        cm.textColor('indigo-600'),
+        cm.when({ dark: true }).textColor('indigo-400'),
+      )}
     >
       <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')} data-icon="robot_2">
         robot_2
       </span>
-      <span className="truncate">
+      <span className={cm.textTruncate}>
         {botName ?? t('testChatTopBar.defaultBotName', {}, { defaultValue: 'Untitled bot' })}
       </span>
     </div>
@@ -210,14 +215,28 @@ function TestChat() {
     <>
       <span
         className={cm.cn(
-          'px-4 py-1.5 rounded text-indigo-600 dark:text-indigo-400 font-semibold hidden sm:block',
+          cm.sp('px', 4),
+          cm.sp('py', 1.5),
+          cm.cornerRadius('default'),
+          cm.textColor('indigo-600'),
+          cm.when({ dark: true }).textColor('indigo-400'),
+          cm.fontWeight('semibold'),
+          cm.display('hidden'),
+          cm.when({ from: 'sm' }).display('block'),
         )}
       >
         {t('common.test', {}, { defaultValue: 'Test' })}
       </span>
       <Link
         className={cm.cn(
-          'px-4 py-1.5 rounded-lg bg-primary text-on-primary shadow-sm hover:opacity-90 transition-all',
+          cm.sp('px', 4),
+          cm.sp('py', 1.5),
+          cm.cornerRadius('lg'),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.shadow('sm'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.transition('all'),
         )}
         to={botId ? `/bots/${botId}/deploy` : '/bots'}
       >
@@ -229,12 +248,12 @@ function TestChat() {
 
   return (
     <AppShell
-      className="bg-surface text-on-surface"
+      className={cm.cn(cm.bgColor('surface'), cm.textColor('on-surface'))}
       leading={shellLeading}
       actions={shellActions}
-      contentClassName="overflow-hidden"
+      contentClassName={cm.overflow('hidden')}
     >
-      <section className={cm.cn(cm.flex(), cm.flex1, 'overflow-hidden h-full')}>
+      <section className={cm.cn(cm.flex(), cm.flex1, cm.overflow('hidden'), cm.h('full'))}>
         {/*
             No-bots empty state: a bare chat box with nothing in it reads as
             broken — point the builder at creating their first bot instead.
@@ -246,7 +265,7 @@ function TestChat() {
               cm.flex1,
               cm.stack(4),
               cm.sp('p', 8),
-              'text-center',
+              cm.textAlign('center'),
             )}
           >
             <div
@@ -255,21 +274,33 @@ function TestChat() {
                 cm.h(16),
                 cm.roundedFull,
                 cm.flex({ align: 'center', justify: 'center' }),
-                'bg-primary/10',
+                cm.bgColor('primary', 10),
               )}
               aria-hidden="true"
             >
               <span
-                className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-primary')}
+                className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('primary'))}
                 data-icon="smart_toy"
               >
                 smart_toy
               </span>
             </div>
-            <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'text-on-surface')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface'),
+              )}
+            >
               {t('testChat.emptyTitle', {}, { defaultValue: 'No bots to test yet' })}
             </h2>
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant max-w-sm')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('on-surface-variant'),
+                cm.maxW('sm'),
+              )}
+            >
               {t(
                 'testChat.emptyBody',
                 {},
@@ -287,14 +318,25 @@ function TestChat() {
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'bg-primary text-on-primary shadow-md hover:opacity-90 transition-opacity',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               {t('botsList.createBot', {}, { defaultValue: 'Create Bot' })}
             </Link>
           </div>
         ) : (
-          <div className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'bg-surface relative')}>
+          <div
+            className={cm.cn(
+              cm.flex({ direction: 'col' }),
+              cm.flex1,
+              cm.bgColor('surface'),
+              cm.position('relative'),
+            )}
+          >
             <ChatbotTester
               messages={messages}
               loading={loading}

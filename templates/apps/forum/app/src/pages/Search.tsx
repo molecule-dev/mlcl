@@ -54,7 +54,7 @@ function highlight(text: string, query: string, cm: ReturnType<typeof getClassMa
     idx % 2 === 1 ? (
       <mark
         key={`${part}-${idx}`}
-        className={cm.cn('rounded px-0.5')}
+        className={cm.cn(cm.cornerRadius('default'), cm.sp('px', 0.5))}
         style={{
           backgroundColor: 'var(--color-karma-light, var(--color-karma-light))',
           color: 'var(--color-rep-veteran-fg, #c48a18)',
@@ -185,7 +185,10 @@ export function Search() {
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
-            'text-[11px] uppercase tracking-widest text-primary',
+            cm.textSize({ px: 11 }),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('common.search', {}, { defaultValue: 'Search' })}
@@ -194,10 +197,16 @@ export function Search() {
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('p', 2),
-            'rounded-full border border-outline-variant/40 bg-surface focus-within:border-primary',
+            cm.cornerRadius('full'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
+            cm.when({ on: 'focus-within' }).borderColor('primary'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-on-surface-variant ml-3')}>
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('on-surface-variant'), cm.sp('ml', 3))}
+          >
             search
           </span>
           <input
@@ -211,7 +220,11 @@ export function Search() {
             )}
             className={cm.cn(
               cm.textSize('base'),
-              'flex-1 bg-transparent text-on-surface placeholder:text-on-surface-variant focus:outline-none',
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
           />
           {query && (
@@ -219,18 +232,25 @@ export function Search() {
               type="button"
               onClick={() => setQuery('')}
               aria-label={t('search.clear', {}, { defaultValue: 'Clear' })}
-              className={cm.cn('mr-2 text-on-surface-variant hover:text-on-surface')}
+              className={cm.cn(
+                cm.sp('mr', 2),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')}>close</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>close</span>
             </button>
           )}
         </div>
       </div>
 
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
+          cm.flexWrap('wrap'),
+        )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}>
           {TABS.map((current) => {
             const isActive = current.id === tab
             return (
@@ -243,10 +263,16 @@ export function Search() {
                   cm.textSize('sm'),
                   cm.sp('px', 4),
                   cm.sp('py', 2),
-                  'rounded-full transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.transition('colors'),
                   isActive
-                    ? 'bg-primary text-on-primary'
-                    : 'border border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/60',
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 60),
+                      ),
                 )}
               >
                 {t(current.labelKey, {}, { defaultValue: current.defaultLabel })}
@@ -260,7 +286,9 @@ export function Search() {
             className={cm.cn(
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('search.sortLabel', {}, { defaultValue: 'Sort' })}
@@ -274,7 +302,11 @@ export function Search() {
               cm.textSize('sm'),
               cm.sp('px', 3),
               cm.sp('py', 2),
-              'rounded-full border border-outline-variant/40 bg-surface text-on-surface',
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
             )}
           >
             {SORTS.map((s) => (
@@ -287,7 +319,7 @@ export function Search() {
       </div>
 
       {!query.trim() && (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'search.startTyping',
             {},
@@ -301,7 +333,11 @@ export function Search() {
         data-mol-id="search-refine-panel"
         className={cm.cn(
           cm.sp('p', 5),
-          'rounded-xl border border-outline-variant/40 bg-surface shadow-sm',
+          cm.cornerRadius('xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 40),
+          cm.bgColor('surface'),
+          cm.shadow('sm'),
         )}
       >
         <h3
@@ -310,17 +346,23 @@ export function Search() {
             cm.fontWeight('bold'),
             cm.sp('mb', 4),
             cm.textSize('base'),
-            'text-on-surface',
+            cm.textColor('on-surface'),
           )}
         >
           <span
             aria-hidden="true"
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'w-8 h-8 rounded-lg bg-primary/10 shrink-0',
+              cm.w(8),
+              cm.h(8),
+              cm.cornerRadius('lg'),
+              cm.bgColor('primary', 10),
+              cm.flexShrink(0),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-lg text-primary')}>tune</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'), cm.textColor('primary'))}>
+              tune
+            </span>
           </span>
           {t('search.refineTitle', {}, { defaultValue: 'Refine Search' })}
         </h3>
@@ -329,7 +371,8 @@ export function Search() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
-              'text-on-surface cursor-pointer',
+              cm.textColor('on-surface'),
+              cm.cursor('pointer'),
             )}
           >
             <input
@@ -337,7 +380,13 @@ export function Search() {
               checked={resolvedOnly}
               onChange={(e) => setResolvedOnly(e.target.checked)}
               data-mol-id="search-refine-resolved"
-              className="w-4 h-4 rounded border-outline-variant accent-primary"
+              className={cm.cn(
+                cm.w(4),
+                cm.h(4),
+                cm.cornerRadius('default'),
+                cm.borderColor('outline-variant'),
+                cm.accentColor('primary'),
+              )}
             />
             {t('search.refineResolvedOnly', {}, { defaultValue: 'Resolved questions only' })}
           </label>
@@ -345,7 +394,8 @@ export function Search() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
-              'text-on-surface cursor-pointer',
+              cm.textColor('on-surface'),
+              cm.cursor('pointer'),
             )}
           >
             <input
@@ -353,12 +403,23 @@ export function Search() {
               checked={hasReplies}
               onChange={(e) => setHasReplies(e.target.checked)}
               data-mol-id="search-refine-has-replies"
-              className="w-4 h-4 rounded border-outline-variant accent-primary"
+              className={cm.cn(
+                cm.w(4),
+                cm.h(4),
+                cm.cornerRadius('default'),
+                cm.borderColor('outline-variant'),
+                cm.accentColor('primary'),
+              )}
             />
             {t('search.refineHasReplies', {}, { defaultValue: 'Has replies' })}
           </label>
           <div
-            className={cm.cn(cm.sp('mt', 2), cm.sp('pt', 4), 'border-t border-outline-variant/30')}
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.sp('pt', 4),
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 30),
+            )}
           >
             <label
               htmlFor="search-min-replies"
@@ -366,7 +427,8 @@ export function Search() {
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
                 cm.sp('mb', 2),
-                'block text-on-surface',
+                cm.display('block'),
+                cm.textColor('on-surface'),
               )}
             >
               {t(
@@ -384,7 +446,7 @@ export function Search() {
               value={minReplies}
               onChange={(e) => setMinReplies(Number(e.target.value))}
               data-mol-id="search-refine-min-replies"
-              className="w-full accent-primary cursor-pointer"
+              className={cm.cn(cm.w('full'), cm.accentColor('primary'), cm.cursor('pointer'))}
             />
           </div>
         </div>
@@ -396,19 +458,22 @@ export function Search() {
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('search.threadsHeading', {}, { defaultValue: 'Threads' })}
             </h2>
           )}
           {loading && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('common.searchingEllipsis', {}, { defaultValue: 'Searching…' })}
             </p>
           )}
           {!loading && visibleThreads.length === 0 && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('search.empty', {}, { defaultValue: 'No threads match.' })}
             </p>
           )}
@@ -422,7 +487,8 @@ export function Search() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.sp('px', 4),
-                      'text-on-surface-variant leading-relaxed',
+                      cm.textColor('on-surface-variant'),
+                      cm.lineHeight('relaxed'),
                     )}
                   >
                     {highlight(row.excerpt, query, cm)}
@@ -440,18 +506,28 @@ export function Search() {
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'text-[11px] uppercase tracking-widest text-on-surface-variant',
+                cm.textSize({ px: 11 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('search.communitiesHeading', {}, { defaultValue: 'Communities' })}
             </h2>
           )}
           {matchedCommunities.length === 0 && (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('search.communitiesEmpty', {}, { defaultValue: 'No communities match.' })}
             </p>
           )}
-          <div className={cm.cn('grid gap-3 grid-cols-1 md:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(3),
+              cm.gridColumns(1),
+              cm.when({ from: 'md' }).gridColumns(2),
+            )}
+          >
             {matchedCommunities.map((c) => (
               <CategoryCard key={c.slug} category={c} />
             ))}

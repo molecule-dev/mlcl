@@ -140,7 +140,15 @@ export function Shop() {
   const subtotalCents = cart.reduce((s, i) => s + i.qty * i.price_cents, 0)
 
   return (
-    <div className={cm.cn(cm.maxW('7xl'), cm.sp('px', 6), cm.sp('py', 8), cm.mxAuto, 'space-y-8')}>
+    <div
+      className={cm.cn(
+        cm.maxW('7xl'),
+        cm.sp('px', 6),
+        cm.sp('py', 8),
+        cm.mxAuto,
+        cm.spaceBetween(8, 'vertical'),
+      )}
+    >
       <BushelHero
         itemsInStock={products.length || 4823}
         averageDeliveryMins="58"
@@ -164,8 +172,16 @@ export function Shop() {
         }}
       />
 
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12')}>
-        <section className={'lg:col-span-8 space-y-6'}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
+        <section
+          className={cm.cn(cm.when({ from: 'lg' }).columnSpan(8), cm.spaceBetween(6, 'vertical'))}
+        >
           <CategoryStrip
             categories={localizedCategories}
             activeKey={activeCategory}
@@ -173,7 +189,7 @@ export function Shop() {
           />
 
           {error ? (
-            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+            <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
           ) : loading ? (
             <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textMuted)}>
               {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -187,7 +203,7 @@ export function Shop() {
           )}
         </section>
 
-        <aside className={'lg:col-span-4'}>
+        <aside className={cm.when({ from: 'lg' }).columnSpan(4)}>
           <OrderSummaryCard
             itemCount={itemCount}
             subtotalCents={subtotalCents}

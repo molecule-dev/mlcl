@@ -33,22 +33,64 @@ const POLAROIDS = [
     key: 'greenery',
     defaultCaption: 'The Greenery',
     seed: 'morsel-polaroid-salad',
-    size: 'w-44 h-44 sm:w-48 sm:h-48',
-    wrap: 'top-4 left-6 -rotate-6 z-10',
+    get size() {
+      return getClassMap().cn(
+        getClassMap().w(44),
+        getClassMap().h(44),
+        getClassMap().when({ from: 'sm' }).w(48),
+        getClassMap().when({ from: 'sm' }).h(48),
+      )
+    },
+    get wrap() {
+      return getClassMap().cn(
+        getClassMap().offset('top', 4),
+        getClassMap().offset('left', 6),
+        getClassMap().rotate(-6),
+        getClassMap().zIndex(10),
+      )
+    },
   },
   {
     key: 'mornings',
     defaultCaption: 'Morning Rituals',
     seed: 'morsel-polaroid-toast',
-    size: 'w-48 h-48 sm:w-56 sm:h-56',
-    wrap: 'top-1/3 right-2 rotate-3 z-20',
+    get size() {
+      return getClassMap().cn(
+        getClassMap().w(48),
+        getClassMap().h(48),
+        getClassMap().when({ from: 'sm' }).w(56),
+        getClassMap().when({ from: 'sm' }).h(56),
+      )
+    },
+    get wrap() {
+      return getClassMap().cn(
+        getClassMap().offset('top', '1/3'),
+        getClassMap().offset('right', 2),
+        getClassMap().rotate(3),
+        getClassMap().zIndex(20),
+      )
+    },
   },
   {
     key: 'nonnas',
     defaultCaption: "Nonna's",
     seed: 'morsel-polaroid-pasta',
-    size: 'w-44 h-44 sm:w-52 sm:h-52',
-    wrap: 'bottom-6 left-1/4 -rotate-2 z-30',
+    get size() {
+      return getClassMap().cn(
+        getClassMap().w(44),
+        getClassMap().h(44),
+        getClassMap().when({ from: 'sm' }).w(52),
+        getClassMap().when({ from: 'sm' }).h(52),
+      )
+    },
+    get wrap() {
+      return getClassMap().cn(
+        getClassMap().offset('bottom', 6),
+        getClassMap().offset('left', '1/4'),
+        getClassMap().rotate(-2),
+        getClassMap().zIndex(30),
+      )
+    },
   },
 ] as const
 
@@ -74,27 +116,46 @@ export function MorselHeroSearchCard() {
   const fieldLabel = cm.cn(
     cm.textSize('xs'),
     cm.fontWeight('semibold'),
-    'uppercase tracking-wider text-on-surface-variant mb-1',
+    cm.textTransform('uppercase'),
+    cm.letterSpacing('wider'),
+    cm.textColor('on-surface-variant'),
+    cm.sp('mb', 1),
   )
   const fieldInput = cm.cn(
     cm.textSize('base'),
-    'w-full bg-transparent border-0 outline-none p-0 text-on-surface placeholder:text-on-surface-variant/50',
+    cm.w('full'),
+    cm.bgColor('transparent'),
+    cm.borderWidth(0),
+    cm.outline('none'),
+    cm.sp('p', 0),
+    cm.textColor('on-surface'),
+    cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 50),
   )
 
   return (
-    <section className={cm.cn('grid grid-cols-1 lg:grid-cols-2 gap-12 items-center')}>
-      <div className={cm.cn('relative z-10')}>
+    <section
+      className={cm.cn(
+        cm.display('grid'),
+        cm.gridColumns(1),
+        cm.when({ from: 'lg' }).gridColumns(2),
+        cm.gap(12),
+        cm.alignItems('center'),
+      )}
+    >
+      <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
         <span
           className={cm.cn(
             cm.fontWeight('bold'),
             cm.textSize('xs'),
             cm.sp('mb', 4),
             cm.flex({ align: 'center', gap: 'sm' }),
-            'tracking-[0.3em] uppercase text-accent-on-surface',
+            cm.letterSpacing({ em: 0.3 }),
+            cm.textTransform('uppercase'),
+            cm.textColor('accent-on-surface'),
           )}
         >
           <span
-            className={'material-symbols-outlined text-base'}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
             aria-hidden="true"
             style={{ fontVariationSettings: "'FILL' 1" }}
           >
@@ -105,7 +166,14 @@ export function MorselHeroSearchCard() {
         <h1
           className={cm.cn(
             cm.sp('mb', 6),
-            'text-5xl md:text-6xl lg:text-7xl italic leading-tight tracking-tight font-display text-on-surface',
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.when({ from: 'lg' }).textSize('7xl'),
+            cm.italic,
+            cm.lineHeight('tight'),
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('morselHeroSearchCard.title', {}, { defaultValue: 'Every bite tells a story.' })}
@@ -115,7 +183,8 @@ export function MorselHeroSearchCard() {
             cm.textSize('lg'),
             cm.sp('mb', 10),
             cm.maxW('md'),
-            'text-on-surface-variant leading-relaxed',
+            cm.textColor('on-surface-variant'),
+            cm.lineHeight('relaxed'),
           )}
         >
           {t(
@@ -133,14 +202,29 @@ export function MorselHeroSearchCard() {
           onSubmit={search}
           className={cm.cn(
             cm.sp('p', 2),
-            'bg-surface border border-outline-variant/50 rounded-3xl shadow-xl shadow-on-surface/5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2',
+            cm.bgColor('surface'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.cornerRadius('3xl'),
+            cm.shadow('xl'),
+            cm.shadowColor('on-surface', 5),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.when({ from: 'sm' }).flexDirection('row'),
+            cm.alignItems('stretch'),
+            cm.when({ from: 'sm' }).alignItems('center'),
+            cm.gap(2),
           )}
         >
           <label
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'flex flex-col flex-1 sm:border-r border-outline-variant/40',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.flexFactor(1),
+              cm.when({ from: 'sm' }).borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <span className={fieldLabel}>
@@ -167,7 +251,11 @@ export function MorselHeroSearchCard() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'flex flex-col flex-1 sm:border-r border-outline-variant/40',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.flexFactor(1),
+              cm.when({ from: 'sm' }).borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <span className={fieldLabel}>
@@ -194,7 +282,11 @@ export function MorselHeroSearchCard() {
             className={cm.cn(
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'flex flex-col flex-1 sm:border-r border-outline-variant/40',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.flexFactor(1),
+              cm.when({ from: 'sm' }).borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant', undefined, 40),
             )}
           >
             <span className={fieldLabel}>{t('form.price', {}, { defaultValue: 'Price' })}</span>
@@ -215,7 +307,15 @@ export function MorselHeroSearchCard() {
               ))}
             </select>
           </label>
-          <label className={cm.cn(cm.sp('px', 4), cm.sp('py', 2), 'flex flex-col flex-1')}>
+          <label
+            className={cm.cn(
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.flexFactor(1),
+            )}
+          >
             <span className={fieldLabel}>
               {t('morselHeroSearchCard.partyLabel', {}, { defaultValue: 'Party' })}
             </span>
@@ -238,10 +338,20 @@ export function MorselHeroSearchCard() {
             aria-label={t('morselHeroSearchCard.submit', {}, { defaultValue: 'Find a table' })}
             className={cm.cn(
               cm.sp('p', 4),
-              'sm:ml-1 shrink-0 bg-primary text-on-primary rounded-full hover:bg-primary-light transition-colors flex items-center justify-center hover:scale-105',
+              cm.when({ from: 'sm' }).sp('ml', 1),
+              cm.flexShrink(0),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('full'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.when({ on: 'hover' }).scale(105),
             )}
           >
-            <span className={'material-symbols-outlined text-2xl'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'))} aria-hidden="true">
               search
             </span>
           </button>
@@ -249,7 +359,8 @@ export function MorselHeroSearchCard() {
 
         <div
           className={cm.cn(
-            'relative z-10',
+            cm.position('relative'),
+            cm.zIndex(10),
             cm.sp('mt', 6),
             cm.flex({ align: 'center', gap: 'lg', wrap: 'wrap' }),
           )}
@@ -258,11 +369,11 @@ export function MorselHeroSearchCard() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             <span
-              className="material-symbols-outlined text-accent-on-surface"
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('accent-on-surface'))}
               aria-hidden="true"
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
@@ -278,10 +389,13 @@ export function MorselHeroSearchCard() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className="material-symbols-outlined text-accent-on-surface" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('accent-on-surface'))}
+              aria-hidden="true"
+            >
               photo_camera
             </span>
             {t(
@@ -294,10 +408,13 @@ export function MorselHeroSearchCard() {
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
-            <span className="material-symbols-outlined text-accent-on-surface" aria-hidden="true">
+            <span
+              className={cm.cn(cm.iconGlyphFont, cm.textColor('accent-on-surface'))}
+              aria-hidden="true"
+            >
               favorite
             </span>
             {t(
@@ -310,29 +427,64 @@ export function MorselHeroSearchCard() {
       </div>
 
       {/* Polaroid stack — decorative; hidden below lg like the design */}
-      <div className={cm.cn('relative h-[480px] hidden lg:block')} aria-hidden="true">
+      <div
+        className={cm.cn(
+          cm.position('relative'),
+          cm.h({ px: 480 }),
+          cm.display('hidden'),
+          cm.when({ from: 'lg' }).display('block'),
+        )}
+        aria-hidden="true"
+      >
         <div
           className={cm.cn(
-            'absolute right-0 top-1/2 -translate-y-1/2 w-80 h-80 bg-surface-secondary rounded-full blur-3xl opacity-70',
+            cm.position('absolute'),
+            cm.offset('right', 0),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.w(80),
+            cm.h(80),
+            cm.bgColor('surface-secondary'),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.opacity(70),
           )}
         />
         {POLAROIDS.map((p) => (
           <figure
             key={p.key}
             className={cm.cn(
-              'absolute bg-surface p-2 pb-7 shadow-lg rounded-sm',
+              cm.position('absolute'),
+              cm.bgColor('surface'),
+              cm.sp('p', 2),
+              cm.sp('pb', 7),
+              cm.shadow('lg'),
+              cm.cornerRadius('sm'),
               p.wrap,
-              'transition-transform hover:scale-105 duration-300',
+              cm.transition('transform'),
+              cm.when({ on: 'hover' }).scale(105),
+              cm.duration(300),
             )}
           >
             <img
               alt=""
               src={`https://picsum.photos/seed/${p.seed}/480/480`}
-              className={cm.cn(p.size, 'object-cover rounded-[2px] mb-2')}
+              className={cm.cn(
+                p.size,
+                cm.objectFit('cover'),
+                cm.cornerRadius({ px: 2 }),
+                cm.sp('mb', 2),
+              )}
               loading="lazy"
             />
             <figcaption
-              className={cm.cn('font-display italic text-center text-sm text-on-surface')}
+              className={cm.cn(
+                cm.fontFamily('display'),
+                cm.italic,
+                cm.textAlign('center'),
+                cm.textSize('sm'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t(`morselHeroSearchCard.polaroid.${p.key}`, {}, { defaultValue: p.defaultCaption })}
             </figcaption>

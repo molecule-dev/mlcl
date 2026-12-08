@@ -9,9 +9,15 @@ import { useExplorePosts, useSuggestions, useTrendingHashtags } from '../lib/api
 import { fmtCount, vividGradient } from '../lib/sample-feed.js'
 
 const ASPECT_CLASSES = {
-  tall: 'row-span-2 aspect-[3/4]',
-  wide: 'col-span-2 aspect-[16/10]',
-  square: 'aspect-square',
+  get tall() {
+    return getClassMap().cn(getClassMap().rowSpan(2), getClassMap().aspectRatio([3, 4]))
+  },
+  get wide() {
+    return getClassMap().cn(getClassMap().columnSpan(2), getClassMap().aspectRatio([16, 10]))
+  },
+  get square() {
+    return getClassMap().aspectRatio('square')
+  },
 } as const
 
 export function Explore() {
@@ -45,21 +51,40 @@ export function Explore() {
   const trending = hashtags ?? []
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), cm.sp('py', 8), 'lg:px-10 mx-auto w-full max-w-7xl')}>
+    <div
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.sp('py', 8),
+        cm.when({ from: 'lg' }).sp('px', 10),
+        cm.sp('mx', 'auto'),
+        cm.w('full'),
+        cm.maxW('7xl'),
+      )}
+    >
       <header className={cm.cn(cm.sp('mb', 6))}>
         <p
           className={cm.cn(
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('explore.eyebrow', {}, { defaultValue: 'Trending today' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), 'font-extrabold tracking-tight md:text-4xl mt-1')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.sp('mt', 1),
+          )}
+        >
           {t('explore.heading', {}, { defaultValue: 'Explore' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-1')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {loading
             ? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })
             : t(
@@ -76,7 +101,15 @@ export function Explore() {
       {error && (
         <div
           className={cm.cn(
-            'rounded-2xl border border-red-300 bg-error-light text-error px-4 py-3 mb-4 text-sm',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('red-300'),
+            cm.bgColor('error-light'),
+            cm.textColor('error'),
+            cm.sp('px', 4),
+            cm.sp('py', 3),
+            cm.sp('mb', 4),
+            cm.textSize('sm'),
           )}
         >
           {t('explore.error', {}, { defaultValue: 'Could not load explore feed.' })} {error.message}
@@ -92,14 +125,29 @@ export function Explore() {
                 className={cm.cn(
                   cm.flex({ align: 'center', gap: 'xs' }),
                   cm.sp('px', 4),
-                  'h-9 rounded-full text-xs font-bold uppercase tracking-widest bg-surface-container-low border border-outline-variant/40 text-on-surface hover:border-primary hover:text-primary transition-colors',
+                  cm.h(9),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface-container-low'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   trending_up
                 </span>
                 <span>#{h.tag}</span>
-                <span className={cm.cn('text-on-surface-variant tabular-nums')}>
+                <span className={cm.cn(cm.textColor('on-surface-variant'), cm.tabularNumbers)}>
                   {fmtCount(h.post_count)}
                 </span>
               </Link>
@@ -111,14 +159,22 @@ export function Explore() {
       {!loading && (posts?.length ?? 0) === 0 && (
         <div
           className={cm.cn(
-            'rounded-2xl border border-dashed border-outline-variant px-6 py-12 text-center',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant'),
+            cm.sp('px', 6),
+            cm.sp('py', 12),
+            cm.textAlign('center'),
           )}
           data-testid="explore-empty"
         >
           <p className={cm.cn(cm.fontWeight('semibold'), cm.textSize('lg'))}>
             {t('explore.emptyTitle', {}, { defaultValue: 'Nothing trending yet.' })}
           </p>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant mt-2')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 2))}
+          >
             {t(
               'explore.emptyBody',
               {},
@@ -134,13 +190,25 @@ export function Explore() {
       {loading && (
         <ul
           className={cm.cn(
-            'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 auto-rows-[180px]',
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(3),
+            cm.gridAutoTracks({ px: 180 }),
           )}
           aria-hidden="true"
           data-testid="explore-loading"
         >
           {Array.from({ length: 8 }, (_, i) => (
-            <li key={i} className="rounded-md bg-surface-container animate-pulse" />
+            <li
+              key={i}
+              className={cm.cn(
+                cm.cornerRadius('md'),
+                cm.bgColor('surface-container'),
+                cm.animation('pulse'),
+              )}
+            />
           ))}
         </ul>
       )}
@@ -148,15 +216,35 @@ export function Explore() {
       {!loading && (
         <ul
           className={cm.cn(
-            'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 auto-rows-[180px]',
+            cm.display('grid'),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(3),
+            cm.when({ from: 'lg' }).gridColumns(4),
+            cm.gap(3),
+            cm.gridAutoTracks({ px: 180 }),
           )}
         >
           {(suggestionsData?.length ?? 0) > 0 && (
-            <li className={cm.cn('col-span-2 md:col-span-2 row-span-2 aspect-[16/10]')}>
+            <li
+              className={cm.cn(
+                cm.columnSpan(2),
+                cm.when({ from: 'md' }).columnSpan(2),
+                cm.rowSpan(2),
+                cm.aspectRatio([16, 10]),
+              )}
+            >
               <section
                 className={cm.cn(
                   cm.sp('p', 5),
-                  'h-full bg-surface-container-lowest rounded-md border border-outline-variant/40 shadow-sm flex flex-col justify-between',
+                  cm.h('full'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.shadow('sm'),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.justifyContent('between'),
                 )}
               >
                 <div>
@@ -164,12 +252,21 @@ export function Explore() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-primary',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary'),
                     )}
                   >
                     {t('explore.suggestionsEyebrow', {}, { defaultValue: 'For you' })}
                   </p>
-                  <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight mt-1')}>
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('lg'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.sp('mt', 1),
+                    )}
+                  >
                     {t(
                       'explore.suggestionsHeading',
                       {},
@@ -177,7 +274,7 @@ export function Explore() {
                     )}
                   </h2>
                 </div>
-                <ul className={cm.cn(cm.flex({ direction: 'col' }), 'gap-2')}>
+                <ul className={cm.cn(cm.flex({ direction: 'col' }), cm.gap(2))}>
                   {(suggestionsData ?? []).map((s) => (
                     <li
                       key={s.id}
@@ -185,23 +282,40 @@ export function Explore() {
                     >
                       <Link
                         to={`/profile/${s.handle}`}
-                        className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0 group')}
+                        className={cm.cn(
+                          cm.flex({ align: 'center', gap: 'sm' }),
+                          cm.minW(0),
+                          'group',
+                        )}
                       >
                         <span
                           className={cm.cn(
-                            'inline-flex shrink-0 w-9 h-9 rounded-full items-center justify-center text-white font-extrabold text-sm shadow-sm',
+                            cm.display('inline-flex'),
+                            cm.flexShrink(0),
+                            cm.w(9),
+                            cm.h(9),
+                            cm.cornerRadius('full'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
+                            cm.textColor('white'),
+                            cm.fontWeight('extrabold'),
+                            cm.textSize('sm'),
+                            cm.shadow('sm'),
                           )}
                           style={{ background: vividGradient(s.cover_index) }}
                           aria-hidden="true"
                         >
                           {s.display_name.charAt(0)}
                         </span>
-                        <span className={cm.cn('min-w-0')}>
+                        <span className={cm.cn(cm.minW(0))}>
                           <span
                             className={cm.cn(
                               cm.textSize('sm'),
                               cm.fontWeight('semibold'),
-                              'block truncate group-hover:text-primary transition-colors',
+                              cm.display('block'),
+                              cm.textTruncate,
+                              cm.when({ group: 'hover' }).textColor('primary'),
+                              cm.transition('colors'),
                             )}
                           >
                             @{s.handle}
@@ -209,7 +323,9 @@ export function Explore() {
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'text-on-surface-variant truncate block',
+                              cm.textColor('on-surface-variant'),
+                              cm.textTruncate,
+                              cm.display('block'),
                             )}
                           >
                             {s.reason}
@@ -223,7 +339,19 @@ export function Explore() {
                         data-testid={`follow-${s.handle}`}
                         className={cm.cn(
                           cm.sp('px', 3),
-                          'h-7 rounded-full text-[10px] font-bold uppercase tracking-widest bg-primary text-on-primary hover:bg-primary/90 disabled:bg-surface-container-high disabled:text-on-surface-variant transition-colors shrink-0',
+                          cm.h(7),
+                          cm.cornerRadius('full'),
+                          cm.textSize({ px: 10 }),
+                          cm.fontWeight('bold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('widest'),
+                          cm.bgColor('primary'),
+                          cm.textColor('on-primary'),
+                          cm.when({ on: 'hover' }).bgColor('primary', 90),
+                          cm.when({ on: 'disabled' }).bgColor('surface-container-high'),
+                          cm.when({ on: 'disabled' }).textColor('on-surface-variant'),
+                          cm.transition('colors'),
+                          cm.flexShrink(0),
                         )}
                       >
                         {followed.has(s.id)
@@ -241,22 +369,40 @@ export function Explore() {
             const cover = vividGradient(post.cover_index)
             const aspectClass = ASPECT_CLASSES[post.aspect] ?? ASPECT_CLASSES.square
             return (
-              <li key={post.id} className={cm.cn(aspectClass, 'min-h-0')}>
+              <li key={post.id} className={cm.cn(aspectClass, cm.minH(0))}>
                 <Link
                   to={`/posts/${post.id}`}
                   className={cm.cn(
-                    'relative block w-full h-full overflow-hidden rounded-md group transition-shadow hover:shadow-lg',
+                    cm.position('relative'),
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.h('full'),
+                    cm.overflow('hidden'),
+                    cm.cornerRadius('md'),
+                    'group',
+                    cm.transition('shadow'),
+                    cm.when({ on: 'hover' }).shadow('lg'),
                   )}
                   style={{ background: cover }}
                 >
                   <span
                     className={cm.cn(
-                      'absolute inset-0 flex items-center justify-center pointer-events-none',
+                      cm.position('absolute'),
+                      cm.inset(0),
+                      cm.display('flex'),
+                      cm.alignItems('center'),
+                      cm.justifyContent('center'),
+                      cm.pointerEvents('none'),
                     )}
                   >
                     <span
                       className={cm.cn(
-                        'material-symbols-outlined text-white/30 text-[64px] group-hover:scale-105 transition-transform duration-300',
+                        cm.iconGlyphFont,
+                        cm.textColor('white', 30),
+                        cm.textSize({ px: 64 }),
+                        cm.when({ group: 'hover' }).scale(105),
+                        cm.transition('transform'),
+                        cm.duration(300),
                       )}
                     >
                       photo
@@ -264,25 +410,62 @@ export function Explore() {
                   </span>
                   <span
                     className={cm.cn(
-                      'absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300',
+                      cm.position('absolute'),
+                      cm.inset(0, 'x'),
+                      cm.offset('bottom', 0),
+                      cm.h('2/3'),
+                      cm.gradientDirection('t'),
+                      cm.gradientFrom('black', 70),
+                      cm.gradientVia('black', 20),
+                      cm.gradientTo('transparent'),
+                      cm.opacity(0),
+                      cm.when({ group: 'hover' }).opacity(100),
+                      cm.transition('opacity'),
+                      cm.duration(300),
                     )}
                   />
                   <div
                     className={cm.cn(
-                      'absolute inset-x-0 bottom-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300',
+                      cm.position('absolute'),
+                      cm.inset(0, 'x'),
+                      cm.offset('bottom', 0),
+                      cm.sp('p', 3),
+                      cm.opacity(0),
+                      cm.when({ group: 'hover' }).opacity(100),
+                      cm.transition('opacity'),
+                      cm.duration(300),
                     )}
                   >
-                    <p className={cm.cn('text-sm font-bold text-white line-clamp-1')}>
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.fontWeight('bold'),
+                        cm.textColor('white'),
+                        cm.lineClamp(1),
+                      )}
+                    >
                       @{post.author.handle}
                     </p>
                     <div
                       className={cm.cn(
-                        'flex items-center gap-3 text-[11px] text-white/85 tabular-nums mt-0.5',
+                        cm.display('flex'),
+                        cm.alignItems('center'),
+                        cm.gap(3),
+                        cm.textSize({ px: 11 }),
+                        cm.textColor('white', 85),
+                        cm.tabularNumbers,
+                        cm.sp('mt', 0.5),
                       )}
                     >
-                      <span className={cm.cn('inline-flex items-center gap-1')}>
+                      <span
+                        className={cm.cn(
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.gap(1),
+                        )}
+                      >
                         <span
-                          className={cm.cn('material-symbols-outlined text-[14px]')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                           style={{ fontVariationSettings: "'FILL' 1" }}
                           aria-hidden="true"
                         >
@@ -290,9 +473,15 @@ export function Explore() {
                         </span>
                         {fmtCount(post.like_count)}
                       </span>
-                      <span className={cm.cn('inline-flex items-center gap-1')}>
+                      <span
+                        className={cm.cn(
+                          cm.display('inline-flex'),
+                          cm.alignItems('center'),
+                          cm.gap(1),
+                        )}
+                      >
                         <span
-                          className={cm.cn('material-symbols-outlined text-[14px]')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
                           aria-hidden="true"
                         >
                           chat_bubble

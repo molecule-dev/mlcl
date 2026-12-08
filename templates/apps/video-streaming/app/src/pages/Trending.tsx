@@ -183,19 +183,45 @@ export function Trending() {
   const top = filtered[0] ?? videos[0]
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-10')}>
-      <header className={cm.cn('space-y-2')}>
-        <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(10, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t(
             'trending.eyebrow',
             { appName: APP_NAME },
             { defaultValue: 'Trending across {{appName}}' },
           )}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
           {t('trending.heading', {}, { defaultValue: 'What everyone\u2019s watching' })}
         </h1>
-        <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+        >
           {t(
             'trending.subheading',
             {},
@@ -209,38 +235,82 @@ export function Trending() {
       {top && (
         <section
           className={cm.cn(
-            'relative overflow-hidden rounded-[2rem] text-white p-8 md:p-10 shadow-2xl',
+            cm.position('relative'),
+            cm.overflow('hidden'),
+            cm.cornerRadius({ rem: 2 }),
+            cm.textColor('white'),
+            cm.sp('p', 8),
+            cm.when({ from: 'md' }).sp('p', 10),
+            cm.shadow('2xl'),
           )}
           style={{ background: `linear-gradient(135deg, ${BRAND_COLOR} 0%, ${ACCENT_COLOR} 100%)` }}
         >
           <div
             className={cm.cn(
-              'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.w(72),
+              cm.h(72),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 15),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
           <div
-            className={cm.cn('relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center')}
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.display('grid'),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(12),
+              cm.gap(6),
+              cm.alignItems('center'),
+            )}
           >
-            <div className={cm.cn('lg:col-span-7 space-y-3')}>
+            <div
+              className={cm.cn(
+                cm.when({ from: 'lg' }).columnSpan(7),
+                cm.spaceBetween(3, 'vertical'),
+              )}
+            >
               <span
                 className={cm.cn(
-                  'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1.5),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
                 )}
               >
-                <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}
+                  aria-hidden="true"
+                >
                   trending_up
                 </span>
                 {t('trending.topPickEyebrow', {}, { defaultValue: 'Top pick · #1 trending' })}
               </span>
               <h2
                 className={cm.cn(
-                  'text-3xl md:text-4xl font-extrabold tracking-tight leading-[1.05]',
+                  cm.textSize('3xl'),
+                  cm.when({ from: 'md' }).textSize('4xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.lineHeight({ ratio: 1.05 }),
                 )}
               >
                 {top.title}
               </h2>
-              <p className={cm.cn('text-sm text-white/85')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('white', 85))}>
                 {top.channel_name} ·{' '}
                 {t(
                   'common.countViews',
@@ -249,16 +319,34 @@ export function Trending() {
                 )}
               </p>
             </div>
-            <div className={cm.cn('lg:col-span-5 flex justify-center lg:justify-end')}>
+            <div
+              className={cm.cn(
+                cm.when({ from: 'lg' }).columnSpan(5),
+                cm.display('flex'),
+                cm.justifyContent('center'),
+                cm.when({ from: 'lg' }).justifyContent('end'),
+              )}
+            >
               <div
                 className={cm.cn(
-                  'w-48 h-32 rounded-2xl shadow-2xl shadow-black/30 flex items-center justify-center',
+                  cm.w(48),
+                  cm.h(32),
+                  cm.cornerRadius('2xl'),
+                  cm.shadow('2xl'),
+                  cm.shadowColor('black', 30),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
                 )}
                 style={{ background: 'rgba(255,255,255,0.15)', backdropFilter: 'blur(8px)' }}
                 aria-hidden="true"
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-[64px] text-white/90')}
+                  className={cm.cn(
+                    cm.iconGlyphFont,
+                    cm.textSize({ px: 64 }),
+                    cm.textColor('white', 90),
+                  )}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   play_circle
@@ -281,10 +369,21 @@ export function Trending() {
               type="button"
               onClick={() => setCategory(c)}
               className={cm.cn(
-                'px-4 py-2 rounded-full text-sm font-bold transition-colors',
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('full'),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-lowest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
               aria-pressed={active}
             >

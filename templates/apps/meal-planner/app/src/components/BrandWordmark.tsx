@@ -39,28 +39,41 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const { t } = useTranslation()
-  const tileSize = size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-10 h-10' : 'w-8 h-8'
-  const iconSize = size === 'sm' ? 'text-[16px]' : size === 'lg' ? 'text-[22px]' : 'text-[18px]'
+  const tileSize =
+    size === 'sm'
+      ? cm.cn(cm.w(7), cm.h(7))
+      : size === 'lg'
+        ? cm.cn(cm.w(10), cm.h(10))
+        : cm.cn(cm.w(8), cm.h(8))
+  const iconSize =
+    size === 'sm'
+      ? cm.textSize({ px: 16 })
+      : size === 'lg'
+        ? cm.textSize({ px: 22 })
+        : cm.textSize({ px: 18 })
   const textSize =
     size === 'sm'
-      ? 'text-xl font-bold'
+      ? cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))
       : size === 'lg'
-        ? 'text-4xl font-black'
-        : 'text-2xl font-bold'
+        ? cm.cn(cm.textSize('4xl'), cm.fontWeight('black'))
+        : cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))
   const taglineSize =
     size === 'sm' ? cm.textSize('xs') : size === 'lg' ? cm.textSize('xl') : cm.textSize('sm')
   const mark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
-      className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0')}
+      className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.minW(0))}
     >
       <span className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
         <span
           aria-hidden="true"
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
-            'rounded-full shrink-0',
-            invert ? 'bg-white/15 text-white' : 'bg-primary text-on-primary',
+            cm.cornerRadius('full'),
+            cm.flexShrink(0),
+            invert
+              ? cm.cn(cm.bgColor('white', 15), cm.textColor('white'))
+              : cm.cn(cm.bgColor('primary'), cm.textColor('on-primary')),
             tileSize,
           )}
         >
@@ -74,8 +87,9 @@ export function BrandWordmark({
         <span
           className={cm.cn(
             textSize,
-            'tracking-tight leading-none',
-            invert ? 'text-white' : 'text-primary',
+            cm.letterSpacing('tight'),
+            cm.lineHeight('none'),
+            invert ? cm.textColor('white') : cm.textColor('primary'),
           )}
         >
           {APP_NAME}
@@ -86,7 +100,7 @@ export function BrandWordmark({
           className={cm.cn(
             taglineSize,
             cm.fontWeight('medium'),
-            invert ? 'text-white/90' : 'text-on-surface-variant',
+            invert ? cm.textColor('white', 90) : cm.textColor('on-surface-variant'),
           )}
         >
           {t('simmer.auth.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -96,7 +110,7 @@ export function BrandWordmark({
   )
   if (as === 'span') return mark
   return (
-    <SafeLink to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'shrink-0')}>
+    <SafeLink to="/" className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexShrink(0))}>
       {mark}
     </SafeLink>
   )

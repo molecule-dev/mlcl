@@ -145,7 +145,14 @@ export function PresenterMode() {
   if (!poll) {
     return (
       <div
-        className={cm.cn('min-h-screen bg-background text-on-background px-6 py-16 text-center')}
+        className={cm.cn(
+          cm.minH('screen'),
+          cm.bgColor('background'),
+          cm.textColor('on-background'),
+          cm.sp('px', 6),
+          cm.sp('py', 16),
+          cm.textAlign('center'),
+        )}
       >
         {error ?? t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
@@ -154,44 +161,98 @@ export function PresenterMode() {
 
   return (
     <div
-      className={cm.cn('min-h-screen bg-background text-on-background relative overflow-hidden')}
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.bgColor('background'),
+        cm.textColor('on-background'),
+        cm.position('relative'),
+        cm.overflow('hidden'),
+      )}
     >
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -top-40 -right-40 h-[40rem] w-[40rem] rounded-full bg-primary/30 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('top', -40),
+          cm.offset('right', -40),
+          cm.h({ rem: 40 }),
+          cm.w({ rem: 40 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('primary', 30),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
       <div
         aria-hidden="true"
         className={cm.cn(
-          'absolute -bottom-40 -left-32 h-[36rem] w-[36rem] rounded-full bg-secondary-fixed/20 blur-3xl pointer-events-none',
+          cm.position('absolute'),
+          cm.offset('bottom', -40),
+          cm.offset('left', -32),
+          cm.h({ rem: 36 }),
+          cm.w({ rem: 36 }),
+          cm.cornerRadius('full'),
+          cm.bgColor('secondary-fixed', 20),
+          cm.blur('3xl'),
+          cm.pointerEvents('none'),
         )}
       />
 
       <div
         className={cm.cn(
-          'relative z-10 flex items-center justify-between',
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
           cm.sp('px', 12),
           cm.sp('py', 8),
         )}
       >
         <div>
-          <p className="text-[12px] font-black uppercase tracking-widest text-primary">
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 12 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('presenter.eyebrow', {}, { defaultValue: 'Live presenter' })}
           </p>
-          <div className={cm.cn('mt-1')}>
+          <div className={cm.cn(cm.sp('mt', 1))}>
             <BrandWordmark as="span" size="lg" />
           </div>
         </div>
         <div className={cm.flex({ align: 'center', gap: 'sm' })}>
           <span
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface/10 backdrop-blur-md border border-surface/10 text-[12px] font-black uppercase tracking-widest',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('full'),
+              cm.bgColor('surface', 10),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 10),
+              cm.textSize({ px: 12 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             <span
-              className={cm.cn('inline-block h-2 w-2 rounded-full bg-success animate-pulse')}
+              className={cm.cn(
+                cm.display('inline-block'),
+                cm.h(2),
+                cm.w(2),
+                cm.cornerRadius('full'),
+                cm.bgColor('success'),
+                cm.animation('pulse'),
+              )}
               aria-hidden="true"
             />
             {poll.status === 'active'
@@ -202,7 +263,14 @@ export function PresenterMode() {
           </span>
           {ttl ? (
             <span
-              className="font-mono text-3xl font-extrabold tabular-nums tracking-tighter text-on-background"
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('3xl'),
+                cm.fontWeight('extrabold'),
+                cm.tabularNumbers,
+                cm.letterSpacing('tighter'),
+                cm.textColor('on-background'),
+              )}
               data-test="presenter-countdown"
             >
               {ttl}
@@ -211,17 +279,38 @@ export function PresenterMode() {
         </div>
       </div>
 
-      <main className={cm.cn('relative z-10 mx-auto pb-32', cm.maxW('5xl'), cm.sp('px', 12))}>
+      <main
+        className={cm.cn(
+          cm.position('relative'),
+          cm.zIndex(10),
+          cm.sp('mx', 'auto'),
+          cm.sp('pb', 32),
+          cm.maxW('5xl'),
+          cm.sp('px', 12),
+        )}
+      >
         <h1
           className={cm.cn(
-            'mt-4 text-5xl md:text-6xl lg:text-7xl font-extrabold leading-[0.95] tracking-tight text-on-background',
+            cm.sp('mt', 4),
+            cm.textSize('5xl'),
+            cm.when({ from: 'md' }).textSize('6xl'),
+            cm.when({ from: 'lg' }).textSize('7xl'),
+            cm.fontWeight('extrabold'),
+            cm.lineHeight({ ratio: 0.95 }),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-background'),
           )}
           data-test="presenter-title"
         >
           {poll.title}
         </h1>
         <p
-          className={cm.cn('mt-4 text-lg text-on-surface-variant font-medium')}
+          className={cm.cn(
+            cm.sp('mt', 4),
+            cm.textSize('lg'),
+            cm.textColor('on-surface-variant'),
+            cm.fontWeight('medium'),
+          )}
           data-test="presenter-total"
         >
           {t('presenter.totalVotes', { count: total }, { defaultValue: '{{count}} ballots cast' })}
@@ -244,11 +333,30 @@ export function PresenterMode() {
       </main>
 
       <footer
-        className={cm.cn('fixed bottom-6 inset-x-0 z-20 flex justify-center pointer-events-none')}
+        className={cm.cn(
+          cm.position('fixed'),
+          cm.offset('bottom', 6),
+          cm.inset(0, 'x'),
+          cm.zIndex(20),
+          cm.display('flex'),
+          cm.justifyContent('center'),
+          cm.pointerEvents('none'),
+        )}
       >
         <div
           className={cm.cn(
-            'pointer-events-auto flex items-center gap-2 px-4 py-2 rounded-2xl bg-surface-container/90 backdrop-blur-md border border-surface/10 shadow-xl',
+            cm.pointerEvents('auto'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.sp('px', 4),
+            cm.sp('py', 2),
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container', 90),
+            cm.backdropBlur('md'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 10),
+            cm.shadow('xl'),
           )}
         >
           <Link
@@ -258,10 +366,16 @@ export function PresenterMode() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl text-on-surface hover:bg-surface/10 transition-colors inline-flex items-center gap-2',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface', 10),
+              cm.transition('colors'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               dashboard
             </span>
             {t('presenter.toolbar.exit', {}, { defaultValue: 'Exit presenter' })}
@@ -273,10 +387,16 @@ export function PresenterMode() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl text-on-surface hover:bg-surface/10 transition-colors inline-flex items-center gap-2',
+              cm.cornerRadius('xl'),
+              cm.textColor('on-surface'),
+              cm.when({ on: 'hover' }).bgColor('surface', 10),
+              cm.transition('colors'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               forum
             </span>
             {t('presenter.toolbar.qa', {}, { defaultValue: 'Take a question' })}
@@ -289,11 +409,18 @@ export function PresenterMode() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl bg-primary text-on-primary hover:opacity-90 transition-opacity inline-flex items-center gap-2',
+              cm.cornerRadius('xl'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
             )}
             data-test="presenter-fullscreen"
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               {fullscreen ? 'fullscreen_exit' : 'fullscreen'}
             </span>
             {fullscreen

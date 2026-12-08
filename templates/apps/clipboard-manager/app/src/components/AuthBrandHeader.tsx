@@ -22,7 +22,11 @@ export function AuthBrandHeader({ subtitle }: { subtitle?: string } = {}) {
   return (
     <BrandHeader className={cm.textCenter}>
       <div
-        className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'tracking-tighter lowercase')}
+        className={cm.cn(
+          cm.flex({ align: 'center', gap: 'xs' }),
+          cm.letterSpacing('tighter'),
+          cm.textTransform('lowercase'),
+        )}
         style={{ color: 'var(--color-primary)' }}
       >
         <span className={cm.cn(cm.textSize('4xl'), cm.fontWeight('bold'))}>
@@ -30,7 +34,7 @@ export function AuthBrandHeader({ subtitle }: { subtitle?: string } = {}) {
         </span>
         <span
           aria-hidden="true"
-          className={cm.cn('rounded-full')}
+          className={cm.cn(cm.cornerRadius('full'))}
           style={{
             width: 8,
             height: 8,

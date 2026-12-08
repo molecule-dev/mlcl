@@ -61,37 +61,68 @@ export function AppNav() {
     cm.cn(
       cm.flex({ align: 'center', gap: 'xs' }),
       cm.sp('px', 4),
-      'min-h-[40px] items-center text-sm font-bold tracking-tight rounded-full transition-colors',
+      cm.minH({ px: 40 }),
+      cm.alignItems('center'),
+      cm.textSize('sm'),
+      cm.fontWeight('bold'),
+      cm.letterSpacing('tight'),
+      cm.cornerRadius('full'),
+      cm.transition('colors'),
       isActive
         ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer)
-        : cm.cn(cm.textMuted, 'hover:text-on-surface hover:bg-surface-container'),
+        : cm.cn(
+            cm.textMuted,
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
+          ),
     )
 
   const chipClass = (isActive: boolean): string =>
     cm.cn(
       cm.flex({ align: 'center', gap: 'xs' }),
-      'min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-xs font-bold uppercase tracking-widest transition-colors',
+      cm.minH({ px: 40 }),
+      cm.flexShrink(0),
+      cm.alignItems('center'),
+      cm.whiteSpace('nowrap'),
+      cm.cornerRadius('full'),
+      cm.borderWidth(),
+      cm.sp('px', 4),
+      cm.textSize('xs'),
+      cm.fontWeight('bold'),
+      cm.textTransform('uppercase'),
+      cm.letterSpacing('widest'),
+      cm.transition('colors'),
       isActive
-        ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer, 'border-transparent')
+        ? cm.cn(cm.bgPrimaryContainer, cm.textOnPrimaryContainer, cm.borderColor('transparent'))
         : cm.cn(
             cm.textMuted,
-            'border-outline-variant/40 bg-surface-container-lowest hover:bg-surface-container',
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface-container-lowest'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           ),
     )
 
   return (
-    <div className={cm.cn('sticky top-0 z-40')} data-testid="app-topbar">
+    <div
+      className={cm.cn(cm.position('sticky'), cm.offset('top', 0), cm.zIndex(40))}
+      data-testid="app-topbar"
+    >
       <Header />
       {/* Desktop inline nav (md+) */}
       <nav
         aria-label={t('appNav.primaryLabel', {}, { defaultValue: 'Primary navigation' })}
         data-testid="app-nav-desktop"
         className={cm.cn(
-          'hidden border-b border-outline-variant/30 bg-surface-container-lowest/95 backdrop-blur lg:block',
+          cm.display('hidden'),
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest', 95),
+          cm.backdropBlur(),
+          cm.when({ from: 'lg' }).display('block'),
         )}
       >
         <div className={cm.cn(cm.mxAuto, cm.maxW('7xl'), cm.sp('px', 6))}>
-          <ul className={cm.cn(cm.flex({ gap: 'sm' }), 'items-center py-1.5')}>
+          <ul className={cm.cn(cm.flex({ gap: 'sm' }), cm.alignItems('center'), cm.sp('py', 1.5))}>
             {NAV_ITEMS.map((item) => {
               const isActive = item.to === activeTo
               return (
@@ -102,7 +133,7 @@ export function AppNav() {
                     aria-current={isActive ? 'page' : undefined}
                     className={desktopLinkClass(isActive)}
                   >
-                    <span className={cm.cn('material-symbols-outlined text-lg')} aria-hidden="true">
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize('lg'))} aria-hidden="true">
                       {item.icon}
                     </span>
                     {label(item)}
@@ -120,13 +151,20 @@ export function AppNav() {
         aria-label={t('appNav.mobileLabel', {}, { defaultValue: 'Primary navigation' })}
         data-testid="app-nav-mobile"
         className={cm.cn(
-          'border-b border-outline-variant/30 bg-surface-container-lowest/95 backdrop-blur lg:hidden',
+          cm.borderWidth(undefined, 'bottom'),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.bgColor('surface-container-lowest', 95),
+          cm.backdropBlur(),
+          cm.hiddenFrom('lg'),
         )}
       >
         <ul
           className={cm.cn(
             cm.flex({ gap: 'xs' }),
-            'overflow-x-auto px-3 py-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            cm.overflow('auto', 'x'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.hideScrollbar,
           )}
         >
           {NAV_ITEMS.map((item) => {
@@ -139,7 +177,7 @@ export function AppNav() {
                   aria-current={isActive ? 'page' : undefined}
                   className={chipClass(isActive)}
                 >
-                  <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+                  <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                     {item.icon}
                   </span>
                   {label(item)}

@@ -24,7 +24,13 @@ function ProductDetailNavBar() {
     <header
       className={cm.cn(
         cm.w('full'),
-        'sticky top-0 z-50 bg-surface border-b border-border shadow-sm',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(50),
+        cm.bgColor('surface'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('border'),
+        cm.shadow('sm'),
       )}
     >
       <div
@@ -33,12 +39,16 @@ function ProductDetailNavBar() {
           cm.sp('px', 6),
           cm.sp('py', 4),
           cm.mxAuto,
-          'max-w-[1280px]',
+          cm.maxW({ px: 1280 }),
         )}
       >
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-8')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(8))}>
           <Link
-            className={cm.cn(cm.textSize('2xl'), 'font-black text-foreground')}
+            className={cm.cn(
+              cm.textSize('2xl'),
+              cm.fontWeight('black'),
+              cm.textColor('foreground'),
+            )}
             data-mol-id="logo"
             to="/"
           >
@@ -48,11 +58,21 @@ function ProductDetailNavBar() {
               { defaultValue: '{{appName}}' },
             )}
           </Link>
-          <nav className={cm.cn('hidden md:flex items-center gap-6')}>
+          <nav
+            className={cm.cn(
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+              cm.alignItems('center'),
+              cm.gap(6),
+            )}
+          >
             <Link
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+                cm.transition('colors'),
               )}
               data-mol-id="nav-shop"
               to="/"
@@ -62,7 +82,10 @@ function ProductDetailNavBar() {
             <Link
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+                cm.transition('colors'),
               )}
               data-mol-id="nav-deals"
               to="/search?q=sale"
@@ -72,7 +95,10 @@ function ProductDetailNavBar() {
             <Link
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+                cm.transition('colors'),
               )}
               data-mol-id="nav-new-arrivals"
               to="/search?q=new"
@@ -82,7 +108,10 @@ function ProductDetailNavBar() {
             <Link
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-success dark:hover:text-green-400 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('green-400'),
+                cm.transition('colors'),
               )}
               data-mol-id="nav-collections"
               to="/search?q=all"
@@ -97,13 +126,18 @@ function ProductDetailNavBar() {
             cm.flex1,
             cm.maxW('md'),
             cm.sp('mx', 8),
-            'gap-4',
+            cm.gap(4),
           )}
         >
-          <div className={cm.cn(cm.w('full'), 'relative')}>
+          <div className={cm.cn(cm.w('full'), cm.position('relative'))}>
             <span
               className={cm.cn(
-                'material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-foreground-tertiary',
+                cm.iconGlyphFont,
+                cm.position('absolute'),
+                cm.offset('left', 3),
+                cm.offset('top', '1/2'),
+                cm.translateY('-1/2'),
+                cm.textColor('foreground-tertiary'),
               )}
             >
               search
@@ -115,7 +149,11 @@ function ProductDetailNavBar() {
                 cm.sp('pr', 4),
                 cm.textSize('sm'),
                 cm.roundedFull,
-                'pl-10 bg-surface-secondary border-none focus:ring-2 focus:ring-green-500',
+                cm.sp('pl', 10),
+                cm.bgColor('surface-secondary'),
+                cm.borderStyle('none'),
+                cm.when({ on: 'focus' }).ring(2),
+                cm.when({ on: 'focus' }).ringColor('green-500'),
               )}
               data-mol-id="search-input"
               placeholder={t(
@@ -130,10 +168,14 @@ function ProductDetailNavBar() {
             />
           </div>
         </div>
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-5')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(5))}>
           <Link
             className={cm.cn(
-              'relative p-2 text-foreground-secondary hover:text-success transition-colors',
+              cm.position('relative'),
+              cm.sp('p', 2),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
             )}
             data-mol-id="wishlist-btn"
             to="/wishlist"
@@ -142,7 +184,11 @@ function ProductDetailNavBar() {
           </Link>
           <Link
             className={cm.cn(
-              'relative p-2 text-foreground-secondary hover:text-success transition-colors',
+              cm.position('relative'),
+              cm.sp('p', 2),
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('success'),
+              cm.transition('colors'),
             )}
             data-mol-id="cart-btn"
             to="/cart"
@@ -154,13 +200,15 @@ function ProductDetailNavBar() {
               cm.w(8),
               cm.h(8),
               cm.roundedFull,
-              'overflow-hidden border border-border',
+              cm.overflow('hidden'),
+              cm.borderWidth(),
+              cm.borderColor('border'),
             )}
             data-mol-id="user-profile"
             to="/settings"
           >
             <img
-              className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover')}
+              className={cm.cn(cm.w('full'), cm.h('full'), cm.objectFit('cover'))}
               alt={t('productDetailNavBar.profileAvatarAlt', {}, { defaultValue: 'Your profile' })}
               src={avatarUrl(user?.name || user?.email)}
             />

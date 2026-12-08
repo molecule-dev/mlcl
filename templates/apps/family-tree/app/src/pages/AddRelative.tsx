@@ -149,13 +149,19 @@ export function AddRelative() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-primary hover:underline mb-3',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+            cm.sp('mb', 3),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
           {t('personDetail.back', {}, { defaultValue: 'All people' })}
         </Link>
-        <p className={cm.cn(cm.sp('py', 8), 'text-error font-bold')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 8), cm.textColor('error'), cm.fontWeight('bold'))}>
+          {error}
+        </p>
       </div>
     )
   }
@@ -174,7 +180,12 @@ export function AddRelative() {
 
   return (
     <div
-      className={cm.cn(cm.maxW('2xl'), cm.mxAuto, cm.sp('p', 6), 'lg:p-8')}
+      className={cm.cn(
+        cm.maxW('2xl'),
+        cm.mxAuto,
+        cm.sp('p', 6),
+        cm.when({ from: 'lg' }).sp('p', 8),
+      )}
       data-mol-id="page-add-relative"
     >
       <Link
@@ -183,10 +194,14 @@ export function AddRelative() {
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-primary hover:underline mb-3',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('primary'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+          cm.sp('mb', 3),
         )}
       >
-        <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
         {t('addRelative.back', { name: anchorName }, { defaultValue: 'Back to {{name}}' })}
       </Link>
 
@@ -194,7 +209,7 @@ export function AddRelative() {
         className={cm.cn(
           cm.textSize('2xl'),
           cm.fontWeight('bold'),
-          'tracking-tight',
+          cm.letterSpacing('tight'),
           cm.sp('mb', 1),
         )}
       >
@@ -204,7 +219,7 @@ export function AddRelative() {
           { defaultValue: 'Weave a New Kinship Thread for {{name}}' },
         )}
       </h1>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 6))}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 6))}>
         {t(
           'addRelative.subtitle',
           {},
@@ -219,14 +234,21 @@ export function AddRelative() {
         {/* Anchor identity card — the person this thread attaches to */}
         {anchor && (
           <section
-            className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+            className={cm.cn(
+              cm.sp('p', 6),
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.shadow('sm'),
+            )}
             data-mol-id="add-relative-anchor"
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-widest text-on-surface-variant',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
                 cm.sp('mb', 2),
               )}
             >
@@ -246,9 +268,11 @@ export function AddRelative() {
                 }}
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[22px]">account_tree</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 22 }))}>
+                  account_tree
+                </span>
               </div>
-              <div className="min-w-0">
+              <div className={cm.minW(0)}>
                 <h2
                   className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'))}
                   style={{ fontFamily: 'var(--mol-font-tree)' }}
@@ -259,7 +283,11 @@ export function AddRelative() {
                 <p
                   className={cm.cn(
                     cm.textSize('xs'),
-                    'text-on-surface-variant uppercase tracking-wider font-bold tabular-nums',
+                    cm.textColor('on-surface-variant'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.fontWeight('bold'),
+                    cm.tabularNumbers,
                   )}
                 >
                   {[
@@ -278,7 +306,12 @@ export function AddRelative() {
 
         {/* Relation picker — kinship assignment */}
         <fieldset
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="relation-picker"
         >
           <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.sp('mb', 4))}>
@@ -288,7 +321,13 @@ export function AddRelative() {
               { defaultValue: 'Kinship & Consanguinity Assignment' },
             )}
           </h3>
-          <div className={cm.cn(cm.grid({ gap: 'sm' }), 'grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'sm' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {RELATIONS.map((r) => {
               const active = relation === r.key
               return (
@@ -297,10 +336,21 @@ export function AddRelative() {
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'sm' }),
                     cm.sp('p', 4),
-                    'rounded-xl border cursor-pointer transition-all',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.cursor('pointer'),
+                    cm.transition('all'),
                     active
-                      ? 'border-primary bg-primary/5 ring-2 ring-primary/20'
-                      : 'border-outline-variant/40 hover:bg-surface-container',
+                      ? cm.cn(
+                          cm.borderColor('primary'),
+                          cm.bgColor('primary', 5),
+                          cm.ring(2),
+                          cm.ringColor('primary', 20),
+                        )
+                      : cm.cn(
+                          cm.borderColor('outline-variant', undefined, 40),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        ),
                   )}
                 >
                   <input
@@ -319,12 +369,21 @@ export function AddRelative() {
                         cm.fontWeight('semibold'),
                       )}
                     >
-                      <span className="material-symbols-outlined text-base" aria-hidden="true">
+                      <span
+                        className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
+                        aria-hidden="true"
+                      >
                         {r.icon}
                       </span>
                       {t(`addRelative.relation.${r.key}.label`, {}, { defaultValue: r.label })}
                     </span>
-                    <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant block')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.textColor('on-surface-variant'),
+                        cm.display('block'),
+                      )}
+                    >
                       {t(
                         `addRelative.relation.${r.key}.help`,
                         { name: anchorName },
@@ -340,7 +399,12 @@ export function AddRelative() {
 
         {/* Deduplication note — check the registry before weaving */}
         <section
-          className={cm.cn(cm.sp('p', 4), 'rounded-2xl border bg-surface-container-lowest')}
+          className={cm.cn(
+            cm.sp('p', 4),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.bgColor('surface-container-lowest'),
+          )}
           style={{ borderColor: 'var(--color-linen-border)' }}
           data-mol-id="add-relative-dedup"
         >
@@ -351,7 +415,7 @@ export function AddRelative() {
               { defaultValue: 'Sanctuary Registry & Deduplication' },
             )}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'addRelative.dedupBody',
               {},
@@ -362,7 +426,12 @@ export function AddRelative() {
             )}{' '}
             <Link
               to="/people"
-              className={cm.cn('font-bold text-primary hover:underline whitespace-nowrap')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.whiteSpace('nowrap'),
+              )}
             >
               {t('addRelative.dedupLink', {}, { defaultValue: 'Open the directory' })}
             </Link>
@@ -370,7 +439,14 @@ export function AddRelative() {
         </section>
 
         {/* Person fields */}
-        <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
+        >
           <PersonForm value={form} onChange={onChange} idPrefix="add-relative" variant="thread" />
 
           {error && (
@@ -381,7 +457,9 @@ export function AddRelative() {
                 cm.sp('py', 3),
                 cm.sp('mt', 4),
                 cm.textSize('sm'),
-                'bg-error-container text-on-error-container rounded-xl',
+                cm.bgColor('error-container'),
+                cm.textColor('on-error-container'),
+                cm.cornerRadius('xl'),
               )}
             >
               {error}
@@ -396,7 +474,11 @@ export function AddRelative() {
                 cm.fontWeight('semibold'),
                 cm.sp('px', 5),
                 cm.sp('py', 3),
-                'rounded-xl border border-outline-variant/50 hover:bg-surface-container transition-colors',
+                cm.cornerRadius('xl'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -410,7 +492,12 @@ export function AddRelative() {
                 cm.fontWeight('bold'),
                 cm.sp('px', 6),
                 cm.sp('py', 3),
-                'text-white rounded-xl hover:shadow-lg active:scale-95 transition-all disabled:opacity-60',
+                cm.textColor('white'),
+                cm.cornerRadius('xl'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.when({ on: 'active' }).scale(95),
+                cm.transition('all'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               style={{ background: 'linear-gradient(135deg, #15803d, #65a30d)' }}
             >
@@ -423,13 +510,18 @@ export function AddRelative() {
 
         {/* Live tapestry preview */}
         <section
-          className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius('2xl'),
+            cm.shadow('sm'),
+          )}
           data-mol-id="add-relative-preview"
         >
           <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), cm.sp('mb', 2))}>
             {t('addRelative.previewTitle', {}, { defaultValue: 'Live Tapestry Preview' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {newPersonName
               ? t(
                   'addRelative.previewLine',

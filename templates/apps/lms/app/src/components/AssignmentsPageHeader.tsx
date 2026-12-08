@@ -15,24 +15,35 @@ function AssignmentsPageHeader() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant/60 uppercase tracking-widest hover:underline',
+              cm.textColor('on-surface-variant', 60),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
             {t('nav.dashboard', {}, { defaultValue: 'Dashboard' })}
           </Link>
-          <span className={cm.cn(cm.textPrimary, 'text-[10px] opacity-50')}>•</span>
+          <span className={cm.cn(cm.textPrimary, cm.textSize({ px: 10 }), cm.opacity(50))}>•</span>
           <span
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('semibold'),
               cm.textPrimary,
-              'uppercase tracking-widest',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
           >
             {t('assignmentsPageHeader.breadcrumbCurrent', {}, { defaultValue: 'Assignments' })}
           </span>
         </nav>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('assignmentsPageHeader.title', {}, { defaultValue: 'Your Assignments' })}
         </h1>
       </div>

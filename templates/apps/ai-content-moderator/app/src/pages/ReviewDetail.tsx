@@ -279,7 +279,12 @@ export function ReviewDetail() {
       <SiftLayout>
         <div
           className={cm.cn(
-            'rounded-xl bg-surface-container-lowest shadow-sm p-12 text-center text-on-surface-variant',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.sp('p', 12),
+            cm.textAlign('center'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('review.loading', {}, { defaultValue: 'Loading content item…' })}
@@ -291,17 +296,33 @@ export function ReviewDetail() {
   if (!item) {
     return (
       <SiftLayout>
-        <div className={cm.cn('rounded-xl bg-surface-container-lowest shadow-sm p-12 text-center')}>
-          <p className={cm.cn('text-on-surface-variant mb-4')}>
+        <div
+          className={cm.cn(
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.sp('p', 12),
+            cm.textAlign('center'),
+          )}
+        >
+          <p className={cm.cn(cm.textColor('on-surface-variant'), cm.sp('mb', 4))}>
             {error ?? t('review.notFound', {}, { defaultValue: 'Content item not found.' })}
           </p>
           <Link
             to="/queue"
             className={cm.cn(
-              'inline-flex items-center gap-2 text-primary font-bold text-sm uppercase tracking-wider hover:underline',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.textColor('primary'),
+              cm.fontWeight('bold'),
+              cm.textSize('sm'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wider'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-[18px]')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
               arrow_back
             </span>
             {t('review.backToQueue', {}, { defaultValue: 'Back to queue' })}
@@ -317,26 +338,54 @@ export function ReviewDetail() {
 
   return (
     <SiftLayout>
-      <header className={cm.cn(cm.flex({ justify: 'between', align: 'start' }), 'gap-4 flex-wrap')}>
+      <header
+        className={cm.cn(
+          cm.flex({ justify: 'between', align: 'start' }),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <div>
           <Link
             to="/queue"
             className={cm.cn(
-              'inline-flex items-center gap-1 text-xs uppercase tracking-widest font-bold text-on-surface-variant hover:text-primary transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(1),
+              cm.textSize('xs'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
             )}
           >
-            <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-[14px]')}>
+            <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))}>
               arrow_back
             </span>
             {t('review.backToQueue', {}, { defaultValue: 'Back to queue' })}
           </Link>
           <h1
             className={cm.cn(
-              'text-3xl md:text-4xl font-bold tracking-tight font-headline text-on-surface mt-3',
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('bold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('headline'),
+              cm.textColor('on-surface'),
+              cm.sp('mt', 3),
             )}
           >
             {t('review.heading', {}, { defaultValue: 'Review content' })}{' '}
-            <span className={cm.cn('font-mono text-on-surface-variant text-base align-middle')}>
+            <span
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textColor('on-surface-variant'),
+                cm.textSize('base'),
+                cm.verticalAlign('middle'),
+              )}
+            >
               #{item.id.slice(-6)}
             </span>
           </h1>
@@ -349,7 +398,12 @@ export function ReviewDetail() {
           role="alert"
           className={cm.cn(
             cm.accentCard({ tone: 'error' }),
-            'rounded-lg bg-error-light pr-4 py-3 text-sm text-error',
+            cm.cornerRadius('lg'),
+            cm.bgColor('error-light'),
+            cm.sp('pr', 4),
+            cm.sp('py', 3),
+            cm.textSize('sm'),
+            cm.textColor('error'),
           )}
         >
           {error}
@@ -357,29 +411,64 @@ export function ReviewDetail() {
       )}
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 6 }))}>
-        <section className={cm.cn('col-span-12 lg:col-span-8 space-y-6')}>
+        <section
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           <article
-            className={cm.cn('rounded-xl bg-surface-container-lowest shadow-sm p-6 space-y-4')}
+            className={cm.cn(
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.shadow('sm'),
+              cm.sp('p', 6),
+              cm.spaceBetween(4, 'vertical'),
+            )}
           >
             <h2
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.fontFamily('label'),
               )}
             >
               {t('review.contentDetails', {}, { defaultValue: 'Content details' })}
             </h2>
-            <dl className={cm.cn('grid grid-cols-[max-content_1fr] gap-x-6 gap-y-3 text-sm')}>
+            <dl
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridTemplate(['max-content', { fr: 1 }]),
+                cm.columnGap(6),
+                cm.rowGap(3),
+                cm.textSize('sm'),
+              )}
+            >
               <Field label={t('form.type', {}, { defaultValue: 'Type' })}>
                 <span
                   className={cm.cn(
-                    'inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-semibold',
+                    cm.display('inline-flex'),
+                    cm.alignItems('center'),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.textColor('on-surface-variant'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
                   )}
                 >
                   {item.content_type}
                 </span>
               </Field>
               <Field label={t('review.field.contentId', {}, { defaultValue: 'Content ID' })}>
-                <code className={cm.cn('font-mono text-xs')}>{item.content_id}</code>
+                <code className={cm.cn(cm.fontFamily('mono'), cm.textSize('xs'))}>
+                  {item.content_id}
+                </code>
               </Field>
               {item.reporter_id && (
                 <Field label={t('review.field.reporter', {}, { defaultValue: 'Reporter' })}>
@@ -400,14 +489,30 @@ export function ReviewDetail() {
               <div>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-2',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontFamily('label'),
+                    cm.sp('mb', 2),
                   )}
                 >
                   {t('review.field.contentText', {}, { defaultValue: 'Content text' })}
                 </p>
                 <pre
                   className={cm.cn(
-                    'bg-surface-container-low border border-surface-container rounded-lg p-4 text-sm font-body whitespace-pre-wrap break-words max-h-72 overflow-y-auto',
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('surface-container'),
+                    cm.cornerRadius('lg'),
+                    cm.sp('p', 4),
+                    cm.textSize('sm'),
+                    cm.fontFamily('body'),
+                    cm.whiteSpace('pre-wrap'),
+                    cm.wordBreak('words'),
+                    cm.maxH(72),
+                    cm.overflow('auto', 'y'),
                   )}
                 >
                   {item.content_text}
@@ -419,7 +524,13 @@ export function ReviewDetail() {
               <div>
                 <p
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-2',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontFamily('label'),
+                    cm.sp('mb', 2),
                   )}
                 >
                   {t('review.field.contentUrl', {}, { defaultValue: 'Content URL' })}
@@ -428,7 +539,12 @@ export function ReviewDetail() {
                   href={item.content_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={cm.cn('text-sm text-primary break-all hover:underline')}
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('primary'),
+                    cm.wordBreak('all'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                  )}
                 >
                   {item.content_url}
                 </a>
@@ -439,10 +555,15 @@ export function ReviewDetail() {
               <div
                 className={cm.cn(
                   cm.accentCard({ tone: 'warning' }),
-                  'rounded-lg bg-warning-light pr-4 py-3 text-sm text-warning',
+                  cm.cornerRadius('lg'),
+                  cm.bgColor('warning-light'),
+                  cm.sp('pr', 4),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.textColor('warning'),
                 )}
               >
-                <p className={cm.cn('font-bold mb-1')}>
+                <p className={cm.cn(cm.fontWeight('bold'), cm.sp('mb', 1))}>
                   {t(
                     'review.autoFlaggedNotice',
                     {},
@@ -455,37 +576,70 @@ export function ReviewDetail() {
           </article>
 
           {item.audit_log?.length > 0 && (
-            <article className={cm.cn('rounded-xl bg-surface-container-lowest shadow-sm p-6')}>
+            <article
+              className={cm.cn(
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
+                cm.sp('p', 6),
+              )}
+            >
               <h2
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-4',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('label'),
+                  cm.sp('mb', 4),
                 )}
               >
                 {t('nav.auditLog', {}, { defaultValue: 'Audit log' })}
               </h2>
-              <ol className={cm.cn('space-y-3')}>
+              <ol className={cm.cn(cm.spaceBetween(3, 'vertical'))}>
                 {item.audit_log.map((entry) => (
                   <li
                     key={entry.id}
                     className={cm.cn(
-                      'flex flex-col gap-1 border-l-2 border-surface-container pl-4',
+                      cm.display('flex'),
+                      cm.flexDirection('col'),
+                      cm.gap(1),
+                      cm.borderWidth(2, 'left'),
+                      cm.borderColor('surface-container'),
+                      cm.sp('pl', 4),
                     )}
                   >
-                    <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2 text-xs')}>
+                    <div
+                      className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2), cm.textSize('xs'))}
+                    >
                       <span
                         className={cm.cn(
-                          'px-2 py-0.5 rounded-full bg-surface-container-low font-semibold text-on-surface uppercase tracking-wide',
+                          cm.sp('px', 2),
+                          cm.sp('py', 0.5),
+                          cm.cornerRadius('full'),
+                          cm.bgColor('surface-container-low'),
+                          cm.fontWeight('semibold'),
+                          cm.textColor('on-surface'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wide'),
                         )}
                       >
                         {entry.action}
                       </span>
-                      <span className={cm.cn('text-on-surface-variant')}>{entry.actor_id}</span>
-                      <span className={cm.cn('text-on-surface-variant ml-auto')}>
+                      <span className={cm.cn(cm.textColor('on-surface-variant'))}>
+                        {entry.actor_id}
+                      </span>
+                      <span
+                        className={cm.cn(cm.textColor('on-surface-variant'), cm.sp('ml', 'auto'))}
+                      >
                         {new Date(entry.created_at).toLocaleString()}
                       </span>
                     </div>
                     {entry.notes && (
-                      <p className={cm.cn('text-sm text-on-surface-variant')}>{entry.notes}</p>
+                      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+                        {entry.notes}
+                      </p>
                     )}
                   </li>
                 ))}
@@ -494,7 +648,13 @@ export function ReviewDetail() {
           )}
         </section>
 
-        <aside className={cm.cn('col-span-12 lg:col-span-4 space-y-6')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.spaceBetween(6, 'vertical'),
+          )}
+        >
           {latestAiReview && (
             <AiVerdictPanel
               decision={latestAiReview.decision}
@@ -511,12 +671,23 @@ export function ReviewDetail() {
           {!isResolved && (
             <article
               className={cm.cn(
-                'rounded-xl bg-surface-container-lowest shadow-sm p-6 space-y-4 sticky top-24',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
+                cm.sp('p', 6),
+                cm.spaceBetween(4, 'vertical'),
+                cm.position('sticky'),
+                cm.offset('top', 24),
               )}
             >
               <h2
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontFamily('label'),
                 )}
               >
                 {t('nav.actions', {}, { defaultValue: 'Actions' })}
@@ -527,10 +698,30 @@ export function ReviewDetail() {
                 onClick={runAiReview}
                 disabled={aiLoading || !itemId}
                 className={cm.cn(
-                  'w-full inline-flex items-center justify-center gap-2 border border-primary text-primary font-bold text-sm uppercase tracking-wider px-4 py-3 rounded-lg hover:bg-primary/5 transition-colors disabled:opacity-60',
+                  cm.w('full'),
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.gap(2),
+                  cm.borderWidth(),
+                  cm.borderColor('primary'),
+                  cm.textColor('primary'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).bgColor('primary', 5),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
-                <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-[18px]')}>
+                <span
+                  aria-hidden="true"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
+                >
                   smart_toy
                 </span>
                 {aiLoading
@@ -542,7 +733,14 @@ export function ReviewDetail() {
                 <label
                   htmlFor="review-notes"
                   className={cm.cn(
-                    'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label mb-2',
+                    cm.display('block'),
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.fontFamily('label'),
+                    cm.sp('mb', 2),
                   )}
                 >
                   {t('review.notes', {}, { defaultValue: 'Notes (optional)' })}
@@ -554,7 +752,17 @@ export function ReviewDetail() {
                   onChange={(event) => setNotes(event.target.value)}
                   placeholder={t('review.notesHint', {}, { defaultValue: 'Add reviewer notes…' })}
                   className={cm.cn(
-                    'w-full bg-surface-container-low border border-surface-container rounded-lg px-3 py-2 text-sm focus:border-primary focus:outline-none transition-colors',
+                    cm.w('full'),
+                    cm.bgColor('surface-container-low'),
+                    cm.borderWidth(),
+                    cm.borderColor('surface-container'),
+                    cm.cornerRadius('lg'),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.textSize('sm'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).outline('none'),
+                    cm.transition('colors'),
                   )}
                 />
               </div>
@@ -565,7 +773,19 @@ export function ReviewDetail() {
                 disabled={actionLoading || !itemId}
                 data-mol-id="approve-content"
                 className={cm.cn(
-                  'w-full bg-emerald-600 text-white font-bold text-sm uppercase tracking-wider px-4 py-3 rounded-lg hover:bg-emerald-500 transition-colors disabled:opacity-60',
+                  cm.w('full'),
+                  cm.bgColor('emerald-600'),
+                  cm.textColor('white'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('sm'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.sp('px', 4),
+                  cm.sp('py', 3),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).bgColor('emerald-500'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {actionLoading
@@ -580,7 +800,20 @@ export function ReviewDetail() {
                   disabled={actionLoading || !itemId}
                   data-mol-id="escalate-content"
                   className={cm.cn(
-                    'w-full border border-purple-500 text-purple-500 font-bold text-sm uppercase tracking-wider px-4 py-3 rounded-lg hover:bg-purple-500/10 transition-colors disabled:opacity-60',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('purple-500'),
+                    cm.textColor('purple-500'),
+                    cm.fontWeight('bold'),
+                    cm.textSize('sm'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.cornerRadius('lg'),
+                    cm.when({ on: 'hover' }).bgColor('purple-500', 10),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {t('review.escalate', {}, { defaultValue: 'Escalate to senior moderator' })}
@@ -592,7 +825,19 @@ export function ReviewDetail() {
                   type="button"
                   onClick={() => setShowRejectForm(true)}
                   className={cm.cn(
-                    'w-full border border-red-500 text-error font-bold text-sm uppercase tracking-wider px-4 py-3 rounded-lg hover:bg-error-light transition-colors',
+                    cm.w('full'),
+                    cm.borderWidth(),
+                    cm.borderColor('red-500'),
+                    cm.textColor('error'),
+                    cm.fontWeight('bold'),
+                    cm.textSize('sm'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('wider'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.cornerRadius('lg'),
+                    cm.when({ on: 'hover' }).bgColor('error-light'),
+                    cm.transition('colors'),
                   )}
                 >
                   {t('review.reject', {}, { defaultValue: 'Reject content' })}
@@ -601,12 +846,19 @@ export function ReviewDetail() {
                 <div
                   className={cm.cn(
                     cm.accentCard({ tone: 'error' }),
-                    'rounded-lg bg-error-light/40 p-4 space-y-3',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('error-light', 40),
+                    cm.sp('p', 4),
+                    cm.spaceBetween(3, 'vertical'),
                   )}
                 >
                   <label
                     htmlFor="reject-reason"
-                    className={cm.cn(cm.accentCardLabel({ tone: 'error' }), 'block font-label')}
+                    className={cm.cn(
+                      cm.accentCardLabel({ tone: 'error' }),
+                      cm.display('block'),
+                      cm.fontFamily('label'),
+                    )}
                   >
                     {t('review.rejectReason', {}, { defaultValue: 'Rejection reason' })}
                   </label>
@@ -615,7 +867,16 @@ export function ReviewDetail() {
                     value={rejectReason}
                     onChange={(event) => setRejectReason(event.target.value)}
                     className={cm.cn(
-                      'w-full bg-surface border border-red-200 rounded-md px-3 py-2 text-sm focus:border-red-500 focus:outline-none',
+                      cm.w('full'),
+                      cm.bgColor('surface'),
+                      cm.borderWidth(),
+                      cm.borderColor('red-200'),
+                      cm.cornerRadius('md'),
+                      cm.sp('px', 3),
+                      cm.sp('py', 2),
+                      cm.textSize('sm'),
+                      cm.when({ on: 'focus' }).borderColor('red-500'),
+                      cm.when({ on: 'focus' }).outline('none'),
                     )}
                   >
                     <option value="">
@@ -627,13 +888,25 @@ export function ReviewDetail() {
                       </option>
                     ))}
                   </select>
-                  <div className={cm.cn('flex gap-2')}>
+                  <div className={cm.cn(cm.display('flex'), cm.gap(2))}>
                     <button
                       type="button"
                       onClick={reject}
                       disabled={actionLoading || !rejectReason || !itemId}
                       className={cm.cn(
-                        'flex-1 bg-red-600 text-white font-bold text-xs uppercase tracking-wider px-3 py-2 rounded-md hover:bg-red-500 transition-colors disabled:opacity-50',
+                        cm.flexFactor(1),
+                        cm.bgColor('red-600'),
+                        cm.textColor('white'),
+                        cm.fontWeight('bold'),
+                        cm.textSize('xs'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.cornerRadius('md'),
+                        cm.when({ on: 'hover' }).bgColor('red-500'),
+                        cm.transition('colors'),
+                        cm.when({ on: 'disabled' }).opacity(50),
                       )}
                     >
                       {t('review.confirmReject', {}, { defaultValue: 'Confirm reject' })}
@@ -645,7 +918,18 @@ export function ReviewDetail() {
                         setRejectReason('')
                       }}
                       className={cm.cn(
-                        'border border-red-200 text-error font-bold text-xs uppercase tracking-wider px-3 py-2 rounded-md hover:bg-error-light transition-colors',
+                        cm.borderWidth(),
+                        cm.borderColor('red-200'),
+                        cm.textColor('error'),
+                        cm.fontWeight('bold'),
+                        cm.textSize('xs'),
+                        cm.textTransform('uppercase'),
+                        cm.letterSpacing('wider'),
+                        cm.sp('px', 3),
+                        cm.sp('py', 2),
+                        cm.cornerRadius('md'),
+                        cm.when({ on: 'hover' }).bgColor('error-light'),
+                        cm.transition('colors'),
                       )}
                     >
                       {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -660,7 +944,10 @@ export function ReviewDetail() {
             <article
               className={cm.cn(
                 cm.accentCard({ tone: normalizedStatus === 'approved' ? 'success' : 'error' }),
-                'rounded-xl bg-surface-container-lowest shadow-sm p-6',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.shadow('sm'),
+                cm.sp('p', 6),
               )}
             >
               <p
@@ -668,7 +955,7 @@ export function ReviewDetail() {
                   cm.accentCardLabel({
                     tone: normalizedStatus === 'approved' ? 'success' : 'error',
                   }),
-                  'mb-2',
+                  cm.sp('mb', 2),
                 )}
               >
                 {t(
@@ -678,7 +965,7 @@ export function ReviewDetail() {
                 )}
               </p>
               {item.reviewed_by && (
-                <p className={cm.cn('text-sm text-on-surface')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface'))}>
                   {t(
                     'review.resolvedBy',
                     { by: item.reviewed_by },
@@ -687,20 +974,34 @@ export function ReviewDetail() {
                 </p>
               )}
               {item.reviewed_at && (
-                <p className={cm.cn('text-xs text-on-surface-variant mt-1')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                  )}
+                >
                   {new Date(item.reviewed_at).toLocaleString()}
                 </p>
               )}
               {item.rejection_reason && (
-                <p className={cm.cn('text-sm mt-3')}>
-                  <strong className={cm.cn('text-on-surface')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 3))}>
+                  <strong className={cm.cn(cm.textColor('on-surface'))}>
                     {t('review.rejectedFor', {}, { defaultValue: 'Rejected for:' })}
                   </strong>{' '}
                   {item.rejection_reason}
                 </p>
               )}
               {item.review_notes && (
-                <p className={cm.cn('text-sm text-on-surface-variant mt-2')}>{item.review_notes}</p>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 2),
+                  )}
+                >
+                  {item.review_notes}
+                </p>
               )}
               {/* Appeal path: a decided item is not a dead end — a moderator
                   (or a senior reviewer acting on an appeal) can re-open it
@@ -711,7 +1012,22 @@ export function ReviewDetail() {
                 disabled={actionLoading || !itemId}
                 data-mol-id="reopen-review"
                 className={cm.cn(
-                  'mt-4 w-full border border-outline-variant text-on-surface-variant font-bold text-xs uppercase tracking-wider px-3 py-2.5 rounded-lg hover:text-on-surface hover:bg-surface-container-low transition-colors disabled:opacity-50',
+                  cm.sp('mt', 4),
+                  cm.w('full'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.textColor('on-surface-variant'),
+                  cm.fontWeight('bold'),
+                  cm.textSize('xs'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 2.5),
+                  cm.cornerRadius('lg'),
+                  cm.when({ on: 'hover' }).textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {actionLoading
@@ -732,12 +1048,18 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <>
       <dt
         className={cm.cn(
-          'text-[10px] font-black uppercase tracking-widest text-on-surface-variant font-label self-center',
+          cm.textSize({ px: 10 }),
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+          cm.fontFamily('label'),
+          cm.alignSelf('center'),
         )}
       >
         {label}
       </dt>
-      <dd className={cm.cn('text-on-surface')}>{children}</dd>
+      <dd className={cm.cn(cm.textColor('on-surface'))}>{children}</dd>
     </>
   )
 }

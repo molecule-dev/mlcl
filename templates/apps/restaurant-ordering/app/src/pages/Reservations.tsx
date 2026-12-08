@@ -20,11 +20,30 @@ interface ApiReservation {
 }
 
 const STATUS_TONE: Record<ReservationStatus, string> = {
-  confirmed: 'bg-success/15 text-success',
-  seated: 'bg-primary/15 text-primary',
-  waitlist: 'bg-warning/15 text-warning',
-  cancelled: 'bg-error/15 text-error',
-  no_show: 'bg-error/15 text-error',
+  get confirmed() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 15),
+      getClassMap().textColor('success'),
+    )
+  },
+  get seated() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary'),
+    )
+  },
+  get waitlist() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 15),
+      getClassMap().textColor('warning'),
+    )
+  },
+  get cancelled() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
+  get no_show() {
+    return getClassMap().cn(getClassMap().bgColor('error', 15), getClassMap().textColor('error'))
+  },
 }
 
 const STATUS_OPTIONS: ReservationStatus[] = [
@@ -228,15 +247,26 @@ export function Reservations() {
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('reservations.eyebrow', {}, { defaultValue: 'Bookings' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight font-display')}>
+          <h1
+            className={cm.cn(
+              cm.textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.fontFamily('display'),
+            )}
+          >
             {t('reservations.heading', {}, { defaultValue: 'Reservations' })}
           </h1>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'reservations.subheading',
               {},
@@ -257,10 +287,18 @@ export function Reservations() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'rounded-full bg-primary text-on-primary hover:bg-primary/90 transition-colors inline-flex items-center gap-2 disabled:opacity-50',
+            cm.cornerRadius('full'),
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).bgColor('primary', 90),
+            cm.transition('colors'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             add
           </span>
           {t('reservations.addBooking', {}, { defaultValue: 'New booking' })}
@@ -270,13 +308,19 @@ export function Reservations() {
       {error ? (
         <p
           data-testid="reservations-error"
-          className={cm.cn(cm.sp('py', 4), cm.textCenter, 'text-error')}
+          className={cm.cn(cm.sp('py', 4), cm.textCenter, cm.textColor('error'))}
         >
           {error}
         </p>
       ) : null}
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-3')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(3),
+        )}
+      >
         <Stat
           tint="success"
           icon="check_circle"
@@ -311,10 +355,15 @@ export function Reservations() {
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
                 cm.roundedFull,
-                'transition-colors',
+                cm.transition('colors'),
                 active
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                      cm.when({ on: 'hover' }).textColor('on-surface'),
+                    ),
               )}
             >
               {t(
@@ -328,13 +377,13 @@ export function Reservations() {
       </nav>
 
       {loading && reservations.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('reservations.loading', {}, { defaultValue: 'Loading reservations…' })}
         </p>
       ) : reservations.length === 0 ? (
         <p
           data-testid="reservations-empty"
-          className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
         >
           {t('reservations.empty', {}, { defaultValue: 'No reservations match this filter.' })}
         </p>
@@ -342,7 +391,10 @@ export function Reservations() {
         <div
           className={cm.cn(
             cm.stack(2),
-            'rounded-2xl bg-surface-container-lowest shadow-sm overflow-hidden',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
           )}
         >
           {sorted.map((r) => (
@@ -353,20 +405,27 @@ export function Reservations() {
                 cm.flex({ align: 'center', gap: 'md', wrap: 'wrap' }),
                 cm.sp('px', 6),
                 cm.sp('py', 4),
-                'border-b border-outline-variant/40 last:border-0 hover:bg-surface-container-low transition-colors',
+                cm.borderWidth(undefined, 'bottom'),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.when({ last: true }).borderWidth(0),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               <div
                 className={cm.cn(
                   cm.w(20),
                   cm.flex({ direction: 'col', align: 'center' }),
-                  'text-primary',
+                  cm.textColor('primary'),
                 )}
               >
                 <span
                   className={cm.cn(
                     cm.textSize('2xl'),
-                    'font-extrabold tabular-nums font-display tracking-tight',
+                    cm.fontWeight('extrabold'),
+                    cm.tabularNumbers,
+                    cm.fontFamily('display'),
+                    cm.letterSpacing('tight'),
                   )}
                 >
                   {fmtTime(r.scheduled_for)}
@@ -374,12 +433,22 @@ export function Reservations() {
               </div>
               <div className={cm.flex1}>
                 <p
-                  className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'), 'font-display')}
+                  className={cm.cn(
+                    cm.textSize('base'),
+                    cm.fontWeight('semibold'),
+                    cm.fontFamily('display'),
+                  )}
                 >
                   {partyNameFromNotes(r.notes)} · {r.party_size}
                 </p>
                 {detailsFromNotes(r.notes) && (
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}>
+                  <p
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.textColor('on-surface-variant'),
+                      cm.italic,
+                    )}
+                  >
                     {detailsFromNotes(r.notes)}
                   </p>
                 )}
@@ -398,10 +467,18 @@ export function Reservations() {
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
                       cm.roundedFull,
-                      'uppercase tracking-widest transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.transition('colors'),
+                      cm.when({ on: 'disabled' }).opacity(50),
+                      cm.when({ on: 'disabled' }).cursor('not-allowed'),
                       r.status === s
                         ? STATUS_TONE[s]
-                        : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high',
+                        : cm.cn(
+                            cm.bgColor('surface-container'),
+                            cm.textColor('on-surface-variant'),
+                            cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                          ),
                     )}
                   >
                     {t(`reservations.status.${s}`, {}, { defaultValue: s.replace(/_/g, ' ') })}
@@ -485,16 +562,31 @@ function Stat({
 }) {
   const cm = getClassMap()
   const tintClass =
-    tint === 'success' ? 'text-success' : tint === 'primary' ? 'text-primary' : 'text-warning'
+    tint === 'success'
+      ? cm.textColor('success')
+      : tint === 'primary'
+        ? cm.textColor('primary')
+        : cm.textColor('warning')
   return (
     <div
       className={cm.cn(
         cm.sp('p', 6),
-        'bg-surface-container-lowest rounded-2xl hover:shadow-md transition-shadow',
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('2xl'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.transition('shadow'),
       )}
     >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
-        <div className={cm.cn(cm.sp('p', 3), 'bg-surface rounded-xl shadow-sm', tintClass)}>
+        <div
+          className={cm.cn(
+            cm.sp('p', 3),
+            cm.bgColor('surface'),
+            cm.cornerRadius('xl'),
+            cm.shadow('sm'),
+            tintClass,
+          )}
+        >
           <span className={cm.cn('material-symbols-outlined')} aria-hidden="true">
             {icon}
           </span>
@@ -506,12 +598,21 @@ function Stat({
           cm.fontWeight('bold'),
           cm.sp('mt', 4),
           cm.sp('mb', 1),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
       </p>
-      <p className={cm.cn(cm.textSize('3xl'), 'font-extrabold tabular-nums font-display')}>
+      <p
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.fontFamily('display'),
+        )}
+      >
         {value}
       </p>
     </div>

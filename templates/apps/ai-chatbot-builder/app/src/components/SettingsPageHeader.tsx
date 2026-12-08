@@ -9,7 +9,10 @@ function SettingsPageHeader() {
       <h2
         className={cm.cn(
           cm.textSize('4xl'),
-          'font-headline font-extrabold text-on-surface tracking-tight',
+          cm.fontFamily('headline'),
+          cm.fontWeight('extrabold'),
+          cm.textColor('on-surface'),
+          cm.letterSpacing('tight'),
         )}
       >
         {t('nav.settings', {}, { defaultValue: 'Settings' })}

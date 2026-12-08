@@ -68,28 +68,53 @@ export function NotificationRow({ kind, title, body, timeAgo, unread, to }: Noti
       className={cm.cn(
         cm.flex({ align: 'start', gap: 'md' }),
         cm.sp('p', 4),
-        'bg-surface rounded-xl border border-outline-variant/40 transition-all',
-        to ? 'hover:-translate-y-0.5 hover:shadow-sm cursor-pointer' : '',
+        cm.bgColor('surface'),
+        cm.cornerRadius('xl'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 40),
+        cm.transition('all'),
+        to
+          ? cm.cn(
+              cm.when({ on: 'hover' }).translateY(-0.5),
+              cm.when({ on: 'hover' }).shadow('sm'),
+              cm.cursor('pointer'),
+            )
+          : '',
       )}
     >
       <div
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
-          'w-11 h-11 rounded-xl shrink-0',
+          cm.w(11),
+          cm.h(11),
+          cm.cornerRadius('xl'),
+          cm.flexShrink(0),
         )}
         style={{ background: meta.bg, color: meta.tint }}
       >
-        <span className={cm.cn('material-symbols-outlined text-xl')} aria-hidden="true">
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'))} aria-hidden="true">
           {meta.icon}
         </span>
       </div>
-      <div className={cm.cn(cm.stack(1), 'flex-1 min-w-0')}>
+      <div className={cm.cn(cm.stack(1), cm.flexFactor(1), cm.minW(0))}>
         <div className={cm.flex({ align: 'baseline', justify: 'between', gap: 'sm' })}>
-          <p className={cm.cn(cm.textSize('sm'), 'font-bold text-on-surface line-clamp-1')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('on-surface'),
+              cm.lineClamp(1),
+            )}
+          >
             {title}
           </p>
           <span
-            className={cm.cn(cm.textSize('xs'), 'tabular-nums text-on-surface-variant shrink-0')}
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface-variant'),
+              cm.flexShrink(0),
+            )}
           >
             {timeAgo}
           </span>
@@ -98,7 +123,9 @@ export function NotificationRow({ kind, title, body, timeAgo, unread, to }: Noti
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'text-on-surface-variant leading-snug line-clamp-2',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('snug'),
+              cm.lineClamp(2),
             )}
           >
             {body}
@@ -107,7 +134,13 @@ export function NotificationRow({ kind, title, body, timeAgo, unread, to }: Noti
       </div>
       {unread ? (
         <span
-          className={cm.cn('w-2 h-2 rounded-full mt-2 shrink-0')}
+          className={cm.cn(
+            cm.w(2),
+            cm.h(2),
+            cm.cornerRadius('full'),
+            cm.sp('mt', 2),
+            cm.flexShrink(0),
+          )}
           style={{ background: 'var(--color-accent)' }}
           aria-hidden="true"
         />

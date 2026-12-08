@@ -124,7 +124,10 @@ function PostList() {
         cm.stack(10),
         cm.surface,
         cm.sp('px', 4),
-        'md:px-12 pt-6 md:pt-8 pb-8',
+        cm.when({ from: 'md' }).sp('px', 12),
+        cm.sp('pt', 6),
+        cm.when({ from: 'md' }).sp('pt', 8),
+        cm.sp('pb', 8),
       )}
     >
       {/* Header Section */}
@@ -154,7 +157,7 @@ function PostList() {
                 cm.sp('py', 12),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('common.loading', {}, { defaultValue: 'Loading...' })}
@@ -173,7 +176,7 @@ function PostList() {
                 cm.sp('py', 12),
                 cm.textCenter,
                 cm.textSize('sm'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('postList.noPostsFound', {}, { defaultValue: 'No posts found.' })}

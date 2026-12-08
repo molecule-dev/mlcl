@@ -35,17 +35,26 @@ export function BrandWordmark({
 }) {
   const cm = getClassMap()
   const sizeClass: Record<NonNullable<typeof size>, string> = {
-    sm: 'text-lg',
-    md: 'text-2xl',
-    lg: 'text-3xl',
-    xl: 'text-5xl',
+    sm: cm.textSize('lg'),
+    md: cm.textSize('2xl'),
+    lg: cm.textSize('3xl'),
+    xl: cm.textSize('5xl'),
   }
   const wordmark = (
     <span
       data-mol-id={footer ? 'brand-wordmark-footer' : 'brand-wordmark'}
       className={cm.cn(
         sizeClass[size],
-        'font-black italic tracking-tighter leading-none text-transparent bg-clip-text bg-gradient-to-r from-[var(--video-link)] via-[var(--video-cta-from)] to-[var(--video-cta-to)]',
+        cm.fontWeight('black'),
+        cm.italic,
+        cm.letterSpacing('tighter'),
+        cm.lineHeight('none'),
+        cm.textColor('transparent'),
+        cm.bgClip('text'),
+        cm.gradientDirection('r'),
+        cm.gradientFrom({ var: '--video-link' }),
+        cm.gradientVia({ var: '--video-cta-from' }),
+        cm.gradientTo({ var: '--video-cta-to' }),
       )}
     >
       {APP_NAME}
@@ -54,7 +63,7 @@ export function BrandWordmark({
 
   if (as === 'span') return wordmark
   return (
-    <Link to="/" aria-label={`${APP_NAME} home`} className={cm.cn('group shrink-0')}>
+    <Link to="/" aria-label={`${APP_NAME} home`} className={cm.cn('group', cm.flexShrink(0))}>
       {wordmark}
     </Link>
   )

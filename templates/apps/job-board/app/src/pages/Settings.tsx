@@ -201,19 +201,35 @@ export function Settings() {
   return (
     <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, cm.stack(8))}>
       <header>
-        <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-primary')}>
+        <p
+          className={cm.cn(
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('settings.account', {}, { defaultValue: 'Account' })}
         </p>
         <h1
           className={cm.cn(
             cm.sp('mt', 2),
             cm.textSize('4xl'),
-            'font-extrabold tracking-tight text-on-surface',
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.sp('mt', 1), cm.fontWeight('medium'), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(
+            cm.sp('mt', 1),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
+        >
           {t(
             'settings.subheading',
             { app: APP_NAME },
@@ -229,7 +245,11 @@ export function Settings() {
           role="status"
           className={cm.cn(
             cm.sp('p', 3),
-            'rounded-xl bg-success/10 text-success font-semibold text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('success', 10),
+            cm.textColor('success'),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
           )}
         >
           {t('settings.savedNotice', {}, { defaultValue: 'Preferences saved.' })}
@@ -241,7 +261,11 @@ export function Settings() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 3),
-            'rounded-xl bg-error/10 text-error font-semibold text-sm',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
+            cm.fontWeight('semibold'),
+            cm.textSize('sm'),
           )}
         >
           {error}
@@ -249,7 +273,7 @@ export function Settings() {
       ) : null}
 
       {!loaded ? (
-        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 8), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('settings.loading', {}, { defaultValue: 'Loading\u2026' })}
         </p>
       ) : (
@@ -257,20 +281,33 @@ export function Settings() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('nav.profile', {}, { defaultValue: 'Profile' })}
             </h2>
             <form onSubmit={handleSaveProfile} className={cm.cn(cm.sp('mt', 4), cm.stack(4))}>
-              <div className={cm.cn('flex flex-col gap-2')}>
+              <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
                 <label
                   htmlFor="settings-name"
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('form.displayName', {}, { defaultValue: 'Display name' })}
@@ -290,15 +327,31 @@ export function Settings() {
                     { defaultValue: 'Maya Chen' },
                   )}
                   className={cm.cn(
-                    'rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm font-medium text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface'),
+                    cm.outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
                   )}
                 />
               </div>
-              <div className={cm.cn('flex flex-col gap-2')}>
+              <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(2))}>
                 <label
                   htmlFor="settings-email"
                   className={cm.cn(
-                    'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                    cm.textSize({ px: 10 }),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
                   )}
                 >
                   {t('settings.email', {}, { defaultValue: 'Email' })}
@@ -319,17 +372,43 @@ export function Settings() {
                     { defaultValue: 'you@company.com' },
                   )}
                   className={cm.cn(
-                    'rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3 text-sm font-medium text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 30),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.sp('px', 4),
+                    cm.sp('py', 3),
+                    cm.textSize('sm'),
+                    cm.fontWeight('medium'),
+                    cm.textColor('on-surface'),
+                    cm.outline('none'),
+                    cm.when({ on: 'focus' }).borderColor('primary'),
+                    cm.when({ on: 'focus' }).ring(2),
+                    cm.when({ on: 'focus' }).ringColor('primary', 20),
                   )}
                 />
               </div>
               {profileSaved ? (
-                <p role="status" className={cm.cn('text-xs font-semibold text-success')}>
+                <p
+                  role="status"
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('success'),
+                  )}
+                >
                   {t('settings.profileSaved', {}, { defaultValue: 'Profile updated.' })}
                 </p>
               ) : null}
               {profileError ? (
-                <p role="alert" className={cm.cn('text-xs font-semibold text-error')}>
+                <p
+                  role="alert"
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('error'),
+                  )}
+                >
                   {profileError}
                 </p>
               ) : null}
@@ -341,7 +420,13 @@ export function Settings() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'self-start rounded-xl bg-primary text-on-primary shadow-sm hover:opacity-90 disabled:opacity-50',
+                  cm.alignSelf('start'),
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.shadow('sm'),
+                  cm.when({ on: 'hover' }).opacity(90),
+                  cm.when({ on: 'disabled' }).opacity(50),
                 )}
               >
                 {profileSaving
@@ -354,11 +439,20 @@ export function Settings() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('footer.language', {}, { defaultValue: 'Language' })}
             </h2>
@@ -367,7 +461,7 @@ export function Settings() {
                 cm.textSize('sm'),
                 cm.sp('mt', 1),
                 cm.sp('mb', 4),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -382,11 +476,20 @@ export function Settings() {
           <section
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 20),
+              cm.shadow('sm'),
             )}
           >
             <h2
-              className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}
+              className={cm.cn(
+                cm.textSize('lg'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('nav.appearance', {}, { defaultValue: 'Appearance' })}
             </h2>
@@ -395,7 +498,7 @@ export function Settings() {
                 cm.textSize('sm'),
                 cm.sp('mt', 1),
                 cm.sp('mb', 4),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -449,13 +552,26 @@ function ToggleSection({
     <section
       className={cm.cn(
         cm.sp('p', 6),
-        'rounded-2xl bg-surface-container-lowest border border-outline-variant/20 shadow-sm',
+        cm.cornerRadius('2xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
+        cm.shadow('sm'),
       )}
     >
-      <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+      <h2
+        className={cm.cn(
+          cm.textSize('lg'),
+          cm.fontWeight('extrabold'),
+          cm.letterSpacing('tight'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {title}
       </h2>
-      <ul className={cm.cn(cm.sp('mt', 4), 'divide-y divide-outline-variant/20')}>
+      <ul
+        className={cm.cn(cm.sp('mt', 4), cm.divider('y'), cm.dividerColor('outline-variant', 20))}
+      >
         {items.map((item) => {
           const on = values[item.key]
           return (
@@ -463,11 +579,25 @@ function ToggleSection({
               key={item.key}
               className={cm.cn(cm.sp('py', 4), cm.flex({ align: 'center', gap: 'md' }))}
             >
-              <div className={cm.cn('min-w-0 flex-1')}>
-                <p className={cm.cn('text-sm font-bold tracking-tight text-on-surface')}>
+              <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.fontWeight('bold'),
+                    cm.letterSpacing('tight'),
+                    cm.textColor('on-surface'),
+                  )}
+                >
                   {t(`settings.${keyPrefix}.${item.key}.label`, {}, { defaultValue: item.label })}
                 </p>
-                <p className={cm.cn('mt-0.5 text-xs text-on-surface-variant leading-relaxed')}>
+                <p
+                  className={cm.cn(
+                    cm.sp('mt', 0.5),
+                    cm.textSize('xs'),
+                    cm.textColor('on-surface-variant'),
+                    cm.lineHeight('relaxed'),
+                  )}
+                >
                   {t(
                     `settings.${keyPrefix}.${item.key}.description`,
                     {},

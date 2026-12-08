@@ -174,7 +174,15 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
 
   return (
     <aside
-      className={cm.cn('hidden lg:flex lg:flex-1 flex-col justify-center min-w-0', cm.sp('pr', 12))}
+      className={cm.cn(
+        cm.display('hidden'),
+        cm.when({ from: 'lg' }).display('flex'),
+        cm.when({ from: 'lg' }).flexFactor(1),
+        cm.flexDirection('col'),
+        cm.justifyContent('center'),
+        cm.minW(0),
+        cm.sp('pr', 12),
+      )}
       aria-hidden="false"
     >
       {heroLine && (
@@ -182,7 +190,8 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
           className={cm.cn(
             cm.textSize('4xl'),
             cm.fontWeight('bold'),
-            'tracking-tight font-display',
+            cm.letterSpacing('tight'),
+            cm.fontFamily('display'),
           )}
           style={{ color: 'var(--mol-color-text)' }}
         >
@@ -192,7 +201,8 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
       <p
         className={cm.cn(
           cm.textSize('base'),
-          'leading-relaxed text-on-surface-variant',
+          cm.lineHeight('relaxed'),
+          cm.textColor('on-surface-variant'),
           cm.sp('mt', 4),
           cm.maxW('lg'),
         )}
@@ -204,7 +214,13 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
           carry their standards list. */}
       {variant === 'login' ? (
         <div
-          className={cm.cn(cm.sp('p', 6), 'rounded-2xl border mt-8 max-w-lg')}
+          className={cm.cn(
+            cm.sp('p', 6),
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.sp('mt', 8),
+            cm.maxW('lg'),
+          )}
           style={{
             backgroundColor: 'var(--color-linen)',
             borderColor: 'var(--color-linen-border)',
@@ -225,10 +241,10 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
               }}
               aria-hidden="true"
             >
-              <span className="material-symbols-outlined text-[20px]">menu_book</span>
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}>menu_book</span>
             </div>
             <h2
-              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), 'font-display')}
+              className={cm.cn(cm.textSize('lg'), cm.fontWeight('bold'), cm.fontFamily('display'))}
               style={{ fontFamily: 'var(--font-headline)' }}
             >
               {t(
@@ -242,7 +258,9 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mt', 3),
             )}
           >
@@ -255,7 +273,8 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
           <p
             className={cm.cn(
               cm.textSize('sm'),
-              'leading-relaxed text-on-surface-variant',
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface-variant'),
               cm.sp('mt', 3),
             )}
           >
@@ -277,7 +296,9 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-widest text-on-surface-variant',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                   cm.sp('mb', 4),
                 )}
               >
@@ -293,7 +314,7 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
                       cm.h(9),
                       cm.roundedFull,
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'shrink-0',
+                      cm.flexShrink(0),
                     )}
                     style={{
                       backgroundColor: 'var(--color-vault-chip)',
@@ -301,13 +322,19 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
                     }}
                     aria-hidden="true"
                   >
-                    <span className="material-symbols-outlined text-[18px]">{s.icon}</span>
+                    <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                      {s.icon}
+                    </span>
                   </div>
-                  <div className="min-w-0">
+                  <div className={cm.minW(0)}>
                     <h3 className={cm.cn(cm.textSize('base'), cm.fontWeight('semibold'))}>
                       {variant === 'signup' || variant === 'forgot' ? null : (
                         <span
-                          className={cm.cn(cm.sp('mr', 2), 'text-on-surface-variant tabular-nums')}
+                          className={cm.cn(
+                            cm.sp('mr', 2),
+                            cm.textColor('on-surface-variant'),
+                            cm.tabularNumbers,
+                          )}
                           aria-hidden="true"
                         >
                           {i + 1}.
@@ -318,7 +345,8 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
                     <p
                       className={cm.cn(
                         cm.textSize('sm'),
-                        'text-on-surface-variant leading-relaxed',
+                        cm.textColor('on-surface-variant'),
+                        cm.lineHeight('relaxed'),
                       )}
                     >
                       {t(s.bodyKey, {}, { defaultValue: s.body })}
@@ -333,11 +361,20 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
 
       {variant === 'signup' && (
         <figure
-          className={cm.cn('border-l-2 pl-4', cm.sp('mt', 8), cm.maxW('lg'))}
+          className={cm.cn(
+            cm.borderWidth(2, 'left'),
+            cm.sp('pl', 4),
+            cm.sp('mt', 8),
+            cm.maxW('lg'),
+          )}
           style={{ borderColor: BRAND_COLOR }}
         >
           <blockquote
-            className={cm.cn(cm.textSize('sm'), 'leading-relaxed text-on-surface-variant')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.lineHeight('relaxed'),
+              cm.textColor('on-surface-variant'),
+            )}
           >
             {t(
               'authAside.signup.quote',
@@ -355,7 +392,7 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
             cm.sp('mt', 8),
             cm.maxW('lg'),
           )}
@@ -375,7 +412,7 @@ export function AuthAside({ variant }: { variant: AuthAsideVariant }) {
         <p
           className={cm.cn(
             cm.textSize('sm'),
-            'text-on-surface-variant',
+            cm.textColor('on-surface-variant'),
             cm.sp('mt', 8),
             cm.maxW('lg'),
           )}

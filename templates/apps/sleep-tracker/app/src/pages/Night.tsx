@@ -173,9 +173,13 @@ export function Night() {
   const deepShare = totalMinutes > 0 ? ((stages.deep ?? 0) / totalMinutes) * 100 : 0
 
   return (
-    <div className={cm.cn(cm.sp('p', 8), 'space-y-8')}>
+    <div className={cm.cn(cm.sp('p', 8), cm.spaceBetween(8, 'vertical'))}>
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-4')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(4),
+        )}
       >
         <div>
           <Link
@@ -188,19 +192,28 @@ export function Night() {
               cm.sp('mb', 2),
             )}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')}>arrow_back</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_back</span>
             {t('night.backLink', {}, { defaultValue: 'Back to history' })}
           </Link>
           <p
             className={cm.cn(
               cm.fontWeight('bold'),
-              'text-[10px] uppercase tracking-widest text-on-surface-variant',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('night.eyebrow', {}, { defaultValue: 'Single night' })}
           </p>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight', cm.sp('mt', 1))}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mt', 1),
+            )}
           >
             {displayDate}
           </h1>
@@ -212,11 +225,14 @@ export function Night() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('bold'),
-              'rounded-full uppercase tracking-widest text-xs',
+              cm.cornerRadius('full'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textSize('xs'),
             )}
             style={{ backgroundColor: 'rgba(108, 92, 231, 0.14)', color: 'var(--color-primary)' }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               auto_awesome
             </span>
             {t('night.scorePill', { score }, { defaultValue: '{{score}} score' })}
@@ -244,11 +260,20 @@ export function Night() {
         <section
           className={cm.cn(
             cm.sp('p', 8),
-            'rounded-2xl bg-surface-container-lowest text-center space-y-3',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.textAlign('center'),
+            cm.spaceBetween(3, 'vertical'),
           )}
           data-testid="night-not-found"
         >
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('night.notFound.title', {}, { defaultValue: 'Night not found' })}
           </h2>
           <p className={cm.cn(cm.textSize('sm'), cm.textMuted)}>
@@ -258,7 +283,13 @@ export function Night() {
               { defaultValue: 'We don’t have a sleep record for this date.' },
             )}
           </p>
-          <div className={cm.cn(cm.flex({ gap: 'sm' }), 'flex-wrap justify-center')}>
+          <div
+            className={cm.cn(
+              cm.flex({ gap: 'sm' }),
+              cm.flexWrap('wrap'),
+              cm.justifyContent('center'),
+            )}
+          >
             <button
               type="button"
               onClick={() => setShowLogForm(true)}
@@ -268,10 +299,19 @@ export function Night() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'inline-flex items-center gap-2 rounded-full bg-primary text-on-primary shadow-md hover:shadow-lg transition-shadow min-h-10',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('full'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.shadow('md'),
+                cm.when({ on: 'hover' }).shadow('lg'),
+                cm.transition('shadow'),
+                cm.minH(10),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 bedtime
               </span>
               {t('night.notFound.logCta', {}, { defaultValue: 'Log this night' })}
@@ -283,7 +323,13 @@ export function Night() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'inline-flex items-center gap-2 rounded-full border-2 border-outline-variant min-h-10',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.cornerRadius('full'),
+                cm.borderWidth(2),
+                cm.borderColor('outline-variant'),
+                cm.minH(10),
               )}
             >
               {t('night.notFound.cta', {}, { defaultValue: 'Back to history' })}
@@ -328,18 +374,26 @@ export function Night() {
 
           {log.factors && log.factors.length > 0 && (
             <section
-              className={cm.cn(cm.sp('p', 6), 'bg-surface-container-lowest rounded-2xl shadow-sm')}
+              className={cm.cn(
+                cm.sp('p', 6),
+                cm.bgColor('surface-container-lowest'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+              )}
               data-testid="night-factors"
             >
               <h3
                 className={cm.cn(
                   cm.fontWeight('bold'),
-                  'text-[10px] uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('night.factorsTitle', {}, { defaultValue: 'Factors logged' })}
               </h3>
-              <ul className={cm.cn(cm.sp('mt', 4), 'space-y-3')}>
+              <ul className={cm.cn(cm.sp('mt', 4), cm.spaceBetween(3, 'vertical'))}>
                 {log.factors.map((f) => {
                   const palette = paletteFor(f)
                   return (
@@ -347,12 +401,15 @@ export function Night() {
                       <span
                         className={cm.cn(
                           cm.flex({ align: 'center', justify: 'center' }),
-                          'h-9 w-9 rounded-xl shrink-0',
+                          cm.h(9),
+                          cm.w(9),
+                          cm.cornerRadius('xl'),
+                          cm.flexShrink(0),
                         )}
                         style={{ backgroundColor: palette.bg, color: palette.fg }}
                       >
                         <span
-                          className={cm.cn('material-symbols-outlined text-base')}
+                          className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                           aria-hidden="true"
                         >
                           {palette.icon}

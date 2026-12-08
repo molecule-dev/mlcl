@@ -52,7 +52,15 @@ export function ForgotPassword() {
         { defaultValue: 'Enter your work email to receive a reset link.' },
       )}
       footer={
-        <Link className={cm.cn('text-sm text-primary font-semibold hover:underline')} to="/login">
+        <Link
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('primary'),
+            cm.fontWeight('semibold'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
+          )}
+          to="/login"
+        >
           {t('auth.backToSignInArrow', {}, { defaultValue: '← Back to sign in' })}
         </Link>
       }
@@ -61,7 +69,14 @@ export function ForgotPassword() {
         <div className={cm.cn(cm.stack(4))}>
           <div
             className={cm.cn(
-              'rounded-lg border border-emerald-300 bg-success-light px-4 py-4 text-sm text-success',
+              cm.cornerRadius('lg'),
+              cm.borderWidth(),
+              cm.borderColor('emerald-300'),
+              cm.bgColor('success-light'),
+              cm.sp('px', 4),
+              cm.sp('py', 4),
+              cm.textSize('sm'),
+              cm.textColor('success'),
             )}
           >
             {t(
@@ -73,7 +88,7 @@ export function ForgotPassword() {
               },
             )}
           </div>
-          <p className={cm.cn('text-xs text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'forgot.tryAgain',
               {},

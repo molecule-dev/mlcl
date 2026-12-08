@@ -40,7 +40,10 @@ export default function PropertySpecsRow({
       className={cm.cn(
         cm.grid({ cols: 2, gap: 'md' }),
         cm.sp('p', 6),
-        'md:grid-cols-4 bg-surface-container-low rounded-2xl border-none',
+        cm.when({ from: 'md' }).gridColumns(4),
+        cm.bgColor('surface-container-low'),
+        cm.cornerRadius('2xl'),
+        cm.borderStyle('none'),
       )}
       data-mol-id="specs-row"
     >
@@ -50,7 +53,9 @@ export default function PropertySpecsRow({
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
             cm.sp('mb', 1),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('propertySpecs.bedroomsLabel', {}, { defaultValue: 'Bedrooms' })}
@@ -72,7 +77,9 @@ export default function PropertySpecsRow({
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
             cm.sp('mb', 1),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('propertySpecs.bathroomsLabel', {}, { defaultValue: 'Bathrooms' })}
@@ -94,7 +101,9 @@ export default function PropertySpecsRow({
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
             cm.sp('mb', 1),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('propertySpecs.squareFeetLabel', {}, { defaultValue: 'Square Feet' })}
@@ -116,7 +125,9 @@ export default function PropertySpecsRow({
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
             cm.sp('mb', 1),
-            'text-on-surface-variant uppercase tracking-wider',
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('wider'),
           )}
         >
           {t('propertySpecs.yearBuiltLabel', {}, { defaultValue: 'Built Year' })}

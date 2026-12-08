@@ -135,14 +135,21 @@ export function PianoRoll() {
 
   if (clipMissing && !loading) {
     return (
-      <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), 'space-y-4')}>
+      <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.spaceBetween(4, 'vertical'))}>
         <Link
           to={`/projects/${id ?? ''}`}
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant flex items-center gap-1',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('pianoRoll.backLink', {}, { defaultValue: 'Arrangement' })}
@@ -150,7 +157,12 @@ export function PianoRoll() {
         <p
           role="alert"
           className={cm.cn(
-            'text-sm text-on-error-container bg-error-container px-3 py-2 rounded-lg',
+            cm.textSize('sm'),
+            cm.textColor('on-error-container'),
+            cm.bgColor('error-container'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
           )}
         >
           {t(
@@ -167,22 +179,43 @@ export function PianoRoll() {
   }
 
   return (
-    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), 'space-y-6')}>
-      <header className={cm.cn('flex items-center gap-4 flex-wrap')}>
+    <div className={cm.cn(cm.sp('px', 6), cm.sp('py', 6), cm.spaceBetween(6, 'vertical'))}>
+      <header
+        className={cm.cn(
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(4),
+          cm.flexWrap('wrap'),
+        )}
+      >
         <Link
           to={`/projects/${id ?? ''}`}
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant hover:text-on-surface flex items-center gap-1',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('pianoRoll.backLink', {}, { defaultValue: 'Arrangement' })}
         </Link>
         <h1
           className={cm.cn(
-            'text-2xl font-extrabold tracking-tight text-on-surface flex-1 min-w-0 truncate',
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+            cm.flexFactor(1),
+            cm.minW(0),
+            cm.textTruncate,
           )}
         >
           {t(
@@ -193,7 +226,13 @@ export function PianoRoll() {
         </h1>
         <div
           className={cm.cn(
-            'flex items-center gap-2 text-[12px] font-mono tabular-nums text-on-surface-variant',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.textSize({ px: 12 }),
+            cm.fontFamily('mono'),
+            cm.tabularNumbers,
+            cm.textColor('on-surface-variant'),
           )}
         >
           <span>
@@ -212,7 +251,12 @@ export function PianoRoll() {
         <p
           role="alert"
           className={cm.cn(
-            'text-sm text-on-error-container bg-error-container px-3 py-2 rounded-lg',
+            cm.textSize('sm'),
+            cm.textColor('on-error-container'),
+            cm.bgColor('error-container'),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.cornerRadius('lg'),
           )}
         >
           {error}
@@ -220,11 +264,26 @@ export function PianoRoll() {
       )}
 
       <div
-        className={cm.cn('rounded-2xl border border-outline-variant overflow-hidden')}
+        className={cm.cn(
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.overflow('hidden'),
+        )}
         style={{ background: 'var(--daw-arrangement-bg)' }}
       >
-        <div className={cm.cn('flex')} style={{ minHeight: `${totalKeys * keyHeight + 100}px` }}>
-          <div className={cm.cn('w-12 shrink-0 border-r border-outline-variant/60')}>
+        <div
+          className={cm.cn(cm.display('flex'))}
+          style={{ minHeight: `${totalKeys * keyHeight + 100}px` }}
+        >
+          <div
+            className={cm.cn(
+              cm.w(12),
+              cm.flexShrink(0),
+              cm.borderWidth(undefined, 'right'),
+              cm.borderColor('outline-variant', undefined, 60),
+            )}
+          >
             {Array.from({ length: totalKeys }, (_, i) => {
               const pitch = maxPitch - 1 - i
               const noteName = KEY_LABELS[pitch % 12]
@@ -234,7 +293,14 @@ export function PianoRoll() {
                 <div
                   key={i}
                   className={cm.cn(
-                    'flex items-center justify-end pr-2 text-[9px] font-mono tabular-nums border-b',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.justifyContent('end'),
+                    cm.sp('pr', 2),
+                    cm.textSize({ px: 9 }),
+                    cm.fontFamily('mono'),
+                    cm.tabularNumbers,
+                    cm.borderWidth(undefined, 'bottom'),
                   )}
                   style={{
                     height: `${keyHeight}px`,
@@ -252,12 +318,12 @@ export function PianoRoll() {
           </div>
 
           <div
-            className={cm.cn('flex-1 relative')}
+            className={cm.cn(cm.flexFactor(1), cm.position('relative'))}
             style={{ minHeight: `${totalKeys * keyHeight}px` }}
           >
             <div
               aria-disabled={!clipId || busy || clipMissing}
-              className={cm.cn('absolute inset-0 cursor-crosshair')}
+              className={cm.cn(cm.position('absolute'), cm.inset(0), cm.cursor('crosshair'))}
               onClick={handleGridClick}
               onKeyDown={(e) => {
                 if (e.key !== 'Enter' && e.key !== ' ') return
@@ -280,7 +346,7 @@ export function PianoRoll() {
                 return (
                   <div
                     key={row}
-                    className={cm.cn('border-b')}
+                    className={cm.cn(cm.borderWidth(undefined, 'bottom'))}
                     style={{
                       height: `${keyHeight}px`,
                       backgroundColor: isBlack ? 'rgba(255,255,255,0.025)' : 'transparent',
@@ -291,11 +357,16 @@ export function PianoRoll() {
                 )
               })}
             </div>
-            <div className={cm.cn('absolute inset-0 pointer-events-none')}>
+            <div className={cm.cn(cm.position('absolute'), cm.inset(0), cm.pointerEvents('none'))}>
               {Array.from({ length: totalSteps + 1 }, (_, step) => (
                 <span
                   key={step}
-                  className={cm.cn('absolute top-0 bottom-0 w-px')}
+                  className={cm.cn(
+                    cm.position('absolute'),
+                    cm.offset('top', 0),
+                    cm.offset('bottom', 0),
+                    cm.w('px'),
+                  )}
                   style={{
                     left: `${step * stepWidth}%`,
                     backgroundColor:
@@ -328,7 +399,11 @@ export function PianoRoll() {
                         e.stopPropagation()
                         void handleDeleteNote(note.id)
                       }}
-                      className={cm.cn('absolute rounded-sm border')}
+                      className={cm.cn(
+                        cm.position('absolute'),
+                        cm.cornerRadius('sm'),
+                        cm.borderWidth(),
+                      )}
                       style={{
                         top: `${top + 2}px`,
                         left: `${left}%`,
@@ -359,21 +434,44 @@ export function PianoRoll() {
         </div>
 
         <div
-          className={cm.cn('border-t border-outline-variant/60 px-3 py-2 relative')}
+          className={cm.cn(
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 60),
+            cm.sp('px', 3),
+            cm.sp('py', 2),
+            cm.position('relative'),
+          )}
           style={{ height: '100px', background: 'rgba(0,0,0,0.4)' }}
         >
           <p
             className={cm.cn(
-              'text-[9px] font-black uppercase tracking-widest text-on-surface-variant absolute top-1 left-3',
+              cm.textSize({ px: 9 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.position('absolute'),
+              cm.offset('top', 1),
+              cm.offset('left', 3),
             )}
           >
             {t('pianoRoll.velocityLane', {}, { defaultValue: 'Velocity' })}
           </p>
-          <div className={cm.cn('absolute inset-x-3 bottom-2 top-6 flex items-end gap-px')}>
+          <div
+            className={cm.cn(
+              cm.position('absolute'),
+              cm.inset(3, 'x'),
+              cm.offset('bottom', 2),
+              cm.offset('top', 6),
+              cm.display('flex'),
+              cm.alignItems('end'),
+              cm.gap({ px: 1 }),
+            )}
+          >
             {notes.map((note) => (
               <div
                 key={note.id}
-                className={cm.cn('w-1 rounded-t-sm')}
+                className={cm.cn(cm.w(1), cm.cornerRadius('sm', 'top'))}
                 style={{
                   height: `${(Math.max(0, Math.min(127, note.velocity ?? 100)) / 127) * 100}%`,
                   backgroundColor: LANE_COLOR,
@@ -388,7 +486,7 @@ export function PianoRoll() {
         </div>
       </div>
 
-      <p className={cm.cn('text-[11px] text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize({ px: 11 }), cm.textColor('on-surface-variant'))}>
         {t(
           'pianoRoll.tip',
           {},

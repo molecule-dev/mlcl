@@ -147,7 +147,7 @@ export function BoardDetail() {
 
   if (loading) {
     return (
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -155,9 +155,13 @@ export function BoardDetail() {
 
   if (error || !board) {
     return (
-      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'items-start')}>
+      <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), cm.alignItems('start'))}>
         <p
-          className={cm.cn(cm.textSize('base'), cm.fontWeight('medium'), 'text-on-surface-variant')}
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.fontWeight('medium'),
+            cm.textColor('on-surface-variant'),
+          )}
         >
           {error}
         </p>
@@ -166,7 +170,8 @@ export function BoardDetail() {
           className={cm.cn(
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'text-primary hover:underline',
+            cm.textColor('primary'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           {t('boardDetail.backToBoards', {}, { defaultValue: 'Back to boards' })}
@@ -184,10 +189,12 @@ export function BoardDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('semibold'),
-            'text-on-surface-variant hover:text-primary transition-colors',
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
           )}
         >
-          <span className="material-symbols-outlined text-sm" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))} aria-hidden="true">
             arrow_back
           </span>
           {t('boardDetail.allBoards', {}, { defaultValue: 'All boards' })}
@@ -208,22 +215,34 @@ export function BoardDetail() {
           >
             {board.icon || '🗂️'}
           </span>
-          <h1 className={cm.cn(cm.fontWeight('bold'), 'text-3xl tracking-tight text-on-surface')}>
+          <h1
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('3xl'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {board.name}
           </h1>
         </div>
         {board.description && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>{board.description}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
+            {board.description}
+          </p>
         )}
       </header>
 
       <div
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between', gap: 'sm' }), 'flex-wrap')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
+          cm.flexWrap('wrap'),
+        )}
       >
         <div
           role="group"
           aria-label={t('boardDetail.filterLabel', {}, { defaultValue: 'Filter by status' })}
-          className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), 'flex-wrap')}
+          className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }), cm.flexWrap('wrap'))}
         >
           {STATUS_FILTERS.map((f) => {
             const selected = f === statusFilter
@@ -239,10 +258,20 @@ export function BoardDetail() {
                   cm.textSize('xs'),
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'rounded-full border transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   selected
-                    ? 'border-primary bg-primary-container/30 text-primary'
-                    : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                    ? cm.cn(
+                        cm.borderColor('primary'),
+                        cm.bgColor('primary-container', 30),
+                        cm.textColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                      ),
                 )}
               >
                 {f === 'all' ? (
@@ -273,10 +302,20 @@ export function BoardDetail() {
                   cm.textSize('xs'),
                   cm.sp('px', 3),
                   cm.sp('py', 1),
-                  'rounded-full border transition-colors',
+                  cm.cornerRadius('full'),
+                  cm.borderWidth(),
+                  cm.transition('colors'),
                   selected
-                    ? 'border-primary bg-primary-container/30 text-primary'
-                    : 'border-outline-variant/40 text-on-surface-variant hover:bg-surface-container-low/50',
+                    ? cm.cn(
+                        cm.borderColor('primary'),
+                        cm.bgColor('primary-container', 30),
+                        cm.textColor('primary'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container-low', 50),
+                      ),
                 )}
               >
                 {mode === 'top'
@@ -293,20 +332,24 @@ export function BoardDetail() {
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
             cm.sp('p', 10),
-            'rounded-xl border border-dashed border-outline-variant/50 text-center',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.textAlign('center'),
           )}
         >
           <span
             className={cm.cn(
               'material-symbols-outlined',
               cm.textSize('3xl'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             aria-hidden="true"
           >
             inbox
           </span>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('boardDetail.empty', {}, { defaultValue: 'No posts match these filters yet.' })}
           </p>
           <Link
@@ -316,7 +359,11 @@ export function BoardDetail() {
               cm.textSize('sm'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary hover:bg-primary-active transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-active'),
+              cm.transition('colors'),
             )}
           >
             {t('boardDetail.submitFirst', {}, { defaultValue: 'Post the first idea' })}
@@ -335,23 +382,39 @@ export function BoardDetail() {
         </div>
       )}
 
-      <div className={cm.cn('grid gap-4 grid-cols-1 md:grid-cols-3')}>
+      <div
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(1),
+          cm.when({ from: 'md' }).gridColumns(3),
+        )}
+      >
         <section
           aria-labelledby="board-submit-idea"
           data-mol-id="board-submit-idea-card"
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border-2 border-dashed border-outline-variant/50 hover:border-primary/40 transition-colors',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(2),
+            cm.borderStyle('dashed'),
+            cm.borderColor('outline-variant', undefined, 50),
+            cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+            cm.transition('colors'),
           )}
         >
           <h3
             id="board-submit-idea"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('boardDetail.submitIdeaTitle', {}, { defaultValue: 'Submit an Idea' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'boardDetail.submitIdeaBody',
               { board: board.name },
@@ -370,10 +433,15 @@ export function BoardDetail() {
               cm.textSize('sm'),
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-full bg-primary text-on-primary self-start hover:bg-primary-active transition-colors',
+              cm.cornerRadius('full'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.alignSelf('start'),
+              cm.when({ on: 'hover' }).bgColor('primary-active'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-base" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               add
             </span>
             {t('boardDetail.submitIdeaCta', {}, { defaultValue: 'Post to this board' })}
@@ -385,16 +453,23 @@ export function BoardDetail() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'sm' }),
             cm.sp('p', 5),
-            'rounded-xl border border-outline-variant/40 bg-surface',
+            cm.cornerRadius('xl'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 40),
+            cm.bgColor('surface'),
           )}
         >
           <h3
             id="board-triage"
-            className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+            className={cm.cn(
+              cm.fontWeight('bold'),
+              cm.textSize('base'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t('boardDetail.triageTitle', {}, { defaultValue: 'Board Triage & Cadence' })}
           </h3>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t(
               'boardDetail.triageBody',
               {},
@@ -412,12 +487,19 @@ export function BoardDetail() {
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'sm' }),
               cm.sp('p', 5),
-              'rounded-xl border border-outline-variant/40 bg-surface',
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 40),
+              cm.bgColor('surface'),
             )}
           >
             <h3
               id="board-contributors"
-              className={cm.cn(cm.fontWeight('bold'), cm.textSize('base'), 'text-on-surface')}
+              className={cm.cn(
+                cm.fontWeight('bold'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+              )}
             >
               {t('boardDetail.contributorsTitle', {}, { defaultValue: 'Top Contributors' })}
             </h3>
@@ -435,7 +517,7 @@ export function BoardDetail() {
                       cm.roundedFull,
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'shrink-0',
+                      cm.flexShrink(0),
                     )}
                     style={{
                       backgroundColor: 'var(--color-primary-container)',
@@ -449,7 +531,9 @@ export function BoardDetail() {
                     className={cm.cn(
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'text-on-surface min-w-0 truncate',
+                      cm.textColor('on-surface'),
+                      cm.minW(0),
+                      cm.textTruncate,
                     )}
                   >
                     {person.name}
@@ -458,7 +542,8 @@ export function BoardDetail() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('semibold'),
-                      'ml-auto text-on-surface-variant',
+                      cm.sp('ml', 'auto'),
+                      cm.textColor('on-surface-variant'),
                     )}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >

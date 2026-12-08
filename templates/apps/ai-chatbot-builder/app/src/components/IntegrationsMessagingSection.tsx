@@ -11,24 +11,40 @@ function IntegrationsMessagingSection() {
   const { t } = useTranslation()
   return (
     <div data-mol-id="messaging-group">
-      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 6), 'gap-4')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 6), cm.gap(4))}>
         <h3
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('integrationsMessaging.sectionTitle', {}, { defaultValue: 'Messaging' })}
         </h3>
-        <div className={cm.cn('h-px', cm.flex1, 'bg-outline-variant/20')}></div>
+        <div className={cm.cn(cm.h('px'), cm.flex1, cm.bgColor('outline-variant', 20))}></div>
       </div>
-      <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.grid({ cols: 1, gap: 'lg' }),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         {/* Slack (Connected) */}
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'group bg-surface-container-lowest rounded-[1.5rem] transition-all duration-300 hover:shadow-2xl hover:shadow-primary/5 relative border-t-2 border-tertiary-fixed',
+            'group',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius({ rem: 1.5 }),
+            cm.transition('all'),
+            cm.duration(300),
+            cm.when({ on: 'hover' }).shadow('2xl'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 5),
+            cm.position('relative'),
+            cm.borderWidth(2, 'top'),
+            cm.borderColor('tertiary-fixed'),
           )}
           data-mol-id="card-slack"
         >
@@ -38,7 +54,16 @@ function IntegrationsMessagingSection() {
               cm.roundedFull,
               cm.fontWeight('bold'),
               cm.sp('py', 1),
-              'absolute top-4 right-4 gap-1.5 px-2.5 bg-surface-container-high text-on-surface-variant text-[10px] tracking-wider uppercase',
+              cm.position('absolute'),
+              cm.offset('top', 4),
+              cm.offset('right', 4),
+              cm.gap(1.5),
+              cm.sp('px', 2.5),
+              cm.bgColor('surface-container-high'),
+              cm.textColor('on-surface-variant'),
+              cm.textSize({ px: 10 }),
+              cm.letterSpacing('wider'),
+              cm.textTransform('uppercase'),
             )}
           >
             {t('common.comingSoon', {}, { defaultValue: 'Coming soon' })}
@@ -49,10 +74,13 @@ function IntegrationsMessagingSection() {
               cm.w(14),
               cm.h(14),
               cm.sp('mb', 5),
-              'rounded-2xl bg-surface-container-high group-hover:scale-110 transition-transform',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-high'),
+              cm.when({ group: 'hover' }).scale(110),
+              cm.transition('transform'),
             )}
           >
-            <span className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-[#E01E5A]')}>
+            <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('#E01E5A'))}>
               tag
             </span>
           </div>
@@ -63,7 +91,8 @@ function IntegrationsMessagingSection() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mb', 6),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -79,14 +108,15 @@ function IntegrationsMessagingSection() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'end' }),
               cm.sp('pt', 4),
-              'border-t border-outline-variant/10',
+              cm.borderWidth(undefined, 'top'),
+              cm.borderColor('outline-variant', undefined, 10),
             )}
           >
             <span
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t(
@@ -103,7 +133,13 @@ function IntegrationsMessagingSection() {
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'group bg-surface-container-lowest rounded-[1.5rem] transition-all duration-300 hover:shadow-2xl hover:shadow-primary/5',
+            'group',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius({ rem: 1.5 }),
+            cm.transition('all'),
+            cm.duration(300),
+            cm.when({ on: 'hover' }).shadow('2xl'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 5),
           )}
           data-mol-id="card-whatsapp"
         >
@@ -113,10 +149,13 @@ function IntegrationsMessagingSection() {
               cm.w(14),
               cm.h(14),
               cm.sp('mb', 5),
-              'rounded-2xl bg-surface-container-high group-hover:scale-110 transition-transform',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-high'),
+              cm.when({ group: 'hover' }).scale(110),
+              cm.transition('transform'),
             )}
           >
-            <span className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-[#25D366]')}>
+            <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('#25D366'))}>
               chat
             </span>
           </div>
@@ -127,7 +166,8 @@ function IntegrationsMessagingSection() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mb', 6),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -151,7 +191,10 @@ function IntegrationsMessagingSection() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl bg-surface-container-high text-on-surface-variant cursor-not-allowed',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-high'),
+              cm.textColor('on-surface-variant'),
+              cm.cursor('not-allowed'),
             )}
           >
             {t('common.comingSoon', {}, { defaultValue: 'Coming soon' })}
@@ -161,7 +204,13 @@ function IntegrationsMessagingSection() {
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'group bg-surface-container-lowest rounded-[1.5rem] transition-all duration-300 hover:shadow-2xl hover:shadow-primary/5',
+            'group',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius({ rem: 1.5 }),
+            cm.transition('all'),
+            cm.duration(300),
+            cm.when({ on: 'hover' }).shadow('2xl'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 5),
           )}
           data-mol-id="card-telegram"
         >
@@ -171,10 +220,13 @@ function IntegrationsMessagingSection() {
               cm.w(14),
               cm.h(14),
               cm.sp('mb', 5),
-              'rounded-2xl bg-surface-container-high group-hover:scale-110 transition-transform',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-high'),
+              cm.when({ group: 'hover' }).scale(110),
+              cm.transition('transform'),
             )}
           >
-            <span className={cm.cn(cm.textSize('3xl'), 'material-symbols-outlined text-[#26A5E4]')}>
+            <span className={cm.cn(cm.textSize('3xl'), cm.iconGlyphFont, cm.textColor('#26A5E4'))}>
               send
             </span>
           </div>
@@ -185,7 +237,8 @@ function IntegrationsMessagingSection() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mb', 6),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -210,7 +263,10 @@ function IntegrationsMessagingSection() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl bg-surface-container-high text-on-surface-variant cursor-not-allowed',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-high'),
+              cm.textColor('on-surface-variant'),
+              cm.cursor('not-allowed'),
             )}
           >
             {t('common.comingSoon', {}, { defaultValue: 'Coming soon' })}

@@ -167,46 +167,72 @@ export function Profile() {
   return (
     <div
       className={cm.cn(
-        'p-4 md:p-8',
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
         cm.flex({ direction: 'col', gap: 'xl' }),
         cm.maxW('5xl'),
-        'mx-auto',
+        cm.sp('mx', 'auto'),
       )}
     >
       <header
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'lg' }),
-          'p-4 md:p-8',
-          'bg-gradient-to-br from-primary to-indigo-900 text-white rounded-3xl relative overflow-hidden',
+          cm.sp('p', 4),
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('indigo-900'),
+          cm.textColor('white'),
+          cm.cornerRadius('3xl'),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
-            'w-20 h-20 rounded-full bg-surface/15 backdrop-blur-md text-3xl border border-surface/20',
+            cm.w(20),
+            cm.h(20),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.backdropBlur('md'),
+            cm.textSize('3xl'),
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 20),
           )}
           aria-hidden="true"
         >
           {displayName.slice(0, 2).toUpperCase()}
         </div>
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'xs' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-emerald-300',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('emerald-300'),
             )}
           >
             {t('nav.identity', {}, { defaultValue: 'Identity' })}
           </span>
           <h1
-            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
             data-testid="profile-display-name"
           >
             {displayName}
           </h1>
-          <span className={cm.cn(cm.textSize('sm'), 'text-white/80')} data-testid="profile-email">
+          <span
+            className={cm.cn(cm.textSize('sm'), cm.textColor('white', 80))}
+            data-testid="profile-email"
+          >
             {email}
           </span>
           <span
@@ -215,10 +241,15 @@ export function Profile() {
               cm.sp('px', 3),
               cm.fontWeight('semibold'),
               cm.textSize('xs'),
-              'self-start rounded-full py-1 mt-1 bg-surface/15 backdrop-blur-md',
+              cm.alignSelf('start'),
+              cm.cornerRadius('full'),
+              cm.sp('py', 1),
+              cm.sp('mt', 1),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
             )}
           >
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
               workspace_premium
             </span>
             {t(
@@ -230,7 +261,14 @@ export function Profile() {
         </div>
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-emerald-300/20 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('emerald-300', 20),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
@@ -240,28 +278,45 @@ export function Profile() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.flex({ direction: 'col', gap: 'md' }),
-          'bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary-light', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('profile.recoveryHeading', {}, { defaultValue: 'Recovery kit' })}
         </h2>
         <div
           className={cm.cn(
             cm.flex({ align: 'start', gap: 'sm' }),
             cm.sp('p', 4),
-            'rounded-xl bg-primary-light/40 border border-primary-light/60',
+            cm.cornerRadius('xl'),
+            cm.bgColor('primary-light', 40),
+            cm.borderWidth(),
+            cm.borderColor('primary-light', undefined, 60),
           )}
         >
           <span
-            className={cm.cn('material-symbols-outlined text-primary mt-0.5')}
+            className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'), cm.sp('mt', 0.5))}
             aria-hidden="true"
           >
             shield_lock
           </span>
           <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
             <span
-              className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'text-on-surface')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+              )}
             >
               {keys.length === 0
                 ? t(
@@ -275,7 +330,13 @@ export function Profile() {
                     { defaultValue: '{{count}} recovery key(s) on file' },
                   )}
             </span>
-            <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-relaxed')}>
+            <span
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('relaxed'),
+              )}
+            >
               {t(
                 'profile.recoveryBody',
                 {},
@@ -293,14 +354,20 @@ export function Profile() {
             data-testid="profile-recovery-code"
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-xl bg-success-light border border-emerald-200',
+              cm.cornerRadius('xl'),
+              cm.bgColor('success-light'),
+              cm.borderWidth(),
+              cm.borderColor('emerald-200'),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('semibold'),
-                'uppercase tracking-widest text-success mb-1',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('success'),
+                cm.sp('mb', 1),
               )}
             >
               {t(
@@ -309,19 +376,30 @@ export function Profile() {
                 { defaultValue: 'Save this code now — it will not be shown again' },
               )}
             </p>
-            <p className={cm.cn('font-mono text-success text-lg tracking-widest break-all')}>
+            <p
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textColor('success'),
+                cm.textSize('lg'),
+                cm.letterSpacing('widest'),
+                cm.wordBreak('all'),
+              )}
+            >
               {recoveryCode}
             </p>
           </div>
         )}
 
         {error && (
-          <p className={cm.cn(cm.textSize('xs'), 'text-error')} data-testid="profile-error">
+          <p
+            className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
+            data-testid="profile-error"
+          >
             {error}
           </p>
         )}
 
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           <button
             onClick={generate}
             disabled={working}
@@ -332,10 +410,16 @@ export function Profile() {
               cm.sp('px', 4),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg py-2 bg-primary text-white hover:bg-primary-hover transition-colors disabled:opacity-60',
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2),
+              cm.bgColor('primary'),
+              cm.textColor('white'),
+              cm.when({ on: 'hover' }).bgColor('primary-hover'),
+              cm.transition('colors'),
+              cm.when({ on: 'disabled' }).opacity(60),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               {working ? 'progress_activity' : 'autorenew'}
             </span>
             {working
@@ -353,10 +437,17 @@ export function Profile() {
               cm.sp('px', 4),
               cm.fontWeight('semibold'),
               cm.textSize('sm'),
-              'rounded-lg py-2 bg-surface border border-primary-light/40 text-primary hover:bg-primary-light transition-colors',
+              cm.cornerRadius('lg'),
+              cm.sp('py', 2),
+              cm.bgColor('surface'),
+              cm.borderWidth(),
+              cm.borderColor('primary-light', undefined, 40),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).bgColor('primary-light'),
+              cm.transition('colors'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
               print
             </span>
             {t('profile.print', {}, { defaultValue: 'Print kit' })}
@@ -368,22 +459,32 @@ export function Profile() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.flex({ direction: 'col', gap: 'md' }),
-          'bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary-light', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('profile.keysHeading', {}, { defaultValue: 'Recovery keys' })}
         </h2>
         {loading ? (
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             data-testid="profile-keys-loading"
           >
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         ) : keys.length === 0 ? (
           <p
-            className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
             data-testid="profile-keys-empty"
           >
             {t('profile.keysEmpty', {}, { defaultValue: 'No recovery keys generated yet.' })}
@@ -400,14 +501,17 @@ export function Profile() {
                 className={cm.cn(
                   cm.flex({ align: 'center', justify: 'between' }),
                   cm.sp('p', 4),
-                  'rounded-xl border border-primary-light/20 bg-surface-container-low/40',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(),
+                  cm.borderColor('primary-light', undefined, 20),
+                  cm.bgColor('surface-container-low', 40),
                 )}
               >
                 <div className={cm.cn(cm.flex({ direction: 'col' }))}>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface'))}>
                     {t('profile.keyLabel', {}, { defaultValue: 'Recovery kit' })}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'profile.keyCreated',
                       { date: new Date(k.created_at).toLocaleDateString() },
@@ -424,7 +528,15 @@ export function Profile() {
                     cm.sp('px', 3),
                     cm.fontWeight('semibold'),
                     cm.textSize('xs'),
-                    'rounded-md py-1.5 bg-surface border border-red-200 text-error hover:bg-error-light transition-colors disabled:opacity-60',
+                    cm.cornerRadius('md'),
+                    cm.sp('py', 1.5),
+                    cm.bgColor('surface'),
+                    cm.borderWidth(),
+                    cm.borderColor('red-200'),
+                    cm.textColor('error'),
+                    cm.when({ on: 'hover' }).bgColor('error-light'),
+                    cm.transition('colors'),
+                    cm.when({ on: 'disabled' }).opacity(60),
                   )}
                 >
                   {t('common.delete', {}, { defaultValue: 'Delete' })}

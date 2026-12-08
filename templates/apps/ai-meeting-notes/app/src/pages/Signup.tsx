@@ -38,7 +38,11 @@ export function Signup() {
   // Privacy/Terms open IN-PLACE modals instead of navigating away — the
   // bonded legal HTML is pre-loaded via loadContent before each modal opens.
   const { openPrivacy, openTerms, modals } = useLegalModals({ appName: APP_NAME, loadContent })
-  const legalLinkClass = cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')
+  const legalLinkClass = cm.cn(
+    cm.fontWeight('semibold'),
+    cm.textColor('primary'),
+    cm.when({ on: 'hover' }).textDecoration('underline'),
+  )
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -146,7 +150,9 @@ export function Signup() {
               cm.textCenter,
               cm.sp('px', 4),
               cm.sp('py', 2),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -162,7 +168,17 @@ export function Signup() {
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
             cm.textSize('base'),
-            'h-12 rounded-xl text-on-primary bg-gradient-to-r from-primary to-primary-container shadow-lg hover:opacity-90 active:scale-[0.99] transition-all disabled:opacity-60',
+            cm.h(12),
+            cm.cornerRadius('xl'),
+            cm.textColor('on-primary'),
+            cm.gradientDirection('r'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('primary-container'),
+            cm.shadow('lg'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.when({ on: 'active' }).scale({ ratio: 0.99 }),
+            cm.transition('all'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
           {submitting
@@ -177,7 +193,7 @@ export function Signup() {
           </span>
         </button>
 
-        <p className={cm.cn(cm.textSize('xs'), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('signup.termsPrefix', {}, { defaultValue: 'By creating an account you agree to our' })}{' '}
           <button type="button" onClick={openTerms} className={legalLinkClass}>
             {t('footer.termsOfService', {}, { defaultValue: 'Terms of Service' })}
@@ -231,7 +247,15 @@ function AuthField({
           cm.w('full'),
           cm.sp('px', 4),
           cm.textSize('base'),
-          'h-12 bg-surface-container-high border-0 rounded-xl text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all',
+          cm.h(12),
+          cm.bgColor('surface-container-high'),
+          cm.borderWidth(0),
+          cm.cornerRadius('xl'),
+          cm.textColor('on-surface'),
+          cm.when({ on: 'focus' }).outline('none'),
+          cm.when({ on: 'focus' }).ring(2),
+          cm.when({ on: 'focus' }).ringColor('primary', 40),
+          cm.transition('all'),
         )}
       />
     </label>

@@ -11,7 +11,15 @@ export function AgentProfileTopNavBar() {
   const cm = getClassMap()
   return (
     <header
-      className={cm.cn(cm.w('full'), 'top-0 sticky bg-surface z-50 shadow-sm dark:shadow-none')}
+      className={cm.cn(
+        cm.w('full'),
+        cm.offset('top', 0),
+        cm.position('sticky'),
+        cm.bgColor('surface'),
+        cm.zIndex(50),
+        cm.shadow('sm'),
+        cm.when({ dark: true }).shadow('none'),
+      )}
     >
       <nav
         className={cm.cn(
@@ -20,7 +28,7 @@ export function AgentProfileTopNavBar() {
           cm.sp('px', 8),
           cm.sp('py', 3),
           cm.mxAuto,
-          'max-w-screen-2xl',
+          cm.maxW('screen-2xl'),
         )}
       >
         <div className={cm.cn(cm.flex({ align: 'center', gap: 'xl' }))}>
@@ -28,16 +36,27 @@ export function AgentProfileTopNavBar() {
             className={cm.cn(
               cm.textSize('xl'),
               cm.fontWeight('bold'),
-              "text-success font-['Manrope'] tracking-tight",
+              cm.textColor('success'),
+              cm.fontFamily('Manrope'),
+              cm.letterSpacing('tight'),
             )}
           >
             {t('brand.name', { appName: APP_NAME }, { defaultValue: '{{appName}}' })}
           </span>
-          <div className={cm.cn(cm.flex({ align: 'center', gap: 'lg' }), 'hidden md:flex')}>
+          <div
+            className={cm.cn(
+              cm.flex({ align: 'center', gap: 'lg' }),
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('flex'),
+            )}
+          >
             <Link
               className={cm.cn(
                 cm.fontWeight('medium'),
-                'text-foreground-secondary hover:text-success dark:hover:text-emerald-300 transition-colors',
+                cm.textColor('foreground-secondary'),
+                cm.when({ on: 'hover' }).textColor('success'),
+                cm.when({ dark: true, on: 'hover' }).textColor('emerald-300'),
+                cm.transition('colors'),
               )}
               to="/"
             >
@@ -49,7 +68,12 @@ export function AgentProfileTopNavBar() {
           <Link
             className={cm.cn(
               cm.fontWeight('bold'),
-              "text-success font-['Manrope'] tracking-tight hover:opacity-80 transition-all duration-200",
+              cm.textColor('success'),
+              cm.fontFamily('Manrope'),
+              cm.letterSpacing('tight'),
+              cm.when({ on: 'hover' }).opacity(80),
+              cm.transition('all'),
+              cm.duration(200),
             )}
             to="/login"
           >

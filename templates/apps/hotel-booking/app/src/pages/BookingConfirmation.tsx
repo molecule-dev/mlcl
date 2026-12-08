@@ -67,17 +67,24 @@ export function BookingConfirmation() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 6),
-          'bg-success/10 rounded-full h-20 w-20 mx-auto',
+          cm.bgColor('success', 10),
+          cm.cornerRadius('full'),
+          cm.h(20),
+          cm.w(20),
+          cm.sp('mx', 'auto'),
         )}
       >
-        <span className="material-symbols-outlined text-4xl text-success" aria-hidden="true">
+        <span
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('success'))}
+          aria-hidden="true"
+        >
           check_circle
         </span>
       </div>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 2))}>
         {t('bookingConfirmation.heading', {}, { defaultValue: 'Booking confirmed' })}
       </h1>
-      <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 6), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 6), cm.textColor('on-surface-variant'))}>
         {t('bookingConfirmation.loading', {}, { defaultValue: 'Loading your reservation…' })}
       </p>
       <div
@@ -89,7 +96,10 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
           )}
         >
           {t('bookingConfirmation.viewTripCta', {}, { defaultValue: 'View trip' })}
@@ -100,7 +110,10 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'border border-outline rounded-full hover:bg-surface-container',
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('bookingConfirmation.allTripsCta', {}, { defaultValue: 'All trips' })}
@@ -111,7 +124,10 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'border border-outline rounded-full hover:bg-surface-container',
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('bookingConfirmation.searchMoreCta', {}, { defaultValue: 'Browse more stays' })}
@@ -126,10 +142,17 @@ export function BookingConfirmation() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 6),
-          'bg-success/10 rounded-full h-20 w-20 mx-auto',
+          cm.bgColor('success', 10),
+          cm.cornerRadius('full'),
+          cm.h(20),
+          cm.w(20),
+          cm.sp('mx', 'auto'),
         )}
       >
-        <span className="material-symbols-outlined text-4xl text-success" aria-hidden="true">
+        <span
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('success'))}
+          aria-hidden="true"
+        >
           check_circle
         </span>
       </div>
@@ -137,7 +160,9 @@ export function BookingConfirmation() {
         {t('bookingConfirmation.heading', {}, { defaultValue: 'Booking confirmed' })}
       </h1>
       <>
-        <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 2), 'text-on-surface-variant')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.sp('mb', 2), cm.textColor('on-surface-variant'))}
+        >
           {t(
             'bookingConfirmation.subheadingForTrip',
             {
@@ -151,14 +176,14 @@ export function BookingConfirmation() {
             },
           )}
         </p>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 1), cm.textColor('on-surface-variant'))}>
           {t(
             'bookingConfirmation.dates',
             { checkIn: fmtDate(trip.check_in_iso), checkOut: fmtDate(trip.check_out_iso) },
             { defaultValue: '{{checkIn}} – {{checkOut}}' },
           )}
         </p>
-        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 1), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.sp('mb', 1), cm.textColor('on-surface-variant'))}>
           {t('common.countGuests', { count: trip.guests }, { defaultValue: '{{count}} guests' })}
           {' · '}
           {t(
@@ -168,7 +193,7 @@ export function BookingConfirmation() {
           )}
         </p>
         <p
-          className={cm.cn(cm.textSize('sm'), cm.sp('mb', 8), 'text-on-surface-variant')}
+          className={cm.cn(cm.textSize('sm'), cm.sp('mb', 8), cm.textColor('on-surface-variant'))}
           data-testid="confirmation-number"
         >
           {t(
@@ -187,7 +212,10 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
           )}
         >
           {t('bookingConfirmation.viewTripCta', {}, { defaultValue: 'View trip' })}
@@ -198,7 +226,10 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'border border-outline rounded-full hover:bg-surface-container',
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('bookingConfirmation.allTripsCta', {}, { defaultValue: 'All trips' })}
@@ -209,7 +240,10 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'border border-outline rounded-full hover:bg-surface-container',
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('bookingConfirmation.searchMoreCta', {}, { defaultValue: 'Browse more stays' })}
@@ -224,17 +258,24 @@ export function BookingConfirmation() {
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('mb', 6),
-          'bg-success/10 rounded-full h-20 w-20 mx-auto',
+          cm.bgColor('success', 10),
+          cm.cornerRadius('full'),
+          cm.h(20),
+          cm.w(20),
+          cm.sp('mx', 'auto'),
         )}
       >
-        <span className="material-symbols-outlined text-4xl text-success" aria-hidden="true">
+        <span
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('4xl'), cm.textColor('success'))}
+          aria-hidden="true"
+        >
           check_circle
         </span>
       </div>
       <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 2))}>
         {t('bookingConfirmation.heading', {}, { defaultValue: 'Booking confirmed' })}
       </h1>
-      <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 6), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('base'), cm.sp('mb', 6), cm.textColor('on-surface-variant'))}>
         {t(
           'bookingConfirmation.fallback',
           {},
@@ -250,7 +291,10 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-full hover:bg-primary-hover',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
           )}
         >
           {t('bookingConfirmation.viewTripCta', {}, { defaultValue: 'View trip' })}
@@ -261,7 +305,10 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'border border-outline rounded-full hover:bg-surface-container',
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('bookingConfirmation.allTripsCta', {}, { defaultValue: 'All trips' })}
@@ -272,7 +319,10 @@ export function BookingConfirmation() {
             cm.sp('px', 6),
             cm.sp('py', 3),
             cm.fontWeight('semibold'),
-            'border border-outline rounded-full hover:bg-surface-container',
+            cm.borderWidth(),
+            cm.borderColor('outline'),
+            cm.cornerRadius('full'),
+            cm.when({ on: 'hover' }).bgColor('surface-container'),
           )}
         >
           {t('bookingConfirmation.searchMoreCta', {}, { defaultValue: 'Browse more stays' })}

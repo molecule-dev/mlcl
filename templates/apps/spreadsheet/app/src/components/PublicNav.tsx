@@ -16,8 +16,24 @@ export function PublicNav() {
   const { t } = useTranslation()
   const isAuthenticated = useIsAuthenticated()
 
-  const ctaClass =
-    'inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-on-primary rounded-full bg-gradient-to-br from-primary to-primary-dark shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform'
+  const ctaClass = cm.cn(
+    cm.display('inline-flex'),
+    cm.alignItems('center'),
+    cm.gap(2),
+    cm.sp('px', 5),
+    cm.sp('py', 2.5),
+    cm.textSize('sm'),
+    cm.fontWeight('bold'),
+    cm.textColor('on-primary'),
+    cm.cornerRadius('full'),
+    cm.gradientDirection('br'),
+    cm.gradientFrom('primary'),
+    cm.gradientTo('primary-dark'),
+    cm.shadow('lg'),
+    cm.shadowColor('primary', 20),
+    cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+    cm.transition('transform'),
+  )
 
   return (
     <header
@@ -26,7 +42,13 @@ export function PublicNav() {
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 8),
         cm.sp('py', 5),
-        'sticky top-0 z-40 bg-surface/80 backdrop-blur-xl border-b border-outline-variant/40',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 80),
+        cm.backdropBlur('xl'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <Link
@@ -41,7 +63,7 @@ export function PublicNav() {
         {isAuthenticated ? (
           <Link to="/workbooks" data-mol-id="public-nav-dashboard" className={ctaClass}>
             {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
-            <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               arrow_forward
             </span>
           </Link>
@@ -49,15 +71,23 @@ export function PublicNav() {
           <>
             <Link
               to="/login"
-              className={
-                'hidden sm:inline-flex px-4 py-2 text-sm font-bold text-on-surface-variant hover:text-primary transition-colors'
-              }
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.when({ from: 'sm' }).display('inline-flex'),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).textColor('primary'),
+                cm.transition('colors'),
+              )}
             >
               {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
             </Link>
             <Link to="/signup" data-mol-id="public-nav-signup" className={ctaClass}>
               {t('common.startFree', {}, { defaultValue: 'Start free' })}
-              <span className={'material-symbols-outlined text-base'} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>

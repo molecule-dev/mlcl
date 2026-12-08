@@ -76,26 +76,64 @@ export function Jobs() {
       <header
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-secondary text-white shadow-md shadow-primary/20',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('secondary'),
+          cm.textColor('white'),
+          cm.shadow('md'),
+          cm.shadowColor('primary', 20),
         )}
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -top-20 h-64 w-64 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('top', -20),
+            cm.h(64),
+            cm.w(64),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
         <div
           className={cm.cn(
-            'absolute -left-12 -bottom-16 h-48 w-48 rounded-full bg-success/30 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -12),
+            cm.offset('bottom', -16),
+            cm.h(48),
+            cm.w(48),
+            cm.cornerRadius('full'),
+            cm.bgColor('success', 30),
+            cm.blur('3xl'),
           )}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative z-10')}>
-          <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-white/70')}>
+        <div className={cm.cn(cm.position('relative'), cm.zIndex(10))}>
+          <p
+            className={cm.cn(
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('white', 70),
+            )}
+          >
             {t('jobs.eyebrow', {}, { defaultValue: 'Search the board' })}
           </p>
-          <h1 className={cm.cn('mt-2 text-4xl md:text-5xl font-extrabold tracking-tight')}>
+          <h1
+            className={cm.cn(
+              cm.sp('mt', 2),
+              cm.textSize('4xl'),
+              cm.when({ from: 'md' }).textSize('5xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('jobs.heading', {}, { defaultValue: 'Find your next role.' })}
           </h1>
           <p
@@ -103,7 +141,8 @@ export function Jobs() {
               cm.sp('mt', 3),
               cm.maxW('xl'),
               cm.textSize('base'),
-              'font-medium text-white/85',
+              cm.fontWeight('medium'),
+              cm.textColor('white', 85),
             )}
           >
             {t(
@@ -121,12 +160,33 @@ export function Jobs() {
             className={cm.cn(
               cm.sp('mt', 6),
               cm.sp('p', 2),
-              'flex flex-col gap-2 rounded-2xl bg-surface/15 backdrop-blur-md border border-surface/20 md:flex-row md:items-center',
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(2),
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface', 15),
+              cm.backdropBlur('md'),
+              cm.borderWidth(),
+              cm.borderColor('surface', undefined, 20),
+              cm.when({ from: 'md' }).flexDirection('row'),
+              cm.when({ from: 'md' }).alignItems('center'),
             )}
           >
-            <div className={cm.cn('flex flex-1 items-center gap-2 px-3')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.flexFactor(1),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+              )}
+            >
               <span
-                className={cm.cn('material-symbols-outlined text-[20px] text-white/80')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 20 }),
+                  cm.textColor('white', 80),
+                )}
                 aria-hidden="true"
               >
                 search
@@ -141,14 +201,41 @@ export function Jobs() {
                   { defaultValue: 'Job title, skill, or keyword' },
                 )}
                 className={cm.cn(
-                  'w-full bg-transparent py-3 text-sm font-medium text-white placeholder:text-white/60 outline-none',
+                  cm.w('full'),
+                  cm.bgColor('transparent'),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('white'),
+                  cm.when({ part: 'placeholder' }).textColor('white', 60),
+                  cm.outline('none'),
                 )}
               />
             </div>
-            <div className={cm.cn('hidden h-8 w-px bg-surface/20 md:block')} />
-            <div className={cm.cn('flex flex-1 items-center gap-2 px-3')}>
+            <div
+              className={cm.cn(
+                cm.display('hidden'),
+                cm.h(8),
+                cm.w('px'),
+                cm.bgColor('surface', 20),
+                cm.when({ from: 'md' }).display('block'),
+              )}
+            />
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.flexFactor(1),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 3),
+              )}
+            >
               <span
-                className={cm.cn('material-symbols-outlined text-[20px] text-white/80')}
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 20 }),
+                  cm.textColor('white', 80),
+                )}
                 aria-hidden="true"
               >
                 place
@@ -163,7 +250,14 @@ export function Jobs() {
                   { defaultValue: 'City, region, or remote' },
                 )}
                 className={cm.cn(
-                  'w-full bg-transparent py-3 text-sm font-medium text-white placeholder:text-white/60 outline-none',
+                  cm.w('full'),
+                  cm.bgColor('transparent'),
+                  cm.sp('py', 3),
+                  cm.textSize('sm'),
+                  cm.fontWeight('medium'),
+                  cm.textColor('white'),
+                  cm.when({ part: 'placeholder' }).textColor('white', 60),
+                  cm.outline('none'),
                 )}
               />
             </div>
@@ -174,7 +268,11 @@ export function Jobs() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface text-primary hover:opacity-90 transition-opacity',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.transition('opacity'),
               )}
             >
               {t('common.search', {}, { defaultValue: 'Search' })}
@@ -188,12 +286,16 @@ export function Jobs() {
       >
         <span
           className={cm.cn(
-            'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+            cm.textSize({ px: 10 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           {t('jobs.filterLabel', {}, { defaultValue: 'Filter' })}
         </span>
-        <div className={cm.cn('flex flex-wrap gap-2')}>
+        <div className={cm.cn(cm.display('flex'), cm.flexWrap('wrap'), cm.gap(2))}>
           {JOB_TYPES.map((jt) => (
             <button
               key={jt.value}
@@ -201,10 +303,17 @@ export function Jobs() {
               onClick={() => setTypeFilter(jt.value)}
               className={cm.cn(
                 cm.sp('px', 4),
-                'min-h-[40px] rounded-full font-bold transition-all',
+                cm.minH({ px: 40 }),
+                cm.cornerRadius('full'),
+                cm.fontWeight('bold'),
+                cm.transition('all'),
                 typeFilter === jt.value
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container',
+                  ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                  : cm.cn(
+                      cm.bgColor('surface-container-low'),
+                      cm.textColor('on-surface-variant'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container'),
+                    ),
               )}
             >
               {t(
@@ -215,9 +324,13 @@ export function Jobs() {
             </button>
           ))}
         </div>
-        <div className={cm.cn('flex items-center gap-2')}>
+        <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
           <span
-            className={cm.cn('material-symbols-outlined text-[16px] text-on-surface-variant')}
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.textSize({ px: 16 }),
+              cm.textColor('on-surface-variant'),
+            )}
             aria-hidden="true"
           >
             payments
@@ -230,7 +343,16 @@ export function Jobs() {
             className={cm.cn(
               cm.sp('px', 3),
               cm.textSize('sm'),
-              'min-h-[40px] w-32 rounded-full border border-outline-variant/30 bg-surface-container-lowest text-on-surface placeholder:text-on-surface-variant outline-none focus:border-primary',
+              cm.minH({ px: 40 }),
+              cm.w(32),
+              cm.cornerRadius('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-lowest'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.outline('none'),
+              cm.when({ on: 'focus' }).borderColor('primary'),
             )}
           />
         </div>
@@ -238,7 +360,14 @@ export function Jobs() {
 
       <section>
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.sp('mb', 4))}>
-          <h2 className={cm.cn(cm.textSize('lg'), 'font-extrabold tracking-tight text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t(
               'jobs.resultsHeading',
               { count: jobs.length },
@@ -252,7 +381,7 @@ export function Jobs() {
               cm.sp('py', 8),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('jobs.loading', {}, { defaultValue: 'Loading\u2026' })}
@@ -274,7 +403,12 @@ export function Jobs() {
               cm.sp('py', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'rounded-2xl bg-surface-container-lowest border border-dashed border-outline-variant/30 text-on-surface-variant',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t(

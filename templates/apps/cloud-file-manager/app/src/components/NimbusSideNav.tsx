@@ -65,18 +65,24 @@ export function NimbusStorageCard({ usedBytes, totalBytes, planLabel }: NimbusNa
         cm.sp('m', 4),
         cm.sp('p', 4),
         cm.flex({ direction: 'col', gap: 'sm' }),
-        'rounded-xl bg-surface-container border border-outline-variant/20',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 20),
       )}
     >
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'font-black uppercase tracking-widest text-on-surface-variant',
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('nav.currentPlan', {}, { defaultValue: 'Current plan' })}
       </span>
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), 'text-on-surface')}>
+      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'), cm.textColor('on-surface'))}>
         {planLabel}
       </span>
       <NimbusStorageMeter usedBytes={usedBytes} totalBytes={totalBytes} variant="compact" />
@@ -85,14 +91,23 @@ export function NimbusStorageCard({ usedBytes, totalBytes, planLabel }: NimbusNa
         data-mol-id="sidenav-upgrade"
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
-          'min-h-[44px] rounded-lg uppercase tracking-widest bg-gradient-to-br from-primary to-tertiary-container text-on-primary hover:opacity-90 transition-opacity',
+          cm.minH({ px: 44 }),
+          cm.cornerRadius('lg'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('tertiary-container'),
+          cm.textColor('on-primary'),
+          cm.when({ on: 'hover' }).opacity(90),
+          cm.transition('opacity'),
           cm.sp('px', 3),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
         )}
       >
         {t('nimbusSideNav.upgradeCta', {}, { defaultValue: 'Upgrade plan' })}
-        <span className={cm.cn('material-symbols-outlined text-base')}>arrow_forward</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>arrow_forward</span>
       </Link>
     </div>
   )
@@ -102,7 +117,7 @@ export function NimbusStorageCard({ usedBytes, totalBytes, planLabel }: NimbusNa
 export function NimbusBrandLink() {
   const cm = getClassMap()
   return (
-    <Link to="/files" className={cm.cn(cm.sp('p', 6), 'block')} data-mol-id="nav-brand">
+    <Link to="/files" className={cm.cn(cm.sp('p', 6), cm.display('block'))} data-mol-id="nav-brand">
       <NimbusBrandMark size="md" showIcon />
     </Link>
   )
@@ -131,33 +146,49 @@ export function NimbusNavGroups() {
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'sm' }),
           cm.sp('px', 3),
-          'min-h-[44px] rounded-lg border-l-4 py-2 transition-colors',
+          cm.minH({ px: 44 }),
+          cm.cornerRadius('lg'),
+          cm.borderWidth(4, 'left'),
+          cm.sp('py', 2),
+          cm.transition('colors'),
           cm.textSize('sm'),
           cm.fontWeight(active ? 'bold' : 'medium'),
           active
-            ? 'bg-primary-fixed/30 text-primary border-primary'
-            : 'border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+            ? cm.cn(
+                cm.bgColor('primary-fixed', 30),
+                cm.textColor('primary'),
+                cm.borderColor('primary'),
+              )
+            : cm.cn(
+                cm.borderColor('transparent'),
+                cm.textColor('on-surface-variant'),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+              ),
         )}
       >
         <span
-          className={cm.cn('material-symbols-outlined text-xl shrink-0')}
+          className={cm.cn(cm.iconGlyphFont, cm.textSize('xl'), cm.flexShrink(0))}
           style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
         >
           {glyph}
         </span>
-        <span className="truncate">{t(labelKey, {}, { defaultValue: defaultLabel })}</span>
+        <span className={cm.textTruncate}>{t(labelKey, {}, { defaultValue: defaultLabel })}</span>
       </Link>
     )
   }
 
   return (
-    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.sp('px', 4), 'min-h-0')}>
+    <div className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.sp('px', 4), cm.minH(0))}>
       <p
         className={cm.cn(
           cm.textSize('xs'),
           cm.sp('px', 3),
           cm.sp('mb', 1),
-          'font-black uppercase tracking-widest text-on-surface-variant',
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('nav.library', {}, { defaultValue: 'Library' })}
@@ -171,7 +202,10 @@ export function NimbusNavGroups() {
           cm.sp('px', 3),
           cm.sp('mt', 6),
           cm.sp('mb', 1),
-          'font-black uppercase tracking-widest text-on-surface-variant',
+          cm.fontWeight('black'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {t('nav.workspace', {}, { defaultValue: 'Workspace' })}

@@ -68,7 +68,7 @@ export function Editor() {
           subtitle=""
         />
         <div className={cm.cn(cm.sp('p', 8))}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
           </p>
         </div>
@@ -88,7 +88,7 @@ export function Editor() {
           )}
         />
         <div className={cm.cn(cm.sp('p', 8))}>
-          <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{imageState.error}</p>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{imageState.error}</p>
         </div>
       </AiImageGeneratorLayout>
     )
@@ -111,7 +111,14 @@ export function Editor() {
               cm.sp('py', 2),
               cm.fontWeight('bold'),
               cm.textSize('sm'),
-              'rounded-xl bg-gradient-to-r from-primary to-secondary text-white shadow-lg shadow-primary/30 disabled:opacity-50',
+              cm.cornerRadius('xl'),
+              cm.gradientDirection('r'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('secondary'),
+              cm.textColor('white'),
+              cm.shadow('lg'),
+              cm.shadowColor('primary', 30),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             onClick={saveVersion}
           >
@@ -127,16 +134,47 @@ export function Editor() {
         }
       />
 
-      <div className={cm.cn(cm.sp('p', 8), 'grid gap-6 lg:grid-cols-12 min-h-[640px]')}>
-        <section className={cm.cn('lg:col-span-9 flex flex-col gap-4')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 8),
+          cm.display('grid'),
+          cm.gap(6),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.minH({ px: 640 }),
+        )}
+      >
+        <section
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(9),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(4),
+          )}
+        >
           <div
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
               /* white shimmer on opaque brand-colored canvas — intentional, not theme-sensitive */
-              'relative flex-1 rounded-3xl border border-outline-variant/15 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.10),transparent_60%)] bg-foreground text-white overflow-hidden',
+              cm.position('relative'),
+              cm.flexFactor(1),
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.appStyle('studio-canvas-glow'),
+              cm.bgColor('foreground'),
+              cm.textColor('white'),
+              cm.overflow('hidden'),
             )}
           >
-            <span className={cm.cn('font-mono text-xs uppercase tracking-widest opacity-60')}>
+            <span
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.opacity(60),
+              )}
+            >
               {t('editor.canvas', { tool }, { defaultValue: 'Canvas · {{tool}}' })}
             </span>
           </div>
@@ -144,7 +182,14 @@ export function Editor() {
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center', gap: 'xs' }),
               cm.sp('p', 2),
-              'rounded-full bg-surface-container-lowest border border-outline-variant/15 shadow-sm sticky bottom-4 self-center',
+              cm.cornerRadius('full'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.shadow('sm'),
+              cm.position('sticky'),
+              cm.offset('bottom', 4),
+              cm.alignSelf('center'),
             )}
           >
             {TOOLS.map((entry) => {
@@ -157,10 +202,17 @@ export function Editor() {
                   aria-pressed={active}
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'center' }),
-                    'h-10 w-10 rounded-full transition-colors',
+                    cm.h(10),
+                    cm.w(10),
+                    cm.cornerRadius('full'),
+                    cm.transition('colors'),
                     active
-                      ? 'bg-primary text-on-primary'
-                      : 'text-on-surface-variant hover:bg-primary/10 hover:text-primary',
+                      ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('primary', 10),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                        ),
                   )}
                   title={entry.label}
                   aria-label={t(`editor.tools.${entry.id}`, {}, { defaultValue: entry.label })}
@@ -172,11 +224,25 @@ export function Editor() {
           </div>
         </section>
 
-        <aside className={cm.cn('lg:col-span-3 flex flex-col gap-4')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(3),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(4),
+          )}
+        >
           <article
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 shadow-sm flex flex-col gap-3',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.shadow('sm'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(3),
             )}
           >
             <header className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -184,14 +250,20 @@ export function Editor() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('editor.layers', {}, { defaultValue: 'Layers' })}
               </h3>
               <button
                 type="button"
-                className={cm.cn('text-primary hover:text-secondary transition-colors')}
+                className={cm.cn(
+                  cm.textColor('primary'),
+                  cm.when({ on: 'hover' }).textColor('secondary'),
+                  cm.transition('colors'),
+                )}
                 aria-label={t('editor.addLayer', {}, { defaultValue: 'Add layer' })}
                 onClick={addLayer}
               >
@@ -206,19 +278,28 @@ export function Editor() {
                     cm.flex({ align: 'center', justify: 'between', gap: 'sm' }),
                     cm.sp('px', 3),
                     cm.sp('py', 2),
-                    'rounded-xl border border-outline-variant/15 bg-surface-container',
+                    cm.cornerRadius('xl'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
+                    cm.bgColor('surface-container'),
                   )}
                 >
                   <span
                     className={cm.cn(
                       cm.fontWeight('semibold'),
                       cm.textSize('sm'),
-                      'text-on-surface',
+                      cm.textColor('on-surface'),
                     )}
                   >
                     {layer}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                  <span
+                    className={cm.cn(
+                      cm.textSize('xs'),
+                      cm.fontFamily('mono'),
+                      cm.textColor('on-surface-variant'),
+                    )}
+                  >
                     layer {idx + 1}
                   </span>
                 </li>
@@ -228,7 +309,14 @@ export function Editor() {
           <article
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 shadow-sm flex flex-col gap-3',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-lowest'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 15),
+              cm.shadow('sm'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(3),
             )}
           >
             <header className={cm.flex({ align: 'center', justify: 'between' })}>
@@ -236,7 +324,9 @@ export function Editor() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xs'),
-                  'uppercase tracking-widest text-primary',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
                 )}
               >
                 {t('nav.history', {}, { defaultValue: 'History' })}
@@ -252,11 +342,13 @@ export function Editor() {
                     cm.sp('px', 3),
                     cm.sp('py', 2),
                     cm.textSize('sm'),
-                    'rounded-xl bg-surface-container text-on-surface',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container'),
+                    cm.textColor('on-surface'),
                   )}
                 >
                   <span
-                    className={cm.cn('material-symbols-outlined text-primary')}
+                    className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                     style={{ fontSize: 16 }}
                   >
                     {idx === 0

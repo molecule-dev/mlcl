@@ -26,42 +26,54 @@ const CATEGORY_DEFS: {
     id: 'login',
     labelKey: 'vaultSidebar.cat.login',
     defaultLabel: 'Logins',
-    dotClass: 'bg-primary',
+    get dotClass() {
+      return getClassMap().bgColor('primary')
+    },
     matchTypes: ['login'],
   },
   {
     id: 'card',
     labelKey: 'vaultSidebar.cat.card',
     defaultLabel: 'Credit Cards',
-    dotClass: 'bg-cyan-500',
+    get dotClass() {
+      return getClassMap().bgColor('cyan-500')
+    },
     matchTypes: ['card'],
   },
   {
     id: 'identity',
     labelKey: 'vaultSidebar.cat.identity',
     defaultLabel: 'Identities',
-    dotClass: 'bg-purple-600',
+    get dotClass() {
+      return getClassMap().bgColor('purple-600')
+    },
     matchTypes: ['identity'],
   },
   {
     id: 'note',
     labelKey: 'vaultSidebar.cat.note',
     defaultLabel: 'Secure Notes',
-    dotClass: 'bg-emerald-500',
+    get dotClass() {
+      return getClassMap().bgColor('emerald-500')
+    },
     matchTypes: ['note'],
   },
   {
     id: 'api',
     labelKey: 'vaultSidebar.cat.api',
     defaultLabel: 'API Keys',
-    dotClass: 'bg-amber-500',
+    get dotClass() {
+      return getClassMap().bgColor('amber-500')
+    },
     matchTypes: ['api_key', 'ssh_key'],
   },
   {
     id: 'wifi',
     labelKey: 'vaultSidebar.cat.wifi',
     defaultLabel: 'Wi-Fi',
-    dotClass: 'bg-gray-500',
+    get dotClass() {
+      return getClassMap().bgColor('gray-500')
+    },
     matchTypes: ['wifi'],
   },
 ]
@@ -72,8 +84,15 @@ const DEFAULT_FOLDERS: VaultFolder[] = [
   { id: 'family', labelKey: 'vaultSidebar.folder.family', defaultLabel: 'Family' },
 ]
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const focusRing = () => {
+  const fv = getClassMap().when({ on: 'focus-visible' })
+  return getClassMap().cn(
+    fv.outline(),
+    fv.outline(2),
+    fv.outlineOffset(2),
+    fv.outlineColor('primary'),
+  )
+}
 
 /** The diamond brand mark as a /vault link — the mobile TopBar's brand slot. */
 function BrandLink() {
@@ -84,8 +103,11 @@ function BrandLink() {
       className={cm.cn(
         cm.flex({ align: 'center', gap: 'xs' }),
         cm.fontWeight('bold'),
-        'text-primary min-w-0 h-11',
-        FOCUS_RING.concat(' rounded-md'),
+        cm.textColor('primary'),
+        cm.minW(0),
+        cm.h(11),
+        focusRing(),
+        cm.cornerRadius('md'),
       )}
     >
       <BrandWordmark as="span" size="sm" />
@@ -104,7 +126,11 @@ function StrengthPill({ vaultStrength }: { vaultStrength: number }) {
         cm.sp('px', 2),
         cm.textSize('xs'),
         cm.fontWeight('semibold'),
-        'shrink-0 rounded-full py-1 bg-success-light text-success',
+        cm.flexShrink(0),
+        cm.cornerRadius('full'),
+        cm.sp('py', 1),
+        cm.bgColor('success-light'),
+        cm.textColor('success'),
       )}
       title={t(
         'vaultSidebar.strength',
@@ -112,7 +138,7 @@ function StrengthPill({ vaultStrength }: { vaultStrength: number }) {
         { defaultValue: 'Overall strength {{strength}}%' },
       )}
     >
-      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+      <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
         shield
       </span>
       {vaultStrength}%
@@ -134,6 +160,7 @@ function StrengthPill({ vaultStrength }: { vaultStrength: number }) {
  * actual vault content.
  */
 export function PasswordManagerLayout() {
+  const cm = getClassMap()
   const { t } = useTranslation()
   const items = useVaultItems({ is_trashed: false })
   const findings = useSecurityFindings()
@@ -171,7 +198,11 @@ export function PasswordManagerLayout() {
   return (
     <ResponsiveAppShell
       sidebarWidth={260}
-      className="bg-surface-container-low/40 text-on-surface antialiased"
+      className={cm.cn(
+        cm.bgColor('surface-container-low', 40),
+        cm.textColor('on-surface'),
+        cm.antialiased,
+      )}
     >
       <ResponsiveAppShell.TopBar
         mobileOnly
@@ -182,18 +213,26 @@ export function PasswordManagerLayout() {
             <UserMenu />
           </>
         }
-        className="border-primary-light/40 bg-surface/95 backdrop-blur-md"
+        className={cm.cn(
+          cm.borderColor('primary-light', undefined, 40),
+          cm.bgColor('surface', 95),
+          cm.backdropBlur('md'),
+        )}
       />
       <ResponsiveAppShell.Sidebar
         navLabel={navLabel}
-        className="border-primary-light/40"
+        className={cm.borderColor('primary-light', undefined, 40)}
         footer={<VaultSidebarFooter vaultStrength={vaultStrength} />}
       >
         {vaultNav}
       </ResponsiveAppShell.Sidebar>
       <ResponsiveAppShell.Drawer
         navLabel={navLabel}
-        className="border-r border-primary-light/40 shadow-xl"
+        className={cm.cn(
+          cm.borderWidth(undefined, 'right'),
+          cm.borderColor('primary-light', undefined, 40),
+          cm.shadow('xl'),
+        )}
       >
         {vaultNav}
       </ResponsiveAppShell.Drawer>

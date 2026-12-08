@@ -88,10 +88,10 @@ export function DeliveryDetail() {
   if (loading) {
     return (
       <div
-        className={cm.cn(cm.sp('p', 6), 'max-w-7xl mx-auto')}
+        className={cm.cn(cm.sp('p', 6), cm.maxW('7xl'), cm.sp('mx', 'auto'))}
         style={{ color: 'var(--mol-color-text-secondary)' }}
       >
-        <p className={cm.cn('font-mono text-sm')}>
+        <p className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}>
           {t('deliveryDetail.loading', {}, { defaultValue: 'Loading delivery…' })}
         </p>
       </div>
@@ -101,13 +101,20 @@ export function DeliveryDetail() {
   if (error || !delivery) {
     return (
       <div
-        className={cm.cn(cm.sp('p', 6), 'max-w-3xl mx-auto')}
+        className={cm.cn(cm.sp('p', 6), cm.maxW('3xl'), cm.sp('mx', 'auto'))}
         style={{ color: 'var(--mol-color-error)' }}
       >
-        <p className={cm.cn('font-mono text-sm')}>
+        <p className={cm.cn(cm.fontFamily('mono'), cm.textSize('sm'))}>
           {t('deliveryDetail.notFound', {}, { defaultValue: 'Delivery not found.' })}
         </p>
-        <Link to="/deliveries" className={cm.cn('mt-2 inline-block underline')}>
+        <Link
+          to="/deliveries"
+          className={cm.cn(
+            cm.sp('mt', 2),
+            cm.display('inline-block'),
+            cm.textDecoration('underline'),
+          )}
+        >
           {t('deliveryDetail.backLink', {}, { defaultValue: '← Back to deliveries' })}
         </Link>
       </div>
@@ -122,14 +129,24 @@ export function DeliveryDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-7xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('7xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
     >
       <div
-        className={cm.cn('mb-2 flex items-center gap-2 text-xs font-mono')}
+        className={cm.cn(
+          cm.sp('mb', 2),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+        )}
         style={{ color: 'var(--mol-color-text-tertiary)' }}
       >
-        <Link to="/deliveries" className={cm.cn('hover:underline')}>
+        <Link
+          to="/deliveries"
+          className={cm.cn(cm.when({ on: 'hover' }).textDecoration('underline'))}
+        >
           {t('deliveryDetail.crumb', {}, { defaultValue: 'deliveries' })}
         </Link>
         <span aria-hidden="true">/</span>
@@ -140,11 +157,27 @@ export function DeliveryDetail() {
           char-by-char behind the transparent action buttons. */}
       <div
         className={cm.cn(
-          'flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-4 flex-wrap mb-6',
+          cm.display('flex'),
+          cm.flexDirection('col'),
+          cm.gap(4),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.when({ from: 'md' }).alignItems('end'),
+          cm.when({ from: 'md' }).justifyContent('between'),
+          cm.when({ from: 'md' }).gap(4),
+          cm.flexWrap('wrap'),
+          cm.sp('mb', 6),
         )}
       >
-        <div className={cm.cn('min-w-0')}>
-          <div className={cm.cn('flex items-center gap-2 flex-wrap mb-2')}>
+        <div className={cm.cn(cm.minW(0))}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.flexWrap('wrap'),
+              cm.sp('mb', 2),
+            )}
+          >
             <MethodBadge method={(delivery.method as 'POST') ?? 'POST'} density="default" />
             <StatusPill
               status={family}
@@ -152,7 +185,13 @@ export function DeliveryDetail() {
               emphasis
             />
             <span
-              className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+              className={cm.cn(
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+              )}
               style={{ color: 'var(--mol-color-text-secondary)' }}
             >
               {t(
@@ -164,7 +203,12 @@ export function DeliveryDetail() {
           </div>
           <h1
             className={cm.cn(
-              'font-mono text-2xl md:text-3xl font-extrabold tracking-tight truncate',
+              cm.fontFamily('mono'),
+              cm.textSize('2xl'),
+              cm.when({ from: 'md' }).textSize('3xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textTruncate,
             )}
             style={{ color: 'var(--mol-color-text)' }}
             title={delivery.url}
@@ -172,25 +216,41 @@ export function DeliveryDetail() {
             {delivery.url}
           </h1>
           <p
-            className={cm.cn('mt-1 text-sm font-mono')}
+            className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.fontFamily('mono'))}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {delivery.event_type} · {(delivery.duration_ms / 1000).toFixed(2)}s ·{' '}
             {new Date(delivery.delivered_at ?? delivery.created_at).toLocaleString()}
           </p>
         </div>
-        <div className={cm.cn('flex items-center gap-2 flex-wrap')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.flexWrap('wrap'),
+          )}
+        >
           <Link
             to={`/endpoints/${delivery.webhook_id}`}
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-colors',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.fontWeight('semibold'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
             )}
             style={{
               border: '1px solid var(--mol-color-border)',
               color: 'var(--mol-color-text)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               cloud_sync
             </span>
             {t('deliveryDetail.viewEndpoint', {}, { defaultValue: 'View endpoint' })}
@@ -200,7 +260,19 @@ export function DeliveryDetail() {
             onClick={replay}
             disabled={replaying || !id}
             className={cm.cn(
-              'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-all hover:opacity-90 shadow-lg disabled:opacity-50',
+              cm.display('inline-flex'),
+              cm.alignItems('center'),
+              cm.gap(2),
+              cm.sp('px', 4),
+              cm.sp('py', 2),
+              cm.cornerRadius('md'),
+              cm.fontFamily('mono'),
+              cm.fontWeight('semibold'),
+              cm.textSize('sm'),
+              cm.transition('all'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.shadow('lg'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
             style={{
               backgroundColor: BRAND_COLOR,
@@ -209,7 +281,7 @@ export function DeliveryDetail() {
                 '0 8px 24px -8px color-mix(in srgb, var(--mol-color-primary) 40%, transparent)',
             }}
           >
-            <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
               autorenew
             </span>
             {replaying
@@ -221,7 +293,7 @@ export function DeliveryDetail() {
 
       {actionError && (
         <p
-          className={cm.cn('mb-4 text-xs font-mono')}
+          className={cm.cn(cm.sp('mb', 4), cm.textSize('xs'), cm.fontFamily('mono'))}
           style={{ color: 'var(--mol-color-error)' }}
           role="alert"
         >
@@ -229,11 +301,24 @@ export function DeliveryDetail() {
         </p>
       )}
 
-      <div className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-        <section className={cm.cn('lg:col-span-7 flex flex-col gap-6')}>
-          <div className={cm.cn('flex flex-col gap-3')}>
+      <div
+        className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+      >
+        <section
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(7),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('deliveryDetail.requestHeaders', {}, { defaultValue: 'Request headers' })}
@@ -241,9 +326,13 @@ export function DeliveryDetail() {
             <PayloadViewer value={requestHeaders} eyebrow="// request headers" />
           </div>
 
-          <div className={cm.cn('flex flex-col gap-3')}>
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('deliveryDetail.requestBody', {}, { defaultValue: 'Request body' })}
@@ -255,9 +344,13 @@ export function DeliveryDetail() {
             />
           </div>
 
-          <div className={cm.cn('flex flex-col gap-3')}>
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('deliveryDetail.responseHeaders', {}, { defaultValue: 'Response headers' })}
@@ -265,9 +358,13 @@ export function DeliveryDetail() {
             <PayloadViewer value={responseHeaders} eyebrow="// response headers" />
           </div>
 
-          <div className={cm.cn('flex flex-col gap-3')}>
+          <div className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(3))}>
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('deliveryDetail.responseBody', {}, { defaultValue: 'Response body' })}
@@ -280,18 +377,38 @@ export function DeliveryDetail() {
           </div>
         </section>
 
-        <aside className={cm.cn('lg:col-span-5 flex flex-col gap-6')}>
+        <aside
+          className={cm.cn(
+            cm.when({ from: 'lg' }).columnSpan(5),
+            cm.display('flex'),
+            cm.flexDirection('col'),
+            cm.gap(6),
+          )}
+        >
           <div
-            className={cm.cn('rounded-xl p-5')}
+            className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 5))}
             style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
           >
             <h2
-              className={cm.cn('text-base font-extrabold tracking-tight mb-3')}
+              className={cm.cn(
+                cm.textSize('base'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.sp('mb', 3),
+              )}
               style={{ color: 'var(--mol-color-text)' }}
             >
               {t('deliveryDetail.metaTitle', {}, { defaultValue: 'Delivery metadata' })}
             </h2>
-            <dl className={cm.cn('grid grid-cols-1 gap-y-2 font-mono text-xs')}>
+            <dl
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(1),
+                cm.rowGap(2),
+                cm.fontFamily('mono'),
+                cm.textSize('xs'),
+              )}
+            >
               {[
                 ['delivery id', delivery.id],
                 ['endpoint id', delivery.webhook_id],
@@ -303,14 +420,27 @@ export function DeliveryDetail() {
                 ['delivered at', delivery.delivered_at ?? '—'],
                 ['created at', delivery.created_at],
               ].map(([k, v]) => (
-                <div key={k} className={cm.cn('flex items-baseline justify-between gap-3')}>
+                <div
+                  key={k}
+                  className={cm.cn(
+                    cm.display('flex'),
+                    cm.alignItems('baseline'),
+                    cm.justifyContent('between'),
+                    cm.gap(3),
+                  )}
+                >
                   <dt
-                    className={cm.cn('text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--mol-color-text-tertiary)' }}
                   >
                     {k}
                   </dt>
-                  <dd className={cm.cn('truncate')} style={{ color: 'var(--mol-color-text)' }}>
+                  <dd className={cm.cn(cm.textTruncate)} style={{ color: 'var(--mol-color-text)' }}>
                     {v}
                   </dd>
                 </div>

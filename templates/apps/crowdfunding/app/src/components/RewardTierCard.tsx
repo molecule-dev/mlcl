@@ -50,8 +50,9 @@ export function RewardTierCard({
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'text-primary-dark tabular-nums',
-            soldOut ? 'line-through opacity-60' : '',
+            cm.textColor('primary-dark'),
+            cm.tabularNumbers,
+            soldOut ? cm.cn(cm.textDecoration('line-through'), cm.opacity(60)) : '',
           )}
         >
           {fmtUsd(tier.price_cents)}
@@ -64,7 +65,10 @@ export function RewardTierCard({
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'uppercase tracking-widest bg-surface-container text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('surface-container'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('rewardTierCard.soldOut', {}, { defaultValue: 'Sold out' })}
@@ -77,7 +81,10 @@ export function RewardTierCard({
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'uppercase tracking-widest bg-accent-700 text-white',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.bgColor('accent-700'),
+              cm.textColor('white'),
             )}
           >
             {t(
@@ -89,11 +96,19 @@ export function RewardTierCard({
         ) : null}
       </div>
 
-      <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}>
+      <h3
+        className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+      >
         {tier.title}
       </h3>
 
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant leading-relaxed')}>
+      <p
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textColor('on-surface-variant'),
+          cm.lineHeight('relaxed'),
+        )}
+      >
         {tier.description}
       </p>
 
@@ -102,7 +117,9 @@ export function RewardTierCard({
           cm.flex({ align: 'center', justify: 'between' }),
           cm.sp('pt', 3),
           cm.textSize('xs'),
-          'border-t border-outline-variant text-on-surface-variant',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         <span>
@@ -115,7 +132,7 @@ export function RewardTierCard({
           )}
         </span>
         {tier.delivery_estimate && (
-          <span className="italic">
+          <span className={cm.italic}>
             {t(
               'rewardTierCard.delivery',
               { date: tier.delivery_estimate },
@@ -129,11 +146,23 @@ export function RewardTierCard({
 
   const baseClass = cm.cn(
     cm.sp('p', 5),
-    'rounded-lg block w-full text-left bg-surface-container-lowest border transition-all duration-200',
+    cm.cornerRadius('lg'),
+    cm.display('block'),
+    cm.w('full'),
+    cm.textAlign('left'),
+    cm.bgColor('surface-container-lowest'),
+    cm.borderWidth(),
+    cm.transition('all'),
+    cm.duration(200),
     selected
-      ? 'border-primary ring-2 ring-primary/30'
-      : 'border-outline-variant hover:border-primary hover:-translate-y-0.5 hover:shadow-md',
-    soldOut ? 'opacity-60 cursor-not-allowed' : '',
+      ? cm.cn(cm.borderColor('primary'), cm.ring(2), cm.ringColor('primary', 30))
+      : cm.cn(
+          cm.borderColor('outline-variant'),
+          cm.when({ on: 'hover' }).borderColor('primary'),
+          cm.when({ on: 'hover' }).translateY(-0.5),
+          cm.when({ on: 'hover' }).shadow('md'),
+        ),
+    soldOut ? cm.cn(cm.opacity(60), cm.cursor('not-allowed')) : '',
   )
 
   if (variant === 'preview' || !onSelect) {

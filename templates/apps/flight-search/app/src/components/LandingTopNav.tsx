@@ -21,7 +21,13 @@ export function LandingTopNav() {
     <nav
       data-mol-id="landing-top-nav"
       className={cm.cn(
-        'sticky top-0 z-40 bg-surface/95 backdrop-blur-md border-b border-outline-variant/40',
+        cm.position('sticky'),
+        cm.offset('top', 0),
+        cm.zIndex(40),
+        cm.bgColor('surface', 95),
+        cm.backdropBlur('md'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 40),
       )}
     >
       <div
@@ -40,7 +46,10 @@ export function LandingTopNav() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'hidden md:inline text-on-surface-variant hover:text-primary',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('inline'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
             {t('landing.nav.search', {}, { defaultValue: 'Search flights' })}
@@ -50,7 +59,10 @@ export function LandingTopNav() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'hidden md:inline text-on-surface-variant hover:text-primary',
+              cm.display('hidden'),
+              cm.when({ from: 'md' }).display('inline'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
             )}
           >
             {t('landing.nav.alerts', {}, { defaultValue: 'Price alerts' })}
@@ -64,7 +76,12 @@ export function LandingTopNav() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-accent text-on-accent hover:bg-accent/90 transition-colors shadow-sm',
+                cm.cornerRadius('full'),
+                cm.bgColor('accent'),
+                cm.textColor('on-accent'),
+                cm.when({ on: 'hover' }).bgColor('accent', 90),
+                cm.transition('colors'),
+                cm.shadow('sm'),
               )}
             >
               {t('common.goToDashboard', {}, { defaultValue: 'Go to Dashboard' })}
@@ -76,7 +93,10 @@ export function LandingTopNav() {
                 className={cm.cn(
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'hidden md:inline text-on-surface hover:text-primary',
+                  cm.display('hidden'),
+                  cm.when({ from: 'md' }).display('inline'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
                 )}
               >
                 {t('auth.login.signInButton', {}, { defaultValue: 'Sign in' })}
@@ -88,7 +108,12 @@ export function LandingTopNav() {
                   cm.sp('py', 2),
                   cm.textSize('sm'),
                   cm.fontWeight('bold'),
-                  'rounded-full bg-accent text-on-accent hover:bg-accent/90 transition-colors shadow-sm',
+                  cm.cornerRadius('full'),
+                  cm.bgColor('accent'),
+                  cm.textColor('on-accent'),
+                  cm.when({ on: 'hover' }).bgColor('accent', 90),
+                  cm.transition('colors'),
+                  cm.shadow('sm'),
                 )}
               >
                 {t('landing.nav.join', { app: APP_NAME }, { defaultValue: 'Join {{app}}' })}

@@ -89,10 +89,16 @@ export function Profile() {
   const joined = (user as { createdAt?: string } | null)?.createdAt ?? null
 
   return (
-    <div className={cm.cn('p-6')}>
+    <div className={cm.cn(cm.sp('p', 6))}>
       {/* Hero */}
       <section
-        className={cm.cn('relative overflow-hidden rounded-[2rem] p-8 mb-8')}
+        className={cm.cn(
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.sp('p', 8),
+          cm.sp('mb', 8),
+        )}
         style={{
           backgroundImage:
             'linear-gradient(135deg, color-mix(in srgb, var(--color-success) 30%, transparent), color-mix(in srgb, var(--color-method-patch) 18%, transparent))',
@@ -102,15 +108,39 @@ export function Profile() {
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 h-72 w-72 rounded-full blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.h(72),
+            cm.w(72),
+            cm.cornerRadius('full'),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
           style={{ backgroundColor: 'color-mix(in srgb, var(--color-success) 30%, transparent)' }}
           aria-hidden="true"
         />
-        <div className={cm.cn('relative flex flex-wrap items-center gap-6')}>
+        <div
+          className={cm.cn(
+            cm.position('relative'),
+            cm.display('flex'),
+            cm.flexWrap('wrap'),
+            cm.alignItems('center'),
+            cm.gap(6),
+          )}
+        >
           <div
             className={cm.cn(
-              'h-24 w-24 rounded-full flex items-center justify-center font-extrabold text-5xl tracking-tighter shrink-0',
+              cm.h(24),
+              cm.w(24),
+              cm.cornerRadius('full'),
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('center'),
+              cm.fontWeight('extrabold'),
+              cm.textSize('5xl'),
+              cm.letterSpacing('tighter'),
+              cm.flexShrink(0),
             )}
             style={{
               backgroundColor: 'color-mix(in srgb, var(--color-text) 10%, transparent)',
@@ -121,17 +151,28 @@ export function Profile() {
           >
             {initial}
           </div>
-          <div className={cm.cn('flex-1 min-w-0')}>
+          <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
             {handle ? (
               <p
-                className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+                className={cm.cn(
+                  cm.fontFamily('mono'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.sp('mb', 2),
+                )}
                 style={{ color: 'var(--color-primary)' }}
               >
                 {t('profile.eyebrow', { handle }, { defaultValue: '@{{handle}}' })}
               </p>
             ) : null}
             <h1
-              className={cm.cn('text-4xl font-extrabold tracking-tight')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
               style={{ color: 'var(--color-text)' }}
             >
               {displayName ||
@@ -139,7 +180,7 @@ export function Profile() {
             </h1>
             {joined ? (
               <p
-                className={cm.cn('mt-1 font-mono text-sm')}
+                className={cm.cn(cm.sp('mt', 1), cm.fontFamily('mono'), cm.textSize('sm'))}
                 style={{ color: 'var(--color-text-secondary)' }}
               >
                 {t(
@@ -150,7 +191,7 @@ export function Profile() {
               </p>
             ) : null}
             <p
-              className={cm.cn('mt-3 max-w-2xl text-sm')}
+              className={cm.cn(cm.sp('mt', 3), cm.maxW('2xl'), cm.textSize('sm'))}
               style={{ color: 'var(--color-text-secondary)' }}
             >
               {t(
@@ -166,7 +207,15 @@ export function Profile() {
         </div>
       </section>
 
-      <section className={cm.cn('grid gap-4 grid-cols-2 md:grid-cols-3 mb-8')}>
+      <section
+        className={cm.cn(
+          cm.display('grid'),
+          cm.gap(4),
+          cm.gridColumns(2),
+          cm.when({ from: 'md' }).gridColumns(3),
+          cm.sp('mb', 8),
+        )}
+      >
         <MetricStatCard
           eyebrow={t('profile.metric.collections', {}, { defaultValue: 'Collections' })}
           value={collectionCount === null ? '—' : String(collectionCount)}
@@ -189,12 +238,19 @@ export function Profile() {
 
       {/* Recent activity (real history rows) */}
       <section
-        className={cm.cn('rounded-2xl overflow-hidden')}
+        className={cm.cn(cm.cornerRadius('2xl'), cm.overflow('hidden'))}
         style={{ backgroundColor: SURFACE_PANEL, border: `1px solid ${PANEL_BORDER}` }}
       >
-        <header className={cm.cn('px-5 py-4 border-b')} style={{ borderColor: PANEL_BORDER }}>
+        <header
+          className={cm.cn(cm.sp('px', 5), cm.sp('py', 4), cm.borderWidth(undefined, 'bottom'))}
+          style={{ borderColor: PANEL_BORDER }}
+        >
           <h2
-            className={cm.cn('text-lg font-extrabold tracking-tight')}
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
             style={{ color: 'var(--color-text)' }}
           >
             {t('nav.recentActivity', {}, { defaultValue: 'Recent activity' })}
@@ -202,18 +258,21 @@ export function Profile() {
         </header>
         {recentHistory === null ? (
           <p
-            className={cm.cn('px-5 py-6 text-sm')}
+            className={cm.cn(cm.sp('px', 5), cm.sp('py', 6), cm.textSize('sm'))}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t('nav.loadingActivity', {}, { defaultValue: 'Loading activity…' })}
           </p>
         ) : error ? (
-          <p className={cm.cn('px-5 py-6 text-sm')} style={{ color: 'var(--color-error)' }}>
+          <p
+            className={cm.cn(cm.sp('px', 5), cm.sp('py', 6), cm.textSize('sm'))}
+            style={{ color: 'var(--color-error)' }}
+          >
             {error}
           </p>
         ) : recentHistory.length === 0 ? (
           <p
-            className={cm.cn('px-5 py-6 text-sm')}
+            className={cm.cn(cm.sp('px', 5), cm.sp('py', 6), cm.textSize('sm'))}
             style={{ color: 'var(--color-text-secondary)' }}
           >
             {t(
@@ -226,18 +285,26 @@ export function Profile() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y')} style={{ borderColor: PANEL_BORDER }}>
+          <ul className={cm.cn(cm.divider('y'))} style={{ borderColor: PANEL_BORDER }}>
             {recentHistory.map((entry) => (
               <li
                 key={entry.id}
-                className={cm.cn('px-5 py-3 flex items-center gap-3 font-mono text-sm')}
+                className={cm.cn(
+                  cm.sp('px', 5),
+                  cm.sp('py', 3),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.fontFamily('mono'),
+                  cm.textSize('sm'),
+                )}
                 style={{
                   borderBottom: `1px solid ${PANEL_BORDER}`,
                   color: 'var(--color-text-primary)',
                 }}
               >
                 <span
-                  className={cm.cn('material-symbols-outlined text-base')}
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}
                   style={{ color: 'var(--color-primary)' }}
                   aria-hidden="true"
                 >
@@ -245,13 +312,18 @@ export function Profile() {
                 </span>
                 <span
                   className={cm.cn(
-                    'font-mono text-[11px] font-extrabold uppercase tracking-widest min-w-[3rem]',
+                    cm.fontFamily('mono'),
+                    cm.textSize({ px: 11 }),
+                    cm.fontWeight('extrabold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.minW({ rem: 3 }),
                   )}
                   style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {entry.method ?? 'GET'}
                 </span>
-                <span className={cm.cn('flex-1 truncate')}>{entry.url ?? ''}</span>
+                <span className={cm.cn(cm.flexFactor(1), cm.textTruncate)}>{entry.url ?? ''}</span>
                 <span
                   style={{
                     color:

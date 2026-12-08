@@ -29,14 +29,16 @@ function SettingsTopAppBar() {
         className={cm.cn(
           cm.flex({ justify: 'between', align: 'center' }),
           cm.sp('px', 5),
-          'md:px-16 h-16',
+          cm.when({ from: 'md' }).sp('px', 16),
+          cm.h(16),
         )}
       >
         <h2
           className={cm.cn(
             cm.textSize('xl'),
             cm.fontWeight('bold'),
-            'text-on-background tracking-tight',
+            cm.textColor('on-background'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
@@ -45,13 +47,18 @@ function SettingsTopAppBar() {
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'md' }),
-              'text-on-surface-variant relative',
+              cm.textColor('on-surface-variant'),
+              cm.position('relative'),
             )}
             ref={notificationsRef}
           >
             <button
               onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-              className={cm.cn('material-symbols-outlined hover:opacity-80 transition-opacity')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('opacity'),
+              )}
             >
               notifications
             </button>
@@ -60,10 +67,19 @@ function SettingsTopAppBar() {
                 className={cm.cn(
                   cm.sp('mt', 2),
                   cm.sp('p', 4),
-                  'absolute right-0 top-full w-80 bg-surface shadow-lg rounded-lg border border-border z-50',
+                  cm.position('absolute'),
+                  cm.offset('right', 0),
+                  cm.offset('top', 'full'),
+                  cm.w(80),
+                  cm.bgColor('surface'),
+                  cm.shadow('lg'),
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('border'),
+                  cm.zIndex(50),
                 )}
               >
-                <p className={cm.cn(cm.textSize('sm'), 'text-foreground-secondary')}>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('foreground-secondary'))}>
                   {t(
                     'settingsTopAppBar.noNotifications',
                     {},
@@ -73,7 +89,11 @@ function SettingsTopAppBar() {
               </div>
             )}
             <Link
-              className={cm.cn('material-symbols-outlined hover:opacity-80 transition-opacity')}
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.when({ on: 'hover' }).opacity(80),
+                cm.transition('opacity'),
+              )}
               to="/help"
             >
               help_outline

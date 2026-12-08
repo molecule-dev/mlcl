@@ -14,21 +14,30 @@ export default function SettingsTopBar() {
   const { t } = useTranslation()
   return (
     <ResponsiveAppShell.TopBar
-      className="w-full h-16 px-4 md:px-8 bg-surface-secondary/80 backdrop-blur-xl"
+      className={cm.cn(
+        cm.w('full'),
+        cm.h(16),
+        cm.sp('px', 4),
+        cm.when({ from: 'md' }).sp('px', 8),
+        cm.bgColor('surface-secondary', 80),
+        cm.backdropBlur('xl'),
+      )}
       brand={
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-2')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(2))}>
           <Link
             to="/"
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'text-on-surface-variant hover:text-on-surface transition-colors',
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('on-surface'),
+              cm.transition('colors'),
             )}
           >
             {t('common.home', {}, { defaultValue: 'Home' })}
           </Link>
           <span
-            className={cm.cn(cm.textSize('xs'), 'material-symbols-outlined text-outline-variant')}
+            className={cm.cn(cm.textSize('xs'), cm.iconGlyphFont, cm.textColor('outline-variant'))}
           >
             chevron_right
           </span>
@@ -38,13 +47,16 @@ export default function SettingsTopBar() {
         </div>
       }
       actions={
-        <div className={cm.cn(cm.flex({ align: 'center' }), 'gap-1')}>
+        <div className={cm.cn(cm.flex({ align: 'center' }), cm.gap(1))}>
           <Link
             to="/notifications"
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'text-foreground-secondary hover:text-sky-600 hover:bg-surface-container-high transition-all',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('sky-600'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('all'),
             )}
             aria-label={t('settings.notifications', {}, { defaultValue: 'Notifications' })}
           >
@@ -57,7 +69,10 @@ export default function SettingsTopBar() {
             className={cm.cn(
               cm.sp('p', 2),
               cm.roundedFull,
-              'text-foreground-secondary hover:text-sky-600 hover:bg-surface-container-high transition-all',
+              cm.textColor('foreground-secondary'),
+              cm.when({ on: 'hover' }).textColor('sky-600'),
+              cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+              cm.transition('all'),
             )}
             aria-label={t('common.help', {}, { defaultValue: 'Help' })}
           >

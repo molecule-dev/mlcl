@@ -223,15 +223,41 @@ export function Home() {
   )
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, 'space-y-12')}>
-      <header className={cm.cn('space-y-2')}>
-        <p className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.spaceBetween(12, 'vertical'),
+      )}
+    >
+      <header className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
+        <p
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('home.eyebrow', { appName: APP_NAME }, { defaultValue: 'Today on {{appName}}' })}
         </p>
-        <h1 className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tight leading-[1.05]')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.when({ from: 'md' }).textSize('5xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.lineHeight({ ratio: 1.05 }),
+          )}
+        >
           {t('auth.login.signInTitle', {}, { defaultValue: 'Welcome back' })}
         </h1>
-        <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+        >
           {t(
             'home.subheading',
             {},
@@ -253,12 +279,24 @@ export function Home() {
       />
 
       {liveVideos.length > 0 && (
-        <section className={cm.cn('space-y-4')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('home.liveHeading', {}, { defaultValue: 'Live right now' })}
             </h2>
-            <p className={cm.cn('text-xs text-on-surface-variant font-medium')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.fontWeight('medium'),
+              )}
+            >
               {t('home.liveSub', {}, { defaultValue: 'Streaming this minute' })}
             </p>
           </div>
@@ -269,9 +307,15 @@ export function Home() {
         </section>
       )}
 
-      <section className={cm.cn('space-y-4')}>
+      <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+            )}
+          >
             {t('home.recentHeading', {}, { defaultValue: 'New from your subscriptions' })}
           </h2>
         </div>
@@ -279,19 +323,36 @@ export function Home() {
       </section>
 
       {channels.length > 0 && (
-        <section className={cm.cn('space-y-4')}>
+        <section className={cm.cn(cm.spaceBetween(4, 'vertical'))}>
           <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-            <h2 className={cm.cn('text-xl font-extrabold tracking-tight')}>
+            <h2
+              className={cm.cn(
+                cm.textSize('xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+              )}
+            >
               {t('home.channelsHeading', {}, { defaultValue: 'Channels you follow' })}
             </h2>
             <Link
               to="/subscriptions"
-              className={cm.cn('text-sm font-bold text-primary hover:underline')}
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.fontWeight('bold'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+              )}
             >
               {t('home.channelsSeeAll', {}, { defaultValue: 'See all →' })}
             </Link>
           </div>
-          <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.grid({ gap: 'md' }),
+              cm.gridColumns(1),
+              cm.when({ from: 'lg' }).gridColumns(2),
+            )}
+          >
             {channels.slice(0, 4).map((c) => (
               <ChannelStripCard key={c.id} channel={c} />
             ))}
@@ -300,7 +361,16 @@ export function Home() {
       )}
 
       {error && !loading && (
-        <p className={cm.cn(cm.textCenter, 'text-xs text-on-surface-variant pt-4')}>{error}</p>
+        <p
+          className={cm.cn(
+            cm.textCenter,
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.sp('pt', 4),
+          )}
+        >
+          {error}
+        </p>
       )}
     </div>
   )

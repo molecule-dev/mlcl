@@ -9,24 +9,38 @@ function IntegrationsCustomSection() {
 
   return (
     <div data-mol-id="custom-group">
-      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 6), 'gap-4')}>
+      <div className={cm.cn(cm.flex({ align: 'center' }), cm.sp('mb', 6), cm.gap(4))}>
         <h3
           className={cm.cn(
             cm.textSize('2xl'),
             cm.fontWeight('bold'),
-            'font-headline tracking-tight',
+            cm.fontFamily('headline'),
+            cm.letterSpacing('tight'),
           )}
         >
           {t('integrationsCustom.sectionTitle', {}, { defaultValue: 'Custom & Webhooks' })}
         </h3>
-        <div className={cm.cn(cm.flex1, 'h-px bg-outline-variant/20')}></div>
+        <div className={cm.cn(cm.flex1, cm.h('px'), cm.bgColor('outline-variant', 20))}></div>
       </div>
-      <div className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}>
+      <div
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
+      >
         {/* Webhook */}
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'group bg-surface-container-lowest rounded-[1.5rem] transition-all duration-300 hover:shadow-2xl hover:shadow-primary/5',
+            'group',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius({ rem: 1.5 }),
+            cm.transition('all'),
+            cm.duration(300),
+            cm.when({ on: 'hover' }).shadow('2xl'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 5),
           )}
           data-mol-id="card-webhook"
         >
@@ -36,7 +50,10 @@ function IntegrationsCustomSection() {
               cm.h(14),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.sp('mb', 5),
-              'rounded-2xl bg-surface-container-high group-hover:scale-110 transition-transform',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-high'),
+              cm.when({ group: 'hover' }).scale(110),
+              cm.transition('transform'),
             )}
           >
             <span
@@ -52,7 +69,8 @@ function IntegrationsCustomSection() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mb', 6),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -77,7 +95,10 @@ function IntegrationsCustomSection() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl bg-surface-container-high text-on-surface-variant cursor-not-allowed',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-high'),
+              cm.textColor('on-surface-variant'),
+              cm.cursor('not-allowed'),
             )}
           >
             {t('common.comingSoon', {}, { defaultValue: 'Coming soon' })}
@@ -87,7 +108,13 @@ function IntegrationsCustomSection() {
         <article
           className={cm.cn(
             cm.sp('p', 6),
-            'group bg-surface-container-lowest rounded-[1.5rem] transition-all duration-300 hover:shadow-2xl hover:shadow-primary/5',
+            'group',
+            cm.bgColor('surface-container-lowest'),
+            cm.cornerRadius({ rem: 1.5 }),
+            cm.transition('all'),
+            cm.duration(300),
+            cm.when({ on: 'hover' }).shadow('2xl'),
+            cm.when({ on: 'hover' }).shadowColor('primary', 5),
           )}
           data-mol-id="card-api"
         >
@@ -97,7 +124,10 @@ function IntegrationsCustomSection() {
               cm.h(14),
               cm.flex({ align: 'center', justify: 'center' }),
               cm.sp('mb', 5),
-              'rounded-2xl bg-surface-container-high group-hover:scale-110 transition-transform',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-high'),
+              cm.when({ group: 'hover' }).scale(110),
+              cm.transition('transform'),
             )}
           >
             <span
@@ -113,7 +143,8 @@ function IntegrationsCustomSection() {
             className={cm.cn(
               cm.textSize('sm'),
               cm.sp('mb', 6),
-              'text-on-surface-variant leading-relaxed',
+              cm.textColor('on-surface-variant'),
+              cm.lineHeight('relaxed'),
             )}
           >
             {t(
@@ -138,7 +169,10 @@ function IntegrationsCustomSection() {
               cm.sp('py', 3),
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'rounded-xl bg-surface-container-high text-on-surface-variant cursor-not-allowed',
+              cm.cornerRadius('xl'),
+              cm.bgColor('surface-container-high'),
+              cm.textColor('on-surface-variant'),
+              cm.cursor('not-allowed'),
             )}
           >
             {t('common.comingSoon', {}, { defaultValue: 'Coming soon' })}

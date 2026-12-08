@@ -165,10 +165,16 @@ export function ReportIssuePage() {
   const blockedByDuplicates = duplicates.length > 0 && !dupAcknowledged
 
   return (
-    <div className={cm.cn(cm.surface, 'text-on-surface')}>
-      <div className={cm.cn(cm.flex({ direction: 'col' }), 'md:flex-row', cm.minH('screen'))}>
+    <div className={cm.cn(cm.surface, cm.textColor('on-surface'))}>
+      <div
+        className={cm.cn(
+          cm.flex({ direction: 'col' }),
+          cm.when({ from: 'md' }).flexDirection('row'),
+          cm.minH('screen'),
+        )}
+      >
         <SideNavBar>
-          <main className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, 'min-w-0')}>
+          <main className={cm.cn(cm.flex({ direction: 'col' }), cm.flex1, cm.minW(0))}>
             <div
               className={cm.cn(cm.sp('p', 8), cm.maxW('3xl'), cm.mxAuto, cm.w('full'), cm.stack(6))}
             >
@@ -195,7 +201,9 @@ export function ReportIssuePage() {
                   data-mol-id="report-issue-error"
                   className={cm.cn(
                     cm.sp('p', 4),
-                    'rounded-lg bg-error-container text-on-error-container',
+                    cm.cornerRadius('lg'),
+                    cm.bgColor('error-container'),
+                    cm.textColor('on-error-container'),
                   )}
                 >
                   <p className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'))}>{error}</p>
@@ -229,10 +237,23 @@ export function ReportIssuePage() {
                           className={cm.cn(
                             cm.flex({ align: 'center', gap: 2 }),
                             cm.sp('px', 4),
-                            'rounded-lg border py-2 text-sm font-medium transition-colors',
+                            cm.cornerRadius('lg'),
+                            cm.borderWidth(),
+                            cm.sp('py', 2),
+                            cm.textSize('sm'),
+                            cm.fontWeight('medium'),
+                            cm.transition('colors'),
                             selected
-                              ? 'border-primary bg-primary-container/30 text-primary'
-                              : 'border-outline-variant text-on-surface-variant hover:bg-surface-container-low',
+                              ? cm.cn(
+                                  cm.borderColor('primary'),
+                                  cm.bgColor('primary-container', 30),
+                                  cm.textColor('primary'),
+                                )
+                              : cm.cn(
+                                  cm.borderColor('outline-variant'),
+                                  cm.textColor('on-surface-variant'),
+                                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                                ),
                           )}
                         >
                           <span
@@ -264,7 +285,15 @@ export function ReportIssuePage() {
                       cm.sp('px', 4),
                       cm.sp('py', 2),
                       cm.textSize('sm'),
-                      'w-full min-h-[120px] rounded-lg border border-outline-variant bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary',
+                      cm.w('full'),
+                      cm.minH({ px: 120 }),
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.bgColor('surface-container-lowest'),
+                      cm.when({ on: 'focus' }).outline('none'),
+                      cm.when({ on: 'focus' }).ring(2),
+                      cm.when({ on: 'focus' }).ringColor('primary'),
                     )}
                     required
                     maxLength={2000}
@@ -292,19 +321,19 @@ export function ReportIssuePage() {
                     data-mol-id="report-photo"
                     type="file"
                     accept="image/jpeg,image/png,image/gif"
-                    className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                    className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                     onChange={handlePhoto}
                     disabled={uploading}
                   />
                   {uploading && (
-                    <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                    <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                       {t('reportIssue.uploading', {}, { defaultValue: 'Uploading…' })}
                     </p>
                   )}
                   {photoUrl && !uploading && (
                     <p
                       data-mol-id="report-photo-attached"
-                      className={cm.cn(cm.textSize('xs'), 'text-primary')}
+                      className={cm.cn(cm.textSize('xs'), cm.textColor('primary'))}
                     >
                       {t(
                         'reportIssue.photoAttached',
@@ -324,8 +353,8 @@ export function ReportIssuePage() {
                       { defaultValue: 'Where is it? Pin it on the {{city}} grid.' },
                     )}
                   </span>
-                  <div className={cm.cn(cm.flex({ gap: 4 }), 'flex-wrap')}>
-                    <div className={cm.cn(cm.flex1, 'min-w-[280px]')}>
+                  <div className={cm.cn(cm.flex({ gap: 4 }), cm.flexWrap('wrap'))}>
+                    <div className={cm.cn(cm.flex1, cm.minW({ px: 280 }))}>
                       <MiniMap
                         data-mol-id="report-map"
                         activePin={pin}
@@ -337,13 +366,19 @@ export function ReportIssuePage() {
                       className={cm.cn(
                         cm.stack(2),
                         cm.sp('p', 4),
-                        'min-w-[180px] rounded-lg bg-surface-container-low self-start',
+                        cm.minW({ px: 180 }),
+                        cm.cornerRadius('lg'),
+                        cm.bgColor('surface-container-low'),
+                        cm.alignSelf('start'),
                       )}
                     >
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'font-semibold uppercase tracking-wide text-on-surface-variant',
+                          cm.fontWeight('semibold'),
+                          cm.textTransform('uppercase'),
+                          cm.letterSpacing('wide'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t('reportIssue.addressPreview', {}, { defaultValue: 'Nearest address' })}
@@ -356,7 +391,9 @@ export function ReportIssuePage() {
                           {addressPreview}
                         </span>
                       ) : (
-                        <span className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'reportIssue.noPin',
                             {},
@@ -365,7 +402,9 @@ export function ReportIssuePage() {
                         </span>
                       )}
                       {pin && (
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           {t(
                             'reportIssue.pinCoords',
                             { x: pin.x, y: pin.y },
@@ -387,7 +426,11 @@ export function ReportIssuePage() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('medium'),
-                      'rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-low',
+                      cm.cornerRadius('lg'),
+                      cm.borderWidth(),
+                      cm.borderColor('outline-variant'),
+                      cm.textColor('on-surface'),
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
                     )}
                     onClick={() => navigate('/explore')}
                     disabled={submitting}
@@ -402,7 +445,11 @@ export function ReportIssuePage() {
                       cm.sp('py', 2),
                       cm.textSize('sm'),
                       cm.fontWeight('semibold'),
-                      'rounded-lg bg-primary text-on-primary hover:opacity-90 disabled:opacity-50',
+                      cm.cornerRadius('lg'),
+                      cm.bgColor('primary'),
+                      cm.textColor('on-primary'),
+                      cm.when({ on: 'hover' }).opacity(90),
+                      cm.when({ on: 'disabled' }).opacity(50),
                     )}
                     disabled={submitting || !ready || blockedByDuplicates}
                     title={
@@ -422,13 +469,23 @@ export function ReportIssuePage() {
                 className={cm.cn(
                   cm.stack(2),
                   cm.sp('p', 4),
-                  'rounded-lg border border-outline-variant/40 bg-surface-container-low',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low'),
                 )}
               >
                 <h3 className={cm.cn(cm.textSize('sm'), cm.fontWeight('bold'))}>
                   {t('reportIssue.slaTitle', {}, { defaultValue: 'SLA Response Workflow' })}
                 </h3>
-                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                <div
+                  className={cm.cn(
+                    cm.display('grid'),
+                    cm.gridColumns(2),
+                    cm.gap(2),
+                    cm.when({ from: 'lg' }).gridColumns(4),
+                  )}
+                >
                   {(
                     [
                       [
@@ -463,11 +520,22 @@ export function ReportIssuePage() {
                   ).map(([id, key, label, note, color]) => (
                     <div
                       key={id}
-                      className="rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-3"
+                      className={cm.cn(
+                        cm.cornerRadius('lg'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.bgColor('surface-container-lowest'),
+                        cm.sp('p', 3),
+                      )}
                     >
                       <span className={cm.flex({ align: 'center', gap: 2 })}>
                         <span
-                          className="h-2 w-2 shrink-0 rounded-full"
+                          className={cm.cn(
+                            cm.h(2),
+                            cm.w(2),
+                            cm.flexShrink(0),
+                            cm.cornerRadius('full'),
+                          )}
                           style={{ background: color }}
                         />
                         <span className={cm.cn(cm.textSize('xs'), cm.fontWeight('bold'))}>
@@ -478,7 +546,8 @@ export function ReportIssuePage() {
                         className={cm.cn(
                           cm.textSize('xs'),
                           cm.sp('mt', 1),
-                          'block text-on-surface-variant',
+                          cm.display('block'),
+                          cm.textColor('on-surface-variant'),
                         )}
                       >
                         {t(`${key}Note`, {}, { defaultValue: note })}
@@ -497,10 +566,17 @@ export function ReportIssuePage() {
                 className={cm.cn(
                   cm.stack(3),
                   cm.sp('p', 4),
-                  'rounded-lg border',
+                  cm.cornerRadius('lg'),
+                  cm.borderWidth(),
                   duplicates.length > 0
-                    ? 'bg-tertiary-container/40 border-tertiary-container'
-                    : 'border-outline-variant/40 bg-surface-container-low',
+                    ? cm.cn(
+                        cm.bgColor('tertiary-container', 40),
+                        cm.borderColor('tertiary-container'),
+                      )
+                    : cm.cn(
+                        cm.borderColor('outline-variant', undefined, 40),
+                        cm.bgColor('surface-container-low'),
+                      ),
                 )}
               >
                 <div
@@ -514,14 +590,18 @@ export function ReportIssuePage() {
                     )}
                   >
                     <span
-                      className="material-symbols-outlined text-[18px] text-primary"
+                      className={cm.cn(
+                        cm.iconGlyphFont,
+                        cm.textSize({ px: 18 }),
+                        cm.textColor('primary'),
+                      )}
                       aria-hidden
                     >
                       radar
                     </span>
                     {t('reportIssue.radarTitle', {}, { defaultValue: 'Duplicate Incident Radar' })}
                   </h3>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {duplicates.length > 0
                       ? t(
                           'reportIssue.duplicatesTitle',
@@ -551,11 +631,15 @@ export function ReportIssuePage() {
                           className={cm.cn(
                             cm.flex({ align: 'center', justify: 'between', gap: 3 }),
                             cm.sp('p', 3),
-                            'rounded-lg bg-surface-container-lowest border border-outline-variant/50 text-sm',
+                            cm.cornerRadius('lg'),
+                            cm.bgColor('surface-container-lowest'),
+                            cm.borderWidth(),
+                            cm.borderColor('outline-variant', undefined, 50),
+                            cm.textSize('sm'),
                           )}
                         >
                           <span className={cm.stack(1)}>
-                            <span className="font-medium">
+                            <span className={cm.fontWeight('medium')}>
                               {d.derived_address} ·{' '}
                               {t(
                                 'reportIssue.blocksAway',
@@ -563,14 +647,17 @@ export function ReportIssuePage() {
                                 { defaultValue: '{{blocks}} blocks away' },
                               )}
                             </span>
-                            <span className="text-on-surface-variant line-clamp-2">
+                            <span
+                              className={cm.cn(cm.textColor('on-surface-variant'), cm.lineClamp(2))}
+                            >
                               {d.description}
                             </span>
                           </span>
                           <span
                             className={cm.cn(
                               cm.textSize('xs'),
-                              'whitespace-nowrap text-on-surface-variant',
+                              cm.whiteSpace('nowrap'),
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             {t(

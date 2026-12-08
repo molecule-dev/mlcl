@@ -103,11 +103,25 @@ export function Dashboard() {
         className={cm.cn(cm.flex({ align: 'end', justify: 'between', wrap: 'wrap', gap: 'md' }))}
       >
         <div>
-          <span className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+          <span
+            className={cm.cn(
+              cm.textSize('xs'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
+            )}
+          >
             {t('dashboard.eyebrow', { appName: APP_NAME }, { defaultValue: 'Your {{appName}}' })}
           </span>
           <h1
-            className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight text-on-surface')}
+            className={cm.cn(
+              cm.textSize('3xl'),
+              cm.when({ from: 'md' }).textSize('4xl'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
+            )}
           >
             {t(
               'dashboard.greeting',
@@ -115,7 +129,13 @@ export function Dashboard() {
               { defaultValue: 'Welcome back, {{name}}.' },
             )}
           </h1>
-          <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+          <p
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.textColor('on-surface-variant'),
+              cm.maxW('2xl'),
+            )}
+          >
             {subscription
               ? t(
                   'dashboard.subtitle.active',
@@ -140,7 +160,13 @@ export function Dashboard() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'text-sm border-2 border-on-surface text-on-surface hover:bg-on-surface hover:text-surface transition-all',
+                  cm.textSize('sm'),
+                  cm.borderWidth(2),
+                  cm.borderColor('on-surface'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('on-surface'),
+                  cm.when({ on: 'hover' }).textColor('surface'),
+                  cm.transition('all'),
                 )}
               >
                 {t('dashboard.cta.customize', {}, { defaultValue: 'Customize this box' })}
@@ -153,7 +179,11 @@ export function Dashboard() {
                   cm.sp('py', 2),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'text-sm bg-primary text-on-primary hover:bg-primary-hover transition-all',
+                  cm.textSize('sm'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                  cm.transition('all'),
                 )}
               >
                 {t('dashboard.cta.track', {}, { defaultValue: 'Track shipment' })}
@@ -168,7 +198,11 @@ export function Dashboard() {
                 cm.sp('py', 2),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'text-sm bg-primary text-on-primary hover:bg-primary-hover transition-all',
+                cm.textSize('sm'),
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                cm.transition('all'),
               )}
             >
               {t('dashboard.cta.choose', {}, { defaultValue: 'Choose a tier' })}
@@ -191,7 +225,9 @@ export function Dashboard() {
           className={cm.cn(
             cm.flex({ align: 'center', justify: 'between', wrap: 'wrap', gap: 'md' }),
             cm.sp('p', 5),
-            'rounded-2xl bg-error/10 text-error',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error', 10),
+            cm.textColor('error'),
           )}
         >
           <span className={cm.cn(cm.fontWeight('medium'))}>
@@ -208,10 +244,16 @@ export function Dashboard() {
             onClick={() => window.location.reload()}
             className={cm.cn(
               cm.sp('px', 4),
-              'min-h-[40px]',
+              cm.minH({ px: 40 }),
               cm.fontWeight('bold'),
               cm.roundedFull,
-              'text-sm border-2 border-error text-error hover:bg-error hover:text-surface transition-colors',
+              cm.textSize('sm'),
+              cm.borderWidth(2),
+              cm.borderColor('error'),
+              cm.textColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error'),
+              cm.when({ on: 'hover' }).textColor('surface'),
+              cm.transition('colors'),
             )}
           >
             {t('common.retry', {}, { defaultValue: 'Retry' })}
@@ -249,20 +291,46 @@ function ActiveSubscriptionView({
 
   return (
     <div
-      className={cm.cn(cm.grid({ gap: 'lg' }), 'lg:grid-cols-12')}
+      className={cm.cn(cm.grid({ gap: 'lg' }), cm.when({ from: 'lg' }).gridColumns(12))}
       data-testid="dashboard-active"
     >
       <article
         className={cm.cn(
-          'lg:col-span-8 rounded-3xl overflow-hidden bg-gradient-to-br from-primary to-primary-container text-on-primary relative',
+          cm.when({ from: 'lg' }).columnSpan(8),
+          cm.cornerRadius('3xl'),
+          cm.overflow('hidden'),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
+          cm.position('relative'),
           cm.sp('p', 8),
         )}
       >
-        <span className={cm.cn('text-xs font-bold uppercase tracking-widest text-on-primary/80')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-primary', 80),
+          )}
+        >
           {t('dashboard.next.eyebrow', {}, { defaultValue: 'Your next edition' })}
         </span>
-        <h2 className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}>{plan.name}</h2>
-        <p className={cm.cn('text-base text-on-primary/90 max-w-2xl')}>{plan.description}</p>
+        <h2
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
+          {plan.name}
+        </h2>
+        <p className={cm.cn(cm.textSize('base'), cm.textColor('on-primary', 90), cm.maxW('2xl'))}>
+          {plan.description}
+        </p>
         <div className={cm.cn(cm.flex({ gap: 'md', wrap: 'wrap' }), cm.sp('mt', 4))}>
           <Stat
             label={t('dashboard.stats.daysToNext', {}, { defaultValue: 'Ships in' })}
@@ -283,22 +351,49 @@ function ActiveSubscriptionView({
         </div>
         <div
           className={cm.cn(
-            'absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-white/15 blur-3xl pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('right', -12),
+            cm.offset('bottom', -12),
+            cm.w(48),
+            cm.h(48),
+            cm.cornerRadius('full'),
+            cm.bgColor('white', 15),
+            cm.blur('3xl'),
+            cm.pointerEvents('none'),
           )}
         />
       </article>
 
       <aside
         className={cm.cn(
-          'lg:col-span-4 rounded-3xl bg-surface-container-lowest border border-outline-variant/30',
+          cm.when({ from: 'lg' }).columnSpan(4),
+          cm.cornerRadius('3xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
           cm.flex({ direction: 'col', gap: 'md' }),
           cm.sp('p', 8),
         )}
       >
-        <span className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('dashboard.renewal.eyebrow', {}, { defaultValue: 'Renewal' })}
         </span>
-        <h3 className={cm.cn('text-2xl font-extrabold tracking-tight text-on-surface')}>
+        <h3
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {renewLabel
             ? t(
                 'dashboard.renewal.heading',
@@ -307,35 +402,39 @@ function ActiveSubscriptionView({
               )
             : t('dashboard.renewal.tbd', {}, { defaultValue: 'Renewal scheduling shortly' })}
         </h3>
-        <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), 'text-sm')}>
+        <ul className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }), cm.textSize('sm'))}>
           <li className={cm.cn(cm.flex({ justify: 'between' }))}>
-            <span className={cm.cn('text-on-surface-variant')}>
+            <span className={cm.cn(cm.textColor('on-surface-variant'))}>
               {t('dashboard.renewal.tier', {}, { defaultValue: 'Tier' })}
             </span>
-            <span className={cm.cn('font-bold text-on-surface')}>{plan.name}</span>
+            <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+              {plan.name}
+            </span>
           </li>
           <li className={cm.cn(cm.flex({ justify: 'between' }))}>
-            <span className={cm.cn('text-on-surface-variant')}>
+            <span className={cm.cn(cm.textColor('on-surface-variant'))}>
               {t('dashboard.renewal.cadence', {}, { defaultValue: 'Cadence' })}
             </span>
             <span
-              className={cm.cn('font-bold text-on-surface')}
+              className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}
             >{`Every ${plan.interval_count} ${plan.interval}`}</span>
           </li>
           <li className={cm.cn(cm.flex({ justify: 'between' }))}>
-            <span className={cm.cn('text-on-surface-variant')}>
+            <span className={cm.cn(cm.textColor('on-surface-variant'))}>
               {t('dashboard.renewal.amount', {}, { defaultValue: 'Charged' })}
             </span>
-            <span className={cm.cn('font-bold text-primary')}>
+            <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('primary'))}>
               {centsToLabel(plan.price, plan.currency)}
             </span>
           </li>
           {status && (
             <li className={cm.cn(cm.flex({ justify: 'between' }))}>
-              <span className={cm.cn('text-on-surface-variant')}>
+              <span className={cm.cn(cm.textColor('on-surface-variant'))}>
                 {t('dashboard.renewal.plan', {}, { defaultValue: 'Plan key' })}
               </span>
-              <span className={cm.cn('font-bold text-on-surface')}>{status.name}</span>
+              <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
+                {status.name}
+              </span>
             </li>
           )}
         </ul>
@@ -348,7 +447,12 @@ function ActiveSubscriptionView({
             cm.fontWeight('bold'),
             cm.roundedFull,
             cm.sp('mt', 2),
-            'text-sm text-center bg-on-surface text-surface hover:bg-on-surface/90 transition-all',
+            cm.textSize('sm'),
+            cm.textAlign('center'),
+            cm.bgColor('on-surface'),
+            cm.textColor('surface'),
+            cm.when({ on: 'hover' }).bgColor('on-surface', 90),
+            cm.transition('all'),
           )}
         >
           {t('dashboard.renewal.cta', {}, { defaultValue: 'Manage billing' })}
@@ -366,18 +470,39 @@ function NoSubscriptionView({ plans }: { plans: ApiPlan[] }) {
       className={cm.cn(
         cm.flex({ direction: 'col', gap: 'lg' }),
         cm.sp('p', 10),
-        'rounded-3xl bg-surface-container-lowest border border-outline-variant/30',
+        cm.cornerRadius('3xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
       )}
       data-testid="dashboard-onboarding"
     >
       <div>
-        <span className={cm.cn('text-xs font-bold uppercase tracking-widest text-primary')}>
+        <span
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+          )}
+        >
           {t('common.getStarted', {}, { defaultValue: 'Get started' })}
         </span>
-        <h2 className={cm.cn('text-2xl md:text-3xl font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('2xl'),
+            cm.when({ from: 'md' }).textSize('3xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('dashboard.onboarding.heading', {}, { defaultValue: 'Pick your first edition' })}
         </h2>
-        <p className={cm.cn('text-base text-on-surface-variant max-w-2xl')}>
+        <p
+          className={cm.cn(cm.textSize('base'), cm.textColor('on-surface-variant'), cm.maxW('2xl'))}
+        >
           {t(
             'dashboard.onboarding.body',
             { appName: APP_NAME },
@@ -397,7 +522,13 @@ function NoSubscriptionView({ plans }: { plans: ApiPlan[] }) {
           )}
         </p>
       ) : (
-        <div className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 md:grid-cols-3')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'md' }),
+            cm.gridColumns(1),
+            cm.when({ from: 'md' }).gridColumns(3),
+          )}
+        >
           {plans.map((p) => (
             <Link
               key={p.id}
@@ -406,20 +537,50 @@ function NoSubscriptionView({ plans }: { plans: ApiPlan[] }) {
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 6),
-                'rounded-2xl bg-surface-container-low border border-outline-variant/30 hover:border-primary transition-all',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-low'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.when({ on: 'hover' }).borderColor('primary'),
+                cm.transition('all'),
               )}
             >
-              <h3 className={cm.cn('text-xl font-extrabold tracking-tight text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {p.name}
               </h3>
-              <p className={cm.cn('text-sm text-on-surface-variant line-clamp-2')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('sm'),
+                  cm.textColor('on-surface-variant'),
+                  cm.lineClamp(2),
+                )}
+              >
                 {p.description}
               </p>
-              <span className={cm.cn('text-2xl font-extrabold text-primary tabular-nums')}>
+              <span
+                className={cm.cn(
+                  cm.textSize('2xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.textColor('primary'),
+                  cm.tabularNumbers,
+                )}
+              >
                 {centsToLabel(p.price, p.currency)}
                 <span
                   className={cm.cn(
-                    'text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1',
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('ml', 1),
                   )}
                 >
                   {`/ ${p.interval}`}
@@ -437,7 +598,12 @@ function NoSubscriptionView({ plans }: { plans: ApiPlan[] }) {
           cm.sp('px', 5),
           cm.fontWeight('bold'),
           cm.roundedFull,
-          'self-start text-sm bg-primary text-on-primary hover:bg-primary-hover transition-all',
+          cm.alignSelf('start'),
+          cm.textSize('sm'),
+          cm.bgColor('primary'),
+          cm.textColor('on-primary'),
+          cm.when({ on: 'hover' }).bgColor('primary-hover'),
+          cm.transition('all'),
         )}
       >
         {t('dashboard.onboarding.cta', {}, { defaultValue: 'Browse all editions' })}
@@ -450,14 +616,36 @@ function Stat({ label, value, suffix }: { label: string; value: string; suffix?:
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ direction: 'col' }))}>
-      <span className={cm.cn('text-xs font-bold uppercase tracking-widest text-on-primary/80')}>
+      <span
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.fontWeight('bold'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-primary', 80),
+        )}
+      >
         {label}
       </span>
-      <span className={cm.cn('text-3xl font-extrabold tabular-nums text-on-primary')}>
+      <span
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('extrabold'),
+          cm.tabularNumbers,
+          cm.textColor('on-primary'),
+        )}
+      >
         {value}
         {suffix && (
           <span
-            className={cm.cn('text-sm font-bold uppercase tracking-widest text-on-primary/80 ml-1')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-primary', 80),
+              cm.sp('ml', 1),
+            )}
           >
             {suffix}
           </span>

@@ -13,7 +13,12 @@ export function ModelEditPreviewPanel() {
       className={cm.cn(
         cm.w('full'),
         cm.flex({ direction: 'col' }),
-        'lg:w-[360px] bg-surface-container-lowest rounded-xl ambient-shadow ghost-border overflow-hidden relative',
+        cm.when({ from: 'lg' }).w({ px: 360 }),
+        cm.bgColor('surface-container-lowest'),
+        cm.cornerRadius('xl'),
+        'ambient-shadow ghost-border',
+        cm.overflow('hidden'),
+        cm.position('relative'),
       )}
     >
       <div
@@ -22,7 +27,16 @@ export function ModelEditPreviewPanel() {
           cm.sp('px', 2),
           cm.sp('py', 1),
           cm.fontWeight('bold'),
-          'absolute top-4 right-4 z-10 bg-primary/10 rounded-md text-[0.6875rem] tracking-wider mono uppercase',
+          cm.position('absolute'),
+          cm.offset('top', 4),
+          cm.offset('right', 4),
+          cm.zIndex(10),
+          cm.bgColor('primary', 10),
+          cm.cornerRadius('md'),
+          cm.textSize({ rem: 0.6875 }),
+          cm.letterSpacing('wider'),
+          'mono',
+          cm.textTransform('uppercase'),
         )}
       >
         {t('modelEditPreviewPanel.fileType', {}, { defaultValue: '.GLB' })}
@@ -31,21 +45,45 @@ export function ModelEditPreviewPanel() {
         className={cm.cn(
           cm.h(64),
           cm.flex({ align: 'center', justify: 'center' }),
-          'bg-on-background relative group',
+          cm.bgColor('on-background'),
+          cm.position('relative'),
+          'group',
         )}
       >
         <img
           alt={t('modelEditPreviewPanel.previewAlt', {}, { defaultValue: '3D Helmet Model' })}
-          className={cm.cn(cm.w('full'), cm.h('full'), 'object-cover opacity-80 mix-blend-screen')}
+          className={cm.cn(
+            cm.w('full'),
+            cm.h('full'),
+            cm.objectFit('cover'),
+            cm.opacity(80),
+            cm.mixBlend('screen'),
+          )}
           data-alt="high-tech motorcycle helmet 3d model render against dark studio background with rim lighting"
           src="https://picsum.photos/seed/ModelEditPreviewPanel-1/1200/800"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-on-background/80 to-transparent"></div>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 2 }), 'absolute bottom-4 left-4')}>
+        <div
+          className={cm.cn(
+            cm.position('absolute'),
+            cm.inset(0),
+            cm.gradientDirection('t'),
+            cm.gradientFrom('on-background', 80),
+            cm.gradientTo('transparent'),
+          )}
+        ></div>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 2 }),
+            cm.position('absolute'),
+            cm.offset('bottom', 4),
+            cm.offset('left', 4),
+          )}
+        >
           <span
             className={cm.cn(
               cm.textSize('sm'),
-              'material-symbols-outlined text-tertiary-fixed-dim',
+              cm.iconGlyphFont,
+              cm.textColor('tertiary-fixed-dim'),
             )}
             data-icon="interests"
           >
@@ -54,7 +92,10 @@ export function ModelEditPreviewPanel() {
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'mono text-on-tertiary tracking-tight tabular-nums',
+              'mono',
+              cm.textColor('on-tertiary'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
             )}
           >
             {t(
@@ -69,7 +110,9 @@ export function ModelEditPreviewPanel() {
         className={cm.cn(
           cm.sp('p', 4),
           cm.flex({ justify: 'center' }),
-          'bg-surface-container-low border-t border-outline-variant/10',
+          cm.bgColor('surface-container-low'),
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 10),
         )}
       >
         <div
@@ -78,25 +121,35 @@ export function ModelEditPreviewPanel() {
             cm.sp('px', 4),
             cm.sp('py', 2),
             cm.flex({ gap: 4 }),
-            'glass-panel ambient-shadow border border-surface/20',
+            'glass-panel ambient-shadow',
+            cm.borderWidth(),
+            cm.borderColor('surface', undefined, 20),
           )}
         >
           <button
-            className={cm.cn('text-on-surface-variant hover:text-primary transition-colors')}
+            className={cm.cn(
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            )}
             onClick={() => setIsPlaying((p) => !p)}
           >
             <span
-              className="material-symbols-outlined text-[20px]"
+              className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
               data-icon={isPlaying ? 'pause' : 'play_arrow'}
             >
               {isPlaying ? 'pause' : 'play_arrow'}
             </span>
           </button>
           <button
-            className={`${isRotating ? 'text-primary' : 'text-on-surface-variant'} hover:text-primary transition-colors`}
+            className={[
+              isRotating ? cm.textColor('primary') : cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+            ].join(' ')}
             onClick={() => setIsRotating((r) => !r)}
           >
-            <span className="material-symbols-outlined text-[20px]" data-icon="360">
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))} data-icon="360">
               360
             </span>
           </button>

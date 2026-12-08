@@ -94,7 +94,7 @@ export function QuizResults() {
   return (
     <div
       data-mol-id="page-quiz-results"
-      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), 'bg-background')}
+      className={cm.cn(cm.flex({ direction: 'col' }), cm.minH('screen'), cm.bgColor('background'))}
     >
       <PageHeader
         eyebrow={t('quizResults.eyebrow', {}, { defaultValue: 'Results' })}
@@ -109,7 +109,13 @@ export function QuizResults() {
                 cm.sp('py', 2.5),
                 cm.fontWeight('semibold'),
                 cm.textSize('sm'),
-                'rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-primary hover:bg-surface-container-low transition-colors',
+                cm.cornerRadius('xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 30),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                cm.transition('colors'),
               )}
             >
               {t('quizResults.retry', {}, { defaultValue: 'Retry quiz' })}
@@ -119,10 +125,10 @@ export function QuizResults() {
       />
 
       <PageBody>
-        {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+        {error ? <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p> : null}
 
         {quiz === null && !error ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('quizResults.loading', {}, { defaultValue: 'Loading results…' })}
           </p>
         ) : !latest ? (
@@ -130,13 +136,20 @@ export function QuizResults() {
             className={cm.cn(
               cm.sp('p', 12),
               cm.textCenter,
-              'rounded-3xl border border-dashed border-outline-variant/30',
+              cm.cornerRadius('3xl'),
+              cm.borderWidth(),
+              cm.borderStyle('dashed'),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <span
-              className={
-                'material-symbols-outlined text-5xl mb-3 opacity-50 text-on-surface-variant'
-              }
+              className={cm.cn(
+                cm.iconGlyphFont,
+                cm.textSize('5xl'),
+                cm.sp('mb', 3),
+                cm.opacity(50),
+                cm.textColor('on-surface-variant'),
+              )}
               aria-hidden="true"
             >
               history
@@ -145,12 +158,20 @@ export function QuizResults() {
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('semibold'),
-                'mb-1 text-on-surface',
+                cm.sp('mb', 1),
+                cm.textColor('on-surface'),
               )}
             >
               {t('quizResults.empty.title', {}, { defaultValue: 'No attempts yet' })}
             </p>
-            <p className={cm.cn(cm.textSize('sm'), 'serif-text italic text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                'serif-text',
+                cm.italic,
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {t(
                 'quizResults.empty.body',
                 {},
@@ -163,30 +184,58 @@ export function QuizResults() {
             <section
               className={cm.cn(
                 cm.sp('p', 10),
-                'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-white',
+                cm.position('relative'),
+                cm.overflow('hidden'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.textColor('white'),
               )}
             >
               <div
-                className={
-                  'relative z-10 grid grid-cols-1 items-center gap-8 md:grid-cols-[200px_1fr]'
-                }
+                className={cm.cn(
+                  cm.position('relative'),
+                  cm.zIndex(10),
+                  cm.display('grid'),
+                  cm.gridColumns(1),
+                  cm.alignItems('center'),
+                  cm.gap(8),
+                  cm.when({ from: 'md' }).gridTemplate([{ px: 200 }, { fr: 1 }]),
+                )}
               >
                 <div
                   data-mol-id="results-score"
                   className={cm.cn(
                     cm.flex({ direction: 'col', align: 'center', justify: 'center' }),
-                    'h-40 w-40 rounded-full bg-surface/15 backdrop-blur-md',
+                    cm.h(40),
+                    cm.w(40),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface', 15),
+                    cm.backdropBlur('md'),
                   )}
                 >
-                  <span className="text-5xl font-extrabold tracking-tighter tabular-nums">
+                  <span
+                    className={cm.cn(
+                      cm.textSize('5xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tighter'),
+                      cm.tabularNumbers,
+                    )}
+                  >
                     {score}
-                    <span className={'text-2xl text-primary-fixed'}>%</span>
+                    <span className={cm.cn(cm.textSize('2xl'), cm.textColor('primary-fixed'))}>
+                      %
+                    </span>
                   </span>
                   <span
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'mt-1 uppercase tracking-widest text-primary-fixed',
+                      cm.sp('mt', 1),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary-fixed'),
                     )}
                   >
                     {t('quizResults.score', {}, { defaultValue: 'Score' })}
@@ -197,19 +246,29 @@ export function QuizResults() {
                     className={cm.cn(
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'uppercase tracking-widest text-primary-fixed/80 mb-2',
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('primary-fixed', 80),
+                      cm.sp('mb', 2),
                     )}
                   >
                     {t('form.summary', {}, { defaultValue: 'Summary' })}
                   </p>
-                  <h2 className={'text-3xl font-extrabold tracking-tight mb-2'}>
+                  <h2
+                    className={cm.cn(
+                      cm.textSize('3xl'),
+                      cm.fontWeight('extrabold'),
+                      cm.letterSpacing('tight'),
+                      cm.sp('mb', 2),
+                    )}
+                  >
                     {t(
                       'quizResults.tagline',
                       { score },
                       { defaultValue: '{{score}}% on this attempt' },
                     )}
                   </h2>
-                  <p className="serif-text italic text-primary-fixed/90">
+                  <p className={cm.cn('serif-text', cm.italic, cm.textColor('primary-fixed', 90))}>
                     {t(
                       'quizResults.encouragement',
                       {},
@@ -221,14 +280,22 @@ export function QuizResults() {
                 </div>
               </div>
               <div
-                className={
-                  'pointer-events-none absolute -right-20 -bottom-20 w-80 h-80 rounded-full bg-surface/10 blur-3xl'
-                }
+                className={cm.cn(
+                  cm.pointerEvents('none'),
+                  cm.position('absolute'),
+                  cm.offset('right', -20),
+                  cm.offset('bottom', -20),
+                  cm.w(80),
+                  cm.h(80),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 10),
+                  cm.blur('3xl'),
+                )}
                 aria-hidden="true"
               />
             </section>
 
-            <section className={'grid grid-cols-3 gap-4'}>
+            <section className={cm.cn(cm.display('grid'), cm.gridColumns(3), cm.gap(4))}>
               <StatCard
                 tone="success"
                 icon="check_circle"
@@ -250,7 +317,13 @@ export function QuizResults() {
             </section>
 
             <section className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }))}>
-              <h3 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), 'text-on-surface')}>
+              <h3
+                className={cm.cn(
+                  cm.textSize('xl'),
+                  cm.fontWeight('bold'),
+                  cm.textColor('on-surface'),
+                )}
+              >
                 {t('quizResults.review', {}, { defaultValue: 'Per-question review' })}
               </h3>
               <ol className={cm.cn(cm.flex({ direction: 'col', gap: 'sm' }))}>
@@ -277,21 +350,21 @@ export function QuizResults() {
                   const tone =
                     status === 'correct'
                       ? {
-                          bg: 'bg-success-light/50',
-                          fg: 'text-success',
+                          bg: cm.bgColor('success-light', 50),
+                          fg: cm.textColor('success'),
                           icon: 'check_circle',
                           label: 'Correct',
                         }
                       : status === 'incorrect'
                         ? {
-                            bg: 'bg-error-container',
-                            fg: 'text-on-error-container',
+                            bg: cm.bgColor('error-container'),
+                            fg: cm.textColor('on-error-container'),
                             icon: 'cancel',
                             label: 'Incorrect',
                           }
                         : {
-                            bg: 'bg-surface-container-high',
-                            fg: 'text-on-surface-variant',
+                            bg: cm.bgColor('surface-container-high'),
+                            fg: cm.textColor('on-surface-variant'),
                             icon: 'remove_circle',
                             label: 'Skipped',
                           }
@@ -300,7 +373,10 @@ export function QuizResults() {
                       key={q.id}
                       className={cm.cn(
                         cm.sp('p', 5),
-                        'rounded-2xl border border-outline-variant/20 bg-surface-container-lowest',
+                        cm.cornerRadius('2xl'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant', undefined, 20),
+                        cm.bgColor('surface-container-lowest'),
                       )}
                     >
                       <div className={cm.cn(cm.flex({ align: 'start', gap: 'md' }))}>
@@ -309,19 +385,27 @@ export function QuizResults() {
                             cm.w(8),
                             cm.h(8),
                             cm.flex({ align: 'center', justify: 'center' }),
-                            'rounded-full font-bold tabular-nums text-sm bg-surface-container-high text-on-surface-variant',
+                            cm.cornerRadius('full'),
+                            cm.fontWeight('bold'),
+                            cm.tabularNumbers,
+                            cm.textSize('sm'),
+                            cm.bgColor('surface-container-high'),
+                            cm.textColor('on-surface-variant'),
                           )}
                         >
                           {i + 1}
                         </span>
                         <div className={cm.cn(cm.flex1, cm.flex({ direction: 'col', gap: 'xs' }))}>
-                          <p className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>
+                          <p
+                            className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}
+                          >
                             {q.question}
                           </p>
                           <p
                             className={cm.cn(
                               cm.textSize('sm'),
-                              'serif-text text-on-surface-variant',
+                              'serif-text',
+                              cm.textColor('on-surface-variant'),
                             )}
                           >
                             <span className={cm.fontWeight('bold')}>
@@ -337,7 +421,10 @@ export function QuizResults() {
                             <p
                               className={cm.cn(
                                 cm.textSize('sm'),
-                                'mt-2 serif-text italic text-on-surface-variant/80',
+                                cm.sp('mt', 2),
+                                'serif-text',
+                                cm.italic,
+                                cm.textColor('on-surface-variant', 80),
                               )}
                             >
                               {q.explanation}
@@ -351,12 +438,17 @@ export function QuizResults() {
                             cm.sp('py', 1),
                             cm.textSize('xs'),
                             cm.fontWeight('bold'),
-                            'rounded-full uppercase tracking-wider',
+                            cm.cornerRadius('full'),
+                            cm.textTransform('uppercase'),
+                            cm.letterSpacing('wider'),
                             tone.bg,
                             tone.fg,
                           )}
                         >
-                          <span className={'material-symbols-outlined text-sm'} aria-hidden="true">
+                          <span
+                            className={cm.cn(cm.iconGlyphFont, cm.textSize('sm'))}
+                            aria-hidden="true"
+                          >
                             {tone.icon}
                           </span>
                           {t(`quizResults.status.${status}`, {}, { defaultValue: tone.label })}

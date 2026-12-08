@@ -19,14 +19,54 @@ interface StatusPillProps {
 }
 
 const VARIANT_CLASSES: Record<StatusVariant, string> = {
-  online: 'bg-[var(--color-status-success-bg)] text-[var(--color-status-success-text)]',
-  away: 'bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning-text)]',
-  offline: 'bg-border-secondary text-text-secondary',
-  urgent: 'bg-[var(--color-status-error-bg)] text-[var(--color-status-error-text)]',
-  pending: 'bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning-text)]',
-  resolved: 'bg-[var(--color-status-success-bg)] text-[var(--color-status-success-text)]',
-  bot: 'bg-[var(--color-bot-bg)] text-[var(--color-bot-text)]',
-  unread: 'bg-primary/15 text-primary-dark',
+  get online() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-success-bg' }),
+      getClassMap().textColor({ var: '--color-status-success-text' }),
+    )
+  },
+  get away() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-warning-bg' }),
+      getClassMap().textColor({ var: '--color-status-warning-text' }),
+    )
+  },
+  get offline() {
+    return getClassMap().cn(
+      getClassMap().bgColor('border-secondary'),
+      getClassMap().textColor('text-secondary'),
+    )
+  },
+  get urgent() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-error-bg' }),
+      getClassMap().textColor({ var: '--color-status-error-text' }),
+    )
+  },
+  get pending() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-warning-bg' }),
+      getClassMap().textColor({ var: '--color-status-warning-text' }),
+    )
+  },
+  get resolved() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-status-success-bg' }),
+      getClassMap().textColor({ var: '--color-status-success-text' }),
+    )
+  },
+  get bot() {
+    return getClassMap().cn(
+      getClassMap().bgColor({ var: '--color-bot-bg' }),
+      getClassMap().textColor({ var: '--color-bot-text' }),
+    )
+  },
+  get unread() {
+    return getClassMap().cn(
+      getClassMap().bgColor('primary', 15),
+      getClassMap().textColor('primary-dark'),
+    )
+  },
 }
 
 const DEFAULT_KEYS: Record<StatusVariant, { key: string; fallback: string }> = {
@@ -51,7 +91,12 @@ function StatusPill({ variant, label }: StatusPillProps) {
         cm.sp('px', 3),
         cm.fontWeight('bold'),
         cm.roundedFull,
-        'py-1 inline-flex items-center text-[10px] tracking-widest uppercase',
+        cm.sp('py', 1),
+        cm.display('inline-flex'),
+        cm.alignItems('center'),
+        cm.textSize({ px: 10 }),
+        cm.letterSpacing('widest'),
+        cm.textTransform('uppercase'),
         VARIANT_CLASSES[variant],
       )}
     >

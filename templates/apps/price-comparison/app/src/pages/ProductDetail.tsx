@@ -285,7 +285,7 @@ export function ProductDetail() {
 
   return (
     <div
-      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-8')}
+      className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(8, 'vertical'))}
       data-test="product-detail-page"
     >
       <nav>
@@ -295,10 +295,13 @@ export function ProductDetail() {
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'uppercase tracking-widest text-on-surface-variant hover:text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
             arrow_back
           </span>
           {t('productDetail.backToSearch', {}, { defaultValue: 'Back to search' })}
@@ -308,39 +311,65 @@ export function ProductDetail() {
       <header
         className={cm.cn(
           cm.sp('p', 8),
-          'relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary to-primary-container text-on-primary',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientTo('primary-container'),
+          cm.textColor('on-primary'),
         )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'start', justify: 'between', wrap: 'wrap', gap: 'md' }),
-            'relative',
+            cm.position('relative'),
           )}
         >
-          <div className={cm.cn('min-w-0 max-w-2xl space-y-3')}>
+          <div className={cm.cn(cm.minW(0), cm.maxW('2xl'), cm.spaceBetween(3, 'vertical'))}>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-primary/80',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-primary', 80),
               )}
             >
               {product.brand ?? '—'} · {product.category ?? '—'}
             </p>
             <h1
-              className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight leading-tight')}
+              className={cm.cn(
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tight'),
+                cm.lineHeight('tight'),
+              )}
               data-test="product-detail-name"
             >
               {product.name}
             </h1>
             {product.description && (
-              <p className={cm.cn(cm.textSize('base'), 'text-on-primary/85 leading-relaxed')}>
+              <p
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.textColor('on-primary', 85),
+                  cm.lineHeight('relaxed'),
+                )}
+              >
                 {product.description}
               </p>
             )}
           </div>
-          <div className={cm.cn('space-y-2 min-w-[14rem]')}>
+          <div className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.minW({ rem: 14 }))}>
             <p
               className={cm.cn(
-                'text-[10px] font-black uppercase tracking-widest text-on-primary/80',
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-primary', 80),
               )}
             >
               {t('productDetail.bestNow', {}, { defaultValue: 'Best price now' })}
@@ -348,7 +377,11 @@ export function ProductDetail() {
             <p
               data-test="product-detail-best-price"
               className={cm.cn(
-                'text-5xl font-extrabold tracking-tighter tabular-nums leading-none',
+                cm.textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+                cm.tabularNumbers,
+                cm.lineHeight('none'),
               )}
             >
               {best ? fmtUsd(best.price_cents) : '—'}
@@ -358,7 +391,14 @@ export function ProductDetail() {
                 className={cm.cn(
                   cm.textSize('xs'),
                   cm.fontWeight('bold'),
-                  'uppercase tracking-wider rounded-full bg-surface/20 backdrop-blur-md px-3 py-1 w-fit',
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('wider'),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.w('fit'),
                 )}
               >
                 {best.retailer}
@@ -369,7 +409,9 @@ export function ProductDetail() {
                 cm.flex({ align: 'center', gap: 'sm', wrap: 'wrap' }),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'uppercase tracking-wider text-on-primary/80',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.textColor('on-primary', 80),
               )}
             >
               <span>
@@ -377,7 +419,13 @@ export function ProductDetail() {
               </span>
               {drop > 0 && (
                 <span
-                  className={cm.cn('rounded-full bg-secondary/90 px-2 py-0.5 text-on-secondary')}
+                  className={cm.cn(
+                    cm.cornerRadius('full'),
+                    cm.bgColor('secondary', 90),
+                    cm.sp('px', 2),
+                    cm.sp('py', 0.5),
+                    cm.textColor('on-secondary'),
+                  )}
                 >
                   {t('productDetail.savings', { pct: drop }, { defaultValue: 'Save {{pct}}%' })}
                 </span>
@@ -399,10 +447,18 @@ export function ProductDetail() {
                 cm.sp('py', 2),
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'rounded-full bg-surface/25 backdrop-blur-md text-on-primary uppercase tracking-wider hover:bg-surface/35 transition-colors disabled:opacity-60',
+                cm.cornerRadius('full'),
+                cm.bgColor('surface', 25),
+                cm.backdropBlur('md'),
+                cm.textColor('on-primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.when({ on: 'hover' }).bgColor('surface', 35),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 visibility
               </span>
               {watchStatus === 'added'
@@ -417,8 +473,14 @@ export function ProductDetail() {
         </div>
       </header>
 
-      <section className={cm.cn(cm.grid({ gap: 'md' }), 'grid-cols-1 lg:grid-cols-3')}>
-        <div className={cm.cn('lg:col-span-2')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'md' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(3),
+        )}
+      >
+        <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(2))}>
           <PriceHistoryChart
             points={history}
             targetCents={alertTarget ? Math.round(Number(alertTarget) * 100) : undefined}
@@ -439,11 +501,12 @@ export function ProductDetail() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'text-primary hover:underline',
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
               )}
             >
               {t('productDetail.deepHistoryCta', {}, { defaultValue: 'See full price history' })}
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 arrow_forward
               </span>
             </Link>
@@ -452,11 +515,24 @@ export function ProductDetail() {
         <aside
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30 space-y-4',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.shadow('sm'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.spaceBetween(4, 'vertical'),
           )}
         >
           <header>
-            <p className={cm.cn('text-[10px] font-black uppercase tracking-widest text-tertiary')}>
+            <p
+              className={cm.cn(
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('tertiary'),
+              )}
+            >
               {t('productDetail.alertEyebrow', {}, { defaultValue: 'Price alert' })}
             </p>
             <h2
@@ -464,7 +540,8 @@ export function ProductDetail() {
                 cm.sp('mt', 1),
                 cm.textSize('xl'),
                 cm.fontWeight('extrabold'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('productDetail.alertHeading', {}, { defaultValue: 'Ping me when it drops' })}
@@ -472,12 +549,17 @@ export function ProductDetail() {
           </header>
           <form
             onSubmit={handleSetAlert}
-            className={cm.cn('space-y-4')}
+            className={cm.cn(cm.spaceBetween(4, 'vertical'))}
             data-test="product-alert-form"
           >
             <label
               className={cm.cn(
-                'block text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                cm.display('block'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
               )}
             >
               {t('productDetail.alertField', {}, { defaultValue: 'Target price (USD)' })}
@@ -499,14 +581,27 @@ export function ProductDetail() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('base'),
-                  'rounded-xl border-2 border-outline-variant/40 bg-surface-container-low text-on-surface tabular-nums focus:border-primary focus:bg-surface-container-lowest focus:outline-none transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.borderWidth(2),
+                  cm.borderColor('outline-variant', undefined, 40),
+                  cm.bgColor('surface-container-low'),
+                  cm.textColor('on-surface'),
+                  cm.tabularNumbers,
+                  cm.when({ on: 'focus' }).borderColor('primary'),
+                  cm.when({ on: 'focus' }).bgColor('surface-container-lowest'),
+                  cm.when({ on: 'focus' }).outline('none'),
+                  cm.transition('colors'),
                 )}
               />
             </label>
             <fieldset>
               <legend
                 className={cm.cn(
-                  'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 {t('productDetail.alertChannel', {}, { defaultValue: 'Channel' })}
@@ -520,10 +615,16 @@ export function ProductDetail() {
                       cm.sp('py', 1),
                       cm.textSize('xs'),
                       cm.fontWeight('bold'),
-                      'rounded-full uppercase tracking-wider cursor-pointer',
+                      cm.cornerRadius('full'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('wider'),
+                      cm.cursor('pointer'),
                       alertChannel === ch
-                        ? 'bg-primary text-on-primary'
-                        : 'bg-surface-container text-on-surface-variant',
+                        ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                        : cm.cn(
+                            cm.bgColor('surface-container'),
+                            cm.textColor('on-surface-variant'),
+                          ),
                     )}
                   >
                     <input
@@ -532,7 +633,7 @@ export function ProductDetail() {
                       value={ch}
                       checked={alertChannel === ch}
                       onChange={() => setAlertChannel(ch)}
-                      className={cm.cn('sr-only')}
+                      className={cm.cn(cm.srOnly)}
                     />
                     {t(`common.channel.${ch}`, {}, { defaultValue: ch })}
                   </label>
@@ -548,10 +649,23 @@ export function ProductDetail() {
                 cm.sp('py', 3),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'w-full rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary uppercase tracking-wider hover:opacity-95 active:scale-[0.98] transition-all shadow-md shadow-primary/20 disabled:opacity-60',
+                cm.w('full'),
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary'),
+                cm.gradientTo('primary-container'),
+                cm.textColor('on-primary'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('wider'),
+                cm.when({ on: 'hover' }).opacity(95),
+                cm.when({ on: 'active' }).scale({ ratio: 0.98 }),
+                cm.transition('all'),
+                cm.shadow('md'),
+                cm.shadowColor('primary', 20),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 notifications_active
               </span>
               {alertStatus === 'pending'
@@ -566,10 +680,11 @@ export function ProductDetail() {
                   cm.sp('px', 4),
                   cm.sp('py', 3),
                   cm.textSize('sm'),
-                  'rounded-xl text-center',
+                  cm.cornerRadius('xl'),
+                  cm.textAlign('center'),
                   alertStatus === 'error'
-                    ? 'bg-error/10 text-error'
-                    : 'bg-secondary/15 text-secondary',
+                    ? cm.cn(cm.bgColor('error', 10), cm.textColor('error'))
+                    : cm.cn(cm.bgColor('secondary', 15), cm.textColor('secondary')),
                 )}
               >
                 {alertMessage}

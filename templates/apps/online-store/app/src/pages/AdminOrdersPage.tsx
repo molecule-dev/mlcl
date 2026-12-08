@@ -14,14 +14,20 @@ function AdminOrdersPage() {
   const cm = getClassMap()
   return (
     <AdminLayout>
-      <div className={cm.cn('bg-surface-secondary text-foreground antialiased')}>
+      <div
+        className={cm.cn(
+          cm.bgColor('surface-secondary'),
+          cm.textColor('foreground'),
+          cm.antialiased,
+        )}
+      >
         {/* Page header bar (search/notifications chrome — the nav shell lives
             in AdminLayout) */}
         <AdminOrdersTopBar />
         {/* Main Content Canvas */}
         <section
           aria-label={t('admin.orders.regionLabel', {}, { defaultValue: 'Admin orders' })}
-          className={cm.cn(cm.flex1, cm.sp('p', 8), 'bg-surface-secondary')}
+          className={cm.cn(cm.flex1, cm.sp('p', 8), cm.bgColor('surface-secondary'))}
           data-mol-id="main-content"
         >
           <div className={cm.stack(8)}>

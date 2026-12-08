@@ -58,16 +58,24 @@ export function AskClarionBar({
     <section className={cm.flex({ direction: 'col', gap: 4 })}>
       <form
         onSubmit={handleSubmit}
-        className={
-          'relative rounded-2xl p-[2px] bg-gradient-to-br from-primary via-primary-container to-secondary shadow-[0_18px_40px_rgba(53,37,205,0.15)]'
-        }
+        className={cm.cn(
+          cm.position('relative'),
+          cm.cornerRadius('2xl'),
+          cm.sp('p', { px: 2 }),
+          cm.gradientDirection('br'),
+          cm.gradientFrom('primary'),
+          cm.gradientVia('primary-container'),
+          cm.gradientTo('secondary'),
+          cm.shadow({ x: 0, y: 18, blur: 40, color: { rgb: [53, 37, 205], alpha: 0.15 } }),
+        )}
       >
         <div
           className={cm.cn(
             cm.flex({ align: 'center', gap: 3 }),
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'rounded-[14px] bg-surface-container-lowest',
+            cm.cornerRadius({ px: 14 }),
+            cm.bgColor('surface-container-lowest'),
           )}
         >
           <span
@@ -76,7 +84,12 @@ export function AskClarionBar({
               cm.w(10),
               cm.h(10),
               cm.roundedFull,
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm flex-shrink-0',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.shadow('sm'),
+              cm.flexShrink(0),
             )}
             aria-hidden="true"
           >
@@ -102,7 +115,14 @@ export function AskClarionBar({
               // min-w-0 lets the input shrink below its intrinsic ~20ch
               // default width in the flex row — without it the submit button
               // overflows the frame on phones.
-              'min-w-0 flex-1 bg-transparent border-0 font-mono text-on-surface placeholder:text-on-surface-variant focus:outline-none',
+              cm.minW(0),
+              cm.flexFactor(1),
+              cm.bgColor('transparent'),
+              cm.borderWidth(0),
+              cm.fontFamily('mono'),
+              cm.textColor('on-surface'),
+              cm.when({ part: 'placeholder' }).textColor('on-surface-variant'),
+              cm.when({ on: 'focus' }).outline('none'),
             )}
             aria-label={t(
               'askClarionBar.ariaLabel',
@@ -127,7 +147,16 @@ export function AskClarionBar({
               cm.roundedFull,
               cm.textSize('sm'),
               cm.fontWeight('bold'),
-              'bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity flex-shrink-0',
+              cm.gradientDirection('br'),
+              cm.gradientFrom('primary'),
+              cm.gradientTo('primary-container'),
+              cm.textColor('on-primary'),
+              cm.shadow('sm'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.when({ on: 'disabled' }).opacity(50),
+              cm.when({ on: 'disabled' }).cursor('not-allowed'),
+              cm.transition('opacity'),
+              cm.flexShrink(0),
             )}
           >
             <span
@@ -136,7 +165,9 @@ export function AskClarionBar({
             >
               {loading ? 'progress_activity' : 'arrow_forward'}
             </span>
-            <span className={'hidden sm:inline'}>
+            <span
+              className={cm.cn(cm.display('hidden'), cm.when({ from: 'sm' }).display('inline'))}
+            >
               {loading
                 ? t('askClarionBar.thinking', {}, { defaultValue: 'Thinking…' })
                 : t('askClarionBar.askCta', {}, { defaultValue: 'Ask' })}
@@ -149,7 +180,12 @@ export function AskClarionBar({
         <div className={cm.cn(cm.flex({ wrap: 'wrap', gap: 2 }), cm.sp('px', 1))}>
           <span
             className={cm.cn(
-              'text-[10px] uppercase tracking-widest font-black text-on-surface-variant self-center',
+              cm.textSize({ px: 10 }),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.fontWeight('black'),
+              cm.textColor('on-surface-variant'),
+              cm.alignSelf('center'),
               cm.sp('mr', 2),
             )}
           >
@@ -168,11 +204,23 @@ export function AskClarionBar({
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
                 cm.roundedFull,
-                'bg-surface-container-low text-on-surface-variant border border-outline-variant/50 hover:bg-surface-container-high hover:text-on-surface hover:border-primary/40 transition-colors disabled:opacity-50',
+                cm.bgColor('surface-container-low'),
+                cm.textColor('on-surface-variant'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 50),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.when({ on: 'hover' }).textColor('on-surface'),
+                cm.when({ on: 'hover' }).borderColor('primary', undefined, 40),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               <span
-                className={cm.cn('material-symbols-outlined', cm.textSize('xs'), 'text-secondary')}
+                className={cm.cn(
+                  'material-symbols-outlined',
+                  cm.textSize('xs'),
+                  cm.textColor('secondary'),
+                )}
                 aria-hidden="true"
               >
                 auto_awesome

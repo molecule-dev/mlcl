@@ -98,7 +98,16 @@ export function SourceConnectorCard({
       className={cm.cn(
         cm.sp('p', 6),
         cm.flex({ direction: 'col', gap: 'md' }),
-        'block group rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all',
+        cm.display('block'),
+        'group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+        cm.borderWidth(),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.shadow('sm'),
+        cm.when({ on: 'hover' }).shadow('md'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.transition('all'),
       )}
     >
       <div className={cm.flex({ align: 'center', justify: 'between', gap: 'sm' })}>
@@ -107,7 +116,8 @@ export function SourceConnectorCard({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.w(12),
             cm.h(12),
-            'rounded-xl shrink-0',
+            cm.cornerRadius('xl'),
+            cm.flexShrink(0),
           )}
           style={{
             background: `color-mix(in srgb, ${kindColor} 12%, transparent)`,
@@ -128,7 +138,8 @@ export function SourceConnectorCard({
             cm.sp('px', 2),
             cm.sp('py', 1),
             cm.textSize('xs'),
-            'rounded-full font-semibold',
+            cm.cornerRadius('full'),
+            cm.fontWeight('semibold'),
           )}
           style={{
             background: `color-mix(in srgb, ${statusColor} 15%, transparent)`,
@@ -136,7 +147,7 @@ export function SourceConnectorCard({
           }}
         >
           <span
-            className={cm.cn('w-1.5 h-1.5 rounded-full')}
+            className={cm.cn(cm.w(1.5), cm.h(1.5), cm.cornerRadius('full'))}
             style={{
               background: statusColor,
               animation: status === 'syncing' ? 'pulse 1.6s ease-in-out infinite' : undefined,
@@ -148,10 +159,17 @@ export function SourceConnectorCard({
       </div>
 
       <div className={cm.flex({ direction: 'col', gap: 'xs' })}>
-        <p className={cm.cn(cm.textSize('base'), 'font-semibold text-on-surface line-clamp-1')}>
+        <p
+          className={cm.cn(
+            cm.textSize('base'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+            cm.lineClamp(1),
+          )}
+        >
           {name}
         </p>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(`sourceConnectorCard.kind.${kind}`, {}, { defaultValue: KIND_LABEL[kind] })}
         </p>
       </div>
@@ -161,7 +179,10 @@ export function SourceConnectorCard({
           <span
             className={cm.cn(
               cm.textSize('2xl'),
-              'font-extrabold tracking-tight tabular-nums text-on-surface',
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.tabularNumbers,
+              cm.textColor('on-surface'),
             )}
           >
             {documentCount.toLocaleString()}
@@ -169,7 +190,10 @@ export function SourceConnectorCard({
           <span
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-widest text-on-surface-variant font-bold',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
+              cm.fontWeight('bold'),
             )}
             style={{ fontSize: 10 }}
           >
@@ -180,7 +204,8 @@ export function SourceConnectorCard({
           className={cm.cn(
             cm.flex({ direction: 'col', align: 'end' }),
             cm.textSize('xs'),
-            'text-on-surface-variant text-right',
+            cm.textColor('on-surface-variant'),
+            cm.textAlign('right'),
           )}
         >
           {lastSyncLabel ? (

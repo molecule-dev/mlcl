@@ -175,16 +175,17 @@ export function HabitDetail() {
     }
   }
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
   if (!habit)
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('habitDetail.notFound', {}, { defaultValue: 'Habit not found.' })}
       </p>
     )
@@ -192,11 +193,23 @@ export function HabitDetail() {
   const days = buildHeatmapDays(completions)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.maxW('4xl'), cm.mxAuto, 'space-y-6')}>
+    <div
+      className={cm.cn(
+        cm.sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('4xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+      )}
+    >
       <div className={cm.flex({ align: 'center', justify: 'between' })}>
         <Link
           to="/habits"
-          className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', 'hover:text-on-surface')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('on-surface'),
+          )}
         >
           ← {t('habitDetail.backLink', {}, { defaultValue: 'All habits' })}
         </Link>
@@ -210,7 +223,9 @@ export function HabitDetail() {
               cm.sp('py', 2),
               cm.textSize('xs'),
               cm.fontWeight('medium'),
-              'border border-outline-variant rounded',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('default'),
             )}
           >
             {t('common.edit', {}, { defaultValue: 'Edit' })}
@@ -224,13 +239,15 @@ export function HabitDetail() {
             e.preventDefault()
             void saveEdit()
           }}
-          className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-4')}
+          className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(4, 'vertical'))}
         >
           <label
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.name', {}, { defaultValue: 'Name' })}
@@ -243,7 +260,18 @@ export function HabitDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.sp('mt', 2),
-                'block w-full text-base font-semibold text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors',
+                cm.display('block'),
+                cm.w('full'),
+                cm.textSize('base'),
+                cm.fontWeight('semibold'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
               )}
             />
           </label>
@@ -251,7 +279,9 @@ export function HabitDetail() {
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
-              'uppercase tracking-widest text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('form.description', {}, { defaultValue: 'Description' })}
@@ -264,12 +294,26 @@ export function HabitDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 3),
                 cm.sp('mt', 2),
-                'block w-full text-base text-on-surface bg-surface-container rounded-xl border-2 border-transparent focus:border-primary focus:outline-none transition-colors resize-none',
+                cm.display('block'),
+                cm.w('full'),
+                cm.textSize('base'),
+                cm.textColor('on-surface'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+                cm.borderWidth(2),
+                cm.borderColor('transparent'),
+                cm.when({ on: 'focus' }).borderColor('primary'),
+                cm.when({ on: 'focus' }).outline('none'),
+                cm.transition('colors'),
+                cm.resize('none'),
               )}
             />
           </label>
           {editError ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')} data-testid="habit-edit-error">
+            <p
+              className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}
+              data-testid="habit-edit-error"
+            >
               {editError}
             </p>
           ) : null}
@@ -281,7 +325,9 @@ export function HabitDetail() {
                 cm.sp('px', 4),
                 cm.sp('py', 2),
                 cm.textSize('sm'),
-                'border border-outline-variant rounded',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('default'),
               )}
             >
               {t('common.cancel', {}, { defaultValue: 'Cancel' })}
@@ -295,7 +341,10 @@ export function HabitDetail() {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'bg-primary text-on-primary rounded disabled:opacity-50',
+                cm.bgColor('primary'),
+                cm.textColor('on-primary'),
+                cm.cornerRadius('default'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {savingEdit
@@ -313,7 +362,13 @@ export function HabitDetail() {
           </span>
           <div className={cm.flex1}>
             <h1 className={cm.cn(cm.textSize('2xl'), cm.fontWeight('bold'))}>{habit.name}</h1>
-            <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.sp('mt', 1),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               {habit.description}
             </p>
           </div>
@@ -366,7 +421,7 @@ export function HabitDetail() {
           className={cm.flex({ align: 'center', gap: 'sm', justify: 'end' })}
           style={{ marginTop: '0.75rem' }}
         >
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('habitDetail.legendLess', {}, { defaultValue: 'Less' })}
           </span>
           {HEATMAP_LEVELS.map((c, i) => (
@@ -375,7 +430,7 @@ export function HabitDetail() {
               style={{ width: '11px', height: '11px', backgroundColor: c, borderRadius: '2px' }}
             />
           ))}
-          <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t('habitDetail.legendMore', {}, { defaultValue: 'More' })}
           </span>
         </div>
@@ -386,7 +441,9 @@ export function HabitDetail() {
           {t('habitDetail.reminders.heading', {}, { defaultValue: 'Reminders' })}
         </h2>
         {reminders.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mb', 3))}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mb', 3))}
+          >
             {t(
               'habitDetail.reminders.empty',
               {},
@@ -394,7 +451,10 @@ export function HabitDetail() {
             )}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-2', cm.sp('mb', 4))} data-testid="habit-reminders-list">
+          <ul
+            className={cm.cn(cm.spaceBetween(2, 'vertical'), cm.sp('mb', 4))}
+            data-testid="habit-reminders-list"
+          >
             {reminders.map((r) => (
               <li
                 key={r.id}
@@ -407,7 +467,7 @@ export function HabitDetail() {
                 <span>
                   <span aria-hidden="true">⏰ </span>
                   <span className={cm.cn(cm.fontWeight('medium'))}>{r.time_of_day}</span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {' '}
                     · {r.channel}
                   </span>
@@ -421,7 +481,12 @@ export function HabitDetail() {
                     cm.sp('px', 2),
                     cm.sp('py', 1),
                     cm.textSize('xs'),
-                    'border border-outline-variant rounded text-on-surface-variant hover:text-on-surface disabled:opacity-50',
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant'),
+                    cm.cornerRadius('default'),
+                    cm.textColor('on-surface-variant'),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.when({ on: 'disabled' }).opacity(50),
                   )}
                 >
                   {t('common.remove', {}, { defaultValue: 'Remove' })}
@@ -447,7 +512,9 @@ export function HabitDetail() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('default'),
             )}
           />
           <select
@@ -463,7 +530,9 @@ export function HabitDetail() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.textSize('sm'),
-              'border border-outline-variant rounded',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('default'),
             )}
           >
             <option value="push">
@@ -482,7 +551,10 @@ export function HabitDetail() {
               cm.sp('py', 2),
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded disabled:opacity-50',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('default'),
+              cm.when({ on: 'disabled' }).opacity(50),
             )}
           >
             {t('habitDetail.reminders.add', {}, { defaultValue: 'Add reminder' })}
@@ -490,7 +562,7 @@ export function HabitDetail() {
         </form>
         {reminderError ? (
           <p
-            className={cm.cn(cm.textSize('xs'), 'text-error', cm.sp('mt', 2))}
+            className={cm.cn(cm.textSize('xs'), cm.textColor('error'), cm.sp('mt', 2))}
             data-testid="habit-reminder-error"
           >
             {reminderError}
@@ -503,11 +575,11 @@ export function HabitDetail() {
           {t('habitDetail.recentHeading', {}, { defaultValue: 'Recent check-ins' })}
         </h2>
         {completions.length === 0 ? (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {t('habitDetail.recentEmpty', {}, { defaultValue: 'No check-ins yet.' })}
           </p>
         ) : (
-          <ul className={cm.cn('space-y-1.5')}>
+          <ul className={cm.cn(cm.spaceBetween(1.5, 'vertical'))}>
             {completions.slice(0, 10).map((c) => (
               <li
                 key={c.id}
@@ -522,7 +594,7 @@ export function HabitDetail() {
                   })}
                 </span>
                 {c.was_freeze ? (
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {t('habitDetail.freezeUsed', {}, { defaultValue: '(freeze used)' })}
                   </span>
                 ) : null}
@@ -552,9 +624,10 @@ function Stat({
       <p
         className={cm.cn(
           cm.textSize('xs'),
-          'text-on-surface-variant',
+          cm.textColor('on-surface-variant'),
           cm.fontWeight('medium'),
-          'uppercase tracking-wider',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('wider'),
         )}
       >
         {label}
@@ -565,7 +638,9 @@ function Stat({
       >
         {value}
       </p>
-      {unit ? <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{unit}</p> : null}
+      {unit ? (
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{unit}</p>
+      ) : null}
     </div>
   )
 }

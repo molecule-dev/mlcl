@@ -15,10 +15,26 @@ interface MapTemplate {
 }
 
 const PALETTES = [
-  'from-primary to-primary-container',
-  'from-tertiary to-tertiary-container',
-  'from-secondary to-secondary-container',
-  'from-primary-container to-tertiary',
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('primary'),
+      getClassMap().gradientTo('primary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('tertiary'),
+      getClassMap().gradientTo('tertiary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('secondary'),
+      getClassMap().gradientTo('secondary-container'),
+    ),
+  () =>
+    getClassMap().cn(
+      getClassMap().gradientFrom('primary-container'),
+      getClassMap().gradientTo('tertiary'),
+    ),
 ] as const
 
 const parseSnapshot = (
@@ -107,11 +123,11 @@ export function TemplateDetail() {
     }
   }
 
-  const palette = PALETTES[0]
+  const palette = PALETTES[0]()
 
   if (loading) {
     return (
-      <div className={cm.cn(cm.stack(8), 'max-w-4xl')}>
+      <div className={cm.cn(cm.stack(8), cm.maxW('4xl'))}>
         <p className={cm.cn(cm.textSize('sm'), cm.textMuted, cm.textCenter, cm.sp('py', 12))}>
           {t('templateDetail.loading', {}, { defaultValue: 'Loading template…' })}
         </p>
@@ -121,14 +137,17 @@ export function TemplateDetail() {
 
   if (!tpl) {
     return (
-      <div className={cm.cn(cm.stack(6), 'max-w-3xl')}>
+      <div className={cm.cn(cm.stack(6), cm.maxW('3xl'))}>
         <Link
           to="/templates"
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'xs' }),
             cm.textSize('xs'),
             cm.fontWeight('bold'),
-            'text-primary uppercase tracking-widest hover:underline',
+            cm.textColor('primary'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).textDecoration('underline'),
           )}
         >
           <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>arrow_back</span>
@@ -138,7 +157,11 @@ export function TemplateDetail() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 6),
-            'rounded-2xl bg-error-container/30 text-on-error-container border border-error/30',
+            cm.cornerRadius('2xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error || t('templateDetail.notFound', {}, { defaultValue: 'Template not found.' })}
@@ -148,14 +171,17 @@ export function TemplateDetail() {
   }
 
   return (
-    <div className={cm.cn(cm.stack(8), 'max-w-4xl')}>
+    <div className={cm.cn(cm.stack(8), cm.maxW('4xl'))}>
       <Link
         to="/templates"
         className={cm.cn(
           cm.flex({ align: 'center', gap: 'xs' }),
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'text-primary uppercase tracking-widest hover:underline',
+          cm.textColor('primary'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.when({ on: 'hover' }).textDecoration('underline'),
         )}
       >
         <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>arrow_back</span>
@@ -168,7 +194,11 @@ export function TemplateDetail() {
           className={cm.cn(
             cm.sp('p', 4),
             cm.textSize('sm'),
-            'rounded-xl bg-error-container/30 text-on-error-container border border-error/30',
+            cm.cornerRadius('xl'),
+            cm.bgColor('error-container', 30),
+            cm.textColor('on-error-container'),
+            cm.borderWidth(),
+            cm.borderColor('error', undefined, 30),
           )}
         >
           {error}
@@ -177,19 +207,38 @@ export function TemplateDetail() {
 
       <section
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-on-primary shadow-xl bg-gradient-to-br',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('on-primary'),
+          cm.shadow('xl'),
+          cm.gradientDirection('br'),
           palette,
         )}
       >
         <div
           className={cm.cn(
-            'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -20),
+            cm.offset('bottom', -20),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
           aria-hidden
         />
         <div
           className={cm.cn(
-            'absolute -left-24 -top-24 w-72 h-72 rounded-full bg-surface/10 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('left', -24),
+            cm.offset('top', -24),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 10),
+            cm.blur('3xl'),
           )}
           aria-hidden
         />
@@ -197,17 +246,26 @@ export function TemplateDetail() {
           className={cm.cn(
             cm.flex({ direction: 'col', gap: 'lg' }),
             cm.sp('p', 10),
-            'relative md:flex-row md:items-center md:justify-between',
+            cm.position('relative'),
+            cm.when({ from: 'md' }).flexDirection('row'),
+            cm.when({ from: 'md' }).alignItems('center'),
+            cm.when({ from: 'md' }).justifyContent('between'),
           )}
         >
-          <div className={cm.cn(cm.stack(4), 'max-w-xl')}>
+          <div className={cm.cn(cm.stack(4), cm.maxW('xl'))}>
             <span
               className={cm.cn(
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.sp('px', 3),
                 cm.sp('py', 1),
                 cm.fontWeight('bold'),
-                'self-start bg-surface/20 backdrop-blur-md text-[10px] uppercase tracking-widest rounded-full',
+                cm.alignSelf('start'),
+                cm.bgColor('surface', 20),
+                cm.backdropBlur('md'),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.cornerRadius('full'),
               )}
             >
               <span className={cm.cn(cm.textSize('sm'), 'material-symbols-outlined')}>
@@ -218,13 +276,20 @@ export function TemplateDetail() {
                 : t('templateDetail.userEyebrow', {}, { defaultValue: 'Your template' })}
             </span>
             <h1
-              className={cm.cn('text-4xl md:text-5xl font-extrabold tracking-tighter')}
+              className={cm.cn(
+                cm.textSize('4xl'),
+                cm.when({ from: 'md' }).textSize('5xl'),
+                cm.fontWeight('extrabold'),
+                cm.letterSpacing('tighter'),
+              )}
               data-mol-id="template-detail-title"
             >
               {tpl.name}
             </h1>
             {tpl.description && (
-              <p className={cm.cn(cm.textSize('lg'), 'text-on-primary/85')}>{tpl.description}</p>
+              <p className={cm.cn(cm.textSize('lg'), cm.textColor('on-primary', 85))}>
+                {tpl.description}
+              </p>
             )}
             <div className={cm.flex({ gap: 'sm' })}>
               <button
@@ -236,7 +301,13 @@ export function TemplateDetail() {
                   cm.sp('px', 5),
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
-                  'rounded-xl bg-on-primary text-primary shadow-md hover:scale-[1.02] transition-transform disabled:opacity-60',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('on-primary'),
+                  cm.textColor('primary'),
+                  cm.shadow('md'),
+                  cm.when({ on: 'hover' }).scale({ ratio: 1.02 }),
+                  cm.transition('transform'),
+                  cm.when({ on: 'disabled' }).opacity(60),
                 )}
               >
                 {busy
@@ -249,7 +320,14 @@ export function TemplateDetail() {
                   cm.sp('px', 5),
                   cm.sp('py', 3),
                   cm.fontWeight('bold'),
-                  'rounded-xl bg-surface/15 backdrop-blur-md text-on-primary border border-surface/30 hover:bg-surface/25 transition-colors',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface', 15),
+                  cm.backdropBlur('md'),
+                  cm.textColor('on-primary'),
+                  cm.borderWidth(),
+                  cm.borderColor('surface', undefined, 30),
+                  cm.when({ on: 'hover' }).bgColor('surface', 25),
+                  cm.transition('colors'),
                 )}
               >
                 {t('templateDetail.browseMore', {}, { defaultValue: 'Browse more' })}
@@ -261,11 +339,14 @@ export function TemplateDetail() {
               cm.flex({ align: 'center', justify: 'center' }),
               cm.w(28),
               cm.h(28),
-              'relative rounded-3xl bg-surface/25 backdrop-blur-md',
+              cm.position('relative'),
+              cm.cornerRadius('3xl'),
+              cm.bgColor('surface', 25),
+              cm.backdropBlur('md'),
             )}
           >
             <span
-              className={cm.cn('text-6xl material-symbols-outlined text-on-primary')}
+              className={cm.cn(cm.textSize('6xl'), cm.iconGlyphFont, cm.textColor('on-primary'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               {iconFor(tpl.name)}
@@ -278,23 +359,43 @@ export function TemplateDetail() {
         className={cm.cn(
           cm.sp('p', 8),
           cm.stack(4),
-          'rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm',
+          cm.cornerRadius('2xl'),
+          cm.bgColor('surface-container-lowest'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
-        <h2 className={cm.cn(cm.textSize('xl'), 'font-extrabold tracking-tight text-on-surface')}>
+        <h2
+          className={cm.cn(
+            cm.textSize('xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('common.whatYouGet', {}, { defaultValue: 'What you get' })}
         </h2>
-        <div className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-2')}>
+        <div
+          className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), cm.when({ from: 'sm' }).gridColumns(2))}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-surface-container-low border border-outline-variant/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest font-bold text-on-surface-variant mb-1',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 1),
               )}
             >
               {t('templateDetail.nodes', {}, { defaultValue: 'Pre-seeded nodes' })}
@@ -303,7 +404,8 @@ export function TemplateDetail() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'text-on-surface tabular-nums',
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
               )}
             >
               {summary?.nodes.length ?? 0}
@@ -312,13 +414,20 @@ export function TemplateDetail() {
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'rounded-2xl bg-surface-container-low border border-outline-variant/30',
+              cm.cornerRadius('2xl'),
+              cm.bgColor('surface-container-low'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
             )}
           >
             <p
               className={cm.cn(
                 cm.textSize('xs'),
-                'uppercase tracking-widest font-bold text-on-surface-variant mb-1',
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-surface-variant'),
+                cm.sp('mb', 1),
               )}
             >
               {t('nav.connections', {}, { defaultValue: 'Connections' })}
@@ -327,14 +436,15 @@ export function TemplateDetail() {
               className={cm.cn(
                 cm.textSize('3xl'),
                 cm.fontWeight('bold'),
-                'text-on-surface tabular-nums',
+                cm.textColor('on-surface'),
+                cm.tabularNumbers,
               )}
             >
               {summary?.connections.length ?? 0}
             </p>
           </div>
         </div>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'templateDetail.editableHint',
             {},

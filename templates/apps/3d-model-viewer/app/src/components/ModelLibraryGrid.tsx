@@ -32,7 +32,9 @@ function ModelLibraryGrid({ models, loading, error, onDeleted }: GridProps) {
       <div
         className={cm.cn(
           cm.grid({ cols: 1, gap: 6 }),
-          'md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+          cm.when({ from: 'md' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(3),
+          cm.when({ from: 'xl' }).gridColumns(4),
         )}
         data-mol-id="model-library-loading"
       >
@@ -40,13 +42,32 @@ function ModelLibraryGrid({ models, loading, error, onDeleted }: GridProps) {
           <div
             key={i}
             aria-hidden="true"
-            className={cm.cn(cm.flex({ direction: 'col', gap: 3 }), 'animate-pulse')}
+            className={cm.cn(cm.flex({ direction: 'col', gap: 3 }), cm.animation('pulse'))}
           >
             <div
-              className={cm.cn(cm.w('full'), 'aspect-[16/10] bg-surface-container rounded-xl')}
+              className={cm.cn(
+                cm.w('full'),
+                cm.aspectRatio([16, 10]),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('xl'),
+              )}
             />
-            <div className={cm.cn(cm.h(4), cm.w('3/4'), 'bg-surface-container rounded')} />
-            <div className={cm.cn(cm.h(3), cm.w('1/2'), 'bg-surface-container rounded')} />
+            <div
+              className={cm.cn(
+                cm.h(4),
+                cm.w('3/4'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('default'),
+              )}
+            />
+            <div
+              className={cm.cn(
+                cm.h(3),
+                cm.w('1/2'),
+                cm.bgColor('surface-container'),
+                cm.cornerRadius('default'),
+              )}
+            />
           </div>
         ))}
       </div>
@@ -58,7 +79,7 @@ function ModelLibraryGrid({ models, loading, error, onDeleted }: GridProps) {
       <div
         role="alert"
         data-mol-id="model-library-error"
-        className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textCenter, 'text-error')}
+        className={cm.cn(cm.textSize('sm'), cm.sp('py', 8), cm.textCenter, cm.textColor('error'))}
       >
         {error}
       </div>
@@ -71,10 +92,16 @@ function ModelLibraryGrid({ models, loading, error, onDeleted }: GridProps) {
         data-mol-id="model-library-empty"
         className={cm.cn(cm.textCenter, cm.sp('py', 16), cm.stack(3))}
       >
-        <h3 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}>
+        <h3
+          className={cm.cn(
+            cm.textSize('lg'),
+            cm.fontWeight('semibold'),
+            cm.textColor('on-surface'),
+          )}
+        >
           {t('modelLibraryGrid.emptyHeading', {}, { defaultValue: 'No models yet' })}
         </h3>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'modelLibraryGrid.emptyBody',
             {},
@@ -91,10 +118,15 @@ function ModelLibraryGrid({ models, loading, error, onDeleted }: GridProps) {
               cm.sp('py', 2.5),
               cm.textSize('sm'),
               cm.fontWeight('medium'),
-              'inline-flex bg-primary text-on-primary rounded-lg hover:opacity-90 transition-opacity',
+              cm.display('inline-flex'),
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('lg'),
+              cm.when({ on: 'hover' }).opacity(90),
+              cm.transition('opacity'),
             )}
           >
-            <span className="material-symbols-outlined text-[18px]">cloud_upload</span>
+            <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>cloud_upload</span>
             {t('modelLibraryGrid.uploadCta', {}, { defaultValue: 'Upload a model' })}
           </Link>
         </div>
@@ -106,7 +138,9 @@ function ModelLibraryGrid({ models, loading, error, onDeleted }: GridProps) {
     <div
       className={cm.cn(
         cm.grid({ cols: 1, gap: 6 }),
-        'md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+        cm.when({ from: 'md' }).gridColumns(2),
+        cm.when({ from: 'lg' }).gridColumns(3),
+        cm.when({ from: 'xl' }).gridColumns(4),
       )}
       data-mol-id="model-library-grid"
     >
@@ -114,7 +148,11 @@ function ModelLibraryGrid({ models, loading, error, onDeleted }: GridProps) {
       delete menu, and nesting those inside an anchor made every menu click
       navigate away (and produced invalid nested <a> markup). */}
       {models.map((model) => (
-        <div key={model.id} className="contents" data-mol-id={`model-card-${model.id}`}>
+        <div
+          key={model.id}
+          className={cm.display('contents')}
+          data-mol-id={`model-card-${model.id}`}
+        >
           <ModelLibraryCard model={model} onDeleted={onDeleted} />
         </div>
       ))}

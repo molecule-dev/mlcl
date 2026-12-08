@@ -51,7 +51,13 @@ export function WorkflowCard({ workflow }: WorkflowCardProps) {
         cm.flex({ direction: 'col', gap: 'sm' }),
         cm.sp('p', 5),
         cm.accentCard({ tone: 'custom' }),
-        'rounded-xl bg-surface shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md group',
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface'),
+        cm.shadow('sm'),
+        cm.transition('all'),
+        cm.when({ on: 'hover' }).translateY(-0.5),
+        cm.when({ on: 'hover' }).shadow('md'),
+        'group',
       )}
       style={{
         border: '1px solid var(--color-border)',
@@ -60,7 +66,7 @@ export function WorkflowCard({ workflow }: WorkflowCardProps) {
       }}
     >
       <div className={cm.cn(cm.flex({ align: 'start', justify: 'between', gap: 'sm' }))}>
-        <div className={'min-w-0 flex-1'}>
+        <div className={cm.cn(cm.minW(0), cm.flexFactor(1))}>
           <div
             className={cm.cn(
               cm.flex({ align: 'center', gap: 'xs' }),
@@ -74,7 +80,7 @@ export function WorkflowCard({ workflow }: WorkflowCardProps) {
             {workflow.triggerLabel}
           </div>
           <h3
-            className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), 'truncate')}
+            className={cm.cn(cm.textSize('base'), cm.fontWeight('bold'), cm.textTruncate)}
             style={{ color: 'var(--color-foreground)' }}
           >
             {workflow.name}
@@ -96,11 +102,16 @@ export function WorkflowCard({ workflow }: WorkflowCardProps) {
 
       {/* Sparkline mini-histogram */}
       {runs.length > 0 && (
-        <div className={cm.cn(cm.flex({ align: 'end', gap: 'xs' }), 'h-8 mt-1')}>
+        <div className={cm.cn(cm.flex({ align: 'end', gap: 'xs' }), cm.h(8), cm.sp('mt', 1))}>
           {runs.map((value, i) => (
             <span
               key={i}
-              className={'rounded-sm flex-1 transition-all group-hover:opacity-90'}
+              className={cm.cn(
+                cm.cornerRadius('sm'),
+                cm.flexFactor(1),
+                cm.transition('all'),
+                cm.when({ group: 'hover' }).opacity(90),
+              )}
               style={{
                 height: `${Math.max(8, Math.round(value * 100))}%`,
                 background:

@@ -18,10 +18,24 @@ interface Repository {
 }
 
 const STATUS_BADGE: Record<Repository['last_build_status'], string> = {
-  success: 'bg-success/10 text-success',
-  failed: 'bg-error/10 text-error',
-  running: 'bg-info/10 text-info',
-  queued: 'bg-warning/10 text-warning',
+  get success() {
+    return getClassMap().cn(
+      getClassMap().bgColor('success', 10),
+      getClassMap().textColor('success'),
+    )
+  },
+  get failed() {
+    return getClassMap().cn(getClassMap().bgColor('error', 10), getClassMap().textColor('error'))
+  },
+  get running() {
+    return getClassMap().cn(getClassMap().bgColor('info', 10), getClassMap().textColor('info'))
+  },
+  get queued() {
+    return getClassMap().cn(
+      getClassMap().bgColor('warning', 10),
+      getClassMap().textColor('warning'),
+    )
+  },
 }
 
 function fmtRelative(iso: string): string {
@@ -34,13 +48,16 @@ function fmtRelative(iso: string): string {
 }
 
 function Sparkline({ values }: { values: number[] }) {
+  const cm = getClassMap()
   const max = Math.max(...values, 1)
   return (
-    <span className={'inline-flex items-end gap-px h-4'}>
+    <span
+      className={cm.cn(cm.display('inline-flex'), cm.alignItems('end'), cm.gap({ px: 1 }), cm.h(4))}
+    >
       {values.map((v, i) => (
         <span
           key={i}
-          className={'w-1 bg-primary rounded-sm'}
+          className={cm.cn(cm.w(1), cm.bgColor('primary'), cm.cornerRadius('sm'))}
           style={{ height: `${Math.max(2, Math.round((v / max) * 16))}px` }}
           aria-hidden="true"
         />
@@ -87,17 +104,17 @@ export function Repositories() {
       </h1>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : repos.length === 0 ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('repositories.empty', {}, { defaultValue: 'No repositories connected.' })}
         </p>
       ) : (
-        <ul className={'space-y-2'}>
+        <ul className={cm.spaceBetween(2, 'vertical')}>
           {repos.map((r) => (
             <li key={r.id}>
               <Link
@@ -105,12 +122,20 @@ export function Repositories() {
                 className={cm.cn(
                   cm.sp('p', 4),
                   cm.flex({ align: 'center', gap: 'md' }),
-                  'block bg-surface rounded-md border border-outline-variant hover:border-primary transition-colors',
+                  cm.display('block'),
+                  cm.bgColor('surface'),
+                  cm.cornerRadius('md'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.when({ on: 'hover' }).borderColor('primary'),
+                  cm.transition('colors'),
                 )}
               >
-                <div className={'flex-1 min-w-0'}>
-                  <p className={cm.cn(cm.fontWeight('semibold'), 'font-mono')}>{r.name}</p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                  <p className={cm.cn(cm.fontWeight('semibold'), cm.fontFamily('mono'))}>
+                    {r.name}
+                  </p>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {r.language} · {r.default_branch}
                   </p>
                 </div>
@@ -119,13 +144,21 @@ export function Repositories() {
                     cm.sp('px', 2),
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'font-mono uppercase rounded-full',
+                    cm.fontFamily('mono'),
+                    cm.textTransform('uppercase'),
+                    cm.cornerRadius('full'),
                     STATUS_BADGE[r.last_build_status],
                   )}
                 >
                   {r.last_build_status}
                 </span>
-                <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                <span
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.fontFamily('mono'),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {fmtRelative(r.last_build_at)}
                 </span>
                 <Sparkline values={r.recent_build_durations} />

@@ -31,17 +31,25 @@ export function CategoryBubble({ emoji, label, courseCount, to = '/browse' }: Ca
           cm.w(20),
           cm.h(20),
           cm.flex({ align: 'center', justify: 'center' }),
-          'bg-surface-container-lowest rounded-full text-3xl shadow-sm group-hover:shadow-[0px_12px_32px_rgba(75,8,201,0.12)] group-hover:-translate-y-1 transition-all',
+          cm.bgColor('surface-container-lowest'),
+          cm.cornerRadius('full'),
+          cm.textSize('3xl'),
+          cm.shadow('sm'),
+          cm
+            .when({ group: 'hover' })
+            .shadow({ x: 0, y: 12, blur: 32, color: { rgb: [75, 8, 201], alpha: 0.12 } }),
+          cm.when({ group: 'hover' }).translateY(-1),
+          cm.transition('all'),
         )}
         aria-hidden="true"
       >
         {emoji}
       </div>
-      <div className={cm.cn('text-center')}>
-        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), 'text-on-surface')}>
+      <div className={cm.cn(cm.textAlign('center'))}>
+        <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('sm'), cm.textColor('on-surface'))}>
           {label}
         </h3>
-        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
           {t(
             'categoryBubble.courses',
             { count: courseCount },

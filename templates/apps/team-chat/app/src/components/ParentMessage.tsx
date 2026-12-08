@@ -61,12 +61,18 @@ export default function ParentMessage(props: ParentMessageProps) {
   const [displayReactions, setDisplayReactions] = useState(reactions ?? [])
   const [activeReactionIndices, setActiveReactionIndices] = useState<Set<number>>(new Set())
   return (
-    <section className={cm.cn('group relative')}>
+    <section className={cm.cn('group', cm.position('relative'))}>
       <div className={cm.cn(cm.flex({ gap: 4 }))}>
         <div className={cm.cn(cm.shrink0)}>
           {author?.avatar ? (
             <img
-              className={cm.cn(cm.w(12), cm.h(12), 'rounded-xl object-cover shadow-sm')}
+              className={cm.cn(
+                cm.w(12),
+                cm.h(12),
+                cm.cornerRadius('xl'),
+                cm.objectFit('cover'),
+                cm.shadow('sm'),
+              )}
               src={author.avatar}
               alt={
                 author?.avatarAlt ??
@@ -79,7 +85,14 @@ export default function ParentMessage(props: ParentMessageProps) {
                 cm.w(12),
                 cm.h(12),
                 cm.flex({ align: 'center', justify: 'center' }),
-                'rounded-xl bg-gradient-to-br from-primary-container to-primary text-base font-bold text-on-primary shadow-sm',
+                cm.cornerRadius('xl'),
+                cm.gradientDirection('br'),
+                cm.gradientFrom('primary-container'),
+                cm.gradientTo('primary'),
+                cm.textSize('base'),
+                cm.fontWeight('bold'),
+                cm.textColor('on-primary'),
+                cm.shadow('sm'),
               )}
               aria-hidden="true"
             >
@@ -89,9 +102,9 @@ export default function ParentMessage(props: ParentMessageProps) {
             </div>
           )}
         </div>
-        <div className={cm.cn(cm.flex1, 'min-w-0')}>
+        <div className={cm.cn(cm.flex1, cm.minW(0))}>
           <div className={cm.cn(cm.flex({ align: 'baseline', gap: 2 }), cm.sp('mb', 1))}>
-            <span className={cm.cn(cm.fontWeight('bold'), 'text-on-surface')}>
+            <span className={cm.cn(cm.fontWeight('bold'), cm.textColor('on-surface'))}>
               {author?.name ??
                 t('parentMessage.sampleAuthorName', {}, { defaultValue: 'Alex Chen' })}
             </span>
@@ -99,7 +112,7 @@ export default function ParentMessage(props: ParentMessageProps) {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('medium'),
-                'text-on-surface-variant',
+                cm.textColor('on-surface-variant'),
               )}
             >
               {timestamp ?? t('parentMessage.sampleTimestamp', {}, { defaultValue: '10:23 AM' })}
@@ -108,10 +121,14 @@ export default function ParentMessage(props: ParentMessageProps) {
           <div
             className={cm.cn(
               cm.sp('p', 4),
-              'bg-surface-container-lowest rounded-xl border border-outline-variant/10 shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
+              cm.shadow('sm'),
             )}
           >
-            <p className={cm.cn('text-on-surface body-md leading-relaxed')}>
+            <p className={cm.cn(cm.textColor('on-surface'), 'body-md', cm.lineHeight('relaxed'))}>
               {content ??
                 t(
                   'parentMessage.sampleContent',
@@ -151,7 +168,14 @@ export default function ParentMessage(props: ParentMessageProps) {
       {/* Thread Connector Line */}
       <div
         className={cm.cn(
-          'absolute left-6 top-16 bottom-[-40px] w-0.5 bg-gradient-to-b from-surface-container-high to-transparent',
+          cm.position('absolute'),
+          cm.offset('left', 6),
+          cm.offset('top', 16),
+          cm.offset('bottom', { px: -40 }),
+          cm.w(0.5),
+          cm.gradientDirection('b'),
+          cm.gradientFrom('surface-container-high'),
+          cm.gradientTo('transparent'),
         )}
       ></div>
     </section>

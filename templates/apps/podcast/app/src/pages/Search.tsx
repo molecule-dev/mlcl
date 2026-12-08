@@ -73,26 +73,47 @@ export function Search() {
   }, [query, shows, episodes])
 
   return (
-    <div className={cm.cn(cm.sp('py', 8), cm.maxW('5xl'), cm.mxAuto, 'space-y-6 px-4 sm:px-8')}>
-      <header className={'space-y-3'}>
+    <div
+      className={cm.cn(
+        cm.sp('py', 8),
+        cm.maxW('5xl'),
+        cm.mxAuto,
+        cm.spaceBetween(6, 'vertical'),
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+      )}
+    >
+      <header className={cm.spaceBetween(3, 'vertical')}>
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
               cm.fontWeight('bold'),
               cm.sp('mb', 2),
-              'uppercase tracking-widest text-primary',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary'),
             )}
           >
             {t('search.eyebrow', {}, { defaultValue: 'Find anything' })}
           </p>
-          <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+          <h1
+            className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}
+          >
             {t('common.search', {}, { defaultValue: 'Search' })}
           </h1>
         </div>
-        <div className={cm.cn('relative')}>
+        <div className={cm.cn(cm.position('relative'))}>
           <span
-            className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none"
+            className={cm.cn(
+              cm.iconGlyphFont,
+              cm.position('absolute'),
+              cm.offset('left', 4),
+              cm.offset('top', '1/2'),
+              cm.translateY('-1/2'),
+              cm.textColor('on-surface-variant'),
+              cm.pointerEvents('none'),
+            )}
             aria-hidden="true"
           >
             search
@@ -107,7 +128,10 @@ export function Search() {
               cm.sp('pr', 4),
               cm.sp('py', 3),
               cm.textSize('base'),
-              'w-full border border-outline-variant rounded-md',
+              cm.w('full'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
             )}
           />
         </div>
@@ -127,10 +151,15 @@ export function Search() {
                   cm.sp('py', 2),
                   cm.textSize('xs'),
                   cm.fontWeight('medium'),
-                  'rounded-full',
+                  cm.cornerRadius('full'),
                   active
-                    ? 'bg-primary text-on-primary'
-                    : cm.cn('bg-surface border border-outline-variant', 'text-on-surface-variant'),
+                    ? cm.cn(cm.bgColor('primary'), cm.textColor('on-primary'))
+                    : cm.cn(
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('outline-variant'),
+                        cm.textColor('on-surface-variant'),
+                      ),
                 )}
                 aria-pressed={active}
               >
@@ -146,24 +175,24 @@ export function Search() {
       </header>
 
       {error ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')} role="alert">
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))} role="alert">
           {error}
         </p>
       ) : loading ? (
-        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
           {t('search.loading', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (segment === 'all' && filtered.shows.length === 0 && filtered.episodes.length === 0) ||
         (segment === 'shows' && filtered.shows.length === 0) ||
         (segment === 'episodes' && filtered.episodes.length === 0) ? (
         <p
-          className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}
+          className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}
           data-testid="search-no-results"
         >
           {t('search.noResults', {}, { defaultValue: 'No results. Try a different search.' })}
         </p>
       ) : (
-        <div className={'space-y-8'}>
+        <div className={cm.spaceBetween(8, 'vertical')}>
           {(segment === 'all' || segment === 'shows') && filtered.shows.length > 0 && (
             <section>
               <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'), cm.sp('mb', 3))}>
@@ -173,7 +202,17 @@ export function Search() {
                   { defaultValue: 'Shows ({{count}})' },
                 )}
               </h2>
-              <ul className={cm.grid({ gap: 'md' }) + ' grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'}>
+              <ul
+                className={
+                  cm.grid({ gap: 'md' }) +
+                  ' ' +
+                  cm.cn(
+                    cm.gridColumns(2),
+                    cm.when({ from: 'sm' }).gridColumns(3),
+                    cm.when({ from: 'lg' }).gridColumns(4),
+                  )
+                }
+              >
                 {filtered.shows.map((s) => (
                   <li key={s.id}>
                     <Link
@@ -181,21 +220,31 @@ export function Search() {
                       className={cm.cn(
                         cm.card(),
                         cm.sp('p', 4),
-                        'block hover:bg-surface-container space-y-2',
+                        cm.display('block'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
+                        cm.spaceBetween(2, 'vertical'),
                       )}
                     >
                       <div
-                        className={'aspect-square rounded'}
+                        className={cm.cn(cm.aspectRatio('square'), cm.cornerRadius('default'))}
                         style={{ background: `var(--color-cover-${s.cover_index})` }}
                         aria-hidden="true"
                       />
                       <p
-                        className={cm.cn(cm.textSize('sm'), cm.fontWeight('semibold'), 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.textTruncate,
+                        )}
                       >
                         {s.title}
                       </p>
                       <p
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant', 'truncate')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                        )}
                       >
                         {s.publisher ?? s.category ?? ''}
                       </p>
@@ -215,7 +264,7 @@ export function Search() {
                   { defaultValue: 'Episodes ({{count}})' },
                 )}
               </h2>
-              <ul className={'space-y-1'}>
+              <ul className={cm.spaceBetween(1, 'vertical')}>
                 {filtered.episodes.map((e) => (
                   <li key={e.id}>
                     <Link
@@ -224,25 +273,35 @@ export function Search() {
                         cm.sp('px', 3),
                         cm.sp('py', 2),
                         cm.flex({ align: 'center', gap: 'md' }),
-                        'rounded hover:bg-surface-container',
+                        cm.cornerRadius('default'),
+                        cm.when({ on: 'hover' }).bgColor('surface-container'),
                       )}
                     >
                       <div
-                        className={cm.cn(cm.h(10), cm.w(10), 'rounded shrink-0')}
+                        className={cm.cn(
+                          cm.h(10),
+                          cm.w(10),
+                          cm.cornerRadius('default'),
+                          cm.flexShrink(0),
+                        )}
                         style={{ background: `var(--color-cover-${e.cover_index})` }}
                         aria-hidden="true"
                       />
-                      <div className={cm.cn(cm.flex1, 'min-w-0')}>
+                      <div className={cm.cn(cm.flex1, cm.minW(0))}>
                         <p
-                          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'truncate')}
+                          className={cm.cn(
+                            cm.textSize('sm'),
+                            cm.fontWeight('medium'),
+                            cm.textTruncate,
+                          )}
                         >
                           {e.title}
                         </p>
                         <p
                           className={cm.cn(
                             cm.textSize('xs'),
-                            'text-on-surface-variant',
-                            'truncate',
+                            cm.textColor('on-surface-variant'),
+                            cm.textTruncate,
                           )}
                         >
                           {e.show_title}
@@ -251,8 +310,9 @@ export function Search() {
                       <span
                         className={cm.cn(
                           cm.textSize('xs'),
-                          'text-on-surface-variant',
-                          'shrink-0 font-mono',
+                          cm.textColor('on-surface-variant'),
+                          cm.flexShrink(0),
+                          cm.fontFamily('mono'),
                         )}
                       >
                         {Math.floor(e.duration_seconds / 60)}:

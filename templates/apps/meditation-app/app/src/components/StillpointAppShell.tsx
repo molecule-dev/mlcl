@@ -57,8 +57,13 @@ const SECONDARY_ITEMS: NavItem[] = [
   },
 ]
 
-const FOCUS_RING =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+const FOCUS_RING = () =>
+  [
+    getClassMap().when({ on: 'focus-visible' }).outline(),
+    getClassMap().when({ on: 'focus-visible' }).outline(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineOffset(2),
+    getClassMap().when({ on: 'focus-visible' }).outlineColor('primary'),
+  ].join(' ')
 
 /**
  * Layout wrapper for Stillpoint's signed-in routes — the shared
@@ -100,16 +105,30 @@ export function StillpointAppShell() {
             cm.flex({ align: 'center', gap: 'sm' }),
             cm.sp('px', 4),
             cm.sp('py', 3),
-            'min-h-[44px] rounded-xl text-sm font-medium transition-colors duration-200 active:scale-95',
+            cm.minH({ px: 44 }),
+            cm.cornerRadius('xl'),
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.transition('colors'),
+            cm.duration(200),
+            cm.when({ on: 'active' }).scale(95),
             active
-              ? 'bg-primary text-white font-semibold shadow-sm'
-              : 'text-on-surface hover:bg-primary-container/60',
-            FOCUS_RING,
+              ? cm.cn(
+                  cm.bgColor('primary'),
+                  cm.textColor('white'),
+                  cm.fontWeight('semibold'),
+                  cm.shadow('sm'),
+                )
+              : cm.cn(
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container', 60),
+                ),
+            FOCUS_RING(),
           )}
         >
           <span
             aria-hidden="true"
-            className={cm.cn('material-symbols-outlined text-2xl leading-none')}
+            className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.lineHeight('none'))}
             style={item.filledIcon || active ? { fontVariationSettings: "'FILL' 1" } : undefined}
           >
             {item.icon}
@@ -124,12 +143,17 @@ export function StillpointAppShell() {
   // header row (the shell's brand slot in the mobile-only top bar gets the
   // wordmark alone).
   const brand = (
-    <Link to="/home" className={cm.cn(cm.sp('px', 2), 'block')}>
+    <Link to="/home" className={cm.cn(cm.sp('px', 2), cm.display('block'))}>
       <BrandWordmark as="span" />
       <span
         className={cm.cn(
           cm.textSize('xs'),
-          'block text-primary font-medium tracking-wide uppercase mt-1',
+          cm.display('block'),
+          cm.textColor('primary'),
+          cm.fontWeight('medium'),
+          cm.letterSpacing('wide'),
+          cm.textTransform('uppercase'),
+          cm.sp('mt', 1),
         )}
       >
         {t('stillpoint.nav.tagline', {}, { defaultValue: APP_TAGLINE })}
@@ -145,13 +169,17 @@ export function StillpointAppShell() {
     <>
       <ul
         aria-label={navLabel}
-        className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none')}
+        className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), cm.listStyle('none'))}
       >
         {PRIMARY_ITEMS.map(renderNavItem)}
       </ul>
       <ul
         aria-label={t('nav.secondaryNavigation', {}, { defaultValue: 'Account navigation' })}
-        className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'list-none mt-auto')}
+        className={cm.cn(
+          cm.flex({ direction: 'col', gap: 'xs' }),
+          cm.listStyle('none'),
+          cm.sp('mt', 'auto'),
+        )}
       >
         {SECONDARY_ITEMS.map(renderNavItem)}
       </ul>
@@ -168,7 +196,10 @@ export function StillpointAppShell() {
       <ResponsiveAppShell.TopBar
         mobileOnly
         brand={
-          <Link to="/home" className={cm.cn('truncate rounded', FOCUS_RING)}>
+          <Link
+            to="/home"
+            className={cm.cn(cm.textTruncate, cm.cornerRadius('default'), FOCUS_RING())}
+          >
             <BrandWordmark as="span" size="sm" />
           </Link>
         }
@@ -180,7 +211,11 @@ export function StillpointAppShell() {
       */}
       <ResponsiveAppShell.Sidebar
         navLabel={navLabel}
-        className={cm.cn('bg-surface-secondary border-primary-container', cm.sp('p', 4))}
+        className={cm.cn(
+          cm.bgColor('surface-secondary'),
+          cm.borderColor('primary-container'),
+          cm.sp('p', 4),
+        )}
       >
         <div className={cm.cn(cm.sp('px', 2), cm.sp('mb', 6))}>{brand}</div>
         {nav}
@@ -196,7 +231,12 @@ export function StillpointAppShell() {
         header={brand}
         // The shared panel ships no height token (its content would size it);
         // `h-full` restores the documented full-height left-panel geometry.
-        className={cm.cn('h-full bg-surface-secondary shadow-xl', cm.sp('p', 4))}
+        className={cm.cn(
+          cm.h('full'),
+          cm.bgColor('surface-secondary'),
+          cm.shadow('xl'),
+          cm.sp('p', 4),
+        )}
         footer={
           <button
             type="button"
@@ -206,13 +246,22 @@ export function StillpointAppShell() {
               cm.flex({ align: 'center', gap: 'sm' }),
               cm.sp('px', 3),
               cm.w('full'),
-              'min-h-[44px] py-2.5 rounded-lg text-sm font-medium text-on-surface-variant hover:text-error hover:bg-error-container/20 transition-colors text-left',
-              FOCUS_RING,
+              cm.minH({ px: 44 }),
+              cm.sp('py', 2.5),
+              cm.cornerRadius('lg'),
+              cm.textSize('sm'),
+              cm.fontWeight('medium'),
+              cm.textColor('on-surface-variant'),
+              cm.when({ on: 'hover' }).textColor('error'),
+              cm.when({ on: 'hover' }).bgColor('error-container', 20),
+              cm.transition('colors'),
+              cm.textAlign('left'),
+              FOCUS_RING(),
             )}
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-2xl leading-none')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('2xl'), cm.lineHeight('none'))}
             >
               logout
             </span>
@@ -227,7 +276,8 @@ export function StillpointAppShell() {
         className={cm.cn(
           cm.flex({ direction: 'col', gap: 'lg' }),
           cm.sp('p', 4),
-          'md:p-8 tabular-nums',
+          cm.when({ from: 'md' }).sp('p', 8),
+          cm.tabularNumbers,
         )}
       >
         <Outlet />

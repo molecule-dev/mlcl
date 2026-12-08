@@ -101,15 +101,17 @@ export function Settings() {
             cm.textSize('xs'),
             cm.fontWeight('bold'),
             cm.sp('mb', 2),
-            'uppercase tracking-widest text-primary',
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
           )}
         >
           {t('nav.workspace', {}, { defaultValue: 'Workspace' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), 'tracking-tight')}>
+        <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.letterSpacing('tight'))}>
           {t('nav.settings', {}, { defaultValue: 'Settings' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant', cm.sp('mt', 1))}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'), cm.sp('mt', 1))}>
           {t(
             'settings.subheading',
             {},
@@ -118,9 +120,9 @@ export function Settings() {
         </p>
       </header>
       <div className={cm.grid({ cols: 12, gap: 'lg' })}>
-        <aside className={'col-span-12 md:col-span-3'}>
+        <aside className={cm.cn(cm.columnSpan(12), cm.when({ from: 'md' }).columnSpan(3))}>
           <nav
-            className={'space-y-1'}
+            className={cm.spaceBetween(1, 'vertical')}
             aria-label={t('nav.settingsSections', {}, { defaultValue: 'Settings sections' })}
           >
             {SECTIONS.map((s) => {
@@ -136,12 +138,16 @@ export function Settings() {
                     cm.sp('py', 2),
                     cm.textSize('sm'),
                     cm.fontWeight('medium'),
-                    'block w-full text-left rounded-md',
+                    cm.display('block'),
+                    cm.w('full'),
+                    cm.textAlign('left'),
+                    cm.cornerRadius('md'),
                     isActive
-                      ? cm.cn('bg-primary-container', cm.textPrimary)
+                      ? cm.cn(cm.bgColor('primary-container'), cm.textPrimary)
                       : cm.cn(
-                          'text-on-surface-variant',
-                          'hover:bg-surface-container hover:text-on-surface',
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
                         ),
                   )}
                   aria-current={isActive ? 'page' : undefined}
@@ -157,7 +163,13 @@ export function Settings() {
           </nav>
         </aside>
 
-        <main className={'col-span-12 md:col-span-9 space-y-4'}>
+        <main
+          className={cm.cn(
+            cm.columnSpan(12),
+            cm.when({ from: 'md' }).columnSpan(9),
+            cm.spaceBetween(4, 'vertical'),
+          )}
+        >
           {section === 'organization' && (
             <>
               <OrganizationPanel http={http} t={t} />
@@ -168,13 +180,13 @@ export function Settings() {
           {section === 'api' && <ApiPanel http={http} t={t} />}
 
           {section === 'notifications' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('settings.notifications.heading', {}, { defaultValue: 'Notifications' })}
               </h2>
               {!prefsLoaded ? (
                 <p
-                  className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}
+                  className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}
                   data-mol-id="prefs-loading"
                 >
                   {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
@@ -214,11 +226,11 @@ export function Settings() {
                 </>
               )}
               {prefsError ? (
-                <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{prefsError}</p>
+                <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{prefsError}</p>
               ) : null}
               {prefsSavedAt ? (
                 <p
-                  className={cm.cn(cm.textSize('xs'), 'text-success')}
+                  className={cm.cn(cm.textSize('xs'), cm.textColor('success'))}
                   data-mol-id="prefs-saved-pill"
                 >
                   {savingPrefs
@@ -234,11 +246,11 @@ export function Settings() {
           )}
 
           {section === 'language' && (
-            <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+            <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
               <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
                 {t('footer.language', {}, { defaultValue: 'Language' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'common.chooseTheLanguage',
                   {},
@@ -250,12 +262,16 @@ export function Settings() {
           )}
         </main>
       </div>
-      <section className={cm.cn(cm.sp('p', 8), 'bg-surface-container-low rounded-xl')}>
+      <section
+        className={cm.cn(cm.sp('p', 8), cm.bgColor('surface-container-low'), cm.cornerRadius('xl'))}
+      >
         <div className={cm.sp('mb', 6)}>
-          <h3 className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), 'text-on-surface')}>
+          <h3
+            className={cm.cn(cm.fontWeight('bold'), cm.textSize('lg'), cm.textColor('on-surface'))}
+          >
             {t('settings.appearance.title', {}, { defaultValue: 'Appearance' })}
           </h3>
-          <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
             {t(
               'settings.appearance.description',
               {},
@@ -292,22 +308,22 @@ function TrackingDomainCard() {
 
   return (
     <section
-      className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}
+      className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}
       data-mol-id="card-tracking-domain"
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('settings.domain.heading', {}, { defaultValue: 'Branded Tracking Domain' })}
       </h2>
-      <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
         {t(
           'settings.domain.description',
           {},
           { defaultValue: 'Host public tracking pages on your own custom domain.' },
         )}
       </p>
-      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
-        <label className={cm.cn('flex-1 min-w-[240px] block')}>
-          <span className={cm.cn('sr-only')}>
+      <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
+        <label className={cm.cn(cm.flexFactor(1), cm.minW({ px: 240 }), cm.display('block'))}>
+          <span className={cm.cn(cm.srOnly)}>
             {t('settings.domain.label', {}, { defaultValue: 'Tracking domain' })}
           </span>
           <input
@@ -327,7 +343,11 @@ function TrackingDomainCard() {
               cm.sp('px', 3),
               cm.sp('py', 2),
               cm.w('full'),
-              'border border-outline-variant rounded-md bg-surface text-on-surface',
+              cm.borderWidth(),
+              cm.borderColor('outline-variant'),
+              cm.cornerRadius('md'),
+              cm.bgColor('surface'),
+              cm.textColor('on-surface'),
             )}
           />
         </label>
@@ -340,14 +360,20 @@ function TrackingDomainCard() {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md whitespace-nowrap',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.whiteSpace('nowrap'),
           )}
         >
           {t('settings.domain.verify', {}, { defaultValue: 'Verify Domain' })}
         </button>
       </div>
       {check === 'valid' ? (
-        <p className={cm.cn(cm.textSize('xs'), 'text-success')} data-mol-id="domain-verify-ok">
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('success'))}
+          data-mol-id="domain-verify-ok"
+        >
           {t(
             'settings.domain.valid',
             { domain: domain.trim() },
@@ -359,7 +385,10 @@ function TrackingDomainCard() {
         </p>
       ) : null}
       {check === 'invalid' ? (
-        <p className={cm.cn(cm.textSize('xs'), 'text-error')} data-mol-id="domain-verify-bad">
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('error'))}
+          data-mol-id="domain-verify-bad"
+        >
           {t(
             'settings.domain.invalid',
             {},
@@ -432,7 +461,7 @@ function OrganizationPanel({ http, t }: PanelProps) {
     <form
       onSubmit={save}
       data-mol-id="form-organization"
-      className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-4')}
+      className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(4, 'vertical'))}
     >
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('form.organization', {}, { defaultValue: 'Organization' })}
@@ -455,9 +484,14 @@ function OrganizationPanel({ http, t }: PanelProps) {
         value={draft.business_hours}
         onChange={(v) => setDraft((d) => ({ ...d, business_hours: v }))}
       />
-      {saveError ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{saveError}</p> : null}
+      {saveError ? (
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{saveError}</p>
+      ) : null}
       {savedAt ? (
-        <p className={cm.cn(cm.textSize('xs'), 'text-success')} data-mol-id="org-saved-pill">
+        <p
+          className={cm.cn(cm.textSize('xs'), cm.textColor('success'))}
+          data-mol-id="org-saved-pill"
+        >
           {t(
             'common.savedAt',
             { time: new Date(savedAt).toLocaleTimeString() },
@@ -475,7 +509,10 @@ function OrganizationPanel({ http, t }: PanelProps) {
             cm.sp('py', 2),
             cm.textSize('sm'),
             cm.fontWeight('semibold'),
-            'bg-primary text-on-primary rounded-md disabled:opacity-50',
+            cm.bgColor('primary'),
+            cm.textColor('on-primary'),
+            cm.cornerRadius('md'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {saving
@@ -537,12 +574,12 @@ function ApiPanel({ http, t }: PanelProps) {
   }
 
   return (
-    <section className={cm.cn(cm.card(), cm.sp('p', 5), 'space-y-3')}>
+    <section className={cm.cn(cm.card(), cm.sp('p', 5), cm.spaceBetween(3, 'vertical'))}>
       <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'))}>
         {t('settings.api.heading', {}, { defaultValue: 'API access' })}
       </h2>
       {loading ? (
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
         </p>
       ) : (
@@ -565,7 +602,10 @@ function ApiPanel({ http, t }: PanelProps) {
             mono
           />
           {revealedSecret ? (
-            <p className={cm.cn(cm.textSize('xs'), 'text-warning')} data-mol-id="api-secret-shown">
+            <p
+              className={cm.cn(cm.textSize('xs'), cm.textColor('warning'))}
+              data-mol-id="api-secret-shown"
+            >
               {t(
                 'settings.api.secretShownOnce',
                 {},
@@ -573,7 +613,9 @@ function ApiPanel({ http, t }: PanelProps) {
               )}
             </p>
           ) : null}
-          {error ? <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{error}</p> : null}
+          {error ? (
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>{error}</p>
+          ) : null}
           <div className={cm.flex({ gap: 'sm' })}>
             <button
               type="button"
@@ -585,7 +627,10 @@ function ApiPanel({ http, t }: PanelProps) {
                 cm.sp('py', 2),
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'border border-outline-variant rounded-md disabled:opacity-50',
+                cm.borderWidth(),
+                cm.borderColor('outline-variant'),
+                cm.cornerRadius('md'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
               {rotating
@@ -614,8 +659,15 @@ function Field({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -626,7 +678,12 @@ function Field({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md bg-surface text-on-surface',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
         )}
       />
     </label>
@@ -646,8 +703,15 @@ function ReadOnlyField({
 }) {
   const cm = getClassMap()
   return (
-    <label className="block">
-      <span className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'block', cm.sp('mb', 1))}>
+    <label className={cm.display('block')}>
+      <span
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.fontWeight('medium'),
+          cm.display('block'),
+          cm.sp('mb', 1),
+        )}
+      >
         {label}
       </span>
       <input
@@ -658,8 +722,13 @@ function ReadOnlyField({
         className={cm.cn(
           cm.sp('px', 3),
           cm.sp('py', 2),
-          'w-full border border-outline-variant rounded-md bg-surface text-on-surface',
-          mono ? 'font-mono' : '',
+          cm.w('full'),
+          cm.borderWidth(),
+          cm.borderColor('outline-variant'),
+          cm.cornerRadius('md'),
+          cm.bgColor('surface'),
+          cm.textColor('on-surface'),
+          mono ? cm.fontFamily('mono') : '',
         )}
       />
     </label>
@@ -679,7 +748,7 @@ function PrefToggle({
 }) {
   const cm = getClassMap()
   return (
-    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'cursor-pointer')}>
+    <label className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.cursor('pointer'))}>
       <input
         data-mol-id={dataId}
         type="checkbox"

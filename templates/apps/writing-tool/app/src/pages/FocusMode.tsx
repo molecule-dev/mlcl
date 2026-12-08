@@ -110,7 +110,13 @@ export function FocusMode() {
 
   if (loading) {
     return (
-      <div className={cm.cn('p-12 text-center text-on-surface-variant')}>
+      <div
+        className={cm.cn(
+          cm.sp('p', 12),
+          cm.textAlign('center'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
@@ -118,9 +124,9 @@ export function FocusMode() {
 
   if (error || !doc) {
     return (
-      <div className={cm.cn('p-12 text-center')}>
-        <p className={cm.cn('text-on-surface mb-4')}>{error}</p>
-        <Link to="/library" className={cm.cn('text-primary font-bold')}>
+      <div className={cm.cn(cm.sp('p', 12), cm.textAlign('center'))}>
+        <p className={cm.cn(cm.textColor('on-surface'), cm.sp('mb', 4))}>{error}</p>
+        <Link to="/library" className={cm.cn(cm.textColor('primary'), cm.fontWeight('bold'))}>
           {t('focus.backToLibrary', {}, { defaultValue: 'Back to library' })}
         </Link>
       </div>
@@ -129,22 +135,49 @@ export function FocusMode() {
 
   return (
     <div
-      className={cm.cn('min-h-screen w-full flex flex-col bg-background text-on-surface relative')}
+      className={cm.cn(
+        cm.minH('screen'),
+        cm.w('full'),
+        cm.display('flex'),
+        cm.flexDirection('col'),
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.position('relative'),
+      )}
     >
       <header
         className={cm.cn(
-          'fixed top-0 left-0 right-0 z-10 flex items-center justify-between px-6 py-3',
-          'bg-background/80 backdrop-blur transition-opacity',
-          chromeVisible ? 'opacity-100' : 'opacity-0 pointer-events-none',
+          cm.position('fixed'),
+          cm.offset('top', 0),
+          cm.offset('left', 0),
+          cm.offset('right', 0),
+          cm.zIndex(10),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('between'),
+          cm.sp('px', 6),
+          cm.sp('py', 3),
+          cm.bgColor('background', 80),
+          cm.backdropBlur(),
+          cm.transition('opacity'),
+          chromeVisible ? cm.opacity(100) : cm.cn(cm.opacity(0), cm.pointerEvents('none')),
         )}
       >
         <Link
           to={`/editor/${doc.id}`}
           className={cm.cn(
-            'flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.32em] text-on-surface-variant hover:text-primary',
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('black'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('on-surface-variant'),
+            cm.when({ on: 'hover' }).textColor('primary'),
           )}
         >
-          <span className={cm.cn('material-symbols-outlined text-[14px]')} aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 14 }))} aria-hidden="true">
             arrow_back
           </span>
           {t('focus.exit', {}, { defaultValue: 'Exit focus mode' })}
@@ -152,26 +185,32 @@ export function FocusMode() {
         <div
           data-testid="focus-save-state"
           className={cm.cn(
-            'inline-flex items-center gap-2 text-[11px] font-bold',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(2),
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
             saveState === 'error'
-              ? 'text-error'
+              ? cm.textColor('error')
               : saveState === 'saving'
-                ? 'text-on-surface-variant'
+                ? cm.textColor('on-surface-variant')
                 : saveState === 'saved'
-                  ? 'text-success'
-                  : 'text-on-surface-variant/70',
+                  ? cm.textColor('success')
+                  : cm.textColor('on-surface-variant', 70),
           )}
         >
           <span
             className={cm.cn(
-              'w-1.5 h-1.5 rounded-full',
+              cm.w(1.5),
+              cm.h(1.5),
+              cm.cornerRadius('full'),
               saveState === 'error'
-                ? 'bg-error'
+                ? cm.bgColor('error')
                 : saveState === 'saving'
-                  ? 'bg-on-surface-variant/40 animate-pulse'
+                  ? cm.cn(cm.bgColor('on-surface-variant', 40), cm.animation('pulse'))
                   : saveState === 'saved'
-                    ? 'bg-emerald-500'
-                    : 'bg-on-surface-variant/40',
+                    ? cm.bgColor('emerald-500')
+                    : cm.bgColor('on-surface-variant', 40),
             )}
             aria-hidden="true"
           />
@@ -186,7 +225,17 @@ export function FocusMode() {
       </header>
 
       <main
-        className={cm.cn('flex-1 flex items-stretch w-full max-w-[680px] mx-auto px-6 pt-24 pb-32')}
+        className={cm.cn(
+          cm.flexFactor(1),
+          cm.display('flex'),
+          cm.alignItems('stretch'),
+          cm.w('full'),
+          cm.maxW({ px: 680 }),
+          cm.sp('mx', 'auto'),
+          cm.sp('px', 6),
+          cm.sp('pt', 24),
+          cm.sp('pb', 32),
+        )}
       >
         <textarea
           value={body}
@@ -198,7 +247,13 @@ export function FocusMode() {
             { defaultValue: 'A line at a time. Nobody else is here.' },
           )}
           className={cm.cn(
-            'w-full bg-transparent text-on-surface text-[20px] resize-none focus:outline-none placeholder:text-on-surface-variant/40',
+            cm.w('full'),
+            cm.bgColor('transparent'),
+            cm.textColor('on-surface'),
+            cm.textSize({ px: 20 }),
+            cm.resize('none'),
+            cm.when({ on: 'focus' }).outline('none'),
+            cm.when({ part: 'placeholder' }).textColor('on-surface-variant', 40),
           )}
           style={{
             fontFamily:
@@ -211,13 +266,28 @@ export function FocusMode() {
 
       <footer
         className={cm.cn(
-          'fixed bottom-0 left-0 right-0 z-10 flex items-center justify-center px-6 py-3 transition-opacity',
-          chromeVisible ? 'opacity-100' : 'opacity-30',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.offset('left', 0),
+          cm.offset('right', 0),
+          cm.zIndex(10),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.justifyContent('center'),
+          cm.sp('px', 6),
+          cm.sp('py', 3),
+          cm.transition('opacity'),
+          chromeVisible ? cm.opacity(100) : cm.opacity(30),
         )}
       >
         <span
           className={cm.cn(
-            'text-[11px] font-bold tabular-nums uppercase tracking-[0.32em] text-on-surface-variant',
+            cm.textSize({ px: 11 }),
+            cm.fontWeight('bold'),
+            cm.tabularNumbers,
+            cm.textTransform('uppercase'),
+            cm.letterSpacing({ em: 0.32 }),
+            cm.textColor('on-surface-variant'),
           )}
           data-testid="focus-word-count"
         >

@@ -122,10 +122,11 @@ export function NowPlaying() {
           .slice(0, 8)
           .map(toPlayerTrack)
 
-  if (error) return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+  if (error)
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   if (loading || !current) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('nowPlaying.loading', {}, { defaultValue: 'Loading player…' })}
       </p>
     )
@@ -157,9 +158,15 @@ export function NowPlaying() {
     // level (the old shells' inner `overflow-y-auto` containers computed
     // overflow-x auto and hid them), so unclipped they widen the document by
     // exactly their 96px overhang at every breakpoint.
-    <div className="relative min-h-[calc(100vh-9rem)] overflow-hidden">
+    <div
+      className={cm.cn(
+        cm.position('relative'),
+        cm.minH('[calc(100vh-9rem)]'),
+        cm.overflow('hidden'),
+      )}
+    >
       <div
-        className="absolute inset-0 -z-10"
+        className={cm.cn(cm.position('absolute'), cm.inset(0), cm.zIndex(-10))}
         style={{
           background: gradient,
           maskImage: 'linear-gradient(180deg, rgba(0,0,0,0.85) 0%, transparent 70%)',
@@ -169,35 +176,105 @@ export function NowPlaying() {
       />
       <div
         className={cm.cn(
-          'absolute -right-24 top-12 w-96 h-96 rounded-full bg-surface/10 blur-3xl -z-10',
+          cm.position('absolute'),
+          cm.offset('right', -24),
+          cm.offset('top', 12),
+          cm.w(96),
+          cm.h(96),
+          cm.cornerRadius('full'),
+          cm.bgColor('surface', 10),
+          cm.blur('3xl'),
+          cm.zIndex(-10),
         )}
         aria-hidden="true"
       />
       <div
         className={cm.cn(
-          'absolute -left-24 top-32 w-72 h-72 rounded-full bg-foreground/20 blur-3xl -z-10',
+          cm.position('absolute'),
+          cm.offset('left', -24),
+          cm.offset('top', 32),
+          cm.w(72),
+          cm.h(72),
+          cm.cornerRadius('full'),
+          cm.bgColor('foreground', 20),
+          cm.blur('3xl'),
+          cm.zIndex(-10),
         )}
         aria-hidden="true"
       />
 
       <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 10), cm.maxW('7xl'), cm.mxAuto)}>
-        <div className={cm.cn('grid grid-cols-1 lg:grid-cols-12 gap-10 items-start')}>
+        <div
+          className={cm.cn(
+            cm.display('grid'),
+            cm.gridColumns(1),
+            cm.when({ from: 'lg' }).gridColumns(12),
+            cm.gap(10),
+            cm.alignItems('start'),
+          )}
+        >
           {/* Left — large artwork */}
-          <div className={cm.cn('lg:col-span-5 flex flex-col items-center')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(5),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+            )}
+          >
             <div
               className={cm.cn(
-                'relative w-full max-w-md aspect-square rounded-[2rem] shadow-2xl shadow-black/40 overflow-hidden flex items-center justify-center',
+                cm.position('relative'),
+                cm.w('full'),
+                cm.maxW('md'),
+                cm.aspectRatio('square'),
+                cm.cornerRadius({ rem: 2 }),
+                cm.shadow('2xl'),
+                cm.shadowColor('black', 40),
+                cm.overflow('hidden'),
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('center'),
               )}
               style={{ background: gradient }}
               aria-hidden="true"
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-white/0 via-white/5 to-black/20" />
-              <span className="material-symbols-outlined text-[180px] text-white/80 relative z-10">
+              <div
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.gradientDirection('br'),
+                  cm.gradientFrom('white', 0),
+                  cm.gradientVia('white', 5),
+                  cm.gradientTo('black', 20),
+                )}
+              />
+              <span
+                className={cm.cn(
+                  cm.iconGlyphFont,
+                  cm.textSize({ px: 180 }),
+                  cm.textColor('white', 80),
+                  cm.position('relative'),
+                  cm.zIndex(10),
+                )}
+              >
                 graphic_eq
               </span>
               <div
                 className={cm.cn(
-                  'absolute bottom-4 right-4 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-surface/20 backdrop-blur-md text-white',
+                  cm.position('absolute'),
+                  cm.offset('bottom', 4),
+                  cm.offset('right', 4),
+                  cm.sp('px', 3),
+                  cm.sp('py', 1),
+                  cm.cornerRadius('full'),
+                  cm.textSize({ px: 10 }),
+                  cm.fontWeight('black'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.bgColor('surface', 20),
+                  cm.backdropBlur('md'),
+                  cm.textColor('white'),
                 )}
               >
                 {t('nowPlaying.losslessLabel', {}, { defaultValue: 'Lossless' })}
@@ -206,7 +283,16 @@ export function NowPlaying() {
 
             {/* Animated waveform — 64 bars */}
             <div
-              className={cm.cn('flex items-end justify-center gap-[2px] mt-8 h-12 w-full max-w-md')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('end'),
+                cm.justifyContent('center'),
+                cm.gap({ px: 2 }),
+                cm.sp('mt', 8),
+                cm.h(12),
+                cm.w('full'),
+                cm.maxW('md'),
+              )}
               aria-hidden="true"
             >
               {Array.from({ length: BAR_COUNT }).map((_, i) => {
@@ -217,7 +303,11 @@ export function NowPlaying() {
                 return (
                   <span
                     key={i}
-                    className={cm.cn('w-[3px] rounded-full transition-all')}
+                    className={cm.cn(
+                      cm.w({ px: 3 }),
+                      cm.cornerRadius('full'),
+                      cm.transition('all'),
+                    )}
                     style={{
                       height,
                       background: isActive ? 'currentColor' : 'rgba(255,255,255,0.18)',
@@ -231,14 +321,36 @@ export function NowPlaying() {
           </div>
 
           {/* Right — metadata + controls + queue/lyrics tabs */}
-          <div className={cm.cn('lg:col-span-7 text-on-surface flex flex-col gap-6')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(7),
+              cm.textColor('on-surface'),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(6),
+            )}
+          >
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-widest text-primary">
+              <p
+                className={cm.cn(
+                  cm.textSize({ px: 11 }),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.textColor('primary'),
+                )}
+              >
                 {t('nowPlaying.eyebrow', {}, { defaultValue: 'Now playing · from your queue' })}
               </p>
               <h1
                 className={cm.cn(
-                  'text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.05] mt-3',
+                  cm.textSize('4xl'),
+                  cm.when({ from: 'md' }).textSize('5xl'),
+                  cm.when({ from: 'lg' }).textSize('6xl'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                  cm.lineHeight({ ratio: 1.05 }),
+                  cm.sp('mt', 3),
                 )}
               >
                 {current.title}
@@ -247,19 +359,38 @@ export function NowPlaying() {
                 <Link
                   to={`/artists/${current.artist_id}`}
                   className={cm.cn(
-                    'text-lg text-on-surface-variant mt-2 inline-block hover:underline decoration-2 underline-offset-4',
+                    cm.textSize('lg'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 2),
+                    cm.display('inline-block'),
+                    cm.when({ on: 'hover' }).textDecoration('underline'),
+                    cm.decorationThickness(2),
+                    cm.underlineOffset(4),
                   )}
                 >
                   {current.artist}
                 </Link>
               ) : (
-                <p className={cm.cn('text-lg text-on-surface-variant mt-2')}>{current.artist}</p>
+                <p
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 2),
+                  )}
+                >
+                  {current.artist}
+                </p>
               )}
               {current.album_id ? (
                 <Link
                   to={`/albums/${current.album_id}`}
                   className={cm.cn(
-                    'block text-sm text-on-surface-variant mt-1 hover:text-on-surface transition-colors',
+                    cm.display('block'),
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.sp('mt', 1),
+                    cm.when({ on: 'hover' }).textColor('on-surface'),
+                    cm.transition('colors'),
                   )}
                 >
                   {current.album}
@@ -268,10 +399,16 @@ export function NowPlaying() {
             </div>
 
             {/* Scrubber */}
-            <div className={cm.cn('space-y-2')}>
+            <div className={cm.cn(cm.spaceBetween(2, 'vertical'))}>
               <div
                 className={cm.cn(
-                  'flex items-center gap-3 text-[11px] font-mono tabular-nums text-on-surface-variant',
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(3),
+                  cm.textSize({ px: 11 }),
+                  cm.fontFamily('mono'),
+                  cm.tabularNumbers,
+                  cm.textColor('on-surface-variant'),
                 )}
               >
                 <span data-testid="now-playing-page-position">{fmtElapsed(elapsed)}</span>
@@ -279,7 +416,12 @@ export function NowPlaying() {
                   disabled={totalDuration <= 0}
                   type="button"
                   className={cm.cn(
-                    'flex-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden cursor-pointer',
+                    cm.flexFactor(1),
+                    cm.h(1.5),
+                    cm.cornerRadius('full'),
+                    cm.bgColor('surface-container-high'),
+                    cm.overflow('hidden'),
+                    cm.cursor('pointer'),
                   )}
                   aria-label={t('nowPlaying.seekAria', {}, { defaultValue: 'Seek' })}
                   onClick={(e) => {
@@ -290,7 +432,12 @@ export function NowPlaying() {
                   }}
                 >
                   <div
-                    className={cm.cn('h-full bg-primary rounded-full transition-all')}
+                    className={cm.cn(
+                      cm.h('full'),
+                      cm.bgColor('primary'),
+                      cm.cornerRadius('full'),
+                      cm.transition('all'),
+                    )}
                     style={{ width: `${progress * 100}%` }}
                     aria-hidden="true"
                   />
@@ -301,7 +448,11 @@ export function NowPlaying() {
 
             {/* Controls */}
             <div
-              className={cm.cn('flex items-center justify-between')}
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.justifyContent('between'),
+              )}
               aria-label={t('nowPlaying.controlsLabel', {}, { defaultValue: 'Player controls' })}
             >
               <button
@@ -309,7 +460,15 @@ export function NowPlaying() {
                 onClick={() => player.toggleShuffle()}
                 aria-pressed={player.isShuffled}
                 className={cm.cn(
-                  'w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors',
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
                 aria-label={t('nowPlaying.shuffleAria', {}, { defaultValue: 'Shuffle' })}
               >
@@ -326,18 +485,39 @@ export function NowPlaying() {
                   void player.previous()
                 }}
                 className={cm.cn(
-                  'w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors',
+                  cm.w(12),
+                  cm.h(12),
+                  cm.cornerRadius('full'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
                 aria-label={t('nowPlaying.previousAria', {}, { defaultValue: 'Previous track' })}
               >
-                <span className="material-symbols-outlined text-[32px]">skip_previous</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 32 }))}>
+                  skip_previous
+                </span>
               </button>
               <button
                 type="button"
                 data-testid="now-playing-page-toggle"
                 onClick={handlePlayCurrent}
                 className={cm.cn(
-                  'w-16 h-16 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xl shadow-primary/30 hover:scale-105 transition-transform',
+                  cm.w(16),
+                  cm.h(16),
+                  cm.cornerRadius('full'),
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.shadow('xl'),
+                  cm.shadowColor('primary', 30),
+                  cm.when({ on: 'hover' }).scale(105),
+                  cm.transition('transform'),
                 )}
                 aria-label={
                   player.isPlaying
@@ -346,7 +526,7 @@ export function NowPlaying() {
                 }
               >
                 <span
-                  className="material-symbols-outlined text-[36px]"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 36 }))}
                   style={{ fontVariationSettings: "'FILL' 1" }}
                 >
                   {player.isPlaying ? 'pause' : 'play_arrow'}
@@ -358,18 +538,34 @@ export function NowPlaying() {
                   void player.next()
                 }}
                 className={cm.cn(
-                  'w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors',
+                  cm.w(12),
+                  cm.h(12),
+                  cm.cornerRadius('full'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
                 aria-label={t('nowPlaying.nextAria', {}, { defaultValue: 'Next track' })}
               >
-                <span className="material-symbols-outlined text-[32px]">skip_next</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 32 }))}>skip_next</span>
               </button>
               <button
                 type="button"
                 onClick={() => player.cycleRepeat()}
                 aria-pressed={player.repeatMode !== 'off'}
                 className={cm.cn(
-                  'w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors',
+                  cm.w(10),
+                  cm.h(10),
+                  cm.cornerRadius('full'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                  cm.textColor('on-surface-variant'),
+                  cm.when({ on: 'hover' }).textColor('primary'),
+                  cm.transition('colors'),
                 )}
                 aria-label={t('nowPlaying.repeatAria', {}, { defaultValue: 'Repeat' })}
               >
@@ -385,21 +581,43 @@ export function NowPlaying() {
             </div>
 
             {/* Action row — like, queue, devices, share */}
-            <div className={cm.cn('flex items-center gap-2 text-on-surface-variant')}>
+            <div
+              className={cm.cn(
+                cm.display('flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.textColor('on-surface-variant'),
+              )}
+            >
               <button
                 type="button"
                 onClick={() => {
                   void handleLike()
                 }}
                 className={cm.cn(
-                  'px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest border border-outline-variant flex items-center gap-2 hover:bg-surface-container-low transition-colors',
-                  liked ? 'text-error border-rose-500/40' : '',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
+                  liked
+                    ? cm.cn(cm.textColor('error'), cm.borderColor('rose-500', undefined, 40))
+                    : '',
                 )}
                 aria-pressed={liked}
                 aria-label={t('nowPlaying.likeAria', {}, { defaultValue: 'Add to liked songs' })}
               >
                 <span
-                  className="material-symbols-outlined text-[18px]"
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}
                   style={liked ? { fontVariationSettings: "'FILL' 1" } : undefined}
                 >
                   favorite
@@ -411,10 +629,25 @@ export function NowPlaying() {
               <Link
                 to="/queue"
                 className={cm.cn(
-                  'px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest border border-outline-variant flex items-center gap-2 hover:bg-surface-container-low transition-colors',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className="material-symbols-outlined text-[18px]">queue_music</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                  queue_music
+                </span>
                 {t('nowPlaying.queueLabel', {}, { defaultValue: 'Queue' })}
               </Link>
               <button
@@ -423,26 +656,60 @@ export function NowPlaying() {
                   void player.enqueue(current.id)
                 }}
                 className={cm.cn(
-                  'px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest border border-outline-variant flex items-center gap-2 hover:bg-surface-container-low transition-colors',
+                  cm.sp('px', 4),
+                  cm.sp('py', 2),
+                  cm.cornerRadius('full'),
+                  cm.textSize('xs'),
+                  cm.fontWeight('bold'),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
+                  cm.borderWidth(),
+                  cm.borderColor('outline-variant'),
+                  cm.display('flex'),
+                  cm.alignItems('center'),
+                  cm.gap(2),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                  cm.transition('colors'),
                 )}
               >
-                <span className="material-symbols-outlined text-[18px]">playlist_add</span>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))}>
+                  playlist_add
+                </span>
                 {t('nowPlaying.addToQueueLabel', {}, { defaultValue: 'Queue this' })}
               </button>
             </div>
 
             {/* Tabs */}
-            <div className={cm.cn('bg-surface-container-lowest rounded-2xl')}>
-              <div className={cm.cn('flex border-b border-outline-variant')}>
+            <div className={cm.cn(cm.bgColor('surface-container-lowest'), cm.cornerRadius('2xl'))}>
+              <div
+                className={cm.cn(
+                  cm.display('flex'),
+                  cm.borderWidth(undefined, 'bottom'),
+                  cm.borderColor('outline-variant'),
+                )}
+              >
                 <button
                   type="button"
                   onClick={() => setTab('queue')}
                   aria-pressed={tab === 'queue'}
                   className={cm.cn(
-                    'flex-1 py-3 text-xs font-black uppercase tracking-widest transition-colors',
+                    cm.flexFactor(1),
+                    cm.sp('py', 3),
+                    cm.textSize('xs'),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     tab === 'queue'
-                      ? 'text-primary border-b-2 border-primary'
-                      : 'text-on-surface-variant hover:text-on-surface',
+                      ? cm.cn(
+                          cm.textColor('primary'),
+                          cm.borderWidth(2, 'bottom'),
+                          cm.borderColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                 >
                   {t(
@@ -456,10 +723,23 @@ export function NowPlaying() {
                   onClick={() => setTab('lyrics')}
                   aria-pressed={tab === 'lyrics'}
                   className={cm.cn(
-                    'flex-1 py-3 text-xs font-black uppercase tracking-widest transition-colors',
+                    cm.flexFactor(1),
+                    cm.sp('py', 3),
+                    cm.textSize('xs'),
+                    cm.fontWeight('black'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                     tab === 'lyrics'
-                      ? 'text-primary border-b-2 border-primary'
-                      : 'text-on-surface-variant hover:text-on-surface',
+                      ? cm.cn(
+                          cm.textColor('primary'),
+                          cm.borderWidth(2, 'bottom'),
+                          cm.borderColor('primary'),
+                        )
+                      : cm.cn(
+                          cm.textColor('on-surface-variant'),
+                          cm.when({ on: 'hover' }).textColor('on-surface'),
+                        ),
                   )}
                 >
                   {t('nowPlaying.tab.lyrics', {}, { defaultValue: 'Lyrics' })}
@@ -468,7 +748,12 @@ export function NowPlaying() {
 
               {tab === 'queue' ? (
                 <ul
-                  className={cm.cn('divide-y divide-outline-variant/40 max-h-96 overflow-y-auto')}
+                  className={cm.cn(
+                    cm.divider('y'),
+                    cm.dividerColor('outline-variant', 40),
+                    cm.maxH(96),
+                    cm.overflow('auto', 'y'),
+                  )}
                 >
                   {upNext.map((trk, i) => {
                     const tg = COVER_GRADIENTS[trk.cover_index % COVER_GRADIENTS.length]
@@ -476,7 +761,13 @@ export function NowPlaying() {
                       <li
                         key={trk.id}
                         className={cm.cn(
-                          'flex items-center gap-3 px-4 py-2.5 hover:bg-surface-container transition-colors',
+                          cm.display('flex'),
+                          cm.alignItems('center'),
+                          cm.gap(3),
+                          cm.sp('px', 4),
+                          cm.sp('py', 2.5),
+                          cm.when({ on: 'hover' }).bgColor('surface-container'),
+                          cm.transition('colors'),
                         )}
                       >
                         <button
@@ -490,33 +781,68 @@ export function NowPlaying() {
                             { defaultValue: 'Play {{title}}' },
                           )}
                           className={cm.cn(
-                            'w-6 text-right text-xs text-on-surface-variant font-mono tabular-nums shrink-0',
+                            cm.w(6),
+                            cm.textAlign('right'),
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.fontFamily('mono'),
+                            cm.tabularNumbers,
+                            cm.flexShrink(0),
                           )}
                         >
                           {i + 1}
                         </button>
                         <div
                           className={cm.cn(
-                            'w-9 h-9 rounded-md shrink-0 flex items-center justify-center',
+                            cm.w(9),
+                            cm.h(9),
+                            cm.cornerRadius('md'),
+                            cm.flexShrink(0),
+                            cm.display('flex'),
+                            cm.alignItems('center'),
+                            cm.justifyContent('center'),
                           )}
                           style={{ background: tg }}
                           aria-hidden="true"
                         >
-                          <span className="material-symbols-outlined text-[16px] text-white/60">
+                          <span
+                            className={cm.cn(
+                              cm.iconGlyphFont,
+                              cm.textSize({ px: 16 }),
+                              cm.textColor('white', 60),
+                            )}
+                          >
                             music_note
                           </span>
                         </div>
-                        <div className={cm.cn('flex-1 min-w-0')}>
-                          <p className={cm.cn('text-sm font-semibold truncate text-on-surface')}>
+                        <div className={cm.cn(cm.flexFactor(1), cm.minW(0))}>
+                          <p
+                            className={cm.cn(
+                              cm.textSize('sm'),
+                              cm.fontWeight('semibold'),
+                              cm.textTruncate,
+                              cm.textColor('on-surface'),
+                            )}
+                          >
                             {trk.title}
                           </p>
-                          <p className={cm.cn('text-xs text-on-surface-variant truncate')}>
+                          <p
+                            className={cm.cn(
+                              cm.textSize('xs'),
+                              cm.textColor('on-surface-variant'),
+                              cm.textTruncate,
+                            )}
+                          >
                             {trk.artist}
                           </p>
                         </div>
                         <span
                           className={cm.cn(
-                            'text-xs text-on-surface-variant font-mono tabular-nums shrink-0',
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.fontFamily('mono'),
+                            cm.tabularNumbers,
+                            cm.flexShrink(0),
                           )}
                         >
                           {fmtElapsed(trk.duration_seconds)}
@@ -528,17 +854,24 @@ export function NowPlaying() {
               ) : (
                 <div
                   className={cm.cn(
-                    'px-6 py-5 max-h-96 overflow-y-auto space-y-2 font-headline text-lg leading-snug',
+                    cm.sp('px', 6),
+                    cm.sp('py', 5),
+                    cm.maxH(96),
+                    cm.overflow('auto', 'y'),
+                    cm.spaceBetween(2, 'vertical'),
+                    cm.fontFamily('headline'),
+                    cm.textSize('lg'),
+                    cm.lineHeight('snug'),
                   )}
                 >
                   {SAMPLE_LYRICS.map((line, i) => (
                     <p
                       key={i}
                       className={cm.cn(
-                        'transition-colors',
+                        cm.transition('colors'),
                         i === Math.floor(progress * SAMPLE_LYRICS.length)
-                          ? 'text-on-surface font-bold'
-                          : 'text-on-surface-variant',
+                          ? cm.cn(cm.textColor('on-surface'), cm.fontWeight('bold'))
+                          : cm.textColor('on-surface-variant'),
                       )}
                     >
                       {t(`nowPlaying.lyrics.${i}`, {}, { defaultValue: line })}
@@ -546,7 +879,11 @@ export function NowPlaying() {
                   ))}
                   <p
                     className={cm.cn(
-                      'text-[10px] text-on-surface-variant uppercase tracking-widest pt-3',
+                      cm.textSize({ px: 10 }),
+                      cm.textColor('on-surface-variant'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.sp('pt', 3),
                     )}
                   >
                     {t(

@@ -121,8 +121,10 @@ export function Dashboard() {
       />
 
       <div className={cm.cn(cm.flex({ direction: 'col', gap: 'lg' }), cm.sp('p', 8))}>
-        <section className={cm.cn('grid gap-6 lg:grid-cols-12')}>
-          <div className={cm.cn('lg:col-span-7')}>
+        <section
+          className={cm.cn(cm.display('grid'), cm.gap(6), cm.when({ from: 'lg' }).gridColumns(12))}
+        >
+          <div className={cm.cn(cm.when({ from: 'lg' }).columnSpan(7))}>
             <CreditsHeroCard
               credits={creditsState.data?.balance ?? 0}
               total={creditsState.data?.plan?.creditsPerMonth ?? 0}
@@ -130,9 +132,16 @@ export function Dashboard() {
               renewsOn={formatRenewsOn(creditsState.data?.renewsOn ?? null)}
             />
           </div>
-          <div className={cm.cn('lg:col-span-5 flex flex-col gap-6')}>
+          <div
+            className={cm.cn(
+              cm.when({ from: 'lg' }).columnSpan(5),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.gap(6),
+            )}
+          >
             <PromptComposer variant="compact" />
-            <div className={cm.cn('grid grid-cols-2 gap-4')}>
+            <div className={cm.cn(cm.display('grid'), cm.gridColumns(2), cm.gap(4))}>
               {kpis.map((kpi) => (
                 <article
                   key={kpi.id}
@@ -140,13 +149,16 @@ export function Dashboard() {
                     cm.flex({ direction: 'col', gap: 'xs' }),
                     cm.sp('p', 4),
                     cm.accentCard({ tone: 'custom' }),
-                    'rounded-2xl bg-surface-container-lowest border border-outline-variant/15',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
                   )}
                   style={{ ['--mol-accent' as string]: kpi.accent }}
                 >
                   <div className={cm.cn(cm.flex({ align: 'center', gap: 'xs' }))}>
                     <span
-                      className={cm.cn('material-symbols-outlined text-primary')}
+                      className={cm.cn(cm.iconGlyphFont, cm.textColor('primary'))}
                       style={{ fontSize: 20 }}
                     >
                       {kpi.icon}
@@ -158,7 +170,10 @@ export function Dashboard() {
                   <span
                     className={cm.cn(
                       cm.fontWeight('bold'),
-                      'text-3xl tracking-tight text-on-surface font-mono',
+                      cm.textSize('3xl'),
+                      cm.letterSpacing('tight'),
+                      cm.textColor('on-surface'),
+                      cm.fontFamily('mono'),
                     )}
                   >
                     {kpi.value}
@@ -176,12 +191,13 @@ export function Dashboard() {
                 className={cm.cn(
                   cm.fontWeight('bold'),
                   cm.textSize('xl'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {t('dashboard.queue.title', {}, { defaultValue: 'Generation queue' })}
               </h2>
-              <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+              <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                 {t(
                   'dashboard.queue.subtitle',
                   { count: queue.length },
@@ -195,7 +211,11 @@ export function Dashboard() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'py-2 -my-2 text-primary hover:text-secondary transition-colors',
+                cm.sp('py', 2),
+                cm.sp('my', -2),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('secondary'),
+                cm.transition('colors'),
               )}
             >
               {t('dashboard.queue.cta', {}, { defaultValue: 'Open studio' })}
@@ -205,26 +225,44 @@ export function Dashboard() {
             </Link>
           </header>
           {generationsState.loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('dashboard.queue.loading', {}, { defaultValue: 'Loading queue…' })}
             </p>
           ) : generationsState.error ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-error')}>{generationsState.error}</p>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('error'))}>
+              {generationsState.error}
+            </p>
           ) : (
-            <div className={cm.cn('grid gap-4 md:grid-cols-2')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gap(4),
+                cm.when({ from: 'md' }).gridColumns(2),
+              )}
+            >
               {queue.map((generation) => (
                 <article
                   key={generation.id}
                   className={cm.cn(
                     cm.flex({ align: 'center', gap: 'md' }),
                     cm.sp('p', 4),
-                    'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 shadow-sm',
+                    cm.cornerRadius('2xl'),
+                    cm.bgColor('surface-container-lowest'),
+                    cm.borderWidth(),
+                    cm.borderColor('outline-variant', undefined, 15),
+                    cm.shadow('sm'),
                   )}
                 >
                   <div
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-16 w-16 rounded-xl bg-gradient-to-br from-primary/30 to-secondary/30 text-primary',
+                      cm.h(16),
+                      cm.w(16),
+                      cm.cornerRadius('xl'),
+                      cm.gradientDirection('br'),
+                      cm.gradientFrom('primary', 30),
+                      cm.gradientTo('secondary', 30),
+                      cm.textColor('primary'),
                     )}
                     aria-hidden="true"
                   >
@@ -233,13 +271,18 @@ export function Dashboard() {
                     </span>
                   </div>
                   <div
-                    className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }), 'min-w-0 flex-1')}
+                    className={cm.cn(
+                      cm.flex({ direction: 'col', gap: 'xs' }),
+                      cm.minW(0),
+                      cm.flexFactor(1),
+                    )}
                   >
                     <p
                       className={cm.cn(
                         cm.fontWeight('semibold'),
                         cm.textSize('sm'),
-                        'text-on-surface line-clamp-2',
+                        cm.textColor('on-surface'),
+                        cm.lineClamp(2),
                       )}
                     >
                       {generation.prompt}
@@ -248,7 +291,8 @@ export function Dashboard() {
                       className={cm.cn(
                         cm.flex({ align: 'center', gap: 'sm' }),
                         cm.textSize('xs'),
-                        'font-mono text-on-surface-variant',
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface-variant'),
                       )}
                     >
                       <span>{generation.model}</span>
@@ -260,7 +304,13 @@ export function Dashboard() {
                 </article>
               ))}
               {queue.length === 0 && (
-                <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant col-span-full')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('sm'),
+                    cm.textColor('on-surface-variant'),
+                    cm.columnSpan('full'),
+                  )}
+                >
                   {t(
                     'dashboard.queue.empty',
                     {},
@@ -278,7 +328,8 @@ export function Dashboard() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xl'),
-                'tracking-tight text-on-surface',
+                cm.letterSpacing('tight'),
+                cm.textColor('on-surface'),
               )}
             >
               {t('dashboard.recent.title', {}, { defaultValue: 'Recent creations' })}
@@ -289,7 +340,11 @@ export function Dashboard() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'py-2 -my-2 text-primary hover:text-secondary transition-colors',
+                cm.sp('py', 2),
+                cm.sp('my', -2),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textColor('secondary'),
+                cm.transition('colors'),
               )}
             >
               {t('dashboard.recent.cta', {}, { defaultValue: 'Open gallery' })}
@@ -299,11 +354,11 @@ export function Dashboard() {
             </Link>
           </header>
           {generationsState.loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('dashboard.recent.loading', {}, { defaultValue: 'Loading recent renders…' })}
             </p>
           ) : generations.length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'dashboard.recent.empty',
                 {},
@@ -311,7 +366,15 @@ export function Dashboard() {
               )}
             </p>
           ) : (
-            <div className={cm.cn('grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4')}>
+            <div
+              className={cm.cn(
+                cm.display('grid'),
+                cm.gridColumns(2),
+                cm.gap(4),
+                cm.when({ from: 'md' }).gridColumns(3),
+                cm.when({ from: 'xl' }).gridColumns(4),
+              )}
+            >
               {generations.slice(0, 8).map((generation) => (
                 <GenerationCard key={generation.id} generation={generation} />
               ))}
@@ -324,17 +387,18 @@ export function Dashboard() {
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xl'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('dashboard.activity.title', {}, { defaultValue: 'Today’s activity' })}
           </h2>
           {activityState.loading ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t('nav.loadingActivity', {}, { defaultValue: 'Loading activity…' })}
             </p>
           ) : (activityState.data ?? []).length === 0 ? (
-            <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
               {t(
                 'dashboard.activity.empty',
                 {},
@@ -345,7 +409,12 @@ export function Dashboard() {
             <ol
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'xs' }),
-                'rounded-2xl bg-surface-container-lowest border border-outline-variant/15 divide-y divide-outline-variant/10',
+                cm.cornerRadius('2xl'),
+                cm.bgColor('surface-container-lowest'),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 15),
+                cm.divider('y'),
+                cm.dividerColor('outline-variant', 10),
               )}
             >
               {(activityState.data ?? []).slice(0, 4).map((event) => (
@@ -356,7 +425,11 @@ export function Dashboard() {
                   <span
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'h-9 w-9 rounded-full bg-primary-container/40 text-primary',
+                      cm.h(9),
+                      cm.w(9),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary-container', 40),
+                      cm.textColor('primary'),
                     )}
                     aria-hidden="true"
                   >
@@ -372,11 +445,25 @@ export function Dashboard() {
                               : 'schedule'}
                     </span>
                   </span>
-                  <div className={cm.cn(cm.flex({ direction: 'col' }), 'flex-1 min-w-0')}>
-                    <p className={cm.cn(cm.textSize('sm'), 'text-on-surface line-clamp-1')}>
+                  <div
+                    className={cm.cn(cm.flex({ direction: 'col' }), cm.flexFactor(1), cm.minW(0))}
+                  >
+                    <p
+                      className={cm.cn(
+                        cm.textSize('sm'),
+                        cm.textColor('on-surface'),
+                        cm.lineClamp(1),
+                      )}
+                    >
                       <span className={cm.fontWeight('bold')}>{event.type}</span> · {event.prompt}
                     </p>
-                    <span className={cm.cn(cm.textSize('xs'), 'font-mono text-on-surface-variant')}>
+                    <span
+                      className={cm.cn(
+                        cm.textSize('xs'),
+                        cm.fontFamily('mono'),
+                        cm.textColor('on-surface-variant'),
+                      )}
+                    >
                       {event.when}
                     </span>
                   </div>

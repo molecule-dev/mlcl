@@ -187,7 +187,11 @@ export function BookingConfirmation() {
           role="alert"
           className={cm.cn(
             cm.sp('p', 4),
-            'rounded-2xl border border-amber-300 bg-warning-light text-warning',
+            cm.cornerRadius('2xl'),
+            cm.borderWidth(),
+            cm.borderColor('amber-300'),
+            cm.bgColor('warning-light'),
+            cm.textColor('warning'),
           )}
         >
           {loadError}
@@ -195,7 +199,11 @@ export function BookingConfirmation() {
       )}
       <header
         className={cm.cn(
-          'relative overflow-hidden rounded-[2rem] text-on-primary shadow-xl',
+          cm.position('relative'),
+          cm.overflow('hidden'),
+          cm.cornerRadius({ rem: 2 }),
+          cm.textColor('on-primary'),
+          cm.shadow('xl'),
           cm.sp('p', 10),
         )}
         style={{
@@ -206,14 +214,28 @@ export function BookingConfirmation() {
         <div
           aria-hidden="true"
           className={cm.cn(
-            'absolute -right-16 -bottom-16 w-72 h-72 rounded-full bg-surface/15 blur-3xl',
+            cm.position('absolute'),
+            cm.offset('right', -16),
+            cm.offset('bottom', -16),
+            cm.w(72),
+            cm.h(72),
+            cm.cornerRadius('full'),
+            cm.bgColor('surface', 15),
+            cm.blur('3xl'),
           )}
         />
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'relative z-10')}>
+        <div
+          className={cm.cn(
+            cm.flex({ align: 'center', gap: 'sm' }),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <span
             className={cm.cn(
               cm.flex({ align: 'center', justify: 'center' }),
-              'rounded-full backdrop-blur-md',
+              cm.cornerRadius('full'),
+              cm.backdropBlur('md'),
             )}
             style={{
               width: 56,
@@ -223,7 +245,7 @@ export function BookingConfirmation() {
           >
             <span
               aria-hidden="true"
-              className={cm.cn('material-symbols-outlined text-3xl')}
+              className={cm.cn(cm.iconGlyphFont, cm.textSize('3xl'))}
               style={{ fontVariationSettings: "'FILL' 1" }}
             >
               check_circle
@@ -234,7 +256,9 @@ export function BookingConfirmation() {
               className={cm.cn(
                 cm.textSize('xs'),
                 cm.fontWeight('bold'),
-                'opacity-85 uppercase tracking-widest',
+                cm.opacity(85),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
               )}
             >
               {t('bookingConfirm.eyebrow', {}, { defaultValue: 'Booking confirmed' })}
@@ -242,7 +266,10 @@ export function BookingConfirmation() {
             <h1
               className={cm.cn(
                 cm.fontWeight('bold'),
-                'font-display text-3xl md:text-4xl tracking-tight',
+                cm.fontFamily('display'),
+                cm.textSize('3xl'),
+                cm.when({ from: 'md' }).textSize('4xl'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t(
@@ -254,7 +281,15 @@ export function BookingConfirmation() {
           </div>
         </div>
 
-        <dl className={cm.cn(cm.grid({ cols: 1, gap: 'md' }), 'sm:grid-cols-3 mt-8 relative z-10')}>
+        <dl
+          className={cm.cn(
+            cm.grid({ cols: 1, gap: 'md' }),
+            cm.when({ from: 'sm' }).gridColumns(3),
+            cm.sp('mt', 8),
+            cm.position('relative'),
+            cm.zIndex(10),
+          )}
+        >
           <SummaryStat
             label={t('bookingConfirm.with', {}, { defaultValue: 'With tutor' })}
             value={tutor}
@@ -271,19 +306,32 @@ export function BookingConfirmation() {
       </header>
 
       <div className={cm.cn(cm.grid({ cols: 12, gap: 'xl' }))}>
-        <div className={cm.cn(cm.stack(8), 'col-span-1 sm:col-span-2 lg:col-span-6 xl:col-span-7')}>
+        <div
+          className={cm.cn(
+            cm.stack(8),
+            cm.columnSpan(1),
+            cm.when({ from: 'sm' }).columnSpan(2),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.when({ from: 'xl' }).columnSpan(7),
+          )}
+        >
           <section
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
+              cm.shadow('sm'),
             )}
           >
             <h2
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xl'),
-                'font-display tracking-tight',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('bookingConfirm.prep.title', {}, { defaultValue: 'Get ready in four steps' })}
@@ -295,7 +343,8 @@ export function BookingConfirmation() {
                   className={cm.cn(
                     cm.flex({ align: 'start', gap: 'sm' }),
                     cm.sp('p', 4),
-                    'rounded-xl bg-surface-container-low',
+                    cm.cornerRadius('xl'),
+                    cm.bgColor('surface-container-low'),
                   )}
                 >
                   <span
@@ -303,7 +352,9 @@ export function BookingConfirmation() {
                       cm.flex({ align: 'center', justify: 'center' }),
                       cm.fontWeight('bold'),
                       cm.textSize('xs'),
-                      'rounded-full text-on-primary shrink-0',
+                      cm.cornerRadius('full'),
+                      cm.textColor('on-primary'),
+                      cm.flexShrink(0),
                     )}
                     style={{
                       width: 28,
@@ -335,12 +386,17 @@ export function BookingConfirmation() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full px-5 py-3 text-on-primary transition-transform hover:scale-[1.03]',
-                !googleHref ? 'opacity-50 pointer-events-none' : '',
+                cm.cornerRadius('full'),
+                cm.sp('px', 5),
+                cm.sp('py', 3),
+                cm.textColor('on-primary'),
+                cm.transition('transform'),
+                cm.when({ on: 'hover' }).scale({ ratio: 1.03 }),
+                !googleHref ? cm.cn(cm.opacity(50), cm.pointerEvents('none')) : '',
               )}
               style={{ backgroundColor: 'var(--mol-color-primary)' }}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 event
               </span>
               {t('bookingConfirm.addToGoogle', {}, { defaultValue: 'Add to Google Calendar' })}
@@ -354,10 +410,17 @@ export function BookingConfirmation() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full px-5 py-3 border border-outline-variant/40 hover:bg-surface-container transition-colors disabled:opacity-50',
+                cm.cornerRadius('full'),
+                cm.sp('px', 5),
+                cm.sp('py', 3),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
+                cm.when({ on: 'disabled' }).opacity(50),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 download
               </span>
               {t('bookingConfirm.downloadIcs', {}, { defaultValue: 'Download .ics' })}
@@ -368,10 +431,16 @@ export function BookingConfirmation() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('sm'),
-                'rounded-full px-5 py-3 border border-outline-variant/40 hover:bg-surface-container transition-colors',
+                cm.cornerRadius('full'),
+                cm.sp('px', 5),
+                cm.sp('py', 3),
+                cm.borderWidth(),
+                cm.borderColor('outline-variant', undefined, 40),
+                cm.when({ on: 'hover' }).bgColor('surface-container'),
+                cm.transition('colors'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-base')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))}>
                 chat
               </span>
               {t('bookingConfirm.messageTutor', {}, { defaultValue: 'Message tutor' })}
@@ -379,12 +448,23 @@ export function BookingConfirmation() {
           </section>
         </div>
 
-        <aside className={cm.cn('col-span-1 sm:col-span-2 lg:col-span-6 xl:col-span-5')}>
+        <aside
+          className={cm.cn(
+            cm.columnSpan(1),
+            cm.when({ from: 'sm' }).columnSpan(2),
+            cm.when({ from: 'lg' }).columnSpan(6),
+            cm.when({ from: 'xl' }).columnSpan(5),
+          )}
+        >
           <div
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'bg-surface-container-lowest rounded-2xl border border-outline-variant/10 shadow-sm',
+              cm.bgColor('surface-container-lowest'),
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 10),
+              cm.shadow('sm'),
             )}
             style={{ borderTop: '4px solid var(--chalk-available)' }}
           >
@@ -392,7 +472,8 @@ export function BookingConfirmation() {
               className={cm.cn(
                 cm.fontWeight('bold'),
                 cm.textSize('xl'),
-                'font-display tracking-tight',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
               )}
             >
               {t('bookingConfirm.receipt.title', {}, { defaultValue: 'Receipt' })}
@@ -418,7 +499,7 @@ export function BookingConfirmation() {
               value={`$${totalDollars.toFixed(2)}`}
               emphasis
             />
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'bookingConfirm.receipt.assurance',
                 {},
@@ -430,12 +511,16 @@ export function BookingConfirmation() {
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('semibold'),
-                'self-start text-primary hover:underline decoration-2 underline-offset-4',
+                cm.alignSelf('start'),
+                cm.textColor('primary'),
+                cm.when({ on: 'hover' }).textDecoration('underline'),
+                cm.decorationThickness(2),
+                cm.underlineOffset(4),
               )}
             >
               {t('bookingConfirm.viewSessions', {}, { defaultValue: 'View all sessions →' })}
             </Link>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+            <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
               {t(
                 'bookingConfirm.bookingId',
                 { id: bookingId || tutorId || '' },
@@ -449,7 +534,11 @@ export function BookingConfirmation() {
             className={cm.cn(
               cm.sp('p', 6),
               cm.stack(4),
-              'rounded-2xl border border-outline-variant/30 bg-surface-container-low shadow-sm',
+              cm.cornerRadius('2xl'),
+              cm.borderWidth(),
+              cm.borderColor('outline-variant', undefined, 30),
+              cm.bgColor('surface-container-low'),
+              cm.shadow('sm'),
             )}
             data-mol-id="what-happens-next"
           >
@@ -458,10 +547,11 @@ export function BookingConfirmation() {
                 cm.flex({ align: 'center', gap: 'xs' }),
                 cm.fontWeight('bold'),
                 cm.textSize('lg'),
-                'font-display tracking-tight',
+                cm.fontFamily('display'),
+                cm.letterSpacing('tight'),
               )}
             >
-              <span aria-hidden="true" className={cm.cn('material-symbols-outlined text-warning')}>
+              <span aria-hidden="true" className={cm.cn(cm.iconGlyphFont, cm.textColor('warning'))}>
                 lightbulb
               </span>
               {t('bookingConfirm.next.title', {}, { defaultValue: 'What happens next?' })}
@@ -498,12 +588,19 @@ export function BookingConfirmation() {
                     aria-hidden="true"
                     className={cm.cn(
                       cm.flex({ align: 'center', justify: 'center' }),
-                      'w-8 h-8 rounded-full bg-primary-container text-on-primary-container font-bold text-sm shrink-0',
+                      cm.w(8),
+                      cm.h(8),
+                      cm.cornerRadius('full'),
+                      cm.bgColor('primary-container'),
+                      cm.textColor('on-primary-container'),
+                      cm.fontWeight('bold'),
+                      cm.textSize('sm'),
+                      cm.flexShrink(0),
                     )}
                   >
                     {i + 1}
                   </span>
-                  <p className={cm.cn(cm.textSize('sm'), 'pt-1')}>{step.text}</p>
+                  <p className={cm.cn(cm.textSize('sm'), cm.sp('pt', 1))}>{step.text}</p>
                 </li>
               ))}
             </ol>
@@ -522,13 +619,21 @@ function SummaryStat({ label, value }: { label: string; value: string }) {
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'opacity-85 uppercase tracking-widest',
+          cm.opacity(85),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
         )}
       >
         {label}
       </dt>
       <dd
-        className={cm.cn(cm.fontWeight('bold'), 'font-display text-xl md:text-2xl tracking-tight')}
+        className={cm.cn(
+          cm.fontWeight('bold'),
+          cm.fontFamily('display'),
+          cm.textSize('xl'),
+          cm.when({ from: 'md' }).textSize('2xl'),
+          cm.letterSpacing('tight'),
+        )}
       >
         {value}
       </dd>
@@ -542,14 +647,21 @@ function Row({ label, value, emphasis }: { label: string; value: string; emphasi
     <div
       className={cm.cn(
         cm.flex({ align: 'baseline', justify: 'between' }),
-        emphasis && cm.cn(cm.sp('pt', 4), 'border-t border-outline-variant/30'),
+        emphasis &&
+          cm.cn(
+            cm.sp('pt', 4),
+            cm.borderWidth(undefined, 'top'),
+            cm.borderColor('outline-variant', undefined, 30),
+          ),
       )}
     >
       <span
         className={cm.cn(
           cm.textSize('xs'),
           cm.fontWeight('bold'),
-          'uppercase tracking-widest text-on-surface-variant',
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
         )}
       >
         {label}
@@ -558,7 +670,9 @@ function Row({ label, value, emphasis }: { label: string; value: string; emphasi
         className={cm.cn(
           emphasis ? cm.textSize('2xl') : cm.textSize('sm'),
           cm.fontWeight('bold'),
-          emphasis ? 'font-display tracking-tight tabular-nums' : 'tabular-nums',
+          emphasis
+            ? cm.cn(cm.fontFamily('display'), cm.letterSpacing('tight'), cm.tabularNumbers)
+            : cm.tabularNumbers,
         )}
       >
         {value}

@@ -30,32 +30,58 @@ function Integrations() {
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('medium'),
-          'hidden lg:flex items-center gap-6',
+          cm.display('hidden'),
+          cm.when({ from: 'lg' }).display('flex'),
+          cm.alignItems('center'),
+          cm.gap(6),
         )}
       >
         <Link
-          className={cm.cn('text-foreground-secondary hover:text-primary transition-colors')}
+          className={cm.cn(
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+          )}
           to="/help"
         >
           {t('integrationsTopBar.documentation', {}, { defaultValue: 'Documentation' })}
         </Link>
         <Link
-          className={cm.cn('text-foreground-secondary hover:text-primary transition-colors')}
+          className={cm.cn(
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+          )}
           to="/settings"
         >
           {t('integrationsTopBar.support', {}, { defaultValue: 'Support' })}
         </Link>
         <Link
-          className={cm.cn('text-foreground-secondary hover:text-primary transition-colors')}
+          className={cm.cn(
+            cm.textColor('foreground-secondary'),
+            cm.when({ on: 'hover' }).textColor('primary'),
+            cm.transition('colors'),
+          )}
           to="/help#api"
         >
           {t('integrationsTopBar.api', {}, { defaultValue: 'API' })}
         </Link>
       </div>
-      <div className={cm.cn('w-px h-6 bg-outline-variant/30')}></div>
+      <div className={cm.cn(cm.w('px'), cm.h(6), cm.bgColor('outline-variant', 30))}></div>
       <Link
         className={cm.cn(
-          'ai-gradient-bg text-white px-5 py-2 rounded-full text-sm font-bold shadow-lg shadow-primary/20 hover:scale-105 active:scale-95 transition-all',
+          'ai-gradient-bg',
+          cm.textColor('white'),
+          cm.sp('px', 5),
+          cm.sp('py', 2),
+          cm.cornerRadius('full'),
+          cm.textSize('sm'),
+          cm.fontWeight('bold'),
+          cm.shadow('lg'),
+          cm.shadowColor('primary', 20),
+          cm.when({ on: 'hover' }).scale(105),
+          cm.when({ on: 'active' }).scale(95),
+          cm.transition('all'),
         )}
         to="/bots"
       >
@@ -67,13 +93,19 @@ function Integrations() {
 
   return (
     <AppShell
-      className="bg-surface text-on-surface selection:bg-primary-fixed selection:text-on-primary-fixed"
+      className={cm.cn(
+        cm.bgColor('surface'),
+        cm.textColor('on-surface'),
+        cm.when({ part: 'selection' }).bgColor('primary-fixed'),
+        cm.when({ part: 'selection' }).textColor('on-primary-fixed'),
+      )}
       leading={
         <h1
           className={cm.cn(
             cm.textSize('lg'),
             cm.fontWeight('bold'),
-            'text-on-surface font-headline',
+            cm.textColor('on-surface'),
+            cm.fontFamily('headline'),
           )}
         >
           {t('nav.integrations', {}, { defaultValue: 'Integrations' })}
@@ -82,7 +114,7 @@ function Integrations() {
       actions={shellActions}
     >
       {/* Main Content Canvas */}
-      <main className={cm.cn(cm.sp('p', 4), 'md:p-8')}>
+      <main className={cm.cn(cm.sp('p', 4), cm.when({ from: 'md' }).sp('p', 8))}>
         <div className={cm.stack(8)}>
           {/* Header & Search Section */}
           <IntegrationsPageHeader search={search} onSearchChange={setSearch} />
@@ -112,15 +144,29 @@ function Integrations() {
       <div
         className={cm.cn(
           cm.roundedFull,
-          'fixed top-0 right-0 -z-10 w-[500px] h-[500px] bg-primary/5 blur-[120px] pointer-events-none',
+          cm.position('fixed'),
+          cm.offset('top', 0),
+          cm.offset('right', 0),
+          cm.zIndex(-10),
+          cm.w({ px: 500 }),
+          cm.h({ px: 500 }),
+          cm.bgColor('primary', 5),
+          cm.blur({ px: 120 }),
+          cm.pointerEvents('none'),
         )}
       ></div>
       <div
         className={cm.cn(
-          'w-[400px]',
-          'h-[400px]',
+          cm.w({ px: 400 }),
+          cm.h({ px: 400 }),
           cm.roundedFull,
-          'fixed bottom-0 left-64 -z-10 bg-tertiary/5 blur-[100px] pointer-events-none',
+          cm.position('fixed'),
+          cm.offset('bottom', 0),
+          cm.offset('left', 64),
+          cm.zIndex(-10),
+          cm.bgColor('tertiary', 5),
+          cm.blur({ px: 100 }),
+          cm.pointerEvents('none'),
         )}
       ></div>
     </AppShell>

@@ -9,13 +9,15 @@ function KnowledgeBaseDataHealthWidget() {
   const { t } = useTranslation()
 
   return (
-    <div className={cm.cn(cm.sp('p', 6), 'bg-surface-container-low rounded-2xl')}>
+    <div
+      className={cm.cn(cm.sp('p', 6), cm.bgColor('surface-container-low'), cm.cornerRadius('2xl'))}
+    >
       <h3
         className={cm.cn(
           cm.textSize('sm'),
           cm.fontWeight('bold'),
           cm.sp('mb', 6),
-          'text-on-surface',
+          cm.textColor('on-surface'),
         )}
       >
         {t('knowledgeBaseDataHealthWidget.title', {}, { defaultValue: 'Database Health' })}
@@ -29,7 +31,7 @@ function KnowledgeBaseDataHealthWidget() {
               cm.fontWeight('semibold'),
             )}
           >
-            <span className={cm.cn('text-outline')}>
+            <span className={cm.cn(cm.textColor('outline'))}>
               {t(
                 'knowledgeBaseDataHealthWidget.processingPower',
                 {},
@@ -43,10 +45,18 @@ function KnowledgeBaseDataHealthWidget() {
               cm.h(1.5),
               cm.w('full'),
               cm.roundedFull,
-              'bg-surface-container-high overflow-hidden',
+              cm.bgColor('surface-container-high'),
+              cm.overflow('hidden'),
             )}
           >
-            <div className={cm.cn(cm.h('full'), cm.roundedFull, 'bg-primary w-[82%]')}></div>
+            <div
+              className={cm.cn(
+                cm.h('full'),
+                cm.roundedFull,
+                cm.bgColor('primary'),
+                cm.w({ percent: 82 }),
+              )}
+            ></div>
           </div>
         </div>
         <div className={cm.stack(2)}>
@@ -57,7 +67,7 @@ function KnowledgeBaseDataHealthWidget() {
               cm.fontWeight('semibold'),
             )}
           >
-            <span className={cm.cn('text-outline')}>
+            <span className={cm.cn(cm.textColor('outline'))}>
               {t(
                 'knowledgeBaseDataHealthWidget.vectorDensity',
                 {},
@@ -71,10 +81,18 @@ function KnowledgeBaseDataHealthWidget() {
               cm.h(1.5),
               cm.w('full'),
               cm.roundedFull,
-              'bg-surface-container-high overflow-hidden',
+              cm.bgColor('surface-container-high'),
+              cm.overflow('hidden'),
             )}
           >
-            <div className={cm.cn(cm.h('full'), cm.roundedFull, 'bg-primary w-[64%]')}></div>
+            <div
+              className={cm.cn(
+                cm.h('full'),
+                cm.roundedFull,
+                cm.bgColor('primary'),
+                cm.w({ percent: 64 }),
+              )}
+            ></div>
           </div>
         </div>
       </div>
@@ -83,11 +101,17 @@ function KnowledgeBaseDataHealthWidget() {
           cm.sp('mt', 8),
           cm.sp('pt', 6),
           cm.textCenter,
-          'border-t border-outline-variant/30',
+          cm.borderWidth(undefined, 'top'),
+          cm.borderColor('outline-variant', undefined, 30),
         )}
       >
         <p
-          className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant uppercase tracking-widest')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textColor('on-surface-variant'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+          )}
         >
           {t(
             'knowledgeBaseDataHealthWidget.autoIndexHint',

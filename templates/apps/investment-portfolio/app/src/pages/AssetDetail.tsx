@@ -65,9 +65,10 @@ function fmtDate(iso: string): string {
 }
 
 function deltaClass(v: unknown): string {
+  const cm = getClassMap()
   const n = num(v)
-  if (n > 0) return 'text-success'
-  if (n < 0) return 'text-error'
+  if (n > 0) return cm.textColor('success')
+  if (n < 0) return cm.textColor('error')
   return ''
 }
 
@@ -119,13 +120,13 @@ export function AssetDetail() {
 
   if (loading)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-on-surface-variant')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </div>
     )
   if (error || !asset)
     return (
-      <div className={cm.cn(cm.sp('p', 8), 'text-error')}>
+      <div className={cm.cn(cm.sp('p', 8), cm.textColor('error'))}>
         {error ?? t('assetDetail.notFound', {}, { defaultValue: 'Asset not found.' })}
       </div>
     )
@@ -147,8 +148,15 @@ export function AssetDetail() {
   const range = Math.max(1, max - min)
 
   return (
-    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), 'space-y-6')}>
-      <Link to="/holdings" className={cm.cn(cm.textSize('sm'), cm.textPrimary, 'hover:underline')}>
+    <div className={cm.cn(cm.sp('px', 8), cm.sp('py', 8), cm.spaceBetween(6, 'vertical'))}>
+      <Link
+        to="/holdings"
+        className={cm.cn(
+          cm.textSize('sm'),
+          cm.textPrimary,
+          cm.when({ on: 'hover' }).textDecoration('underline'),
+        )}
+      >
         ← {t('assetDetail.back', {}, { defaultValue: 'All holdings' })}
       </Link>
 
@@ -157,27 +165,28 @@ export function AssetDetail() {
           cm.card(),
           cm.sp('p', 6),
           cm.flex({ align: 'start', justify: 'between', gap: 'lg' }),
-          'flex-wrap',
+          cm.flexWrap('wrap'),
         )}
       >
         <div>
           <p
             className={cm.cn(
               cm.textSize('xs'),
-              'uppercase tracking-wide',
-              'text-on-surface-variant',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
+              cm.textColor('on-surface-variant'),
             )}
           >
             {assetClass}
           </p>
           <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mt', 1))}>
-            <span className={cm.cn('font-mono')}>{asset.symbol}</span>
+            <span className={cm.cn(cm.fontFamily('mono'))}>{asset.symbol}</span>
             <span
               className={cm.cn(
                 cm.textSize('lg'),
                 cm.fontWeight('normal'),
-                'text-on-surface-variant',
-                'ml-3',
+                cm.textColor('on-surface-variant'),
+                cm.sp('ml', 3),
               )}
             >
               {asset.name}
@@ -188,7 +197,7 @@ export function AssetDetail() {
               cm.textSize('4xl'),
               cm.fontWeight('bold'),
               cm.sp('mt', 3),
-              'tabular-nums',
+              cm.tabularNumbers,
             )}
           >
             {fmtUsd(lastPrice)}
@@ -198,7 +207,7 @@ export function AssetDetail() {
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
               cm.sp('mt', 1),
-              'tabular-nums',
+              cm.tabularNumbers,
               deltaClass(dayChange),
             )}
           >
@@ -213,7 +222,10 @@ export function AssetDetail() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('medium'),
-              'border border-outline rounded-md hover:bg-surface-container',
+              cm.borderWidth(),
+              cm.borderColor('outline'),
+              cm.cornerRadius('md'),
+              cm.when({ on: 'hover' }).bgColor('surface-container'),
             )}
           >
             {t('assetDetail.sellCta', {}, { defaultValue: 'Sell' })}
@@ -225,7 +237,9 @@ export function AssetDetail() {
               cm.sp('px', 4),
               cm.sp('py', 2),
               cm.fontWeight('semibold'),
-              'bg-primary text-on-primary rounded-md',
+              cm.bgColor('primary'),
+              cm.textColor('on-primary'),
+              cm.cornerRadius('md'),
             )}
           >
             {t('assetDetail.buyCta', {}, { defaultValue: 'Buy' })}
@@ -246,11 +260,11 @@ export function AssetDetail() {
           {t('assetDetail.chartHeading', {}, { defaultValue: 'Price (30 days)' })}
         </h2>
         {history.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('assetDetail.chartEmpty', {}, { defaultValue: 'No price history available.' })}
           </p>
         ) : (
-          <svg viewBox="0 0 600 220" className={cm.cn('w-full h-56')} role="img">
+          <svg viewBox="0 0 600 220" className={cm.cn(cm.w('full'), cm.h(56))} role="img">
             <polyline
               fill="none"
               stroke={dayChange >= 0 ? 'var(--mol-color-success)' : 'var(--mol-color-error)'}
@@ -268,7 +282,7 @@ export function AssetDetail() {
       </section>
 
       <section className={cm.cn(cm.grid({ cols: 2, gap: 'md' }))}>
-        <div className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-3')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(3, 'vertical'))}>
           <h2 className={cm.sectionHeading}>
             {t('assetDetail.fundamentalsHeading', {}, { defaultValue: 'Fundamentals' })}
           </h2>
@@ -298,39 +312,42 @@ export function AssetDetail() {
           />
         </div>
 
-        <div className={cm.cn(cm.card(), cm.sp('p', 6), 'space-y-3')}>
+        <div className={cm.cn(cm.card(), cm.sp('p', 6), cm.spaceBetween(3, 'vertical'))}>
           <h2 className={cm.sectionHeading}>{t('nav.about', {}, { defaultValue: 'About' })}</h2>
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
             {description ||
               t('assetDetail.aboutEmpty', {}, { defaultValue: 'No company overview available.' })}
           </p>
         </div>
       </section>
 
-      <section className={cm.cn(cm.card(), 'overflow-hidden')}>
+      <section className={cm.cn(cm.card(), cm.overflow('hidden'))}>
         <header
           className={cm.cn(
             cm.sp('px', 5),
             cm.sp('py', 3),
-            'bg-surface-container border-b border-outline-variant',
+            cm.bgColor('surface-container'),
+            cm.borderWidth(undefined, 'bottom'),
+            cm.borderColor('outline-variant'),
           )}
         >
           <h2
             className={cm.cn(
               cm.textSize('sm'),
               cm.fontWeight('semibold'),
-              'uppercase tracking-wide',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('wide'),
             )}
           >
             {t('assetDetail.txHeading', {}, { defaultValue: 'Your transactions' })}
           </h2>
         </header>
         {txs.length === 0 ? (
-          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, 'text-on-surface-variant')}>
+          <p className={cm.cn(cm.sp('py', 12), cm.textCenter, cm.textColor('on-surface-variant'))}>
             {t('assetDetail.txEmpty', {}, { defaultValue: 'No transactions for this ticker.' })}
           </p>
         ) : (
-          <ul className={cm.cn('divide-y divide-outline-variant')}>
+          <ul className={cm.cn(cm.divider('y'), cm.dividerColor('outline-variant'))}>
             {txs.map((tx) => (
               <li
                 key={tx.id}
@@ -349,15 +366,15 @@ export function AssetDetail() {
                     )}{' '}
                     {num(tx.shares).toFixed(4)} @ {fmtUsd(tx.price_cents)}
                   </p>
-                  <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {fmtDate(tx.occurred_at)}
                   </p>
                 </div>
                 <span
                   className={cm.cn(
                     cm.fontWeight('semibold'),
-                    'tabular-nums',
-                    tx.kind === 'sell' || tx.kind === 'dividend' ? 'text-success' : '',
+                    cm.tabularNumbers,
+                    tx.kind === 'sell' || tx.kind === 'dividend' ? cm.textColor('success') : '',
                   )}
                 >
                   {fmtUsd(tx.total_cents)}
@@ -375,8 +392,8 @@ function Row({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), cm.textSize('sm'))}>
-      <dt className={'text-on-surface-variant'}>{label}</dt>
-      <dd className={cm.cn('tabular-nums', cm.fontWeight('semibold'))}>{value}</dd>
+      <dt className={cm.textColor('on-surface-variant')}>{label}</dt>
+      <dd className={cm.cn(cm.tabularNumbers, cm.fontWeight('semibold'))}>{value}</dd>
     </div>
   )
 }

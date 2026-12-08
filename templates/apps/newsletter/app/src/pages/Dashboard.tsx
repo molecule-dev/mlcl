@@ -98,21 +98,26 @@ function Dashboard() {
     <div
       className={cm.cn(
         // Page canvas tint for the overview surface.
-        'bg-surface-container-low/30 p-4 md:p-10',
+        cm.bgColor('surface-container-low', 30),
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 10),
       )}
     >
-      <div className={cm.cn(cm.mxAuto, cm.stack(10), 'max-w-[1440px]')}>
+      <div className={cm.cn(cm.mxAuto, cm.stack(10), cm.maxW({ px: 1440 }))}>
         <div>
           <h2
             className={cm.cn(
               cm.textSize('3xl'),
-              'font-black',
-              "font-['Newsreader'] text-on-background",
+              cm.fontWeight('black'),
+              cm.fontFamily('Newsreader'),
+              cm.textColor('on-background'),
             )}
           >
             {greeting}
           </h2>
-          <p className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), 'text-on-surface-variant')}>
+          <p
+            className={cm.cn(cm.textSize('sm'), cm.sp('mt', 1), cm.textColor('on-surface-variant'))}
+          >
             {t(
               'dashboard.subhead',
               {},
@@ -130,7 +135,7 @@ function Dashboard() {
               cm.sp('py', 12),
               cm.textCenter,
               cm.textSize('sm'),
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
           >
             {t('common.loading', {}, { defaultValue: 'Loading...' })}
@@ -140,7 +145,9 @@ function Dashboard() {
             role="alert"
             className={cm.cn(
               cm.sp('p', 6),
-              'rounded-xl bg-error-container text-on-error-container',
+              cm.cornerRadius('xl'),
+              cm.bgColor('error-container'),
+              cm.textColor('on-error-container'),
             )}
           >
             {error}
@@ -148,7 +155,12 @@ function Dashboard() {
         ) : overview ? (
           <>
             {/* KPI row */}
-            <div className={cm.cn(cm.grid({ cols: 1, gap: 'lg' }), 'md:grid-cols-4')}>
+            <div
+              className={cm.cn(
+                cm.grid({ cols: 1, gap: 'lg' }),
+                cm.when({ from: 'md' }).gridColumns(4),
+              )}
+            >
               <KpiCard
                 label={t('dashboard.activeSubscribers', {}, { defaultValue: 'Active subscribers' })}
                 value={overview.subscriberCounts.subscribed.toLocaleString()}
@@ -211,17 +223,29 @@ function Dashboard() {
 
             {/* Growth trend + last issue detail */}
             <div
-              className={cm.cn(cm.flex({ direction: 'col' }), 'gap-10 lg:flex-row lg:items-start')}
+              className={cm.cn(
+                cm.flex({ direction: 'col' }),
+                cm.gap(10),
+                cm.when({ from: 'lg' }).flexDirection('row'),
+                cm.when({ from: 'lg' }).alignItems('start'),
+              )}
             >
               <section
                 data-mol-id="dashboard-growth"
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'rounded-xl bg-surface-container-lowest lg:flex-1 w-full',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ from: 'lg' }).flexFactor(1),
+                  cm.w('full'),
                 )}
               >
                 <h3
-                  className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t(
                     'dashboard.circulation',
@@ -229,7 +253,13 @@ function Dashboard() {
                     { defaultValue: 'Circulation Velocity & Reading Depth' },
                   )}
                 </h3>
-                <p className={cm.cn(cm.textSize('xs'), cm.sp('mb', 6), 'text-on-surface-variant')}>
+                <p
+                  className={cm.cn(
+                    cm.textSize('xs'),
+                    cm.sp('mb', 6),
+                    cm.textColor('on-surface-variant'),
+                  )}
+                >
                   {t(
                     'dashboard.growthHint',
                     {},
@@ -254,17 +284,20 @@ function Dashboard() {
                       title={`${point.date}: ${point.total}`}
                       className={cm.cn(
                         cm.flex1,
-                        'rounded-t bg-primary/70 hover:bg-primary transition-all',
+                        cm.cornerRadius('default', 'top'),
+                        cm.bgColor('primary', 70),
+                        cm.when({ on: 'hover' }).bgColor('primary'),
+                        cm.transition('all'),
                       )}
                       style={{ height: `${Math.max(4, (point.total / maxGrowth) * 100)}%` }}
                     />
                   ))}
                 </div>
                 <div className={cm.cn(cm.flex({ justify: 'between' }), cm.sp('mt', 2))}>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {growth[0]?.date ?? ''}
                   </span>
-                  <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                  <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                     {growth[growth.length - 1]?.date ?? ''}
                   </span>
                 </div>
@@ -274,11 +307,18 @@ function Dashboard() {
                 data-mol-id="dashboard-last-issue"
                 className={cm.cn(
                   cm.sp('p', 8),
-                  'rounded-xl bg-surface-container-lowest lg:w-[380px] w-full',
+                  cm.cornerRadius('xl'),
+                  cm.bgColor('surface-container-lowest'),
+                  cm.when({ from: 'lg' }).w({ px: 380 }),
+                  cm.w('full'),
                 )}
               >
                 <h3
-                  className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}
+                  className={cm.cn(
+                    cm.textSize('lg'),
+                    cm.fontWeight('semibold'),
+                    cm.textColor('on-surface'),
+                  )}
                 >
                   {t('dashboard.lastIssue', {}, { defaultValue: 'Last issue' })}
                 </h3>
@@ -289,7 +329,9 @@ function Dashboard() {
                       className={cm.cn(
                         cm.textSize('base'),
                         cm.fontWeight('semibold'),
-                        "font-['Newsreader'] text-primary hover:underline",
+                        cm.fontFamily('Newsreader'),
+                        cm.textColor('primary'),
+                        cm.when({ on: 'hover' }).textDecoration('underline'),
                       )}
                     >
                       {overview.lastIssue.subject}
@@ -310,7 +352,7 @@ function Dashboard() {
                     </dl>
                   </div>
                 ) : (
-                  <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+                  <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
                     {t(
                       'dashboard.publishFirst',
                       {},
@@ -325,7 +367,9 @@ function Dashboard() {
             <section
               className={cm.cn(
                 cm.flex({ direction: 'col', gap: 'sm' }),
-                'md:flex-row md:items-center md:gap-4',
+                cm.when({ from: 'md' }).flexDirection('row'),
+                cm.when({ from: 'md' }).alignItems('center'),
+                cm.when({ from: 'md' }).gap(4),
               )}
             >
               <SafeLink
@@ -336,7 +380,10 @@ function Dashboard() {
                   cm.roundedFull,
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-primary text-on-primary hover:bg-primary-container transition-all',
+                  cm.bgColor('primary'),
+                  cm.textColor('on-primary'),
+                  cm.when({ on: 'hover' }).bgColor('primary-container'),
+                  cm.transition('all'),
                 )}
               >
                 {t('dashboard.writeIssue', {}, { defaultValue: 'Write an issue' })}
@@ -349,7 +396,10 @@ function Dashboard() {
                   cm.roundedFull,
                   cm.textSize('sm'),
                   cm.fontWeight('semibold'),
-                  'bg-surface-container text-on-surface hover:bg-surface-container-high transition-all',
+                  cm.bgColor('surface-container'),
+                  cm.textColor('on-surface'),
+                  cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                  cm.transition('all'),
                 )}
               >
                 {t('dashboard.manageSubscribers', {}, { defaultValue: 'Manage subscribers' })}
@@ -377,15 +427,33 @@ function KpiCard({
   return (
     <div
       data-mol-id={dataMolId}
-      className={cm.cn(cm.sp('p', 6), 'rounded-xl bg-surface-container-lowest')}
+      className={cm.cn(
+        cm.sp('p', 6),
+        cm.cornerRadius('xl'),
+        cm.bgColor('surface-container-lowest'),
+      )}
     >
-      <p className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-on-surface-variant')}>
+      <p
+        className={cm.cn(
+          cm.textSize('xs'),
+          cm.textTransform('uppercase'),
+          cm.letterSpacing('widest'),
+          cm.textColor('on-surface-variant'),
+        )}
+      >
         {label}
       </p>
-      <p className={cm.cn(cm.textSize('3xl'), "font-black font-['Newsreader'] text-on-surface")}>
+      <p
+        className={cm.cn(
+          cm.textSize('3xl'),
+          cm.fontWeight('black'),
+          cm.fontFamily('Newsreader'),
+          cm.textColor('on-surface'),
+        )}
+      >
         {value}
       </p>
-      <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>{hint}</p>
+      <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>{hint}</p>
     </div>
   )
 }
@@ -394,8 +462,8 @@ function StatRow({ label, value }: { label: string; value: string }) {
   const cm = getClassMap()
   return (
     <div className={cm.cn(cm.flex({ justify: 'between' }), cm.textSize('sm'))}>
-      <dt className="text-on-surface-variant">{label}</dt>
-      <dd className={cm.cn(cm.fontWeight('semibold'), 'text-on-surface')}>{value}</dd>
+      <dt className={cm.textColor('on-surface-variant')}>{label}</dt>
+      <dd className={cm.cn(cm.fontWeight('semibold'), cm.textColor('on-surface'))}>{value}</dd>
     </div>
   )
 }

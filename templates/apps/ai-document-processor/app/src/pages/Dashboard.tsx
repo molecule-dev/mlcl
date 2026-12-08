@@ -88,11 +88,11 @@ export function Dashboard() {
   const view = stats ?? EMPTY_STATS
 
   if (error) {
-    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-error')}>{error}</p>
+    return <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('error'))}>{error}</p>
   }
   if (loading && !stats) {
     return (
-      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, 'text-on-surface-variant')}>
+      <p className={cm.cn(cm.sp('py', 16), cm.textCenter, cm.textColor('on-surface-variant'))}>
         {t('common.loadingEllipsis', {}, { defaultValue: 'Loading…' })}
       </p>
     )
@@ -101,19 +101,38 @@ export function Dashboard() {
   return (
     <div
       data-mol-id="dashboard-page"
-      className={cm.cn('px-4 sm:px-8', cm.sp('py', 8), cm.maxW('7xl'), cm.mxAuto, cm.stack(8))}
+      className={cm.cn(
+        cm.sp('px', 4),
+        cm.when({ from: 'sm' }).sp('px', 8),
+        cm.sp('py', 8),
+        cm.maxW('7xl'),
+        cm.mxAuto,
+        cm.stack(8),
+      )}
     >
       <header className={cm.flex({ direction: 'col', gap: 'xs' })}>
         <p
-          className={cm.cn(cm.textSize('xs'), 'uppercase tracking-widest text-primary font-bold')}
+          className={cm.cn(
+            cm.textSize('xs'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('primary'),
+            cm.fontWeight('bold'),
+          )}
           style={{ fontSize: 10 }}
         >
           {t('dashboard.eyebrow', {}, { defaultValue: 'Today · Operations overview' })}
         </p>
-        <h1 className={cm.cn(cm.textSize('4xl'), 'font-extrabold tracking-tight')}>
+        <h1
+          className={cm.cn(
+            cm.textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
+        >
           {t('dashboard.heading', {}, { defaultValue: 'Document intelligence' })}
         </h1>
-        <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant')}>
+        <p className={cm.cn(cm.textSize('sm'), cm.textColor('on-surface-variant'))}>
           {t(
             'dashboard.subheading',
             {},
@@ -126,7 +145,12 @@ export function Dashboard() {
       </header>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12 items-stretch')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+          cm.alignItems('stretch'),
+        )}
       >
         <ParcelaHeroCard
           processedCount={view.processed_today}
@@ -134,7 +158,12 @@ export function Dashboard() {
           accuracyPercent={view.avg_accuracy_pct}
           history={view.history_7d}
         />
-        <div className={cm.cn(cm.flex({ direction: 'col', gap: 'md' }), 'lg:col-span-4')}>
+        <div
+          className={cm.cn(
+            cm.flex({ direction: 'col', gap: 'md' }),
+            cm.when({ from: 'lg' }).columnSpan(4),
+          )}
+        >
           <ParcelaMetricTile
             label={t('dashboard.metric.review', {}, { defaultValue: 'Pending review' })}
             value={view.pending_review.toLocaleString()}
@@ -179,7 +208,12 @@ export function Dashboard() {
       </section>
 
       <section
-        className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4')}
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'sm' }).gridColumns(2),
+          cm.when({ from: 'lg' }).gridColumns(4),
+        )}
       >
         <ParcelaMetricTile
           label={t('dashboard.metric.processed', {}, { defaultValue: 'Processed today' })}
@@ -236,32 +270,46 @@ export function Dashboard() {
 
       <section className={cm.stack(4)}>
         <div className={cm.flex({ align: 'baseline', justify: 'between' })}>
-          <h2 className={cm.cn(cm.textSize('xl'), 'font-bold')}>
+          <h2 className={cm.cn(cm.textSize('xl'), cm.fontWeight('bold'))}>
             {t('dashboard.recent.heading', {}, { defaultValue: 'Recent documents' })}
           </h2>
           <Link
             to="/documents"
-            className={cm.cn(cm.textSize('sm'), 'font-bold text-primary hover:underline')}
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.fontWeight('bold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {t('common.viewAllArrow', {}, { defaultValue: 'View all →' })}
           </Link>
         </div>
         <div
           className={cm.cn(
-            'rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-sm overflow-hidden',
+            cm.cornerRadius('xl'),
+            cm.bgColor('surface-container-lowest'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 30),
+            cm.shadow('sm'),
+            cm.overflow('hidden'),
           )}
         >
           {/* overflow-x-auto: at 390px the four columns cannot stack — let the
               table scroll horizontally instead of blowing out the page. */}
-          <div className="overflow-x-auto">
-            <table className={cm.cn('w-full text-left')}>
-              <thead className={cm.cn('bg-surface-container')}>
+          <div className={cm.overflow('auto', 'x')}>
+            <table className={cm.cn(cm.w('full'), cm.textAlign('left'))}>
+              <thead className={cm.cn(cm.bgColor('surface-container'))}>
                 <tr>
                   <th
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('dashboard.recent.col.name', {}, { defaultValue: 'Document' })}
@@ -270,7 +318,11 @@ export function Dashboard() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
                     )}
                   >
                     {t('form.type', {}, { defaultValue: 'Type' })}
@@ -279,7 +331,12 @@ export function Dashboard() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-center',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('center'),
                     )}
                   >
                     {t('dashboard.recent.col.confidence', {}, { defaultValue: 'Confidence' })}
@@ -288,28 +345,40 @@ export function Dashboard() {
                     className={cm.cn(
                       cm.sp('px', 4),
                       cm.sp('py', 3),
-                      'text-[10px] font-black uppercase tracking-widest text-on-surface-variant text-right',
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                      cm.textColor('on-surface-variant'),
+                      cm.textAlign('right'),
                     )}
                   >
                     {t('dashboard.recent.col.uploaded', {}, { defaultValue: 'Uploaded' })}
                   </th>
                 </tr>
               </thead>
-              <tbody className={cm.cn('divide-y divide-surface-container')}>
+              <tbody className={cm.cn(cm.divider('y'), cm.dividerColor('surface-container'))}>
                 {recent.map((d) => (
                   <tr
                     key={d.id}
-                    className={cm.cn('hover:bg-surface-container-low transition-colors')}
+                    className={cm.cn(
+                      cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+                      cm.transition('colors'),
+                    )}
                   >
                     <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3))}>
                       <Link
                         to={`/documents/${d.id}`}
-                        className={cm.cn(cm.textSize('sm'), 'font-semibold hover:text-primary')}
+                        className={cm.cn(
+                          cm.textSize('sm'),
+                          cm.fontWeight('semibold'),
+                          cm.when({ on: 'hover' }).textColor('primary'),
+                        )}
                       >
                         {d.original_name}
                       </Link>
                       {d.page_count ? (
-                        <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <p className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                           {t(
                             'dashboard.recent.pages',
                             { count: d.page_count },
@@ -323,7 +392,11 @@ export function Dashboard() {
                         <DocumentTypeBadge type={d.document_type} />
                       ) : (
                         <span
-                          className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant italic')}
+                          className={cm.cn(
+                            cm.textSize('xs'),
+                            cm.textColor('on-surface-variant'),
+                            cm.italic,
+                          )}
                         >
                           {t(
                             'dashboard.recent.typeUnknown',
@@ -333,11 +406,13 @@ export function Dashboard() {
                         </span>
                       )}
                     </td>
-                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), 'text-center')}>
+                    <td className={cm.cn(cm.sp('px', 4), cm.sp('py', 3), cm.textAlign('center'))}>
                       {typeof d.classification_confidence === 'number' ? (
                         <ConfidencePill value={d.classification_confidence} />
                       ) : (
-                        <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+                        <span
+                          className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}
+                        >
                           —
                         </span>
                       )}
@@ -347,7 +422,9 @@ export function Dashboard() {
                         cm.sp('px', 4),
                         cm.sp('py', 3),
                         cm.textSize('sm'),
-                        'text-right text-on-surface-variant tabular-nums',
+                        cm.textAlign('right'),
+                        cm.textColor('on-surface-variant'),
+                        cm.tabularNumbers,
                       )}
                     >
                       {fmtRelative(d.created_at)}

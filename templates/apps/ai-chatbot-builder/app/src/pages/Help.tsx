@@ -15,7 +15,7 @@ export function Help() {
           cm.flex1,
           cm.mxAuto,
           cm.w('full'),
-          'max-w-3xl',
+          cm.maxW('3xl'),
           cm.sp('px', 6),
           cm.sp('py', 12),
         )}
@@ -23,7 +23,7 @@ export function Help() {
         <h1 className={cm.cn(cm.textSize('3xl'), cm.fontWeight('bold'), cm.sp('mb', 6))}>
           {t('help.title', {}, { defaultValue: 'Help & support' })}
         </h1>
-        <div className={cm.cn(cm.stack(4), 'prose')}>
+        <div className={cm.cn(cm.stack(4), cm.appStyle('prose'))}>
           <p>
             {t(
               'help.intro',

@@ -7,10 +7,50 @@ import { getClassMap } from '@molecule/app-ui'
 import { useSecurityFindings, useVaultItems } from '../lib/api.js'
 
 const SEVERITY_STYLES = {
-  high: { bg: 'bg-error-light', text: 'text-error', dot: 'bg-red-500' },
-  medium: { bg: 'bg-warning-light', text: 'text-warning', dot: 'bg-amber-500' },
-  low: { bg: 'bg-cyan-50', text: 'text-cyan-700', dot: 'bg-cyan-500' },
-  critical: { bg: 'bg-error-light', text: 'text-error', dot: 'bg-red-600' },
+  high: {
+    get bg() {
+      return getClassMap().bgColor('error-light')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    get dot() {
+      return getClassMap().bgColor('red-500')
+    },
+  },
+  medium: {
+    get bg() {
+      return getClassMap().bgColor('warning-light')
+    },
+    get text() {
+      return getClassMap().textColor('warning')
+    },
+    get dot() {
+      return getClassMap().bgColor('amber-500')
+    },
+  },
+  low: {
+    get bg() {
+      return getClassMap().bgColor('cyan-50')
+    },
+    get text() {
+      return getClassMap().textColor('cyan-700')
+    },
+    get dot() {
+      return getClassMap().bgColor('cyan-500')
+    },
+  },
+  critical: {
+    get bg() {
+      return getClassMap().bgColor('error-light')
+    },
+    get text() {
+      return getClassMap().textColor('error')
+    },
+    get dot() {
+      return getClassMap().bgColor('red-600')
+    },
+  },
 }
 
 const KIND_LABEL: Record<string, { key: string; def: string }> = {
@@ -86,21 +126,28 @@ export function SecurityReport() {
   return (
     <div
       className={cm.cn(
-        'p-4 md:p-8',
+        cm.sp('p', 4),
+        cm.when({ from: 'md' }).sp('p', 8),
         cm.flex({ direction: 'col', gap: 'xl' }),
         cm.maxW('5xl'),
-        'mx-auto',
+        cm.sp('mx', 'auto'),
       )}
     >
       <header
-        className={cm.cn(cm.flex({ align: 'center', justify: 'between' }), 'flex-wrap gap-3')}
+        className={cm.cn(
+          cm.flex({ align: 'center', justify: 'between' }),
+          cm.flexWrap('wrap'),
+          cm.gap(3),
+        )}
       >
         <div className={cm.cn(cm.flex({ direction: 'col', gap: 'xs' }))}>
           <span
             className={cm.cn(
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'uppercase tracking-widest text-primary-dark',
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.textColor('primary-dark'),
             )}
           >
             {t('security.eyebrow', {}, { defaultValue: 'Vault · Security' })}
@@ -109,7 +156,8 @@ export function SecurityReport() {
             className={cm.cn(
               cm.textSize('3xl'),
               cm.fontWeight('bold'),
-              'tracking-tight text-on-surface',
+              cm.letterSpacing('tight'),
+              cm.textColor('on-surface'),
             )}
           >
             {t('security.heading', {}, { defaultValue: 'Security report' })}
@@ -125,10 +173,16 @@ export function SecurityReport() {
             cm.sp('px', 4),
             cm.fontWeight('semibold'),
             cm.textSize('sm'),
-            'rounded-lg py-2 bg-primary text-white hover:bg-primary-hover transition-colors disabled:opacity-60',
+            cm.cornerRadius('lg'),
+            cm.sp('py', 2),
+            cm.bgColor('primary'),
+            cm.textColor('white'),
+            cm.when({ on: 'hover' }).bgColor('primary-hover'),
+            cm.transition('colors'),
+            cm.when({ on: 'disabled' }).opacity(60),
           )}
         >
-          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }))} aria-hidden="true">
             {refreshing ? 'progress_activity' : 'refresh'}
           </span>
           {refreshing
@@ -138,22 +192,49 @@ export function SecurityReport() {
       </header>
 
       {error && (
-        <p className={cm.cn(cm.textSize('xs'), 'text-error')} data-testid="security-error">
+        <p className={cm.cn(cm.textSize('xs'), cm.textColor('error'))} data-testid="security-error">
           {error}
         </p>
       )}
 
-      <section className={cm.cn(cm.grid({ gap: 'lg' }), 'grid-cols-1 lg:grid-cols-12')}>
+      <section
+        className={cm.cn(
+          cm.grid({ gap: 'lg' }),
+          cm.gridColumns(1),
+          cm.when({ from: 'lg' }).gridColumns(12),
+        )}
+      >
         <article
           className={cm.cn(
-            'p-4 md:p-8',
+            cm.sp('p', 4),
+            cm.when({ from: 'md' }).sp('p', 8),
             cm.flex({ direction: 'col', align: 'center', gap: 'sm' }),
-            'lg:col-span-4 bg-gradient-to-br from-primary to-indigo-900 text-white rounded-2xl relative overflow-hidden',
+            cm.when({ from: 'lg' }).columnSpan(4),
+            cm.gradientDirection('br'),
+            cm.gradientFrom('primary'),
+            cm.gradientTo('indigo-900'),
+            cm.textColor('white'),
+            cm.cornerRadius('2xl'),
+            cm.position('relative'),
+            cm.overflow('hidden'),
           )}
         >
-          <div className={cm.cn('relative z-10 flex flex-col items-center gap-3')}>
-            <div className={cm.cn('relative w-32 h-32')}>
-              <svg className={cm.cn('w-32 h-32 -rotate-90')} viewBox="0 0 36 36" aria-hidden="true">
+          <div
+            className={cm.cn(
+              cm.position('relative'),
+              cm.zIndex(10),
+              cm.display('flex'),
+              cm.flexDirection('col'),
+              cm.alignItems('center'),
+              cm.gap(3),
+            )}
+          >
+            <div className={cm.cn(cm.position('relative'), cm.w(32), cm.h(32))}>
+              <svg
+                className={cm.cn(cm.w(32), cm.h(32), cm.rotate(-90))}
+                viewBox="0 0 36 36"
+                aria-hidden="true"
+              >
                 <path
                   d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   fill="none"
@@ -169,9 +250,22 @@ export function SecurityReport() {
                   strokeLinecap="round"
                 />
               </svg>
-              <div className={cm.cn('absolute inset-0 flex flex-col items-center justify-center')}>
+              <div
+                className={cm.cn(
+                  cm.position('absolute'),
+                  cm.inset(0),
+                  cm.display('flex'),
+                  cm.flexDirection('col'),
+                  cm.alignItems('center'),
+                  cm.justifyContent('center'),
+                )}
+              >
                 <span
-                  className={cm.cn('text-4xl font-extrabold tracking-tighter')}
+                  className={cm.cn(
+                    cm.textSize('4xl'),
+                    cm.fontWeight('extrabold'),
+                    cm.letterSpacing('tighter'),
+                  )}
                   data-testid="security-score"
                 >
                   {score}
@@ -180,14 +274,23 @@ export function SecurityReport() {
                   className={cm.cn(
                     cm.textSize('xs'),
                     cm.fontWeight('semibold'),
-                    'text-emerald-300 uppercase tracking-widest',
+                    cm.textColor('emerald-300'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
                   )}
                 >
                   {t('security.scoreLabel', {}, { defaultValue: 'Score' })}
                 </span>
               </div>
             </div>
-            <p className={cm.cn(cm.textSize('sm'), 'text-white/80 text-center max-w-xs')}>
+            <p
+              className={cm.cn(
+                cm.textSize('sm'),
+                cm.textColor('white', 80),
+                cm.textAlign('center'),
+                cm.maxW('xs'),
+              )}
+            >
               {active.length === 0
                 ? t(
                     'security.scoreCleanNarrative',
@@ -203,20 +306,34 @@ export function SecurityReport() {
           </div>
           <div
             className={cm.cn(
-              'absolute -right-20 -bottom-20 w-72 h-72 rounded-full bg-emerald-300/20 blur-3xl',
+              cm.position('absolute'),
+              cm.offset('right', -20),
+              cm.offset('bottom', -20),
+              cm.w(72),
+              cm.h(72),
+              cm.cornerRadius('full'),
+              cm.bgColor('emerald-300', 20),
+              cm.blur('3xl'),
             )}
             aria-hidden="true"
           />
         </article>
 
-        <div className={cm.cn(cm.grid({ gap: 'sm' }), 'lg:col-span-8 grid-cols-2 md:grid-cols-4')}>
+        <div
+          className={cm.cn(
+            cm.grid({ gap: 'sm' }),
+            cm.when({ from: 'lg' }).columnSpan(8),
+            cm.gridColumns(2),
+            cm.when({ from: 'md' }).gridColumns(4),
+          )}
+        >
           {[
             {
               value: counts.weak,
               key: 'security.metric.weak',
               def: 'Weak',
               icon: 'priority_high',
-              color: 'text-error',
+              color: cm.textColor('error'),
               testId: 'metric-weak',
             },
             {
@@ -224,7 +341,7 @@ export function SecurityReport() {
               key: 'security.metric.reused',
               def: 'Reused',
               icon: 'content_copy',
-              color: 'text-warning',
+              color: cm.textColor('warning'),
               testId: 'metric-reused',
             },
             {
@@ -232,7 +349,7 @@ export function SecurityReport() {
               key: 'security.metric.breached',
               def: 'Breached',
               icon: 'gpp_bad',
-              color: 'text-error',
+              color: cm.textColor('error'),
               testId: 'metric-breached',
             },
             {
@@ -240,7 +357,7 @@ export function SecurityReport() {
               key: 'security.metric.old',
               def: 'Stale',
               icon: 'history',
-              color: 'text-cyan-600',
+              color: cm.textColor('cyan-600'),
               testId: 'metric-old',
             },
           ].map((m) => (
@@ -251,11 +368,18 @@ export function SecurityReport() {
                 cm.flex({ direction: 'col', gap: 'sm' }),
                 cm.sp('p', 6),
                 cm.accentCard({ tone: 'primary' }),
-                'bg-surface rounded-2xl shadow-sm hover:-translate-y-0.5 transition-transform',
+                cm.bgColor('surface'),
+                cm.cornerRadius('2xl'),
+                cm.shadow('sm'),
+                cm.when({ on: 'hover' }).translateY(-0.5),
+                cm.transition('transform'),
               )}
             >
               <span className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), m.color)}>
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                <span
+                  className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 20 }))}
+                  aria-hidden="true"
+                >
                   {m.icon}
                 </span>
                 <span className={cm.accentCardLabel({ tone: 'primary' })}>
@@ -266,12 +390,13 @@ export function SecurityReport() {
                 className={cm.cn(
                   cm.textSize('3xl'),
                   cm.fontWeight('bold'),
-                  'tracking-tight text-on-surface',
+                  cm.letterSpacing('tight'),
+                  cm.textColor('on-surface'),
                 )}
               >
                 {m.value}
               </span>
-              <span className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant')}>
+              <span className={cm.cn(cm.textSize('xs'), cm.textColor('on-surface-variant'))}>
                 {t('security.metricFooter', {}, { defaultValue: 'Items needing attention' })}
               </span>
             </article>
@@ -283,11 +408,21 @@ export function SecurityReport() {
         className={cm.cn(
           cm.sp('p', 6),
           cm.flex({ direction: 'col', gap: 'sm' }),
-          'bg-surface rounded-2xl border border-primary-light/30 shadow-sm',
+          cm.bgColor('surface'),
+          cm.cornerRadius('2xl'),
+          cm.borderWidth(),
+          cm.borderColor('primary-light', undefined, 30),
+          cm.shadow('sm'),
         )}
       >
         <header className={cm.cn(cm.flex({ align: 'center', justify: 'between' }))}>
-          <h2 className={cm.cn(cm.textSize('lg'), cm.fontWeight('semibold'), 'text-on-surface')}>
+          <h2
+            className={cm.cn(
+              cm.textSize('lg'),
+              cm.fontWeight('semibold'),
+              cm.textColor('on-surface'),
+            )}
+          >
             {t('security.issuesHeading', {}, { defaultValue: 'Items needing attention' })}
           </h2>
           <span
@@ -295,7 +430,12 @@ export function SecurityReport() {
               cm.sp('px', 3),
               cm.fontWeight('bold'),
               cm.textSize('xs'),
-              'rounded-full py-1 bg-error-light text-error uppercase tracking-widest',
+              cm.cornerRadius('full'),
+              cm.sp('py', 1),
+              cm.bgColor('error-light'),
+              cm.textColor('error'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
             )}
             data-testid="security-issue-count"
           >
@@ -312,7 +452,7 @@ export function SecurityReport() {
               cm.textSize('sm'),
               cm.sp('p', 4),
               cm.textCenter,
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             data-testid="security-loading"
           >
@@ -325,7 +465,7 @@ export function SecurityReport() {
               cm.textSize('sm'),
               cm.sp('p', 4),
               cm.textCenter,
-              'text-on-surface-variant',
+              cm.textColor('on-surface-variant'),
             )}
             data-testid="security-empty"
           >
@@ -336,7 +476,8 @@ export function SecurityReport() {
           <ul
             className={cm.cn(
               cm.flex({ direction: 'col', gap: 'xs' }),
-              'divide-y divide-surface-container',
+              cm.divider('y'),
+              cm.dividerColor('surface-container'),
             )}
             data-testid="security-issue-list"
           >
@@ -354,27 +495,38 @@ export function SecurityReport() {
                   className={cm.cn(
                     cm.flex({ align: 'center', justify: 'between' }),
                     cm.sp('py', 4),
-                    'gap-4',
+                    cm.gap(4),
                   )}
                 >
-                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'min-w-0')}>
+                  <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.minW(0))}>
                     <span
-                      className={cm.cn('w-2 h-2 rounded-full flex-shrink-0', sev.dot)}
+                      className={cm.cn(
+                        cm.w(2),
+                        cm.h(2),
+                        cm.cornerRadius('full'),
+                        cm.flexShrink(0),
+                        sev.dot,
+                      )}
                       aria-hidden="true"
                     />
-                    <div className={cm.cn(cm.flex({ direction: 'col' }), 'min-w-0')}>
+                    <div className={cm.cn(cm.flex({ direction: 'col' }), cm.minW(0))}>
                       <span
                         className={cm.cn(
                           cm.fontWeight('semibold'),
                           cm.textSize('sm'),
-                          'text-on-surface truncate',
+                          cm.textColor('on-surface'),
+                          cm.textTruncate,
                         )}
                       >
                         {meta?.name ??
                           t('security.unknownItem', {}, { defaultValue: 'Vault item' })}
                       </span>
                       <span
-                        className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant truncate')}
+                        className={cm.cn(
+                          cm.textSize('xs'),
+                          cm.textColor('on-surface-variant'),
+                          cm.textTruncate,
+                        )}
                       >
                         {t(kindMeta.key, {}, { defaultValue: kindMeta.def })}
                       </span>
@@ -385,7 +537,8 @@ export function SecurityReport() {
                       cm.sp('px', 2),
                       cm.fontWeight('semibold'),
                       cm.textSize('xs'),
-                      'rounded-md py-0.5',
+                      cm.cornerRadius('md'),
+                      cm.sp('py', 0.5),
                       sev.bg,
                       sev.text,
                     )}
@@ -407,7 +560,12 @@ export function SecurityReport() {
                           cm.sp('px', 4),
                           cm.fontWeight('semibold'),
                           cm.textSize('xs'),
-                          'rounded-md py-1.5 bg-primary text-white hover:bg-primary-hover transition-colors',
+                          cm.cornerRadius('md'),
+                          cm.sp('py', 1.5),
+                          cm.bgColor('primary'),
+                          cm.textColor('white'),
+                          cm.when({ on: 'hover' }).bgColor('primary-hover'),
+                          cm.transition('colors'),
                         )}
                       >
                         {t('security.fix', {}, { defaultValue: 'Fix now' })}
@@ -421,7 +579,14 @@ export function SecurityReport() {
                         cm.sp('px', 3),
                         cm.fontWeight('semibold'),
                         cm.textSize('xs'),
-                        'rounded-md py-1.5 bg-surface border border-primary-light/40 text-on-surface-variant hover:text-primary transition-colors',
+                        cm.cornerRadius('md'),
+                        cm.sp('py', 1.5),
+                        cm.bgColor('surface'),
+                        cm.borderWidth(),
+                        cm.borderColor('primary-light', undefined, 40),
+                        cm.textColor('on-surface-variant'),
+                        cm.when({ on: 'hover' }).textColor('primary'),
+                        cm.transition('colors'),
                       )}
                     >
                       {t('security.dismiss', {}, { defaultValue: 'Dismiss' })}

@@ -83,14 +83,24 @@ export function NewEndpoint() {
 
   return (
     <div
-      className={cm.cn(cm.sp('p', 6), 'max-w-4xl mx-auto')}
+      className={cm.cn(cm.sp('p', 6), cm.maxW('4xl'), cm.sp('mx', 'auto'))}
       style={{ color: 'var(--mol-color-text)' }}
     >
       <div
-        className={cm.cn('mb-2 flex items-center gap-2 text-xs font-mono')}
+        className={cm.cn(
+          cm.sp('mb', 2),
+          cm.display('flex'),
+          cm.alignItems('center'),
+          cm.gap(2),
+          cm.textSize('xs'),
+          cm.fontFamily('mono'),
+        )}
         style={{ color: 'var(--mol-color-text-tertiary)' }}
       >
-        <Link to="/endpoints" className={cm.cn('hover:underline')}>
+        <Link
+          to="/endpoints"
+          className={cm.cn(cm.when({ on: 'hover' }).textDecoration('underline'))}
+        >
           {t('newEndpoint.crumb', {}, { defaultValue: 'endpoints' })}
         </Link>
         <span aria-hidden="true">/</span>
@@ -99,21 +109,33 @@ export function NewEndpoint() {
         </span>
       </div>
 
-      <div className={cm.cn('mb-6')}>
+      <div className={cm.cn(cm.sp('mb', 6))}>
         <p
-          className={cm.cn('font-mono text-xs font-bold uppercase tracking-widest mb-2')}
+          className={cm.cn(
+            cm.fontFamily('mono'),
+            cm.textSize('xs'),
+            cm.fontWeight('bold'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.sp('mb', 2),
+          )}
           style={{ color: BRAND_COLOR }}
         >
           {t('newEndpoint.eyebrow', {}, { defaultValue: 'configure · new endpoint' })}
         </p>
         <h1
-          className={cm.cn('text-3xl md:text-4xl font-extrabold tracking-tight')}
+          className={cm.cn(
+            cm.textSize('3xl'),
+            cm.when({ from: 'md' }).textSize('4xl'),
+            cm.fontWeight('extrabold'),
+            cm.letterSpacing('tight'),
+          )}
           style={{ color: 'var(--mol-color-text)' }}
         >
           {t('newEndpoint.heading', {}, { defaultValue: 'Wire a new webhook endpoint' })}
         </h1>
         <p
-          className={cm.cn('mt-2 text-sm max-w-2xl')}
+          className={cm.cn(cm.sp('mt', 2), cm.textSize('sm'), cm.maxW('2xl'))}
           style={{ color: 'var(--mol-color-text-secondary)' }}
         >
           {t(
@@ -127,27 +149,41 @@ export function NewEndpoint() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className={cm.cn('flex flex-col gap-6')}>
+      <form
+        onSubmit={handleSubmit}
+        className={cm.cn(cm.display('flex'), cm.flexDirection('col'), cm.gap(6))}
+      >
         <section
-          className={cm.cn('rounded-xl p-6')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
           style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
         >
           <h2
-            className={cm.cn('text-base font-extrabold tracking-tight mb-4')}
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mb', 4),
+            )}
             style={{ color: 'var(--mol-color-text)' }}
           >
             {t('newEndpoint.section.target', {}, { defaultValue: 'Target' })}
           </h2>
           <label
             className={cm.cn(
-              'block font-mono text-[10px] font-black uppercase tracking-widest mb-2',
+              cm.display('block'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
             )}
             style={{ color: 'var(--mol-color-text-secondary)' }}
             htmlFor="url"
           >
             {t('newEndpoint.urlLabel', {}, { defaultValue: 'Destination URL' })}
           </label>
-          <div className={cm.cn('relative')}>
+          <div className={cm.cn(cm.position('relative'))}>
             <input
               id="url"
               type="url"
@@ -159,7 +195,10 @@ export function NewEndpoint() {
                 cm.w('full'),
                 cm.sp('py', 3),
                 cm.sp('px', 4),
-                'rounded-md font-mono text-sm transition-colors',
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.textSize('sm'),
+                cm.transition('colors'),
               )}
               style={{
                 backgroundColor: INPUT_BG,
@@ -171,7 +210,14 @@ export function NewEndpoint() {
 
           <label
             className={cm.cn(
-              'block font-mono text-[10px] font-black uppercase tracking-widest mb-2 mt-5',
+              cm.display('block'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
+              cm.sp('mt', 5),
             )}
             style={{ color: 'var(--mol-color-text-secondary)' }}
             htmlFor="description"
@@ -192,7 +238,9 @@ export function NewEndpoint() {
               cm.w('full'),
               cm.sp('py', 3),
               cm.sp('px', 4),
-              'rounded-md text-sm transition-colors',
+              cm.cornerRadius('md'),
+              cm.textSize('sm'),
+              cm.transition('colors'),
             )}
             style={{
               backgroundColor: INPUT_BG,
@@ -203,13 +251,20 @@ export function NewEndpoint() {
 
           <p
             className={cm.cn(
-              'block font-mono text-[10px] font-black uppercase tracking-widest mt-5 mb-2',
+              cm.display('block'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mt', 5),
+              cm.sp('mb', 2),
             )}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {t('newEndpoint.envLabel', {}, { defaultValue: 'Environment' })}
           </p>
-          <div className={cm.cn('flex items-center gap-2')}>
+          <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
             {(['production', 'staging', 'development'] as const).map((env) => {
               const active = environment === env
               return (
@@ -218,7 +273,15 @@ export function NewEndpoint() {
                   type="button"
                   onClick={() => setEnvironment(env)}
                   className={cm.cn(
-                    'px-4 py-2 rounded-md font-mono text-xs font-bold uppercase tracking-widest transition-colors',
+                    cm.sp('px', 4),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.fontFamily('mono'),
+                    cm.textSize('xs'),
+                    cm.fontWeight('bold'),
+                    cm.textTransform('uppercase'),
+                    cm.letterSpacing('widest'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: active
@@ -238,18 +301,34 @@ export function NewEndpoint() {
         </section>
 
         <section
-          className={cm.cn('rounded-xl p-6')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
           style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
         >
-          <div className={cm.cn('flex items-center justify-between mb-4 flex-wrap gap-2')}>
+          <div
+            className={cm.cn(
+              cm.display('flex'),
+              cm.alignItems('center'),
+              cm.justifyContent('between'),
+              cm.sp('mb', 4),
+              cm.flexWrap('wrap'),
+              cm.gap(2),
+            )}
+          >
             <div>
               <h2
-                className={cm.cn('text-base font-extrabold tracking-tight')}
+                className={cm.cn(
+                  cm.textSize('base'),
+                  cm.fontWeight('extrabold'),
+                  cm.letterSpacing('tight'),
+                )}
                 style={{ color: 'var(--mol-color-text)' }}
               >
                 {t('newEndpoint.section.events', {}, { defaultValue: 'Events to send' })}
               </h2>
-              <p className={cm.cn('text-xs')} style={{ color: 'var(--mol-color-text-tertiary)' }}>
+              <p
+                className={cm.cn(cm.textSize('xs'))}
+                style={{ color: 'var(--mol-color-text-tertiary)' }}
+              >
                 {t(
                   'newEndpoint.eventsHint',
                   {},
@@ -262,7 +341,14 @@ export function NewEndpoint() {
             </div>
             <span
               className={cm.cn(
-                'font-mono text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded',
+                cm.fontFamily('mono'),
+                cm.textSize({ px: 10 }),
+                cm.fontWeight('black'),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.sp('px', 2),
+                cm.sp('py', 1),
+                cm.cornerRadius('default'),
               )}
               style={{
                 backgroundColor: 'color-mix(in srgb, var(--mol-color-secondary) 15%, transparent)',
@@ -273,14 +359,28 @@ export function NewEndpoint() {
               {t('newEndpoint.eventsSelected', {}, { defaultValue: 'selected' })}
             </span>
           </div>
-          <div className={cm.cn('grid gap-2 grid-cols-1 sm:grid-cols-2')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(2),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(2),
+            )}
+          >
             {EVENT_OPTIONS.map((event) => {
               const checked = selectedEvents.has(event.id)
               return (
                 <label
                   key={event.id}
                   className={cm.cn(
-                    'flex items-center gap-2 px-3 py-2 rounded-md transition-colors cursor-pointer',
+                    cm.display('flex'),
+                    cm.alignItems('center'),
+                    cm.gap(2),
+                    cm.sp('px', 3),
+                    cm.sp('py', 2),
+                    cm.cornerRadius('md'),
+                    cm.transition('colors'),
+                    cm.cursor('pointer'),
                   )}
                   style={{
                     backgroundColor: checked
@@ -293,17 +393,28 @@ export function NewEndpoint() {
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleEvent(event.id)}
-                    className={cm.cn('w-4 h-4 rounded')}
+                    className={cm.cn(cm.w(4), cm.h(4), cm.cornerRadius('default'))}
                     style={{ accentColor: BRAND_COLOR }}
                   />
                   <span
-                    className={cm.cn('font-mono text-xs font-semibold flex-1')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize('xs'),
+                      cm.fontWeight('semibold'),
+                      cm.flexFactor(1),
+                    )}
                     style={{ color: 'var(--mol-color-text)' }}
                   >
                     {event.id}
                   </span>
                   <span
-                    className={cm.cn('font-mono text-[9px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 9 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{ color: 'var(--mol-color-text-tertiary)' }}
                   >
                     {event.category}
@@ -315,24 +426,42 @@ export function NewEndpoint() {
         </section>
 
         <section
-          className={cm.cn('rounded-xl p-6')}
+          className={cm.cn(cm.cornerRadius('xl'), cm.sp('p', 6))}
           style={{ backgroundColor: PANEL_BG, border: `1px solid ${PANEL_BORDER}` }}
         >
           <h2
-            className={cm.cn('text-base font-extrabold tracking-tight mb-4')}
+            className={cm.cn(
+              cm.textSize('base'),
+              cm.fontWeight('extrabold'),
+              cm.letterSpacing('tight'),
+              cm.sp('mb', 4),
+            )}
             style={{ color: 'var(--mol-color-text)' }}
           >
             {t('newEndpoint.section.delivery', {}, { defaultValue: 'Delivery policy' })}
           </h2>
           <p
             className={cm.cn(
-              'block font-mono text-[10px] font-black uppercase tracking-widest mb-2',
+              cm.display('block'),
+              cm.fontFamily('mono'),
+              cm.textSize({ px: 10 }),
+              cm.fontWeight('black'),
+              cm.textTransform('uppercase'),
+              cm.letterSpacing('widest'),
+              cm.sp('mb', 2),
             )}
             style={{ color: 'var(--mol-color-text-secondary)' }}
           >
             {t('newEndpoint.retryLabel', {}, { defaultValue: 'Retry strategy' })}
           </p>
-          <div className={cm.cn('grid gap-3 grid-cols-1 sm:grid-cols-3')}>
+          <div
+            className={cm.cn(
+              cm.display('grid'),
+              cm.gap(3),
+              cm.gridColumns(1),
+              cm.when({ from: 'sm' }).gridColumns(3),
+            )}
+          >
             {(['exponential', 'linear', 'none'] as const).map((strategy) => {
               const active = retryStrategy === strategy
               return (
@@ -341,7 +470,13 @@ export function NewEndpoint() {
                   type="button"
                   onClick={() => setRetryStrategy(strategy)}
                   className={cm.cn(
-                    'flex flex-col items-start text-left p-4 rounded-md transition-colors',
+                    cm.display('flex'),
+                    cm.flexDirection('col'),
+                    cm.alignItems('start'),
+                    cm.textAlign('left'),
+                    cm.sp('p', 4),
+                    cm.cornerRadius('md'),
+                    cm.transition('colors'),
                   )}
                   style={{
                     backgroundColor: active
@@ -351,7 +486,13 @@ export function NewEndpoint() {
                   }}
                 >
                   <span
-                    className={cm.cn('font-mono text-[10px] font-black uppercase tracking-widest')}
+                    className={cm.cn(
+                      cm.fontFamily('mono'),
+                      cm.textSize({ px: 10 }),
+                      cm.fontWeight('black'),
+                      cm.textTransform('uppercase'),
+                      cm.letterSpacing('widest'),
+                    )}
                     style={{
                       color: active
                         ? 'var(--mol-color-success)'
@@ -361,7 +502,7 @@ export function NewEndpoint() {
                     {t(`newEndpoint.strategy.${strategy}`, {}, { defaultValue: strategy })}
                   </span>
                   <span
-                    className={cm.cn('mt-1 text-sm font-bold')}
+                    className={cm.cn(cm.sp('mt', 1), cm.textSize('sm'), cm.fontWeight('bold'))}
                     style={{ color: 'var(--mol-color-text)' }}
                   >
                     {strategy === 'exponential'
@@ -388,10 +529,18 @@ export function NewEndpoint() {
           </div>
         </section>
 
-        <div className={cm.cn('flex items-center justify-between gap-4 flex-wrap')}>
+        <div
+          className={cm.cn(
+            cm.display('flex'),
+            cm.alignItems('center'),
+            cm.justifyContent('between'),
+            cm.gap(4),
+            cm.flexWrap('wrap'),
+          )}
+        >
           {error ? (
             <p
-              className={cm.cn('text-xs font-mono')}
+              className={cm.cn(cm.textSize('xs'), cm.fontFamily('mono'))}
               style={{ color: 'var(--mol-color-error)' }}
               role="alert"
             >
@@ -400,7 +549,10 @@ export function NewEndpoint() {
           ) : submitted ? (
             <StatusPill status="delivered" label="ENDPOINT CREATED" emphasis />
           ) : (
-            <p className={cm.cn('text-xs')} style={{ color: 'var(--mol-color-text-tertiary)' }}>
+            <p
+              className={cm.cn(cm.textSize('xs'))}
+              style={{ color: 'var(--mol-color-text-tertiary)' }}
+            >
               {t(
                 'newEndpoint.disclaimer',
                 { app: APP_NAME },
@@ -411,11 +563,20 @@ export function NewEndpoint() {
               )}
             </p>
           )}
-          <div className={cm.cn('flex items-center gap-2')}>
+          <div className={cm.cn(cm.display('flex'), cm.alignItems('center'), cm.gap(2))}>
             <Link
               to="/endpoints"
               className={cm.cn(
-                'inline-flex items-center gap-2 px-4 py-2 rounded-md font-mono font-semibold text-sm transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 4),
+                cm.sp('py', 2),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.transition('colors'),
               )}
               style={{
                 border: '1px solid var(--mol-color-border)',
@@ -428,7 +589,19 @@ export function NewEndpoint() {
               type="submit"
               disabled={submitted}
               className={cm.cn(
-                'inline-flex items-center gap-2 px-5 py-2.5 rounded-md font-mono font-semibold text-sm transition-all hover:opacity-90 shadow-lg disabled:opacity-60',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(2),
+                cm.sp('px', 5),
+                cm.sp('py', 2.5),
+                cm.cornerRadius('md'),
+                cm.fontFamily('mono'),
+                cm.fontWeight('semibold'),
+                cm.textSize('sm'),
+                cm.transition('all'),
+                cm.when({ on: 'hover' }).opacity(90),
+                cm.shadow('lg'),
+                cm.when({ on: 'disabled' }).opacity(60),
               )}
               style={{
                 backgroundColor: BRAND_COLOR,
@@ -437,7 +610,7 @@ export function NewEndpoint() {
                   '0 8px 24px -8px color-mix(in srgb, var(--mol-color-primary) 40%, transparent)',
               }}
             >
-              <span className={cm.cn('material-symbols-outlined text-base')} aria-hidden="true">
+              <span className={cm.cn(cm.iconGlyphFont, cm.textSize('base'))} aria-hidden="true">
                 rocket_launch
               </span>
               {submitted

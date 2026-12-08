@@ -15,13 +15,23 @@ export function ListingEditorFooter({ onSaveDraft, onPublish, saving }: FooterPr
         cm.flex({ align: 'center', justify: 'between' }),
         cm.sp('px', 12),
         cm.h(24),
-        'fixed bottom-0 left-64 right-0 bg-surface/95 backdrop-blur-xl z-20',
+        cm.position('fixed'),
+        cm.offset('bottom', 0),
+        cm.offset('left', 64),
+        cm.offset('right', 0),
+        cm.bgColor('surface', 95),
+        cm.backdropBlur('xl'),
+        cm.zIndex(20),
       )}
     >
       <div className={cm.flex({ align: 'center', gap: 'md' })}>
-        <span className={cm.cn('material-symbols-outlined text-success')}>check_circle</span>
+        <span className={cm.cn(cm.iconGlyphFont, cm.textColor('success'))}>check_circle</span>
         <span
-          className={cm.cn(cm.textSize('sm'), cm.fontWeight('medium'), 'text-foreground-secondary')}
+          className={cm.cn(
+            cm.textSize('sm'),
+            cm.fontWeight('medium'),
+            cm.textColor('foreground-secondary'),
+          )}
         >
           {t(
             'listingEditorFooter.draftSavedAt',
@@ -39,7 +49,15 @@ export function ListingEditorFooter({ onSaveDraft, onPublish, saving }: FooterPr
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.textPrimary,
-            'py-3.5 rounded-xl uppercase tracking-widest hover:bg-surface-container-low transition-colors border border-outline-variant/15 disabled:opacity-50',
+            cm.sp('py', 3.5),
+            cm.cornerRadius('xl'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.when({ on: 'hover' }).bgColor('surface-container-low'),
+            cm.transition('colors'),
+            cm.borderWidth(),
+            cm.borderColor('outline-variant', undefined, 15),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {t('listingEditorFooter.saveAsDraft', {}, { defaultValue: 'Save as Draft' })}
@@ -53,7 +71,14 @@ export function ListingEditorFooter({ onSaveDraft, onPublish, saving }: FooterPr
             cm.textSize('sm'),
             cm.fontWeight('bold'),
             cm.flex({ align: 'center', gap: 'md' }),
-            'py-3.5 rounded-xl uppercase tracking-widest text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50',
+            cm.sp('py', 3.5),
+            cm.cornerRadius('xl'),
+            cm.textTransform('uppercase'),
+            cm.letterSpacing('widest'),
+            cm.textColor('on-primary'),
+            cm.when({ on: 'hover' }).opacity(90),
+            cm.transition('opacity'),
+            cm.when({ on: 'disabled' }).opacity(50),
           )}
         >
           {t('listingEditorFooter.publishListing', {}, { defaultValue: 'Publish Listing' })}

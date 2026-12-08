@@ -21,10 +21,46 @@ const STATUS_PILL: Record<
   Exclude<ThreadStatus, 'open'>,
   { icon: string; label: string; tone: string }
 > = {
-  pinned: { icon: 'push_pin', label: 'Pinned', tone: 'bg-warning-light text-warning' },
-  locked: { icon: 'lock', label: 'Locked', tone: 'bg-border text-foreground-secondary' },
-  resolved: { icon: 'check_circle', label: 'Resolved', tone: 'bg-success-light text-success' },
-  hot: { icon: 'local_fire_department', label: 'Hot', tone: 'bg-error-light text-error' },
+  pinned: {
+    icon: 'push_pin',
+    label: 'Pinned',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('warning-light'),
+        getClassMap().textColor('warning'),
+      )
+    },
+  },
+  locked: {
+    icon: 'lock',
+    label: 'Locked',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('border'),
+        getClassMap().textColor('foreground-secondary'),
+      )
+    },
+  },
+  resolved: {
+    icon: 'check_circle',
+    label: 'Resolved',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('success-light'),
+        getClassMap().textColor('success'),
+      )
+    },
+  },
+  hot: {
+    icon: 'local_fire_department',
+    label: 'Hot',
+    get tone() {
+      return getClassMap().cn(
+        getClassMap().bgColor('error-light'),
+        getClassMap().textColor('error'),
+      )
+    },
+  },
 }
 
 interface ThreadRowProps {
@@ -85,7 +121,12 @@ export function ThreadRow({
         cm.flex({ align: 'center', gap: 'lg' }),
         cm.sp('px', 5),
         cm.sp('py', 4),
-        'group relative border-b border-outline-variant/30 hover:bg-surface-container-lowest transition-colors',
+        'group',
+        cm.position('relative'),
+        cm.borderWidth(undefined, 'bottom'),
+        cm.borderColor('outline-variant', undefined, 30),
+        cm.when({ on: 'hover' }).bgColor('surface-container-lowest'),
+        cm.transition('colors'),
       )}
     >
       {unread && (
@@ -95,12 +136,21 @@ export function ThreadRow({
             cm.roundedFull,
             cm.w(2),
             cm.h(2),
-            'absolute left-1 top-1/2 -translate-y-1/2 bg-primary',
+            cm.position('absolute'),
+            cm.offset('left', 1),
+            cm.offset('top', '1/2'),
+            cm.translateY('-1/2'),
+            cm.bgColor('primary'),
           )}
         />
       )}
       <div
-        className={cm.cn('shrink-0 hidden md:flex', cm.flex({ direction: 'col', align: 'center' }))}
+        className={cm.cn(
+          cm.flexShrink(0),
+          cm.display('hidden'),
+          cm.when({ from: 'md' }).display('flex'),
+          cm.flex({ direction: 'col', align: 'center' }),
+        )}
       >
         <div
           className={cm.cn(
@@ -109,7 +159,9 @@ export function ThreadRow({
             cm.flex({ align: 'center', justify: 'center' }),
             cm.fontWeight('bold'),
             cm.roundedFull,
-            'bg-primary/10 text-primary text-xs',
+            cm.bgColor('primary', 10),
+            cm.textColor('primary'),
+            cm.textSize('xs'),
           )}
           aria-hidden
         >
@@ -121,19 +173,26 @@ export function ThreadRow({
               className={cm.cn(
                 cm.textSize('sm'),
                 cm.fontWeight('bold'),
-                'tabular-nums text-on-surface',
+                cm.tabularNumbers,
+                cm.textColor('on-surface'),
               )}
             >
               {votes}
             </span>
-            <p className={cm.cn(cm.textSize('xs'), 'text-on-surface-variant leading-none')}>
+            <p
+              className={cm.cn(
+                cm.textSize('xs'),
+                cm.textColor('on-surface-variant'),
+                cm.lineHeight('none'),
+              )}
+            >
               {t('threadRow.votes', {}, { defaultValue: 'votes' })}
             </p>
           </div>
         )}
       </div>
-      <div className={cm.cn(cm.flex1, cm.stack(2), 'min-w-0')}>
-        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), 'flex-wrap')}>
+      <div className={cm.cn(cm.flex1, cm.stack(2), cm.minW(0))}>
+        <div className={cm.cn(cm.flex({ align: 'center', gap: 'sm' }), cm.flexWrap('wrap'))}>
           {visibleStatuses.map((status) => {
             const pill = STATUS_PILL[status]
             return (
@@ -143,11 +202,17 @@ export function ThreadRow({
                   cm.sp('px', 2),
                   cm.fontWeight('bold'),
                   cm.roundedFull,
-                  'inline-flex items-center gap-1 py-0.5 text-[10px] uppercase tracking-widest',
+                  cm.display('inline-flex'),
+                  cm.alignItems('center'),
+                  cm.gap(1),
+                  cm.sp('py', 0.5),
+                  cm.textSize({ px: 10 }),
+                  cm.textTransform('uppercase'),
+                  cm.letterSpacing('widest'),
                   pill.tone,
                 )}
               >
-                <span className="material-symbols-outlined text-[12px]" aria-hidden>
+                <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 12 }))} aria-hidden>
                   {pill.icon}
                 </span>
                 {t(`threadRow.status.${status}`, {}, { defaultValue: pill.label })}
@@ -159,14 +224,23 @@ export function ThreadRow({
             className={cm.cn(
               cm.textSize('base'),
               cm.fontWeight('semibold'),
-              'text-on-surface group-hover:text-primary transition-colors truncate',
+              cm.textColor('on-surface'),
+              cm.when({ group: 'hover' }).textColor('primary'),
+              cm.transition('colors'),
+              cm.textTruncate,
             )}
           >
             {title}
           </Link>
         </div>
         {excerpt && (
-          <p className={cm.cn(cm.textSize('sm'), 'text-on-surface-variant line-clamp-2')}>
+          <p
+            className={cm.cn(
+              cm.textSize('sm'),
+              cm.textColor('on-surface-variant'),
+              cm.lineClamp(2),
+            )}
+          >
             {excerpt}
           </p>
         )}
@@ -174,12 +248,17 @@ export function ThreadRow({
           className={cm.cn(
             cm.flex({ align: 'center', gap: 'md' }),
             cm.textSize('xs'),
-            'flex-wrap text-on-surface-variant',
+            cm.flexWrap('wrap'),
+            cm.textColor('on-surface-variant'),
           )}
         >
           <Link
             to={`/u/${author.username}`}
-            className={cm.cn(cm.fontWeight('semibold'), 'text-primary hover:underline')}
+            className={cm.cn(
+              cm.fontWeight('semibold'),
+              cm.textColor('primary'),
+              cm.when({ on: 'hover' }).textDecoration('underline'),
+            )}
           >
             {`@${author.username}`}
           </Link>
@@ -189,7 +268,14 @@ export function ThreadRow({
                 cm.sp('px', 2),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'py-0.5 text-[10px] uppercase tracking-widest bg-[var(--color-moderator-light)] text-[var(--color-moderator)] ring-1 ring-[var(--color-moderator)]/30',
+                cm.sp('py', 0.5),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.bgColor({ var: '--color-moderator-light' }),
+                cm.textColor({ var: '--color-moderator' }),
+                cm.ring(1),
+                cm.ringColor({ var: '--color-moderator' }, 30),
               )}
             >
               {t('threadRow.moderatorBadge', {}, { defaultValue: 'Moderator' })}
@@ -203,7 +289,17 @@ export function ThreadRow({
                 cm.sp('px', 2),
                 cm.fontWeight('bold'),
                 cm.roundedFull,
-                'inline-flex items-center gap-1 py-0.5 text-[10px] uppercase tracking-widest text-on-surface-variant bg-surface-container hover:bg-surface-container-high transition-colors',
+                cm.display('inline-flex'),
+                cm.alignItems('center'),
+                cm.gap(1),
+                cm.sp('py', 0.5),
+                cm.textSize({ px: 10 }),
+                cm.textTransform('uppercase'),
+                cm.letterSpacing('widest'),
+                cm.textColor('on-surface-variant'),
+                cm.bgColor('surface-container'),
+                cm.when({ on: 'hover' }).bgColor('surface-container-high'),
+                cm.transition('colors'),
               )}
               style={
                 category.color ? { boxShadow: `inset 3px 0 0 0 ${category.color}` } : undefined
@@ -212,7 +308,7 @@ export function ThreadRow({
               {category.name}
             </Link>
           )}
-          <span className={cm.cn('text-on-surface-variant')}>·</span>
+          <span className={cm.cn(cm.textColor('on-surface-variant'))}>·</span>
           <span>{formatRelative(lastActivityAt)}</span>
         </div>
       </div>
@@ -220,27 +316,39 @@ export function ThreadRow({
         className={cm.cn(
           cm.flex({ direction: 'col', align: 'end', gap: 'xs' }),
           cm.textRight,
-          'shrink-0',
+          cm.flexShrink(0),
         )}
       >
         <span
-          className={cm.cn(cm.fontWeight('bold'), 'inline-flex items-center gap-1 text-on-surface')}
+          className={cm.cn(
+            cm.fontWeight('bold'),
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.textColor('on-surface'),
+          )}
         >
-          <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden>
+          <span
+            className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 18 }), cm.textColor('primary'))}
+            aria-hidden
+          >
             chat_bubble
           </span>
-          <span className="tabular-nums">{formatCompact(replyCount)}</span>
+          <span className={cm.tabularNumbers}>{formatCompact(replyCount)}</span>
         </span>
         <span
           className={cm.cn(
             cm.textSize('xs'),
-            'inline-flex items-center gap-1 text-on-surface-variant',
+            cm.display('inline-flex'),
+            cm.alignItems('center'),
+            cm.gap(1),
+            cm.textColor('on-surface-variant'),
           )}
         >
-          <span className="material-symbols-outlined text-[16px]" aria-hidden>
+          <span className={cm.cn(cm.iconGlyphFont, cm.textSize({ px: 16 }))} aria-hidden>
             visibility
           </span>
-          <span className="tabular-nums">{formatCompact(viewCount)}</span>
+          <span className={cm.tabularNumbers}>{formatCompact(viewCount)}</span>
         </span>
       </div>
     </article>

@@ -13,28 +13,50 @@ function Login() {
       className={cm.cn(
         cm.flex({ direction: 'col' }),
         cm.minH('screen'),
-        'bg-background text-on-surface antialiased',
+        cm.bgColor('background'),
+        cm.textColor('on-surface'),
+        cm.antialiased,
       )}
     >
       <main
         className={cm.cn(
           cm.flex({ align: 'center', justify: 'center' }),
           cm.sp('p', 6),
-          'flex-grow relative overflow-hidden',
+          cm.flexGrow(),
+          cm.position('relative'),
+          cm.overflow('hidden'),
         )}
       >
         <div
           aria-hidden="true"
           className={cm.cn(
             cm.roundedFull,
-            'absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] bg-surface-container blur-3xl opacity-50 mix-blend-multiply pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('top', { percent: -10 }),
+            cm.offset('left', { percent: -10 }),
+            cm.w({ vw: 40 }),
+            cm.h({ vw: 40 }),
+            cm.bgColor('surface-container'),
+            cm.blur('3xl'),
+            cm.opacity(50),
+            cm.mixBlend('multiply'),
+            cm.pointerEvents('none'),
           )}
         ></div>
         <div
           aria-hidden="true"
           className={cm.cn(
             cm.roundedFull,
-            'absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] bg-surface-variant blur-3xl opacity-30 mix-blend-multiply pointer-events-none',
+            cm.position('absolute'),
+            cm.offset('bottom', { percent: -10 }),
+            cm.offset('right', { percent: -10 }),
+            cm.w({ vw: 50 }),
+            cm.h({ vw: 50 }),
+            cm.bgColor('surface-variant'),
+            cm.blur('3xl'),
+            cm.opacity(30),
+            cm.mixBlend('multiply'),
+            cm.pointerEvents('none'),
           )}
         ></div>
         <LoginCard />
