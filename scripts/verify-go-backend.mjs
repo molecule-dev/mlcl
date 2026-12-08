@@ -1017,7 +1017,9 @@ function cliReport(result, label) {
   }
 }
 
-function assertServeCheck(result, label) {
+class ServePortUnavailableError extends Error {}
+
+function assertServeCheck(result, label, port) {
   assertCLI(result, label)
   const report = cliReport(result, label)
   const serve = Array.isArray(report?.results)
@@ -1042,7 +1044,16 @@ function assertServeCheck(result, label) {
     typeof reason === 'string'
       ? categories.find(([pattern]) => pattern.test(reason))?.[1]
       : undefined
-  throw new Error(`${label} failed (${status}, ${category ?? 'unclassified reason'}).`)
+  const message = `${label} failed (${status}, ${category ?? 'unclassified reason'}).`
+  if (
+    report?.ok === false &&
+    status === 'failed' &&
+    serve.errors?.length === 1 &&
+    reason === `Port ${port} is already in use.`
+  ) {
+    throw new ServePortUnavailableError(message)
+  }
+  throw new Error(message)
 }
 
 async function checkBuild(project, label, env) {
@@ -1088,77 +1099,107 @@ async function checkOAuthConfiguration(project, env) {
   }
 }
 
-async function checkProject(project, label, env, fullStack, redis) {
-  const frontend = await reservePort()
-  let api
-  try {
-    if (fullStack) api = await reservePort()
-  } finally {
-    await Promise.all([frontend.close(), api?.close()])
+async function reserveServePorts(fullStack, triedPorts) {
+  const reservations = []
+  const nextPort = async () => {
+    let reservation
+    do {
+      reservation = await reservePort()
+      reservations.push(reservation)
+    } while (triedPorts.has(reservation.port))
+    triedPorts.add(reservation.port)
+    return reservation.port
   }
-  const port = frontend.port
-  const origin = `http://127.0.0.1:${port}`
-  const apiPort = api?.port ?? port
-  const fixture = await oauthFixture(origin)
-  const liveEnv = { ...env, ...fixture.env, PORT: String(apiPort), CORS_ORIGINS: browserOrigin }
+  const release = () => Promise.all(reservations.splice(0).map(({ close }) => close()))
+  try {
+    const port = await nextPort()
+    const apiPort = fullStack ? await nextPort() : port
+    return { port, apiPort, release }
+  } catch (error) {
+    await release()
+    throw error
+  }
+}
+
+async function prepareGoServeProject(project, label, liveEnv, serving, fullStack) {
+  await checkBuild(project, label, liveEnv)
+  if (!fullStack) {
+    if (!liveEnv.DATABASE_URL) await checkOAuthConfiguration(project, liveEnv)
+    return
+  }
+  const swap = await runCLI(
+    ['swap', redisLimiter, '--replace', memoryLimiter, '--no-interactive'],
+    project,
+    serving,
+  )
+  assertCLI(swap, `${label} Redis browser wiring`)
+  const state = JSON.parse(await readFile(join(project, 'api', 'molecule.go.json'), 'utf8'))
+  assert.ok(
+    state.injected.includes(redisLimiter) && !state.injected.includes(memoryLimiter),
+    'The browser app uses its isolated Redis limiter.',
+  )
+  // Compile the Redis-enabled wiring before starting the service readiness check.
+  const warmAPI = await execa('go', ['build', '-buildvcs=false', '-o', '.mlcl-build/', '.'], {
+    cwd: join(project, 'api'),
+    env: serving,
+    reject: false,
+    timeout: 8 * 60_000,
+  })
+  assertCLI(warmAPI, `${label} Redis API build`)
+}
+
+async function checkProject(project, label, env, fullStack, redis) {
   const database = env.DATABASE_URL ? 'postgresql' : 'sqlite'
   const receiptPath = join(project, 'node_modules', '.cache', `go-browser-${database}.json`)
-  const args = [
-    process.execPath,
-    script,
-    '--client',
-    `${origin}/api`,
-    ...(fullStack ? ['--full-stack'] : []),
-  ]
-  try {
-    await checkBuild(project, label, liveEnv)
-    if (!fullStack && !env.DATABASE_URL) await checkOAuthConfiguration(project, liveEnv)
-    let serving = liveEnv
-    if (fullStack) {
-      serving = {
-        ...liveEnv,
+  const browserEnv = fullStack
+    ? {
         REDIS_URL: redis.href,
         RATE_LIMIT_REDIS_NAMESPACE: `go-browser-${database}-${randomUUID()}`,
         MOLECULE_GO_E2E_RECEIPT: receiptPath,
         MOLECULE_GO_E2E_DATABASE: database,
       }
-      const swap = await runCLI(
-        ['swap', redisLimiter, '--replace', memoryLimiter, '--no-interactive'],
+    : {}
+  const triedPorts = new Set()
+  let liveEnv
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ports = await reserveServePorts(fullStack, triedPorts)
+    let fixture
+    try {
+      const origin = `http://127.0.0.1:${ports.port}`
+      fixture = await oauthFixture(origin)
+      liveEnv = { ...env, ...fixture.env, PORT: String(ports.apiPort), CORS_ORIGINS: browserOrigin }
+      const serving = { ...liveEnv, ...browserEnv }
+      const args = [
+        process.execPath,
+        script,
+        '--client',
+        `${origin}/api`,
+        ...(fullStack ? ['--full-stack'] : []),
+      ]
+      if (attempt === 0) await prepareGoServeProject(project, label, liveEnv, serving, fullStack)
+      await ports.release()
+      const serve = await runCLI(
+        [
+          'check',
+          '--json',
+          '--steps',
+          'serve',
+          '--ready',
+          `${origin}/health/ready`,
+          '--run',
+          args.map(shellWord).join(' '),
+        ],
         project,
         serving,
       )
-      assertCLI(swap, `${label} Redis browser wiring`)
-      const state = JSON.parse(await readFile(join(project, 'api', 'molecule.go.json'), 'utf8'))
-      assert.ok(
-        state.injected.includes(redisLimiter) && !state.injected.includes(memoryLimiter),
-        'The browser app uses its isolated Redis limiter.',
-      )
-      // Compile the Redis-enabled wiring before starting the service readiness check.
-      const warmAPI = await execa('go', ['build', '-buildvcs=false', '-o', '.mlcl-build/', '.'], {
-        cwd: join(project, 'api'),
-        env: serving,
-        reject: false,
-        timeout: 8 * 60_000,
-      })
-      assertCLI(warmAPI, `${label} Redis API build`)
+      assertServeCheck(serve, `${label} unchanged-client serve check`, ports.port)
+      break
+    } catch (error) {
+      if (attempt > 0 || !(error instanceof ServePortUnavailableError)) throw error
+      console.log(`${label}: retrying once after a loopback port conflict.`)
+    } finally {
+      await Promise.all([ports.release(), fixture?.close()])
     }
-    const serve = await runCLI(
-      [
-        'check',
-        '--json',
-        '--steps',
-        'serve',
-        '--ready',
-        `${origin}/health/ready`,
-        '--run',
-        args.map(shellWord).join(' '),
-      ],
-      project,
-      serving,
-    )
-    assertServeCheck(serve, `${label} unchanged-client serve check`)
-  } finally {
-    await fixture.close()
   }
   console.log(`${label}: published Molecule auth client and HTTP checks passed.`)
   if (fullStack) {
