@@ -1662,10 +1662,60 @@ async function verifyClient(endpoint, options) {
         assert.equal((await missing.json()).errorKey, 'property.error.notFound')
       }
     }
-    if (stranger) {
-      phase = 'owner isolation fixture logout'
-      await stranger.logout()
+    phase = 'API key ownership and one-time delivery'
+    const keys = '/api-keys'
+    const input = { name: username, scopes: ['read'] }
+    assert.equal((await request(keys, 'GET', undefined, false)).status, 401)
+    assert.equal((await request(keys, 'POST', input, false)).status, 401)
+    const issued = await request(keys, 'POST', input)
+    assert.equal(issued.status, 201)
+    const initial = await issued.json()
+    assert.ok(initial.plaintext?.startsWith('sk_'))
+    const key = `${keys}/${initial.apiKey.id}`
+
+    const foreignList = await requestAsStranger(keys, 'GET')
+    assert.equal(foreignList.status, 200)
+    assert.deepEqual(await foreignList.json(), [])
+    for (const [path, method] of [
+      [`${key}/rotate`, 'POST'],
+      [key, 'DELETE'],
+    ]) {
+      assert.equal((await request(path, method, undefined, false)).status, 401)
+      const denied = await requestAsStranger(path, method)
+      assert.equal(denied.status, 404)
+      assert.equal((await denied.json()).errorKey, 'resource.error.notFound')
     }
+
+    const rotated = await request(`${key}/rotate`, 'POST')
+    assert.equal(rotated.status, 201)
+    const replacement = await rotated.json()
+    assert.ok(replacement.plaintext?.startsWith('sk_'))
+    assert.ok(replacement.plaintext !== initial.plaintext)
+    assert.notEqual(replacement.apiKey.id, initial.apiKey.id)
+    assert.deepEqual(replacement.apiKey.scopes, input.scopes)
+
+    const listed = await request(keys, 'GET')
+    assert.equal(listed.status, 200)
+    const metadata = await listed.json()
+    assert.equal(metadata.length, 2)
+    const serialized = JSON.stringify(metadata)
+    for (const delivery of [initial, replacement]) {
+      assert.ok(!serialized.includes(delivery.plaintext))
+      const row = metadata.find(({ id }) => id === delivery.apiKey.id)
+      assert.ok(row)
+      assert.equal(row.user_id, user.id)
+      assert.equal(typeof row.revoked_at === 'string', delivery === initial)
+      for (const record of [row, delivery.apiKey]) {
+        assert.ok(!Object.hasOwn(record, 'plaintext'))
+        assert.ok(!Object.hasOwn(record, 'hashed_token'))
+        assert.ok(!JSON.stringify(record).includes(delivery.plaintext))
+      }
+    }
+    const revoke = await request(`${keys}/${replacement.apiKey.id}`, 'DELETE')
+    assert.equal(revoke.status, 200)
+    assert.deepEqual(await revoke.json(), { success: true })
+    phase = 'owner isolation fixture logout'
+    await stranger.logout()
     if (options.has('--room-type')) {
       phase = 'injected room-type public catalog and denied writes'
       const list = await request(`${roomTypePath}?propertyId=${username}`, 'GET', undefined, false)
@@ -1944,20 +1994,6 @@ async function verifyClient(endpoint, options) {
         assert.ok((await verification.json()).errorKey === 'user.payment.verificationNotConfigured')
       }
     }
-    phase = 'API key creation and rotation'
-    const issued = await request('/api-keys', 'POST', { name: username, scopes: ['read'] })
-    assert.equal(issued.status, 201)
-    const initial = await issued.json()
-    assert.ok(initial.plaintext?.startsWith('sk_'))
-    assert.ok(!Object.hasOwn(initial.apiKey, 'hashed_token'))
-    const rotated = await request(`/api-keys/${initial.apiKey.id}/rotate`, 'POST')
-    assert.equal(rotated.status, 201)
-    const replacement = await rotated.json()
-    assert.ok(replacement.plaintext !== initial.plaintext)
-    assert.deepEqual(replacement.apiKey.scopes, ['read'])
-    const revoke = await request(`/api-keys/${replacement.apiKey.id}`, 'DELETE')
-    assert.equal(revoke.status, 200)
-
     phase = 'two-factor enrollment'
     const path = `/users/${user.id}/verify-two-factor`
     const enrollment = await request(path, 'POST', { action: 'setup' })
