@@ -5524,12 +5524,12 @@
         "getUserId",
         "requireUser",
         "getParamId",
-        "AuthzResult",
         "requireOwnership",
         "requireUserOwnership",
-        "requireAuth",
         "validationError",
         "internalError",
+        "AuthzResult",
+        "requireAuth",
         "trackAuthEvent",
         "createMigratorPglite",
         "createMigrator",
@@ -5537,14 +5537,6 @@
         "deviceRequestHandlerMap",
         "deviceService",
         "userAuthorization",
-        "mountDefaultDeviceRoutes",
-        "mountDefaultUserAuthRoutes",
-        "mountDefaultUserOAuthLoginRoute",
-        "mountDefaultUserResetPasswordRoute",
-        "mountDefaultUserCrudRoutes",
-        "mountDefaultUserSecurityRoutes",
-        "mountDefaultUserBillingRoutes",
-        "mountDefaultUserVerifyPaymentRoutes",
         "idParamSchema",
         "uuidParamSchema",
         "setupConfigEnv",
@@ -5595,7 +5587,8 @@
         "setupNotificationsWebhook",
         "setupGeolocationGoogle",
         "setupMediaStreamingHls",
-        "setupRateLimitMemory"
+        "setupRateLimitMemory",
+        "*"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -5757,6 +5750,80 @@
         "standard bond wiring express"
       ],
       "quickStart": "// api/src/bonds/index.ts — wire defaults at startup, then validate:\nimport { validateBonds } from '@molecule/api-bond'\nimport {\n  setupConfigEnv,\n  setupDatabasePostgresql,\n  setupEmailsMailgun,\n  setupJwtJsonwebtoken,\n  setupSecretsEnv,\n} from '@molecule/api-bonds-default-express'\n\nasync function setupBonds(): Promise<void> {\n  await setupConfigEnv()\n  await setupSecretsEnv()\n  await setupDatabasePostgresql()\n  await setupJwtJsonwebtoken()\n  await setupEmailsMailgun()\n  validateBonds()\n}"
+    },
+    "@molecule/api-bonds-default-hono": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "bonds-default",
+      "label": "API Bonds Default (Hono)",
+      "description": "Default Hono server bonds for storage, session authentication, and resources.",
+      "stack": "api",
+      "selection": "scaffold-only",
+      "exports": [
+        "mountDefaultRoutes",
+        "DefaultResourceRouter",
+        "setupDefaultBonds",
+        "DefaultHonoBondsOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-bond",
+        "@molecule/api-config",
+        "@molecule/api-config-env",
+        "@molecule/api-database",
+        "@molecule/api-emails",
+        "@molecule/api-emails-capture",
+        "@molecule/api-i18n",
+        "@molecule/api-jwt",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-body-parser-hono",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-hono",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-middleware-cors-hono",
+        "@molecule/api-password",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-rate-limit",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-resource",
+        "@molecule/api-resource-device",
+        "@molecule/api-resource-user",
+        "@molecule/api-server-default-hono"
+      ],
+      "moleculePeers": [
+        "@molecule/api-bond",
+        "@molecule/api-config",
+        "@molecule/api-config-env",
+        "@molecule/api-database",
+        "@molecule/api-emails",
+        "@molecule/api-emails-capture",
+        "@molecule/api-i18n",
+        "@molecule/api-jwt",
+        "@molecule/api-jwt-webcrypto",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-body-parser-hono",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-hono",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-middleware-cors-hono",
+        "@molecule/api-password",
+        "@molecule/api-password-scrypt",
+        "@molecule/api-rate-limit",
+        "@molecule/api-rate-limit-memory",
+        "@molecule/api-resource",
+        "@molecule/api-resource-device",
+        "@molecule/api-resource-user",
+        "@molecule/api-server-default-hono"
+      ],
+      "path": "packages/api/infrastructure/bonds-default-hono",
+      "intentHints": [
+        "hono api setup",
+        "portable backend defaults",
+        "hono auth and database"
+      ],
+      "quickStart": "import { mountDefaultRoutes, setupDefaultBonds } from '@molecule/api-bonds-default-hono'\nimport { createServer } from '@molecule/api-server-default-hono'\n\nconst app = await createServer({\n  setup: () => setupDefaultBonds({ pool, store, env }),\n  mount: mountDefaultRoutes,\n  production: env.NODE_ENV === 'production',\n})"
     },
     "@molecule/api-breach-check": {
       "language": "typescript",
@@ -7303,6 +7370,7 @@
       "stack": "api",
       "implements": "@molecule/api-config",
       "exports": [
+        "createProvider",
         "envProvider",
         "provider"
       ],
@@ -9896,6 +9964,37 @@
       ],
       "quickStart": "import { setProvider } from '@molecule/api-encryption'\nimport { provider } from '@molecule/api-encryption-aes'\n\n// Wire the provider at startup (reads ENCRYPTION_KEY from env)\nsetProvider(provider)\n\n// Or create with explicit config\nimport { createProvider } from '@molecule/api-encryption-aes'\nconst customProvider = createProvider({ key: 'your-64-char-hex-key' })\nsetProvider(customProvider)\n\n// Stream a large file through chunked AES-256-GCM (1 MiB chunks by default)\nimport { createReadStream, createWriteStream } from 'node:fs'\nimport { pipeline } from 'node:stream/promises'\nawait pipeline(\n  createReadStream('dump.sql'),\n  customProvider.encryptStream({ context: 'backup:42', chunkBytes: 4 * 1024 * 1024 }),\n  createWriteStream('dump.sql.enc'),\n)\nawait pipeline(\n  createReadStream('dump.sql.enc'),\n  customProvider.decryptStream({ context: 'backup:42' }),\n  createWriteStream('dump.sql'),\n)"
     },
+    "@molecule/api-encryption-webcrypto": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "encryption",
+      "label": "AES (Web Crypto)",
+      "description": "AES-256-GCM field encryption through Web Crypto.",
+      "stack": "api",
+      "implements": "@molecule/api-encryption",
+      "exports": [
+        "createProvider",
+        "WebCryptoAesConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-encryption"
+      ],
+      "moleculePeers": [
+        "@molecule/api-encryption"
+      ],
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "encryption"
+      },
+      "path": "packages/api/bonds/encryption/webcrypto",
+      "intentHints": [
+        "web crypto aes",
+        "portable field encryption",
+        "aes-gcm on workers"
+      ]
+    },
     "@molecule/api-entitlements": {
       "language": "typescript",
       "runtime": "node",
@@ -12451,7 +12550,8 @@
         "JwtPayload",
         "JSONValue",
         "JSONObject",
-        "JwtProvider"
+        "JwtProvider",
+        "AsyncJwtProvider"
       ],
       "secrets": [],
       "runtimeDependencies": [
@@ -12527,6 +12627,44 @@
         "node jwt"
       ],
       "quickStart": "import { setProvider } from '@molecule/api-jwt'\nimport { provider } from '@molecule/api-jwt-jsonwebtoken'\n\nsetProvider(provider)"
+    },
+    "@molecule/api-jwt-webcrypto": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "jwt",
+      "label": "JWT (Web Crypto)",
+      "description": "JSON Web Token signing and verification through Web Crypto.",
+      "stack": "api",
+      "implements": "@molecule/api-jwt",
+      "exports": [
+        "createProvider",
+        "WebCryptoJwtConfig"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-jwt",
+        "jose"
+      ],
+      "moleculePeers": [
+        "@molecule/api-jwt"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "jose": "6.3.0"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "jwt"
+      },
+      "path": "packages/api/bonds/jwt/webcrypto",
+      "intentHints": [
+        "web crypto jwt",
+        "workers session token",
+        "hs256 signing"
+      ]
     },
     "@molecule/api-kyc": {
       "language": "typescript",
@@ -16942,6 +17080,39 @@
       ],
       "quickStart": "import {\n  setBodyParser,\n  setJsonParserFactory,\n  setUploadParserFactory,\n} from '@molecule/api-middleware-body-parser'\nimport {\n  jsonParserFactory,\n  provider,\n  uploadParserFactory,\n} from '@molecule/api-middleware-body-parser-express'\n\nsetBodyParser(provider)\nsetJsonParserFactory(jsonParserFactory)\nsetUploadParserFactory(uploadParserFactory)"
     },
+    "@molecule/api-middleware-body-parser-hono": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "body-parser",
+      "label": "Body Parser (Hono)",
+      "description": "Bounded Fetch body parsing for the Hono server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-body-parser",
+      "exports": [
+        "provider",
+        "jsonParserFactory"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-i18n",
+        "@molecule/api-middleware-body-parser"
+      ],
+      "moleculePeers": [
+        "@molecule/api-i18n",
+        "@molecule/api-middleware-body-parser"
+      ],
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "body-parser"
+      },
+      "path": "packages/api/bonds/middleware/body-parser-hono",
+      "intentHints": [
+        "hono json parser",
+        "fetch request body",
+        "form parser for hono"
+      ]
+    },
     "@molecule/api-middleware-cookie-parser": {
       "language": "typescript",
       "runtime": "node",
@@ -17011,6 +17182,48 @@
       ],
       "quickStart": "import { setCookieParser, setCookieParserFactory } from '@molecule/api-middleware-cookie-parser'\nimport { provider, cookieParserFactory } from '@molecule/api-middleware-cookie-parser-express'\n\nsetCookieParser(provider)\nsetCookieParserFactory(cookieParserFactory)"
     },
+    "@molecule/api-middleware-cookie-parser-hono": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "cookie-parser",
+      "label": "Cookie Parser (Hono)",
+      "description": "Express-compatible cookies and HMAC signatures for the Hono server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-cookie-parser",
+      "exports": [
+        "cookieParserFactory",
+        "provider",
+        "importCookieKey",
+        "verifyCookie",
+        "serializeCookie",
+        "CookieOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-middleware-cookie-parser",
+        "cookie"
+      ],
+      "moleculePeers": [
+        "@molecule/api-middleware-cookie-parser"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "cookie": "2.0.2"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "cookie-parser"
+      },
+      "path": "packages/api/bonds/middleware/cookie-parser-hono",
+      "intentHints": [
+        "hono cookie parser",
+        "signed cookies in workers",
+        "cookie hmac verification"
+      ]
+    },
     "@molecule/api-middleware-cors": {
       "language": "typescript",
       "runtime": "node",
@@ -17031,6 +17244,7 @@
         "getCorsFactory",
         "cors",
         "createCorsMiddleware",
+        "createDefaultCorsOptions",
         "CorsOptions"
       ],
       "secrets": [
@@ -17103,6 +17317,44 @@
       ],
       "quickStart": "import { setCors, setCorsFactory } from '@molecule/api-middleware-cors'\nimport { provider, corsFactory } from '@molecule/api-middleware-cors-express'\n\nsetCors(provider)\nsetCorsFactory(corsFactory)"
     },
+    "@molecule/api-middleware-cors-hono": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "cors",
+      "label": "CORS (Hono)",
+      "description": "Credentialed CORS middleware for the Hono server.",
+      "stack": "api",
+      "implements": "@molecule/api-middleware-cors",
+      "exports": [
+        "corsFactory",
+        "provider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-middleware-cors",
+        "cors"
+      ],
+      "moleculePeers": [
+        "@molecule/api-middleware-cors"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "cors": "2.8.6"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "cors"
+      },
+      "path": "packages/api/bonds/middleware/cors-hono",
+      "intentHints": [
+        "hono cors",
+        "credentialed browser api",
+        "cors preflight on workers"
+      ]
+    },
     "@molecule/api-middleware-request-logging": {
       "language": "typescript",
       "runtime": "node",
@@ -17162,10 +17414,12 @@
       "secrets": [],
       "runtimeDependencies": [
         "@molecule/api-i18n",
+        "@molecule/api-resource",
         "zod"
       ],
       "moleculePeers": [
-        "@molecule/api-i18n"
+        "@molecule/api-i18n",
+        "@molecule/api-resource"
       ],
       "thirdPartyDependencies": {
         "dependencies": {
@@ -19421,6 +19675,45 @@
         "password hash bcrypt"
       ],
       "quickStart": "import { setProvider } from '@molecule/api-password'\nimport { provider } from '@molecule/api-password-bcrypt'\n\nsetProvider(provider) // cost reads SALT_ROUNDS (default 12, clamped 10-16)"
+    },
+    "@molecule/api-password-scrypt": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "provider",
+      "category": "password",
+      "label": "Password (scrypt)",
+      "description": "Portable scrypt password hashes with bcrypt verification for existing accounts.",
+      "stack": "api",
+      "implements": "@molecule/api-password",
+      "exports": [
+        "provider"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-password",
+        "@noble/hashes",
+        "bcryptjs"
+      ],
+      "moleculePeers": [
+        "@molecule/api-password"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "@noble/hashes": "2.5.0",
+          "bcryptjs": "3.0.3"
+        },
+        "peerDependencies": {}
+      },
+      "bondWiring": {
+        "type": "none",
+        "bondCategory": "password"
+      },
+      "path": "packages/api/bonds/password/scrypt",
+      "intentHints": [
+        "scrypt password hashing",
+        "portable password hashing",
+        "bcrypt migration"
+      ]
     },
     "@molecule/api-payments": {
       "language": "typescript",
@@ -22360,6 +22653,7 @@
         "MoleculeResponse",
         "MoleculeNextFunction",
         "MoleculeRequestHandler",
+        "MoleculeRouter",
         "i18nRegistered",
         "Query",
         "querySchema",
@@ -30783,6 +31077,56 @@
         "http server with health endpoint"
       ],
       "quickStart": "import { createServerFactory } from '@molecule/api-server-default-express'\n\n// In your app's api/src/server.ts these come from the scaffolded files:\n//   import { setupBonds } from './bonds/index.js'\n//   import { runMigrations } from './scripts/migrate.js'\nconst create = createServerFactory({\n  setupBonds,\n  runMigrations,\n  // Router loads lazily AFTER setupBonds() so bond-conditional route\n  // maps see fully-registered providers. The module must export\n  // `router`. In your app: getRouter: () => import('./App/router.js')\n  getRouter: async () => ({ router }),\n})\n\n// Runs migrations → wires bonds → mounts middleware + router at /api →\n// listens on PORT (default 4000). The scaffolded server.ts exports\n// `create` and invokes it when the file is run directly.\nawait create()"
+    },
+    "@molecule/api-server-default-hono": {
+      "language": "typescript",
+      "runtime": "node",
+      "type": "feature",
+      "category": "server-default",
+      "label": "API Server Default (Hono)",
+      "description": "Hono Fetch server and adapter for Molecule resource handlers.",
+      "stack": "api",
+      "selection": "scaffold-only",
+      "exports": [
+        "createResourceRouter",
+        "createServer",
+        "ResourceRouter",
+        "CreateServerOptions"
+      ],
+      "secrets": [],
+      "runtimeDependencies": [
+        "@molecule/api-error-tracking",
+        "@molecule/api-logger",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-hono",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-resource",
+        "hono"
+      ],
+      "moleculePeers": [
+        "@molecule/api-error-tracking",
+        "@molecule/api-logger",
+        "@molecule/api-middleware-body-parser",
+        "@molecule/api-middleware-cookie-parser",
+        "@molecule/api-middleware-cookie-parser-hono",
+        "@molecule/api-middleware-cors",
+        "@molecule/api-resource"
+      ],
+      "thirdPartyDependencies": {
+        "dependencies": {
+          "hono": "4.13.23"
+        },
+        "peerDependencies": {}
+      },
+      "path": "packages/api/infrastructure/server-default-hono",
+      "intentHints": [
+        "hono server",
+        "fetch-native api",
+        "bun server",
+        "deno server",
+        "workers api"
+      ]
     },
     "@molecule/api-shipping": {
       "language": "typescript",
@@ -115264,7 +115608,7 @@
     "version": "0.1.0",
     "source": {
       "git": "https://github.com/molecule-dev/molecule.git",
-      "rev": "b91bfcef30a25bf40a17e54194cdccf0fb68af88",
+      "rev": "eed4e7e40b811166b0cf53d6669edfe4a11d751f",
       "subdirectory": "python"
     },
     "defaultDatabase": "@molecule/api-database-sqlite",
@@ -118689,6 +119033,100 @@
       "@molecule/api-ai-tools": {
         "requires": [
           "@molecule/api-ai"
+        ]
+      },
+      "@molecule/api-password-scrypt": {
+        "requires": [
+          "@molecule/api-password"
+        ],
+        "provider": {
+          "role": "password",
+          "module": "molecule_api.bonds.credentials",
+          "factory": "ScryptPassword"
+        }
+      },
+      "@molecule/api-jwt-webcrypto": {
+        "requires": [
+          "@molecule/api-jwt"
+        ],
+        "provider": {
+          "role": "jwt",
+          "module": "molecule_api.bonds.webcrypto_jwt",
+          "factory": "WebCryptoJwt"
+        },
+        "secrets": [
+          {
+            "name": "JWT_HMAC_SECRET",
+            "label": "Portable JWT signing secret",
+            "required": true,
+            "generate": "random-hex-32"
+          }
+        ]
+      },
+      "@molecule/api-encryption-webcrypto": {
+        "requires": [
+          "@molecule/api-encryption"
+        ],
+        "provider": {
+          "role": "encryption",
+          "module": "molecule_api.bonds.webcrypto_encryption",
+          "factory": "WebCryptoAes"
+        },
+        "secrets": [
+          {
+            "name": "ENCRYPTION_KEY",
+            "label": "AES-256-GCM encryption key",
+            "required": true,
+            "generate": "random-hex-32"
+          }
+        ]
+      },
+      "@molecule/api-middleware-cors-hono": {
+        "requires": [
+          "@molecule/api-middleware-cors"
+        ],
+        "provider": {
+          "role": "cors",
+          "module": "molecule_api.bonds.express_cors",
+          "factory": "HonoCorsBinding.from_environment"
+        }
+      },
+      "@molecule/api-middleware-body-parser-hono": {
+        "requires": [
+          "@molecule/api-middleware-body-parser"
+        ],
+        "provider": {
+          "role": "body-parser",
+          "module": "molecule_api.bonds.asgi_body_parser",
+          "factory": "HonoBodyParser"
+        }
+      },
+      "@molecule/api-middleware-cookie-parser-hono": {
+        "requires": [
+          "@molecule/api-middleware-cookie-parser"
+        ],
+        "provider": {
+          "role": "cookie-parser",
+          "module": "molecule_api.bonds.hono_cookies",
+          "factory": "HonoCookieParser.from_environment"
+        }
+      },
+      "@molecule/api-bonds-default-hono": {
+        "requires": [
+          "@molecule/api-resource",
+          "@molecule/api-password-scrypt",
+          "@molecule/api-jwt-webcrypto",
+          "@molecule/api-middleware-body-parser-hono",
+          "@molecule/api-middleware-cookie-parser-hono",
+          "@molecule/api-middleware-cors-hono",
+          "@molecule/api-emails-capture",
+          "@molecule/api-rate-limit-memory",
+          "@molecule/api-config-env"
+        ]
+      },
+      "@molecule/api-server-default-hono": {
+        "requires": [
+          "@molecule/api-bonds-default-hono"
         ]
       }
     }
@@ -123226,7 +123664,15 @@
       "@molecule/app-audio-recording": "1.0.0",
       "@molecule/app-audio-recording-media-recorder": "1.0.0",
       "@molecule/app-canvas-logic": "1.1.0",
-      "@molecule/app-react-ui-kit-components": "1.1.0"
+      "@molecule/app-react-ui-kit-components": "1.1.0",
+      "@molecule/api-password-scrypt": "1.0.0",
+      "@molecule/api-jwt-webcrypto": "1.0.0",
+      "@molecule/api-encryption-webcrypto": "1.0.0",
+      "@molecule/api-middleware-cors-hono": "1.0.0",
+      "@molecule/api-middleware-body-parser-hono": "1.0.0",
+      "@molecule/api-middleware-cookie-parser-hono": "1.0.0",
+      "@molecule/api-bonds-default-hono": "1.0.0",
+      "@molecule/api-server-default-hono": "1.0.0"
     }
   }
 }

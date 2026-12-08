@@ -1566,6 +1566,7 @@ export const PythonApiRegistry = z.object({
     z.object({
       resource: z.boolean().optional(),
       requires: z.array(z.string()).optional(),
+      secrets: z.array(MoleculeSecret).optional(),
       extra: z.string().optional(),
       provider: z
         .object({

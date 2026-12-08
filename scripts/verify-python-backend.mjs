@@ -2264,6 +2264,76 @@ async function verifyResourceInfrastructure(root, run) {
   )
 }
 
+async function verifyPortablePython(root, run) {
+  const project = join(root, 'portable-api')
+  await run(
+    [
+      'create',
+      project,
+      '--type',
+      'api',
+      '--backend',
+      'python',
+      '--packages',
+      `${sqlite},${user},${device}`,
+      '--no-interactive',
+      '--no-verify',
+    ],
+    root,
+  )
+  await run(
+    [
+      'add',
+      '@molecule/api-bonds-default-hono',
+      '@molecule/api-server-default-hono',
+      '@molecule/api-encryption-webcrypto',
+      '--inject',
+    ],
+    project,
+  )
+  const report = await run(['check', '--steps', 'typecheck,lint,build,unit', '--json'], project)
+  assert.ok(JSON.parse(report.stdout).ok)
+  await execa(
+    'uv',
+    [
+      'run',
+      '--locked',
+      '--env-file',
+      '.env',
+      'python',
+      '-c',
+      [
+        'import asyncio',
+        'from uuid import uuid4',
+        'from fastapi.testclient import TestClient',
+        'from app import app',
+        'from molecule_api.jwt import Jwt',
+        'bonds = app.state.bonds',
+        'assert type(bonds.require("password")).__name__ == "ScryptPassword"',
+        'assert type(bonds.require("body-parser")).__name__ == "HonoBodyParser"',
+        'assert type(bonds.require("cookie-parser")).__name__ == "HonoCookieParser"',
+        'assert type(bonds.require("cors")).__name__ == "HonoCorsBinding"',
+        'async def check_encryption():',
+        '    encryption = bonds.require("encryption")',
+        '    assert await encryption.decrypt(await encryption.encrypt("portable fixture")) == "portable fixture"',
+        'asyncio.run(check_encryption())',
+        'with TestClient(app) as client:',
+        '    signup = client.post("/api/users", json={"email": "portable@example.test", "name": "Portable Fixture", "password": f"Aa1!{uuid4().hex}"})',
+        '    assert signup.status_code == 201',
+        '    token = signup.json()["accessToken"]',
+        '    assert asyncio.run(Jwt(bonds).verify_async(token))["userId"]',
+        '    headers = {"authorization": f"Bearer {token}"}',
+        '    assert client.get("/api/users/me", headers=headers).status_code == 200',
+        '    assert client.get("/api/devices", headers=headers).status_code == 200',
+      ].join('\n'),
+    ],
+    { cwd: project },
+  )
+  console.log(
+    'The generated Python API passed portable password, JWT, middleware, and encryption checks.',
+  )
+}
+
 async function verifyBrowserServices(project, env, services) {
   if (!services.length) return
   const code = [
@@ -2529,7 +2599,7 @@ async function verifyFullStackMatrix(root, run, url, initialKey) {
 
 async function verify(mode) {
   const url = process.env.MOLECULE_TEST_POSTGRESQL_URL
-  if (!url && !['--model-hosting-only', '--infrastructure-only'].includes(mode))
+  if (!url && !['--model-hosting-only', '--infrastructure-only', '--portable-only'].includes(mode))
     throw new Error(
       'Set MOLECULE_TEST_POSTGRESQL_URL to a disposable database before running this verification.',
     )
@@ -2583,6 +2653,10 @@ async function verify(mode) {
       await readFile(new URL('../registry.json', import.meta.url), 'utf8'),
     )
     await checkCatalog(registry.pythonApi)
+    if (mode === '--portable-only') {
+      await verifyPortablePython(root, run)
+      return
+    }
     if (mode === '--model-hosting-only') {
       await verifyModelHosting(root, run)
       return
@@ -2591,6 +2665,7 @@ async function verify(mode) {
       await verifyResourceInfrastructure(root, run)
       return
     }
+    await verifyPortablePython(root, run)
     const currentRevision = registry.pythonApi.source.rev
     const previousRevision = '1f7e4d1f816a5422e61e06abe4665222c9ecdc72'
     registry.pythonApi.source.rev = previousRevision

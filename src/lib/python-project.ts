@@ -361,10 +361,11 @@ async function ensureGeneratedKeys(
   names: string[],
   generatedBy: string,
 ): Promise<void> {
-  const { packages } = getRawRegistry()
-  const candidates = names.flatMap(
-    (name) =>
-      packages[name]?.secrets?.filter((secret) => secret.generate === 'random-hex-32') ?? [],
+  const { packages, pythonApi } = getRawRegistry()
+  const candidates = names.flatMap((name) =>
+    [...(packages[name]?.secrets ?? []), ...(pythonApi?.packages[name]?.secrets ?? [])].filter(
+      (secret) => secret.generate === 'random-hex-32',
+    ),
   )
   if (!candidates.length) return
 

@@ -125,10 +125,17 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: mlcl
+      - name: Resolve the Molecule source pinned by this Python backend
+        id: python-source
+        if: ${{ github.ref == 'refs/heads/python-backend' || (github.head_ref == 'python-backend' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        run: |
+          revision=$(jq -er '.pythonApi.source.rev | select(test("^[0-9a-f]{40}$"))' mlcl/registry.json)
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
       - name: Check out molecule (DATA for docs:check:ci + the toolchain gate)
         uses: actions/checkout@v7
         with:
           repository: molecule-dev/molecule
+          ref: ${{ steps.python-source.outputs.revision || 'main' }}
           path: molecule
       - uses: actions/setup-node@v7
         with:
@@ -281,10 +288,17 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: mlcl
+      - name: Resolve the Molecule source pinned by this Python backend
+        id: python-source
+        if: ${{ github.ref == 'refs/heads/python-backend' || (github.head_ref == 'python-backend' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        run: |
+          revision=$(jq -er '.pythonApi.source.rev | select(test("^[0-9a-f]{40}$"))' mlcl/registry.json)
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
       - name: Check out molecule (public export source of truth — no token needed)
         uses: actions/checkout@v7
         with:
           repository: molecule-dev/molecule
+          ref: ${{ steps.python-source.outputs.revision || 'main' }}
           path: molecule
       - uses: actions/setup-node@v7
         with:
