@@ -286,6 +286,7 @@ async function verifyScaffolds(browser) {
   const reaction = '@molecule/api-resource-reaction'
   const readings = '@molecule/api-resource-readings'
   const reputation = '@molecule/api-reputation'
+  const resourceShare = '@molecule/api-resource-share'
   const resourceTemplate = '@molecule/api-resource-template'
   const roomType = '@molecule/api-resource-room-type'
   const statusPage = '@molecule/api-resource-status-page'
@@ -296,6 +297,7 @@ async function verifyScaffolds(browser) {
   const thread = '@molecule/api-resource-thread'
   const trash = '@molecule/api-trash'
   const versionHistory = '@molecule/api-resource-version-history'
+  const wikiPage = '@molecule/api-resource-wiki-page'
   const workspace = '@molecule/api-resource-workspace'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
@@ -465,9 +467,11 @@ async function verifyScaffolds(browser) {
         '--grade',
         '--inventory',
         '--order',
+        '--resource-share',
         '--resource-template',
         '--trash',
         '--version-history',
+        '--wiki-page',
         '--room-type',
         '--task',
         '--status-page',
@@ -600,6 +604,7 @@ async function verifyScaffolds(browser) {
           paymentMethod,
           product,
           property,
+          resourceShare,
           resourceTemplate,
           roomType,
           statusPage,
@@ -609,6 +614,7 @@ async function verifyScaffolds(browser) {
           thread,
           trash,
           versionHistory,
+          wikiPage,
           workspace,
           '--inject',
         ],
@@ -616,7 +622,8 @@ async function verifyScaffolds(browser) {
       )
       await run(['add', notification, '--inject'], project)
       await run(['add', notificationPreferences, '--inject'], project)
-      const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
+      const manifest = join(api, 'molecule.rust.json')
+      const state = JSON.parse(await readFile(manifest, 'utf8'))
       assert.equal(state.database, sqlite)
       assert.ok(state.injected.includes(cors))
       assert.ok(state.injected.includes(address))
@@ -644,6 +651,7 @@ async function verifyScaffolds(browser) {
         paymentMethod,
         product,
         property,
+        resourceShare,
         resourceTemplate,
         roomType,
         statusPage,
@@ -653,6 +661,7 @@ async function verifyScaffolds(browser) {
         thread,
         trash,
         versionHistory,
+        wikiPage,
         workspace,
       ]) {
         assert.ok(state.injected.includes(component))
@@ -669,24 +678,31 @@ async function verifyScaffolds(browser) {
       assert.ok(state.injected.includes(notificationDatabase))
       assert.ok(state.injected.includes(notificationPreferences))
       assert.ok(state.injected.includes('@molecule/api-resource-user'))
-      const cargo = await readFile(join(api, 'Cargo.toml'), 'utf8')
+      const cargoPath = join(api, 'Cargo.toml')
+      const cargo = await readFile(cargoPath, 'utf8')
       for (const provider of receiptPaymentProviders) {
         assert.ok(cargo.includes(`molecule-api-payments-${provider} =`))
       }
+      await run(['add', resourceShare, wikiPage, '--inject'], project)
+      assert.deepEqual(JSON.parse(await readFile(manifest, 'utf8')), state)
+      assert.equal(await readFile(cargoPath, 'utf8'), cargo)
       await verify(project, `sqlite://rust-${shape}.sqlite3`, 'sqlite', fullStack)
       console.log(
         `${shape}: SQLite scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
       )
       if (connection) {
         await run(['swap', postgres, '--replace', sqlite], project)
-        const state = JSON.parse(await readFile(join(api, 'molecule.rust.json'), 'utf8'))
-        assert.equal(state.database, postgres)
+        const swapped = JSON.parse(await readFile(manifest, 'utf8'))
+        assert.equal(swapped.database, postgres)
+        assert.ok(swapped.injected.includes(resourceShare))
+        assert.ok(swapped.injected.includes(wikiPage))
         await verify(project, connection, 'postgresql', fullStack)
         console.log(
           `${shape}: PostgreSQL scaffold commands, readiness, published-client auth and injected resource checks passed, including property publication and room-type administration.`,
         )
       }
     }
+    console.log('Wiki space validation and default Resource Share access checks passed.')
     if (browser) {
       assert.deepEqual(
         browserCases.map(({ database }) => database),
@@ -2525,6 +2541,79 @@ async function verifyClient(endpoint, options) {
       const removed = await request(path, 'GET')
       assert.equal(removed.status, 404)
       assert.equal((await removed.json()).errorKey, 'template.error.notFound')
+    }
+    if (options.has('--wiki-page')) {
+      phase = 'injected wiki validation and space access'
+      const pages = '/pages'
+      const spaceId = randomUUID()
+      const slug = `${username}-wiki`
+      const guest = await request(`${pages}?space_id=${spaceId}`, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal(typeof (await guest.json()).error, 'string')
+      const required = await request(pages, 'GET')
+      assert.equal(required.status, 400)
+      assert.deepEqual(await required.json(), { error: 'space_id is required' })
+      const invalid = await request(`${pages}?space_id=${slug}`, 'GET')
+      assert.equal(invalid.status, 400)
+      assert.deepEqual((await invalid.json()).errors, [
+        { field: 'query', message: 'Invalid query', code: 'invalid_type' },
+      ])
+
+      // The application provisions trusted spaces. An unknown space cannot be read or written.
+      for (const [method, path, data] of [
+        ['GET', `${pages}?space_id=${spaceId}`],
+        ['GET', `${pages}/by-slug/${spaceId}/${slug}`],
+        ['POST', pages, { space_id: spaceId, slug, title: slug, body: `${slug} body` }],
+      ]) {
+        const missing = await request(path, method, data)
+        assert.equal(missing.status, 404)
+        assert.deepEqual(await missing.json(), { error: 'Space not found' })
+      }
+      const pageId = randomUUID()
+      for (const path of [`${pages}/${pageId}`, `${pages}/${pageId}/breadcrumbs`]) {
+        const missing = await request(path, 'GET')
+        assert.equal(missing.status, 404)
+        assert.deepEqual(await missing.json(), { error: 'Page not found' })
+      }
+    }
+    if (options.has('--resource-share')) {
+      phase = 'injected default Resource Share access'
+      const shares = '/resource-shares'
+      const links = '/resource-share-links'
+      const target = { resourceType: 'rust-fixture-document', resourceId: `${username}-share` }
+      const resource = `/${target.resourceType}/${target.resourceId}`
+      const rolePath = `${shares}${resource}/role`
+      const guest = await request(rolePath, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const role = await request(rolePath, 'GET')
+      assert.equal(role.status, 200)
+      assert.deepEqual(await role.json(), { role: null })
+      for (const rootPath of [shares, links]) {
+        const denied = await request(`${rootPath}${resource}`, 'GET')
+        assert.equal(denied.status, 403)
+        assert.equal((await denied.json()).errorKey, 'share.error.forbidden')
+      }
+      const resolve = await request(`${links}/resolve/${username}-link`, 'GET', undefined, false)
+      assert.equal(resolve.status, 404)
+      assert.equal(resolve.headers.get('cache-control'), 'no-store')
+      assert.equal((await resolve.json()).errorKey, 'share.error.linkNotFound')
+
+      const grant = { ...target, principalType: 'user', principalId: user.id, role: 'viewer' }
+      const link = { ...target, role: 'viewer' }
+      const id = randomUUID()
+      for (const [method, path, data] of [
+        ['POST', shares, grant],
+        ['PATCH', `${shares}/${id}`, { role: 'editor' }],
+        ['DELETE', `${shares}/${id}`],
+        ['POST', links, link],
+        ['DELETE', `${links}/${id}`],
+      ]) {
+        assert.equal((await request(path, method, data)).status, 404)
+      }
+      const unchanged = await request(rolePath, 'GET')
+      assert.equal(unchanged.status, 200)
+      assert.deepEqual(await unchanged.json(), { role: null })
     }
     if (options.has('--grade')) {
       phase = 'injected grade authentication'

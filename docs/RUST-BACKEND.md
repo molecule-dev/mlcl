@@ -97,6 +97,16 @@ Run `mlcl add @molecule/api-resource-template --inject` in a standalone API or R
 
 Send a `variables` object to `POST /api/resource-templates/{id}/instantiate` to fill `{{variable}}` placeholders in the snapshot's strings. Supplied values override declared defaults. The response includes the expanded `payload`, `resolvedVariables`, and `missingVariables`. Expansion is bounded by payload size and nesting depth.
 
+Run `mlcl add @molecule/api-resource-wiki-page --inject` in a standalone API or React workspace using SQLite or PostgreSQL. Provision spaces through trusted application code by creating `wiki_spaces` records with an `id`, `owner_id`, `name`, and unique `slug`. All page routes require sign-in. A private space is readable only by its owner. Setting `is_public` to `true` makes its pages readable by any signed-in user, including unpublished pages. Only a space's owner can write its pages.
+
+Create a page with `POST /api/pages` using `space_id` and `title`. List pages with `GET /api/pages?space_id={spaceId}`. Use `parent_id` to filter by parent and `is_published=true` to list published pages. Read a page with `GET /api/pages/{id}` or `GET /api/pages/by-slug/{spaceId}/{slug}`. The `GET /api/pages/{id}/breadcrumbs` response includes up to ten entries with `id`, `slug`, and `title`. Update or delete a page with `PUT` or `DELETE` on `/api/pages/{id}`.
+
+Run `mlcl add @molecule/api-resource-share --inject` in a standalone API or React workspace using SQLite or PostgreSQL. The scaffold mounts `ShareRoutes::router()`. Signed-in users can check their effective role with `GET /api/resource-shares/{resourceType}/{resourceId}/role`, which returns `{"role":null}` when no active grant applies. The authenticated lists at `GET /api/resource-shares/{resourceType}/{resourceId}` and `GET /api/resource-share-links/{resourceType}/{resourceId}` return `403` until your application authorizes resource administration.
+
+Anyone with the slug for an active link can resolve its metadata, including `resourceType`, `resourceId`, and `role`, at `GET /api/resource-share-links/resolve/{slug}`. This endpoint is rate-limited and sends `Cache-Control: no-store`. Missing, expired, or revoked links return `404`. Apply your application's authorization rules when serving the target resource.
+
+To enable share and link writes, pass your application's `ShareAccessPolicy` through `ShareRoutes::with_access_policy` and explicitly mount `ShareRoutes::management_router()` under `/api`. The policy determines who can administer each resource and can provide trusted team memberships for role lookup. The scaffold grants no sharing permissions by default.
+
 Run `mlcl add @molecule/api-resource-status-page --inject` to publish a status page API backed by SQLite or PostgreSQL. The public `GET` routes expose the summary at `/api/status`, the service list and details at `/api/status/services` and `/api/status/services/{id}`, incident history at `/api/status/incidents`, and uptime at `/api/status/uptime`.
 
 Status writes require a signed-in user with `manage` permission on `status` (`status:manage`). Operators can create services and incidents with `POST`, update them with `PATCH` on their ID routes, and delete services with `DELETE /api/status/services/{id}`.

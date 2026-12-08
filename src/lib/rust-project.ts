@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '3613cad3b248fc8c890c6bc233aa9b86a6f40689'
+const PREVIEW_RUNTIME = 'c49178557973409fbcd299eadf2b10e3ec107f80'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -61,6 +61,7 @@ const REACTION = '@molecule/api-resource-reaction'
 const READINGS = '@molecule/api-resource-readings'
 const REPUTATION = '@molecule/api-reputation'
 const ROOM_TYPE = '@molecule/api-resource-room-type'
+const SHARE = '@molecule/api-resource-share'
 const STATUS_PAGE = '@molecule/api-resource-status-page'
 const STREAK = '@molecule/api-streak'
 const SUBSCRIBER = '@molecule/api-resource-subscriber'
@@ -70,6 +71,7 @@ const TEMPLATE = '@molecule/api-resource-template'
 const THREAD = '@molecule/api-resource-thread'
 const TRASH = '@molecule/api-trash'
 const VERSION_HISTORY = '@molecule/api-resource-version-history'
+const WIKI_PAGE = '@molecule/api-resource-wiki-page'
 const WORKSPACE = '@molecule/api-resource-workspace'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
@@ -130,6 +132,7 @@ const packages = z.enum([
   READINGS,
   REPUTATION,
   ROOM_TYPE,
+  SHARE,
   STATUS_PAGE,
   STREAK,
   SUBSCRIBER,
@@ -139,6 +142,7 @@ const packages = z.enum([
   THREAD,
   TRASH,
   VERSION_HISTORY,
+  WIKI_PAGE,
   WORKSPACE,
   NOTIFICATION,
   NOTIFICATION_DATABASE,
@@ -191,7 +195,7 @@ function withDependencies(selected: readonly Package[]): Package[] {
   // Orders use the product catalog as the authority for item prices.
   if (resolved.has(ORDER)) resolved.add(PRODUCT)
   if (
-    ([CART, COMMENT, PAYMENT_METHOD, SUBSCRIBER, WORKSPACE] as const).some((name) =>
+    ([CART, COMMENT, PAYMENT_METHOD, SHARE, SUBSCRIBER, WORKSPACE] as const).some((name) =>
       resolved.has(name),
     ) &&
     !resolved.has(RATE_LIMIT_REDIS)
@@ -262,6 +266,7 @@ molecule-api-rate-limit = { ${runtime} }
 molecule-api-reaction = { ${runtime} }
 molecule-api-readings = { ${runtime} }
 molecule-api-reputation = { ${runtime} }
+molecule-api-resource-share = { ${runtime} }
 molecule-api-resource-template = { ${runtime} }
 molecule-api-room-type = { ${runtime} }
 molecule-api-sqlx = { ${runtime} }
@@ -273,6 +278,7 @@ molecule-api-task = { ${runtime} }
 molecule-api-thread = { ${runtime} }
 molecule-api-trash = { ${runtime} }
 molecule-api-version-history = { ${runtime} }
+molecule-api-wiki-page = { ${runtime} }
 molecule-api-workspace = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
@@ -351,6 +357,7 @@ use molecule_api_rate_limit::{FailMode, Memory as MemoryRateLimit, Redis as Redi
 use molecule_api_reaction::ReactionResource;
 use molecule_api_readings::{AggregationDialect, ReadingStore, Readings};
 use molecule_api_reputation::Reputation;
+use molecule_api_resource_share::{ShareRoutes, ShareStore};
 use molecule_api_resource_template::{Dialect as TemplateDialect, TemplateRoutes, TemplateStore};
 use molecule_api_room_type::{Dialect as RoomTypeDialect, RoomTypeResource, RoomTypeStore};
 use molecule_api_sqlx::{FailureReporter, Postgres, Sqlite};
@@ -362,6 +369,7 @@ use molecule_api_task::{TaskStore, Tasks};
 use molecule_api_thread::{ThreadRoutes, ThreadStore};
 use molecule_api_trash::{Trash, TrashRoutes};
 use molecule_api_version_history::{VersionHistoryRoutes, Versions};
+use molecule_api_wiki_page::{WikiPages, WikiRoutes};
 use molecule_api_workspace::{Dialect as WorkspaceDialect, WorkspaceStore, Workspaces};
 use serde::Deserialize;
 use tokio::net::TcpListener;
@@ -805,6 +813,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let store = RoomTypeStore::open(Arc::clone(&database), dialect).await?;
         api = api.merge(RoomTypeResource::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
+    if config.includes("${SHARE}") {
+        let store = ShareStore::open(Arc::clone(&database)).await?;
+        api = api.merge(ShareRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.includes("${STATUS_PAGE}") {
         let store = StatusStore::open(Arc::clone(&database)).await?;
         api = api.merge(StatusPage::new(store, auth.clone(), Arc::clone(&bonds)).router());
@@ -844,6 +856,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.includes("${VERSION_HISTORY}") {
         let store = Versions::open(Arc::clone(&database)).await?;
         api = api.merge(VersionHistoryRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
+    if config.includes("${WIKI_PAGE}") {
+        let store = WikiPages::open(Arc::clone(&database), Arc::clone(&bonds)).await?;
+        api = api.merge(WikiRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.includes("${WORKSPACE}") {
         let dialect = match &config.database {
@@ -1027,6 +1043,7 @@ export async function addRustPackages(
     [READINGS, 'molecule-api-readings', 'readings'],
     [REPUTATION, 'molecule-api-reputation', 'reputation'],
     [ROOM_TYPE, 'molecule-api-room-type', 'room type'],
+    [SHARE, 'molecule-api-resource-share', 'resource share'],
     [STATUS_PAGE, 'molecule-api-status-page', 'status page'],
     [STREAK, 'molecule-api-streak', 'streak'],
     [SUBSCRIBER, 'molecule-api-subscriber', 'subscriber'],
@@ -1036,6 +1053,7 @@ export async function addRustPackages(
     [THREAD, 'molecule-api-thread', 'thread'],
     [TRASH, 'molecule-api-trash', 'trash'],
     [VERSION_HISTORY, 'molecule-api-version-history', 'version history'],
+    [WIKI_PAGE, 'molecule-api-wiki-page', 'wiki page'],
     [WORKSPACE, 'molecule-api-workspace', 'workspace'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
     [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
@@ -1076,6 +1094,7 @@ export async function addRustPackages(
       READINGS,
       REPUTATION,
       ROOM_TYPE,
+      SHARE,
       STATUS_PAGE,
       STREAK,
       SUBSCRIBER,
@@ -1085,6 +1104,7 @@ export async function addRustPackages(
       THREAD,
       TRASH,
       VERSION_HISTORY,
+      WIKI_PAGE,
       WORKSPACE,
     ].includes(name),
   )
