@@ -21,10 +21,11 @@
  *   node scripts/docs-check-ci.mjs                # base: origin/main
  *   node scripts/docs-check-ci.mjs --base=<ref>
  *   node scripts/docs-check-ci.mjs --force        # always run the full check
+ *   node scripts/docs-check-ci.mjs --install-source-dependencies # CI source checkout
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import console from 'node:console'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
@@ -34,6 +35,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const FORCE = args.includes('--force')
 const BASE = (args.find((a) => a.startsWith('--base=')) || '').split('=')[1]
+// GitHub Actions provides a clean source checkout without third-party declarations.
+const INSTALL_SOURCE_DEPENDENCIES =
+  process.env.GITHUB_ACTIONS === 'true' || args.includes('--install-source-dependencies')
 
 /**
  * Files whose contents decide what EVERY generated README.md looks like.
@@ -102,10 +106,18 @@ if (!FORCE) {
 }
 
 try {
+  if (INSTALL_SOURCE_DEPENDENCIES) {
+    const source = process.env.MOLECULE_PACKAGES_DIR
+      ? resolve(process.env.MOLECULE_PACKAGES_DIR, '..')
+      : resolve(ROOT, '..', 'molecule')
+    console.log('Installing locked Molecule dependencies for README type resolution.')
+    execFileSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {
+      cwd: source,
+      stdio: 'inherit',
+    })
+  }
   execFileSync('node', ['bin/run.js', 'sync-docs', '--check'], { cwd: ROOT, stdio: 'inherit' })
 } catch (_error) {
-  // Intentionally ignored: sync-docs has already printed which files differ and
-  // how to regenerate them, so rethrowing would only stack a second, vaguer
-  // message on top of the actionable one.
+  // The failed command has already reported the install error or README drift.
   process.exit(1)
 }
