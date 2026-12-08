@@ -12,6 +12,7 @@ import { z } from 'zod'
 
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
+import { goDefaultQueue, goQueueEnvironment, goQueuePackage, goQueueWiring } from './go-queue.js'
 import {
   goStorageSearchEnvironment,
   goStorageSearchSelection,
@@ -37,6 +38,7 @@ const IGNORE_ENTRIES = ['.env', '.mlcl-build/', '.mlcl-go-*/', 'go-app.sqlite*',
 const SWAP_KINDS = [
   ['database', 'database'],
   ['cache', 'cache'],
+  ['queue', 'queue'],
   ['rateLimiter', 'rate limiter'],
   ['permissionsProvider', 'permissions'],
   ['search', 'search'],
@@ -84,8 +86,10 @@ function resolvePackages(registry: GoApiRegistry, names: string[]): string[] {
     pending.push(...(registry.packages[name]?.requires ?? []))
   }
   const packages = [...found].sort()
-  const defaultUptime = goDefaultUptime(registry, packages)
-  return defaultUptime ? resolvePackages(registry, [...packages, defaultUptime]) : packages
+  const defaults = [goDefaultQueue(registry, packages), goDefaultUptime(registry, packages)].filter(
+    (name) => name !== undefined,
+  )
+  return defaults.length ? resolvePackages(registry, [...packages, ...defaults]) : packages
 }
 
 function databasePackage(registry: GoApiRegistry, names: string[]): string {
@@ -177,6 +181,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const redis = rateLimiter?.kind === 'redis'
   const cache = registry.packages[goCachePackage(registry, packages) ?? '']?.cache
   const cacheWiring = await goCacheWiring(registry.module, cache, template)
+  const queue = registry.packages[goQueuePackage(registry, packages) ?? '']?.queue
+  const queueWiring = await goQueueWiring(registry.module, queue, template)
   const uptime = registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime
   const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
   const storageSearch = goStorageSearchSelection(registry, packages, databaseName)
@@ -185,10 +191,15 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const deliveryWiring = await goDeliveryWiring(registry.module, delivery, template)
   const smtp = delivery.smtp !== undefined
   const managedProviders =
-    redis || cache !== undefined || storageSearch.uploads !== undefined || smtp
+    redis ||
+    cache !== undefined ||
+    queue !== undefined ||
+    storageSearch.uploads !== undefined ||
+    smtp
   const usesEnvironment =
     redis ||
     (cache !== undefined && cache.kind !== 'memory') ||
+    queueWiring.remote ||
     storageSearch.uploads !== undefined ||
     smtp ||
     services.remote ||
@@ -208,11 +219,13 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{MAIL_IMPORT}}\n', smtp ? '\t"net/mail"\n' : '')
     .replace(
       '{{URL_IMPORT}}\n',
-      redis || cache?.kind === 'redis' || services.remote || smtp ? '\t"net/url"\n' : '',
+      redis || cache?.kind === 'redis' || queueWiring.remote || services.remote || smtp
+        ? '\t"net/url"\n'
+        : '',
     )
     .replace(
       '{{REGEXP_IMPORT}}\n',
-      services.remote || uptime?.kind === 'molecule' ? '\t"regexp"\n' : '',
+      services.remote || queueWiring.remote || uptime?.kind === 'molecule' ? '\t"regexp"\n' : '',
     )
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
@@ -236,6 +249,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{CACHE_IMPORTS}}\n', cacheWiring.imports)
     .replace('{{CACHE_SETUP}}\n', cacheWiring.setup)
     .replace('{{CACHE_BOND}}\n', cacheWiring.bond)
+    .replace('{{QUEUE_IMPORTS}}\n', queueWiring.imports)
+    .replace('{{QUEUE_SETUP}}\n', () => queueWiring.setup)
+    .replace('{{QUEUE_BOND}}\n', queueWiring.bond)
     .replace('{{UPTIME_IMPORTS}}\n', uptimeWiring.imports)
     .replace('{{UPTIME_SETUP}}\n', () => uptimeWiring.setup)
     .replace('{{UPTIME_BOND}}\n', uptimeWiring.bond)
@@ -337,6 +353,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   )
   lines.push(
     ...goUptimeEnvironment(registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime),
+  )
+  lines.push(
+    ...goQueueEnvironment(
+      registry.packages[goQueuePackage(registry, packages) ?? '']?.queue,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   return lines.join('\n') + '\n'
 }
@@ -582,7 +603,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, cache, rate limiter, permissions, search, uploads or uptime provider to swap in.',
+          'Select a supported Go database, cache, queue, rate limiter, permissions, search, uploads or uptime provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -590,6 +611,7 @@ export async function changeGoProject(
       const active = {
         database,
         cache: goCachePackage(registry, injected),
+        queue: goQueuePackage(registry, injected),
         'rate limiter': rateLimiterPackage(registry, injected),
         permissions: permissionsPackage(registry, injected),
         search: storage.searchPackage,

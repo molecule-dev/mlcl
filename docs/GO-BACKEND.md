@@ -73,6 +73,26 @@ SQLite and PostgreSQL search use the application's database. Choose `@molecule/a
 
 Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
 
+## Configure job queues
+
+```sh
+mlcl add @molecule/api-queue --inject
+mlcl swap @molecule/api-queue-redis --replace @molecule/api-queue-memory
+mlcl swap @molecule/api-queue-rabbitmq --replace @molecule/api-queue-redis
+```
+
+Select `@molecule/api-queue` at creation with `--packages` or inject it into an existing Go app. The queue uses memory by default, so jobs live in the API process and disappear when it exits. Trusted Go code opens queues with `queue.OpenQueue(ctx, application.Registry(), name)` and can use `queue.Send`, `queue.Receive`, or `queue.Subscribe` through the application registry.
+
+| Queue provider                 | Required settings                                                     |
+| ------------------------------ | --------------------------------------------------------------------- |
+| `@molecule/api-queue-memory`   | None.                                                                 |
+| `@molecule/api-queue-redis`    | `REDIS_URL` (`redis://` or `rediss://`) and `QUEUE_REDIS_NAMESPACE`.  |
+| `@molecule/api-queue-rabbitmq` | `RABBITMQ_URL` (`amqp://` or `amqps://`) and `QUEUE_RABBITMQ_PREFIX`. |
+
+Give each deployment its own queue scope and share it with its replicas. Scopes start with a letter or digit and can include up to 80 letters, digits, underscores, and hyphens. The RabbitMQ scaffold appends a period to the scope. For example, a scope of `orders` permits `orders.process-payment`. Use a broker account with permissions limited to that application's queues. Put connection settings in the API environment or its ignored `.env` file. Remote providers check the connection at startup. Drain outstanding jobs before swapping providers.
+
+Run `node scripts/verify-go-queue.mjs` from the built checkout with `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_RABBITMQ_URL` set to loopback services. The verifier creates temporary SQLite files and owns only its dedicated `go-` namespaces and queues.
+
 ## Configure uptime probes
 
 ```sh

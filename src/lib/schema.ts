@@ -1601,6 +1601,18 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      defaultQueueProvider: z.string().optional(),
+      queue: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('memory'), path: GoProviderPath }),
+          z.object({
+            kind: z.enum(['redis', 'rabbitmq']),
+            path: GoProviderPath,
+            urlEnv: GoEnvironmentName,
+            scopeEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       defaultUptimeProvider: z.string().optional(),
       uptime: z
         .discriminatedUnion('kind', [

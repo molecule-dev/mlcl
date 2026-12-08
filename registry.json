@@ -202,6 +202,44 @@
           "privateKeyEnv": "VAPID_PRIVATE_KEY"
         }
       },
+      "@molecule/api-queue": {
+        "minimumRuntime": "v0.0.0-20261208105319-6a3dc2203643",
+        "defaultQueueProvider": "@molecule/api-queue-memory"
+      },
+      "@molecule/api-queue-memory": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "minimumRuntime": "v0.0.0-20261208105319-6a3dc2203643",
+        "queue": {
+          "kind": "memory",
+          "path": "bonds/queue/memory"
+        }
+      },
+      "@molecule/api-queue-rabbitmq": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "minimumRuntime": "v0.0.0-20261208105319-6a3dc2203643",
+        "queue": {
+          "kind": "rabbitmq",
+          "path": "bonds/queue/rabbitmq",
+          "urlEnv": "RABBITMQ_URL",
+          "scopeEnv": "QUEUE_RABBITMQ_PREFIX"
+        }
+      },
+      "@molecule/api-queue-redis": {
+        "requires": [
+          "@molecule/api-queue"
+        ],
+        "minimumRuntime": "v0.0.0-20261208105319-6a3dc2203643",
+        "queue": {
+          "kind": "redis",
+          "path": "bonds/queue/redis",
+          "urlEnv": "REDIS_URL",
+          "scopeEnv": "QUEUE_REDIS_NAMESPACE"
+        }
+      },
       "@molecule/api-rate-limit": {
         "minimumRuntime": "v0.0.0-20261207102959-ebb27d775193"
       },
