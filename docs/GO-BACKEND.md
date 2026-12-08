@@ -73,6 +73,19 @@ SQLite and PostgreSQL search use the application's database. Choose `@molecule/a
 
 Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
 
+## Configure uptime probes
+
+```sh
+mlcl add @molecule/api-uptime --inject
+mlcl swap @molecule/api-uptime-molecule --replace @molecule/api-uptime-fetch
+```
+
+Select `@molecule/api-uptime` at creation or inject it into an existing Go app. The scaffold selects `@molecule/api-uptime-fetch` by default. Fetch runs bounded HTTP(S) probes against public IP addresses and checks each redirect target. Trusted Go code calls `uptime.Probe(ctx, application.Registry(), spec)` through the runtime interface. Add any HTTP handlers and authorization in your own app.
+
+Select `@molecule/api-uptime-molecule` to use the hosted probe and scheduled-monitor service. Set `MOLECULE_API_KEY` in the API environment or its ignored `.env` file to a Molecule project API key or sandbox token with `broker` or `broker:uptime` scope. Set `MOLECULE_SERVICES_URL` when using an alternate trusted service endpoint. Startup validates the credential format and endpoint. The hosted service authorizes requests when the app uses it.
+
+Run `node scripts/verify-go-uptime.mjs` from the built checkout to exercise the generated SQLite app, default Fetch guard, and hosted swaps against a loopback service with a synthetic credential.
+
 ## Configure application caching
 
 ```sh

@@ -694,6 +694,34 @@
           "secretKeyEnv": "AWS_SECRET_ACCESS_KEY",
           "sessionTokenEnv": "AWS_SESSION_TOKEN"
         }
+      },
+      "@molecule/api-uptime": {
+        "minimumRuntime": "v0.0.0-20261208112032-f1cad4129905",
+        "defaultUptimeProvider": "@molecule/api-uptime-fetch"
+      },
+      "@molecule/api-uptime-fetch": {
+        "requires": [
+          "@molecule/api-uptime"
+        ],
+        "minimumRuntime": "v0.0.0-20261208112032-f1cad4129905",
+        "uptime": {
+          "kind": "fetch",
+          "path": "bonds/uptime/fetch"
+        }
+      },
+      "@molecule/api-uptime-molecule": {
+        "requires": [
+          "@molecule/api-uptime"
+        ],
+        "minimumRuntime": "v0.0.0-20261208133933-2dfafd747a04",
+        "uptime": {
+          "kind": "molecule",
+          "path": "bonds/uptime/molecule",
+          "secretProviderPath": "bonds/secrets/env",
+          "apiKeyEnv": "MOLECULE_API_KEY",
+          "servicesUrlEnv": "MOLECULE_SERVICES_URL",
+          "keyPattern": "^(mk_|mbk_)[A-Za-z0-9._~+/-]+=*$"
+        }
       }
     }
   },

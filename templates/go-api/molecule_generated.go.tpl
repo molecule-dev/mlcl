@@ -23,6 +23,7 @@ import (
 {{PERMISSIONS_IMPORT}}
 {{RATE_LIMIT_IMPORT}}
 {{CACHE_IMPORTS}}
+{{UPTIME_IMPORTS}}
 {{STORAGE_SEARCH_IMPORTS}}
 {{DELIVERY_IMPORTS}}
 {{OAUTH_CORE_IMPORT}}
@@ -68,6 +69,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 {{OAUTH_SETUP}}
 {{RATE_LIMIT_SETUP}}
 {{CACHE_SETUP}}
+{{UPTIME_SETUP}}
 	pool, err := database.Open(ctx, connection)
 	if err != nil {
 		return nil, errors.New("could not open the database; check " + databaseEnv)
@@ -92,6 +94,7 @@ func newApplication(ctx context.Context{{ACCESS_OPTIONS}}) {{APPLICATION_RESULT}
 		return nil, closeDatabase(err)
 	}
 {{CACHE_BOND}}
+{{UPTIME_BOND}}
 	return {{APPLICATION_RETURN}}, nil
 }
 
@@ -109,4 +112,5 @@ func envBool(key string) (bool, error) {
 {{PROVIDER_ENV_HELPERS}}
 {{OAUTH_HELPERS}}
 {{SEARCH_HELPERS}}
+{{UPTIME_CLOSE}}
 {{MANAGED_APPLICATION}}

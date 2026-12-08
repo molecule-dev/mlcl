@@ -17,6 +17,12 @@ import {
   goStorageSearchSelection,
   goStorageSearchWiring,
 } from './go-storage-search.js'
+import {
+  goDefaultUptime,
+  goUptimeEnvironment,
+  goUptimePackage,
+  goUptimeWiring,
+} from './go-uptime.js'
 import { withProjectLock } from './project-lock.js'
 import { getRawRegistry } from './registry.js'
 import { getTemplatesDir } from './scaffold.js'
@@ -35,6 +41,7 @@ const SWAP_KINDS = [
   ['permissionsProvider', 'permissions'],
   ['search', 'search'],
   ['uploads', 'uploads'],
+  ['uptime', 'uptime'],
 ] as const
 const STATE = z.object({
   version: z.literal(1),
@@ -76,7 +83,9 @@ function resolvePackages(registry: GoApiRegistry, names: string[]): string[] {
     found.add(name)
     pending.push(...(registry.packages[name]?.requires ?? []))
   }
-  return [...found].sort()
+  const packages = [...found].sort()
+  const defaultUptime = goDefaultUptime(registry, packages)
+  return defaultUptime ? resolvePackages(registry, [...packages, defaultUptime]) : packages
 }
 
 function databasePackage(registry: GoApiRegistry, names: string[]): string {
@@ -168,6 +177,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const redis = rateLimiter?.kind === 'redis'
   const cache = registry.packages[goCachePackage(registry, packages) ?? '']?.cache
   const cacheWiring = await goCacheWiring(registry.module, cache, template)
+  const uptime = registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime
+  const uptimeWiring = await goUptimeWiring(registry.module, uptime, template)
   const storageSearch = goStorageSearchSelection(registry, packages, databaseName)
   const services = await goStorageSearchWiring(registry.module, storageSearch, template)
   const delivery = goDeliverySelection(registry, packages)
@@ -199,7 +210,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
       '{{URL_IMPORT}}\n',
       redis || cache?.kind === 'redis' || services.remote || smtp ? '\t"net/url"\n' : '',
     )
-    .replace('{{REGEXP_IMPORT}}\n', services.remote ? '\t"regexp"\n' : '')
+    .replace(
+      '{{REGEXP_IMPORT}}\n',
+      services.remote || uptime?.kind === 'molecule' ? '\t"regexp"\n' : '',
+    )
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
       '{{PROVIDER_ENV_SETUP}}\n',
@@ -222,6 +236,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{CACHE_IMPORTS}}\n', cacheWiring.imports)
     .replace('{{CACHE_SETUP}}\n', cacheWiring.setup)
     .replace('{{CACHE_BOND}}\n', cacheWiring.bond)
+    .replace('{{UPTIME_IMPORTS}}\n', uptimeWiring.imports)
+    .replace('{{UPTIME_SETUP}}\n', () => uptimeWiring.setup)
+    .replace('{{UPTIME_BOND}}\n', uptimeWiring.bond)
+    .replace('{{UPTIME_CLOSE}}\n', uptimeWiring.close)
     .replace('{{STORAGE_SEARCH_IMPORTS}}\n', services.imports)
     .replace('{{UPLOADS_SETUP}}\n', services.uploadsSetup)
     .replace('{{SEARCH_SETUP}}\n', services.searchSetup)
@@ -316,6 +334,9 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     ...goCacheEnvironment(
       registry.packages[goCachePackage(registry, packages) ?? '']?.cache,
     ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
+  )
+  lines.push(
+    ...goUptimeEnvironment(registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime),
   )
   return lines.join('\n') + '\n'
 }
@@ -561,7 +582,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, cache, rate limiter, permissions, search or uploads provider to swap in.',
+          'Select a supported Go database, cache, rate limiter, permissions, search, uploads or uptime provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -573,6 +594,7 @@ export async function changeGoProject(
         permissions: permissionsPackage(registry, injected),
         search: storage.searchPackage,
         uploads: storage.uploadPackage,
+        uptime: goUptimePackage(registry, injected),
       }
       const current = active[kind]
       if (!current)

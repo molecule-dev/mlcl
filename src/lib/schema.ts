@@ -1601,6 +1601,20 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      defaultUptimeProvider: z.string().optional(),
+      uptime: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('fetch'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('molecule'),
+            path: GoProviderPath,
+            secretProviderPath: GoProviderPath,
+            apiKeyEnv: GoEnvironmentName,
+            servicesUrlEnv: GoEnvironmentName,
+            keyPattern: z.string().min(1),
+          }),
+        ])
+        .optional(),
       uploads: z
         .union([
           z.object({
