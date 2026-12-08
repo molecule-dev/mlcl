@@ -1584,6 +1584,23 @@ export const GoApiRegistry = z.object({
           kind: z.enum(['memory', 'redis']),
         })
         .optional(),
+      cache: z
+        .discriminatedUnion('kind', [
+          z.object({ kind: z.literal('memory'), path: GoProviderPath }),
+          z.object({
+            kind: z.literal('redis'),
+            path: GoProviderPath,
+            namespaceEnv: GoEnvironmentName,
+            urlEnv: GoEnvironmentName,
+          }),
+          z.object({
+            kind: z.literal('memcached'),
+            path: GoProviderPath,
+            namespaceEnv: GoEnvironmentName,
+            serversEnv: GoEnvironmentName,
+          }),
+        ])
+        .optional(),
       uploads: z
         .union([
           z.object({

@@ -73,6 +73,26 @@ SQLite and PostgreSQL search use the application's database. Choose `@molecule/a
 
 Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
 
+## Configure application caching
+
+```sh
+mlcl add @molecule/api-cache-memory --inject
+mlcl swap @molecule/api-cache-redis --replace @molecule/api-cache-memory
+mlcl swap @molecule/api-cache-memcached --replace @molecule/api-cache-redis
+```
+
+Select one cache provider with `--packages` at creation or `add --inject` in an existing project. Use the typed helpers in `github.com/molecule-dev/molecule/go/core/cache` with the application's `Registry()` to read and write cached values. Cache selection is independent of request rate limiting.
+
+| Cache provider                  | Environment settings                                                     |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `@molecule/api-cache-memory`    | No settings. Entries are bounded and local to each running API process.  |
+| `@molecule/api-cache-redis`     | `REDIS_URL` (`redis://` or `rediss://`) and `CACHE_NAMESPACE`.           |
+| `@molecule/api-cache-memcached` | `MEMCACHED_SERVERS` (comma-separated `host:port`) and `CACHE_NAMESPACE`. |
+
+Use a distinct `CACHE_NAMESPACE` for each deployment, shared only by its replicas. Namespaces accept 1–80 letters, digits, periods, underscores, or hyphens. Supply remote settings in the API environment or its ignored `.env` file. Use TLS for remote Redis and keep Memcached on a private network. A remote cache must be reachable when the API starts. After a swap, repopulate any entries the application needs from its primary data store.
+
+Run `node scripts/verify-go-cache.mjs` from the built MLCL checkout with `MOLECULE_TEST_REDIS_URL` and `MOLECULE_TEST_MEMCACHED_SERVERS` set to loopback services. The verifier uses temporary SQLite files and dedicated `go-` cache namespaces.
+
 ## Enable feature flags
 
 ```sh

@@ -10,6 +10,7 @@ import { execa } from 'execa'
 import semver from 'semver'
 import { z } from 'zod'
 
+import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
 import {
   goStorageSearchEnvironment,
@@ -29,6 +30,7 @@ const TEMPLATE_FILES = ['main.go', 'main_test.go']
 const IGNORE_ENTRIES = ['.env', '.mlcl-build/', '.mlcl-go-*/', 'go-app.sqlite*', 'node_modules/']
 const SWAP_KINDS = [
   ['database', 'database'],
+  ['cache', 'cache'],
   ['rateLimiter', 'rate limiter'],
   ['permissionsProvider', 'permissions'],
   ['search', 'search'],
@@ -164,14 +166,23 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const [notifications] = notificationProviders
   const rateLimiter = registry.packages[rateLimiterPackage(registry, packages) ?? '']?.rateLimiter
   const redis = rateLimiter?.kind === 'redis'
+  const cache = registry.packages[goCachePackage(registry, packages) ?? '']?.cache
+  const cacheWiring = await goCacheWiring(registry.module, cache, template)
   const storageSearch = goStorageSearchSelection(registry, packages, databaseName)
   const services = await goStorageSearchWiring(registry.module, storageSearch, template)
   const delivery = goDeliverySelection(registry, packages)
   const deliveryWiring = await goDeliveryWiring(registry.module, delivery, template)
   const smtp = delivery.smtp !== undefined
-  const managedProviders = redis || storageSearch.uploads !== undefined || smtp
+  const managedProviders =
+    redis || cache !== undefined || storageSearch.uploads !== undefined || smtp
   const usesEnvironment =
-    managedProviders || services.remote || oauth.imports !== '' || delivery.webPush !== undefined
+    redis ||
+    (cache !== undefined && cache.kind !== 'memory') ||
+    storageSearch.uploads !== undefined ||
+    smtp ||
+    services.remote ||
+    oauth.imports !== '' ||
+    delivery.webPush !== undefined
   const permissions =
     registry.packages[permissionsPackage(registry, packages) ?? '']?.permissionsProvider
   const configuresAccess =
@@ -184,7 +195,10 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{DATABASE_FALLBACK}}', `\t\t${fallback}`)
     .replace('{{NET_IMPORT}}\n', services.remote || smtp ? '\t"net"\n' : '')
     .replace('{{MAIL_IMPORT}}\n', smtp ? '\t"net/mail"\n' : '')
-    .replace('{{URL_IMPORT}}\n', redis || services.remote || smtp ? '\t"net/url"\n' : '')
+    .replace(
+      '{{URL_IMPORT}}\n',
+      redis || cache?.kind === 'redis' || services.remote || smtp ? '\t"net/url"\n' : '',
+    )
     .replace('{{REGEXP_IMPORT}}\n', services.remote ? '\t"regexp"\n' : '')
     .replace('{{PROVIDER_ENV_IMPORT}}\n', usesEnvironment ? '\t"github.com/joho/godotenv"\n\n' : '')
     .replace(
@@ -205,6 +219,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     )
     .replace('{{OAUTH_SETUP}}\n', oauth.setup)
     .replace('{{OAUTH_HELPERS}}\n', oauth.helpers)
+    .replace('{{CACHE_IMPORTS}}\n', cacheWiring.imports)
+    .replace('{{CACHE_SETUP}}\n', cacheWiring.setup)
+    .replace('{{CACHE_BOND}}\n', cacheWiring.bond)
     .replace('{{STORAGE_SEARCH_IMPORTS}}\n', services.imports)
     .replace('{{UPLOADS_SETUP}}\n', services.uploadsSetup)
     .replace('{{SEARCH_SETUP}}\n', services.searchSetup)
@@ -294,6 +311,11 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
     ...goDeliveryEnvironment(goDeliverySelection(registry, packages)).filter(
       (line) => !line.endsWith('=') || !lines.includes(line),
     ),
+  )
+  lines.push(
+    ...goCacheEnvironment(
+      registry.packages[goCachePackage(registry, packages) ?? '']?.cache,
+    ).filter((line) => !line.endsWith('=') || !lines.includes(line)),
   )
   return lines.join('\n') + '\n'
 }
@@ -539,13 +561,14 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, rate limiter, permissions, search or uploads provider to swap in.',
+          'Select a supported Go database, cache, rate limiter, permissions, search or uploads provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
       const storage = goStorageSearchSelection(registry, injected, database)
       const active = {
         database,
+        cache: goCachePackage(registry, injected),
         'rate limiter': rateLimiterPackage(registry, injected),
         permissions: permissionsPackage(registry, injected),
         search: storage.searchPackage,
@@ -568,6 +591,8 @@ export async function changeGoProject(
       goDeliverySelection(registry, requested)
       if (options.inject) injected = requested
     }
+    goCachePackage(registry, requested)
+    goCachePackage(registry, injected)
     goStorageSearchSelection(registry, requested, databasePackage(registry, requested))
     goStorageSearchSelection(registry, injected, databasePackage(registry, injected))
     if (operation === 'add' && !options.inject) {

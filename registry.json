@@ -13,6 +13,43 @@
     ],
     "packages": {
       "@molecule/api-bond": {},
+      "@molecule/api-cache": {
+        "minimumRuntime": "v0.0.0-20261207074849-d46e0321a822"
+      },
+      "@molecule/api-cache-memcached": {
+        "requires": [
+          "@molecule/api-cache"
+        ],
+        "minimumRuntime": "v0.0.0-20261207074849-d46e0321a822",
+        "cache": {
+          "kind": "memcached",
+          "path": "bonds/cache/memcached",
+          "namespaceEnv": "CACHE_NAMESPACE",
+          "serversEnv": "MEMCACHED_SERVERS"
+        }
+      },
+      "@molecule/api-cache-memory": {
+        "requires": [
+          "@molecule/api-cache"
+        ],
+        "minimumRuntime": "v0.0.0-20261207074849-d46e0321a822",
+        "cache": {
+          "kind": "memory",
+          "path": "bonds/cache/memory"
+        }
+      },
+      "@molecule/api-cache-redis": {
+        "requires": [
+          "@molecule/api-cache"
+        ],
+        "minimumRuntime": "v0.0.0-20261207074849-d46e0321a822",
+        "cache": {
+          "kind": "redis",
+          "path": "bonds/cache/redis",
+          "namespaceEnv": "CACHE_NAMESPACE",
+          "urlEnv": "REDIS_URL"
+        }
+      },
       "@molecule/api-database": {},
       "@molecule/api-database-postgresql": {
         "requires": [
