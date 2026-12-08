@@ -1,6 +1,7 @@
 import { Command, Flags } from '@oclif/core'
 import { CLI_COMMAND } from '#cli-command'
 
+import { apiRuntimeFlag, assertProjectRuntime } from '../lib/api-runtime.js'
 import {
   CHECK_STEP_KINDS,
   type CheckProgress,
@@ -43,6 +44,7 @@ export default class Check extends Command {
   ]
 
   static override flags = {
+    runtime: apiRuntimeFlag,
     json: Flags.boolean({ description: 'Machine-readable report', default: false }),
     steps: Flags.string({
       description: `Only these steps, comma-separated, from ${CHECK_STEP_KINDS.join(', ')} (default: ${DEFAULT_CHECK_STEPS.join(', ')})`,
@@ -73,6 +75,7 @@ export default class Check extends Command {
   public async run(): Promise<void> {
     const { flags } = await this.parse(Check)
     const root = process.cwd()
+    assertProjectRuntime(root, flags.runtime)
     if (flags['stop-hook']) {
       await this.stopHook(root, flags['stop-hook'] as StopHookHarness)
       return

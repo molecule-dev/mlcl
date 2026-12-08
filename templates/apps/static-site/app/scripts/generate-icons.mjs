@@ -32,12 +32,22 @@ const viewBox = viewBoxMatch ? viewBoxMatch[1] : '0 0 32 32'
 // --- Read branding values (plain text regex — no TS runtime needed) ---
 const brandingText = readFileSync(join(root, 'src/branding.ts'), 'utf-8')
 function readConst(name, fallback) {
-  const m = brandingText.match(new RegExp(`export const ${name}\\s*=\\s*'([^']*)'`))
-  return m ? m[1] : fallback
+  const m = brandingText.match(
+    new RegExp(`export const ${name}\\s*=\\s*(['"])((?:\\\\.|(?!\\1)[^\\\\])*)\\1`),
+  )
+  return m ? m[2].replace(/\\(['"\\])/g, '$1') : fallback
 }
-const appName = readConst('APP_NAME', 'App')
-const appDescription = readConst('APP_DESCRIPTION', '')
-const brandColor = readConst('BRAND_COLOR', '#4070e0')
+function escapeXml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+const appName = escapeXml(readConst('APP_NAME', 'App'))
+const appDescription = escapeXml(readConst('APP_DESCRIPTION', ''))
+const brandColor = escapeXml(readConst('BRAND_COLOR', '#4070e0'))
 
 // --- Ensure output directories exist ---
 mkdirSync(join(root, 'public', 'icons'), { recursive: true })

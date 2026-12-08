@@ -5,6 +5,12 @@ import * as p from '@clack/prompts'
 import { Args, Command, Flags, type Interfaces } from '@oclif/core'
 import chalk from 'chalk'
 
+import {
+  apiRuntimeFlag,
+  assertProjectRuntime,
+  assertRuntimePackages,
+  projectApiRuntimeConfig,
+} from '../lib/api-runtime.js'
 import { refreshAgentsCapabilityMap } from '../lib/capability-map.js'
 import { assertDdlCompatibility } from '../lib/database-compatibility.js'
 import { appendSecretsToEnvFile, type EnvAppendResult } from '../lib/env-file.js'
@@ -60,6 +66,7 @@ export default class Swap extends Command {
   }
 
   static override flags = {
+    runtime: apiRuntimeFlag,
     replace: Flags.string({
       char: 'r',
       description: t('commands.swap.flags.replace'),
@@ -82,8 +89,10 @@ export default class Swap extends Command {
 
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
+    assertProjectRuntime(process.cwd(), flags.runtime)
     const target = await this.resolveTarget(args, flags)
     if ('goRoot' in target) {
+      if (flags.runtime !== undefined) this.error('Omit --runtime when wiring a Go API.')
       await changeGoProject(target.goRoot, [args.molecule], 'swap', {
         replace: flags.replace,
         install: flags.install,
@@ -91,6 +100,7 @@ export default class Swap extends Command {
       this.log(`Wired ${args.molecule} in ${target.goRoot}`)
       return
     }
+    assertRuntimePackages(projectApiRuntimeConfig(target.projectPath), [target.newName])
     // Lock the directory npm installs into for the project the swap changes.
     await withProjectLock(npmInstallRoot(target.projectPath), () => this.swapWith(flags, target), {
       onWait: (pid) => this.log(t('commands.add.messages.waitingForLock', { pid })),
@@ -407,7 +417,8 @@ export default class Swap extends Command {
     // the single source of truth for what @molecule deps pin to. Preserve the
     // file: protocol pattern for monorepo dev.
     const oldVersion = deps[oldPkg.name]
-    let newVersion = getMoleculeVersion(newName)
+    const runtime = projectApiRuntimeConfig(projectPath)
+    let newVersion = runtime?.versions?.[newName] ?? getMoleculeVersion(newName)
     if (oldVersion?.startsWith('file:')) {
       newVersion = `file:${newPkg.path}`
     }

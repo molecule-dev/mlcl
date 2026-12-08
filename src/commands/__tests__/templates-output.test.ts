@@ -79,21 +79,43 @@ describe('mlcl templates', () => {
 
   // The list is read before every new app: as JSON it was 49 KB (each slug repeated as a label and
   // a create command), and the text form gave each template a second line for its label.
-  it('lists each template on one line: its slug and its description (OLD MUSTFAIL)', async () => {
+  it('lists each listed template on one line: its slug and its description (OLD MUSTFAIL)', async () => {
     const registry = JSON.parse(
       readFileSync(join(MLCL_ROOT, 'templates', 'apps', 'registry.json'), 'utf8'),
-    ) as { templates: Record<string, { label?: string; description?: string; type?: string }> }
+    ) as {
+      templates: Record<
+        string,
+        { label?: string; description?: string; type?: string; unlisted?: boolean }
+      >
+    }
+    const listedRegistry = Object.entries(registry.templates).filter(([, entry]) => !entry.unlisted)
+    const unlistedSlugs = Object.entries(registry.templates)
+      .filter(([, entry]) => entry.unlisted)
+      .map(([slug]) => slug)
     const lines = (await run([])).split('\n')
     const listed = lines.filter((line) => /^ {2}[a-z0-9-]+ +\S/.test(line))
-    expect(listed).toHaveLength(Object.keys(registry.templates).length)
-    for (const [slug, entry] of Object.entries(registry.templates)) {
+    expect(listed).toHaveLength(listedRegistry.length)
+    for (const [slug, entry] of listedRegistry) {
       const line = listed.find((candidate) => candidate.trimStart().startsWith(`${slug} `))
       expect(line, slug).toContain(entry.description ?? '')
       if (entry.type && entry.type !== 'full-stack') expect(line).toContain(`(${entry.type})`)
       else expect(line).not.toContain('(full-stack)')
     }
+    for (const slug of unlistedSlugs) {
+      expect(listed.some((candidate) => candidate.trimStart().startsWith(`${slug} `))).toBe(false)
+    }
     // No line holds a label alone, as the old second line per template did.
     expect(lines.some((line) => line.trim() === '3D Model Viewer (full-stack)')).toBe(false)
+  })
+
+  it('keeps unlisted templates out of --query and --json listings while reachable by slug', async () => {
+    const queryOut = await run(['--query', 'static blog'])
+    expect(queryOut).toContain('static-site')
+    expect(queryOut).not.toContain('static-site-thin')
+    const jsonEntries = JSON.parse(await run(['--json'])) as { slug: string }[]
+    expect(jsonEntries.some((entry) => entry.slug === 'static-site-thin')).toBe(false)
+    const explicit = JSON.parse(await run(['static-site-thin', '--json'])) as { slug: string }
+    expect(explicit.slug).toBe('static-site-thin')
   })
 
   it('keeps the JSON listing to template entries', async () => {

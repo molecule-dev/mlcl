@@ -14,9 +14,9 @@
  * class — a change to the generator or to registry.json that silently invalidates
  * docs across the fleet with nothing staged to trigger regeneration.
  *
- * So: if any generator input changed, run the full check. Otherwise skip and say
- * so. A skip is reported, never silent — a gate whose "pass" and "did not run"
- * look alike is how four gates in this workspace sat green for months.
+ * Registry-only changes use the same package and dependent scope as the README
+ * regenerator. Generator changes and registry changes with unknown scope still
+ * run the full check. Print the scope or reason for each check.
  *
  *   node scripts/docs-check-ci.mjs                # base: origin/main
  *   node scripts/docs-check-ci.mjs --base=<ref>
@@ -25,11 +25,14 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import console from 'node:console'
+import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-import { registryChangeAffectsDocs } from '../dist/lib/doc-inputs.js'
+import { registryChangeAffectsDocs, registryChangedPackages } from '../dist/lib/doc-inputs.js'
+import { documentedRegistry } from '../dist/lib/docs-sync.js'
+import { getRawRegistry } from '../dist/lib/registry.js'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -38,6 +41,9 @@ const BASE = (args.find((a) => a.startsWith('--base=')) || '').split('=')[1]
 // GitHub Actions provides a clean source checkout without third-party declarations.
 const INSTALL_SOURCE_DEPENDENCIES =
   process.env.GITHUB_ACTIONS === 'true' || args.includes('--install-source-dependencies')
+const moleculeRoot = process.env.MOLECULE_PACKAGES_DIR
+  ? resolve(process.env.MOLECULE_PACKAGES_DIR, '..')
+  : resolve(ROOT, '..', 'molecule')
 
 /**
  * Files whose contents decide what EVERY generated README.md looks like.
@@ -75,6 +81,7 @@ const base =
   BASE || process.env.MOLECULE_DOCS_BASE || `origin/${process.env.GITHUB_BASE_REF || 'main'}`
 const common = FORCE ? null : gitText(['merge-base', base, 'HEAD'])?.trim()
 const changed = common ? gitText(['diff', '--name-only', common, 'HEAD']) : null
+let scopedPaths
 
 if (!FORCE) {
   if (changed === null) {
@@ -102,22 +109,41 @@ if (!FORCE) {
       )
       process.exit(0)
     }
-    console.log(`Generator input(s) changed — running the full check:\n  ${hits.join('\n  ')}`)
+    if (hits.length === 1 && hits[0] === 'registry.json') {
+      const names = registryChangedPackages(
+        gitText(['show', `${common}:registry.json`]),
+        gitText(['show', 'HEAD:registry.json']),
+      )
+      const registry = documentedRegistry(getRawRegistry())
+      if (names && names.every((name) => registry.packages[name])) {
+        console.log(`Registry changed README inputs for ${names.length} package(s).`)
+        if (names.length === 0) process.exit(0)
+        scopedPaths = names.map((name) => registry.packages[name].path)
+        for (const path of scopedPaths) {
+          if (existsSync(join(moleculeRoot, path, 'package.json'))) continue
+          console.error(`Missing documentation source: ${path}`)
+          process.exit(1)
+        }
+      }
+    }
+    if (!scopedPaths) {
+      console.log(`Generator input(s) changed — running the full check:\n  ${hits.join('\n  ')}`)
+    }
   }
 }
 
 try {
   if (INSTALL_SOURCE_DEPENDENCIES) {
-    const source = process.env.MOLECULE_PACKAGES_DIR
-      ? resolve(process.env.MOLECULE_PACKAGES_DIR, '..')
-      : resolve(ROOT, '..', 'molecule')
     console.log('Installing locked Molecule dependencies for README type resolution.')
     execFileSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {
-      cwd: source,
+      cwd: moleculeRoot,
       stdio: 'inherit',
     })
   }
-  execFileSync('node', ['bin/run.js', 'sync-docs', '--check'], { cwd: ROOT, stdio: 'inherit' })
+  const check = scopedPaths
+    ? ['--import', 'tsx', 'scripts/regen-molecule-docs.mjs', '--check', ...scopedPaths]
+    : ['bin/run.js', 'sync-docs', '--check']
+  execFileSync(process.execPath, check, { cwd: ROOT, stdio: 'inherit' })
 } catch (_error) {
   // The failed command has already reported the install error or README drift.
   process.exit(1)
