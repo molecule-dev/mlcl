@@ -9,8 +9,9 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
-import { createPool } from '@molecule/api-database-postgresql'
 import { execa } from 'execa'
+
+import { createPool } from '@molecule/api-database-postgresql'
 
 const cli = fileURLToPath(new URL('../bin/run.js', import.meta.url))
 const sqlite = '@molecule/api-database-sqlite'
@@ -41,8 +42,9 @@ async function checkProject(project, env, label) {
   let report
   try {
     report = JSON.parse(result.stdout)
-  } catch {
-    throw new Error(`${label} did not return a JSON check report.`)
+  } catch (error) {
+    // The top-level handler reports this fixed message without the cause.
+    throw new Error(`${label} did not return a JSON check report.`, { cause: error })
   }
   for (const kind of steps) {
     const checks = report.results?.filter((step) => step.kind === kind)
@@ -57,8 +59,11 @@ async function withPostgres(base, verify) {
   let address
   try {
     address = new URL(base)
-  } catch {
-    throw new Error('Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.')
+  } catch (error) {
+    // The top-level handler reports this fixed message without the URL parser cause.
+    throw new Error('Set MOLECULE_TEST_POSTGRESQL_URL to a PostgreSQL role with CREATEDB.', {
+      cause: error,
+    })
   }
   assert.ok(['postgres:', 'postgresql:'].includes(address.protocol), 'Use a PostgreSQL test URL.')
   address.pathname = '/postgres'
@@ -73,8 +78,9 @@ async function withPostgres(base, verify) {
   const query = async (statement, label) => {
     try {
       await pool.query(statement)
-    } catch {
-      throw new Error(`${label} the isolated PostgreSQL database failed.`)
+    } catch (error) {
+      // The top-level handler reports this fixed message without connection details.
+      throw new Error(`${label} the isolated PostgreSQL database failed.`, { cause: error })
     }
   }
   try {

@@ -4,6 +4,13 @@ type Package = GoApiRegistry['packages'][string]
 type Search = NonNullable<Package['search']>
 type RemoteSearch = Extract<Search, { apiKeyEnv: string }>
 
+type Selection = {
+  uploadPackage: string | undefined
+  searchPackage: string | undefined
+  uploads: Package['uploads']
+  search: Package['search']
+}
+
 function singleProvider(
   registry: GoApiRegistry,
   packages: string[],
@@ -18,7 +25,7 @@ export function goStorageSearchSelection(
   registry: GoApiRegistry,
   packages: string[],
   database: string,
-) {
+): Selection {
   const uploadPackage = singleProvider(registry, packages, 'uploads')
   const searchPackage = singleProvider(registry, packages, 'search')
   const uploads = registry.packages[uploadPackage ?? '']?.uploads
@@ -31,8 +38,6 @@ export function goStorageSearchSelection(
   return { uploadPackage, searchPackage, uploads, search }
 }
 
-type Selection = ReturnType<typeof goStorageSearchSelection>
-
 function isRemote(search?: Search): search is RemoteSearch {
   return search !== undefined && 'apiKeyEnv' in search
 }
@@ -41,7 +46,13 @@ export async function goStorageSearchWiring(
   module: string,
   { uploads, search }: Selection,
   readTemplate: (name: string) => Promise<string>,
-) {
+): Promise<{
+  imports: string
+  remote: boolean
+  uploadsSetup: string
+  searchSetup: string
+  searchHelpers: string
+}> {
   const remote = isRemote(search)
   const uploadsSetup = uploads
     ? (await readTemplate('uploads_filesystem.go')).replaceAll(
