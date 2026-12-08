@@ -5,9 +5,9 @@
  * the machine.
  *
  * Checks:
- *   1. Required publish files exist (LICENSE, README.md, bin/run.js).
+ *   1. Required publish files exist in the source checkout and the package.
  *   2. Tarball file list (npm pack --dry-run): no internal dirs (.agents/,
- *      docs/, AGENTS.md, .claude), no env files, no machine-specific paths.
+ *      AGENTS.md, .claude), no env files, no machine-specific paths.
  *   3. Content sweep of everything the tarball ships: personal home paths,
  *      private sibling-repo URLs, private-key material, non-local
  *      credentialed service URLs. Known-benign literals (documented provider
@@ -123,7 +123,7 @@ process.on('exit', () => rmSync(scratch, { recursive: true, force: true }))
 console.log('required files:')
 /** Check mandatory files in the package being inspected. @param {string} root - Package root. */
 function requiredFiles(root) {
-  for (const f of ['LICENSE', 'README.md', 'bin/run.js']) {
+  for (const f of ['LICENSE', 'README.md', 'bin/run.js', 'docs/RUST-BACKEND.md']) {
     if (existsSync(join(root, f))) ok(f)
     else fail(`${f} missing`)
   }

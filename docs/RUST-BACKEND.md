@@ -217,7 +217,7 @@ The `--scaffold` HTTP preflight signs in with the published Molecule client. It 
 
 On both databases, the scaffold verifier exercises task CRUD and reordering and medication CRUD, dose logs, and adherence. It also checks journal entry CRUD, streaks, and exports over authenticated HTTP. The status page probe checks public reads and verifies that writes from anonymous and unprivileged users are rejected. Set `MOLECULE_TEST_POSTGRESQL_URL` to include a disposable PostgreSQL database whose name begins with `rust-`.
 
-The scaffold verifier tests Google OAuth with synthetic credentials. The simulated Google endpoints run on loopback and all OAuth traffic stays local.
+Run the scaffold verifier from the root of an `mlcl` source checkout. It tests Google OAuth with synthetic credentials. The simulated Google endpoints run on loopback and all OAuth traffic stays local.
 
 ```sh
 node scripts/verify-rust-backend.mjs --scaffold
