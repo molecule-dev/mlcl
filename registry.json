@@ -204,6 +204,7 @@
         "requires": [
           "@molecule/api-resource-user"
         ],
+        "minimumRuntime": "v0.0.0-20261207091023-d82b1d6e88b2",
         "resource": "ResourceAddress"
       },
       "@molecule/api-resource-ai-conversation": {
@@ -247,6 +248,7 @@
         "requires": [
           "@molecule/api-resource-user"
         ],
+        "minimumRuntime": "v0.0.0-20261207080201-eceff78a200a",
         "resource": "ResourceBookmark"
       },
       "@molecule/api-resource-cart": {
@@ -308,6 +310,7 @@
         "requires": [
           "@molecule/api-resource-user"
         ],
+        "minimumRuntime": "v0.0.0-20261207091528-b880ff116de3",
         "resource": "ResourceFollow"
       },
       "@molecule/api-resource-forum-thread": {

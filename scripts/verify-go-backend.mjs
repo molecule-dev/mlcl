@@ -126,6 +126,7 @@ const optionalResources = {
 const twoFactor = '@molecule/api-two-factor-otplib'
 const checkSteps = ['typecheck', 'lint', 'build', 'unit']
 const runtimeModule = 'github.com/molecule-dev/molecule/go'
+const initialRuntimeVersion = 'v0.0.0-20261207073804-85aa6a8d44d0'
 const legacyRuntimeVersion = 'v0.0.0-20261207091528-b880ff116de3'
 
 const shellWord = (text) => `'${text.replaceAll("'", "'\\''")}'`
@@ -1207,40 +1208,70 @@ async function verifyDeferredRuntimeUpdate(project, env) {
   const current = runtimeVersion(await readModule())
   assert.ok(current && current !== legacyRuntimeVersion, 'The fixture starts at the registry pin.')
 
+  async function verifyInjection({
+    pkg,
+    symbol,
+    baseline,
+    label,
+    replaceVersion,
+    expected = current,
+  }) {
+    await restore()
+    const replacement = replaceVersion
+      ? [`-replace=${runtimeModule}@${replaceVersion}=${runtimeModule}@${current}`]
+      : []
+    await editModule(`-require=${runtimeModule}@${baseline}`, ...replacement)
+    const original = await readModule()
+    assertCLI(
+      await runCLI(['add', pkg, '--inject', '--no-install'], project, offline),
+      `Offline injection for ${label}`,
+    )
+    const updated = await readModule()
+    assert.equal(runtimeVersion(updated), expected, `The runtime pin is correct for ${label}.`)
+    assert.deepEqual(updated.Replace, original.Replace, 'Explicit Go replacements are preserved.')
+    const state = JSON.parse(await readFile(stateFile, 'utf8'))
+    assert.ok(
+      state.requested.includes(pkg) && state.injected.includes(pkg),
+      'The offline selection records the injected resource.',
+    )
+    const wiring = await readFile(wiringFile, 'utf8')
+    assert.equal(
+      wiring.split(`app.${symbol},`).length - 1,
+      1,
+      'Offline injection writes the selected wiring once.',
+    )
+    assert.ok(
+      (await readFile(sumFile)).equals(initial[1]),
+      'Deferred installation preserves go.sum byte for byte.',
+    )
+  }
+
   try {
     for (const [label, replaceVersion, expected] of [
       ['legacy runtime without a replacement', undefined, current],
       ['legacy runtime with an effective replacement', legacyRuntimeVersion, legacyRuntimeVersion],
       ['legacy runtime with an inactive replacement', 'v0.0.0', current],
     ]) {
-      await restore()
-      const replacement = replaceVersion
-        ? [`-replace=${runtimeModule}@${replaceVersion}=${runtimeModule}@${current}`]
-        : []
-      await editModule(`-require=${runtimeModule}@${legacyRuntimeVersion}`, ...replacement)
-      const original = await readModule()
-      assertCLI(
-        await runCLI(['add', tag, '--inject', '--no-install'], project, offline),
-        `Offline tag injection for ${label}`,
-      )
-      const updated = await readModule()
-      assert.equal(runtimeVersion(updated), expected, `The runtime pin is correct for ${label}.`)
-      assert.deepEqual(updated.Replace, original.Replace, 'Explicit Go replacements are preserved.')
-      const state = JSON.parse(await readFile(stateFile, 'utf8'))
-      assert.ok(
-        state.requested.includes(tag) && state.injected.includes(tag),
-        'The offline selection records the injected resource.',
-      )
-      const wiring = await readFile(wiringFile, 'utf8')
-      assert.equal(
-        wiring.split('app.ResourceTag,').length - 1,
-        1,
-        'Offline injection writes the selected wiring once.',
-      )
-      assert.ok(
-        (await readFile(sumFile)).equals(initial[1]),
-        'Deferred installation preserves go.sum byte for byte.',
-      )
+      await verifyInjection({
+        pkg: tag,
+        symbol: 'ResourceTag',
+        baseline: legacyRuntimeVersion,
+        label,
+        replaceVersion,
+        expected,
+      })
+    }
+    for (const pkg of [
+      '@molecule/api-resource-address',
+      '@molecule/api-resource-bookmark',
+      '@molecule/api-resource-follow',
+    ]) {
+      await verifyInjection({
+        pkg,
+        symbol: optionalResources[pkg],
+        baseline: initialRuntimeVersion,
+        label: `${pkg} on the initial scaffold runtime`,
+      })
     }
   } finally {
     await restore()
