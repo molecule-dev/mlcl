@@ -1543,7 +1543,8 @@ async function runPlannedCheck(
   // e2e and serve wait for the build: specs that read dist/ (or a server that serves
   // it) otherwise run while the build is rewriting it, and report failures
   // that are gone a second later.
-  const usesCargo = (step: PlannedCheckStep): boolean => step.kind !== 'serve' && step.cargo === true
+  const usesCargo = (step: PlannedCheckStep): boolean =>
+    step.kind !== 'serve' && step.cargo === true
   let previousCargo: Promise<void> = Promise.resolve()
   const cargo = plan.steps.filter(usesCargo).map((step) => {
     const done = previousCargo.then(() => run(step))
