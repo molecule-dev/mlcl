@@ -273,6 +273,7 @@ async function verifyScaffolds(browser) {
   const eventType = '@molecule/api-resource-event-type'
   const flag = '@molecule/api-resource-feature-flag'
   const follow = '@molecule/api-resource-follow'
+  const grade = '@molecule/api-resource-grade'
   const invoice = '@molecule/api-resource-invoice'
   const journal = '@molecule/api-resource-journal-entry'
   const medication = '@molecule/api-resource-medication'
@@ -290,6 +291,8 @@ async function verifyScaffolds(browser) {
   const tag = '@molecule/api-resource-tag'
   const task = '@molecule/api-resource-task'
   const thread = '@molecule/api-resource-thread'
+  const trash = '@molecule/api-trash'
+  const versionHistory = '@molecule/api-resource-version-history'
   const workspace = '@molecule/api-resource-workspace'
   const notification = '@molecule/api-resource-notification'
   const notificationDatabase = '@molecule/api-notification-center-database'
@@ -358,6 +361,7 @@ async function verifyScaffolds(browser) {
       DATABASE_URL: credential,
       MOLECULE_LISTEN_ADDR: listen,
       MOLECULE_SESSION_KEY: randomBytes(32).toString('hex'),
+      MOLECULE_GRADE_ADMIN_USER_IDS: '',
       MOLECULE_STATUS_ADMIN_USER_IDS: '',
       MOLECULE_ROOM_TYPE_ADMIN_USER_IDS: '',
       MOLECULE_RUST_FIXTURE_ROOM_ADMIN: roomTypeAdmin,
@@ -453,6 +457,9 @@ async function verifyScaffolds(browser) {
         '--article',
         '--thread',
         '--cart',
+        '--grade',
+        '--trash',
+        '--version-history',
         '--room-type',
         '--task',
         '--status-page',
@@ -499,12 +506,16 @@ async function verifyScaffolds(browser) {
         '--ready',
         ready,
         '--run',
-        [process.execPath, verifier, `http://${listen}/api`, '--room-type-admin']
+        [process.execPath, verifier, `http://${listen}/api`, '--room-type-admin', '--grade-admin']
           .map(shellWord)
           .join(' '),
       ],
       project,
-      { ...env, MOLECULE_ROOM_TYPE_ADMIN_USER_IDS: roomTypeAdminUserId },
+      {
+        ...env,
+        MOLECULE_GRADE_ADMIN_USER_IDS: roomTypeAdminUserId,
+        MOLECULE_ROOM_TYPE_ADMIN_USER_IDS: roomTypeAdminUserId,
+      },
     )
     for (const [route, count] of Object.entries(oauthBefore)) {
       assert.equal(
@@ -562,6 +573,7 @@ async function verifyScaffolds(browser) {
           booking,
           cart,
           eventType,
+          grade,
           invoice,
           journal,
           medication,
@@ -575,6 +587,8 @@ async function verifyScaffolds(browser) {
           tag,
           task,
           thread,
+          trash,
+          versionHistory,
           workspace,
           '--inject',
         ],
@@ -600,6 +614,7 @@ async function verifyScaffolds(browser) {
         booking,
         cart,
         eventType,
+        grade,
         invoice,
         journal,
         medication,
@@ -613,6 +628,8 @@ async function verifyScaffolds(browser) {
         tag,
         task,
         thread,
+        trash,
+        versionHistory,
         workspace,
       ]) {
         assert.ok(state.injected.includes(component))
@@ -910,6 +927,103 @@ async function verifyRoomTypeAdmin(baseURL, client) {
   await client.logout()
 }
 
+async function verifyGradeAdmin(baseURL, client, clientOptions) {
+  const { email, password } = roomTypeFixtureAccount()
+  const { user: admin } = await client.login({ email, password })
+  assert.ok(admin.id === process.env.MOLECULE_GRADE_ADMIN_USER_IDS)
+  const student = createJWTAuthClient(clientOptions)
+  const outsider = createJWTAuthClient(clientOptions)
+  const register = async (actor) => {
+    const username = `rust-${randomUUID()}`
+    const { user } = await actor.register({
+      username,
+      email: `${username}@example.test`,
+      password: randomUUID(),
+    })
+    return user.id
+  }
+  const requestAs = (actor, path, method = 'GET', data) => {
+    const token = actor.getAccessToken()
+    assert.ok(typeof token === 'string' && token.length > 0)
+    return fetch(`${baseURL}${path}`, {
+      method,
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+    })
+  }
+
+  try {
+    const userId = await register(student)
+    const outsiderId = await register(outsider)
+    const enrollmentId = randomUUID()
+    const courseId = randomUUID()
+    const draft = {
+      userId,
+      enrollmentId,
+      assignmentId: randomUUID(),
+      courseId,
+      scorePoints: 75,
+      maxPoints: 100,
+      comment: 'rust-grade-feedback',
+    }
+    const created = await requestAs(client, '/grades', 'POST', draft)
+    assert.equal(created.status, 201)
+    const grade = await created.json()
+    assert.deepEqual(grade, {
+      ...draft,
+      id: grade.id,
+      letter: null,
+      postedAt: grade.createdAt,
+      createdAt: grade.createdAt,
+      updatedAt: grade.updatedAt,
+    })
+    assert.ok(Number.isFinite(Date.parse(grade.createdAt)))
+
+    const gradePath = `/grades/${grade.id}`
+    const gpaPath = `/users/${userId}/gpa`
+    const transcriptPath = `/users/${userId}/transcript`
+    for (const [path, expected] of [
+      [gradePath, grade],
+      [gpaPath, { userId, gpa: 2, courseCount: 1 }],
+      [
+        transcriptPath,
+        {
+          userId,
+          lines: [{ courseId, enrollmentId, averagePercent: 75, letter: 'C', gradeCount: 1 }],
+          gpa: 2,
+        },
+      ],
+    ]) {
+      const owner = await requestAs(student, path)
+      assert.equal(owner.status, 200)
+      assert.deepEqual(await owner.json(), expected)
+      const denied = await requestAs(outsider, path)
+      assert.equal(denied.status, 403)
+      assert.equal((await denied.json()).errorKey, 'grade.error.forbidden')
+    }
+    const ownGrades = await requestAs(student, `/grades?userId=${outsiderId}&perPage=1`)
+    assert.equal(ownGrades.status, 200)
+    assert.deepEqual(await ownGrades.json(), { data: [grade], page: 1, perPage: 1 })
+    const hiddenGrades = await requestAs(outsider, `/grades?userId=${userId}&perPage=1`)
+    assert.equal(hiddenGrades.status, 200)
+    assert.deepEqual(await hiddenGrades.json(), { data: [], page: 1, perPage: 1 })
+    const deniedUpdate = await requestAs(student, gradePath, 'PATCH', { scorePoints: 100 })
+    assert.equal(deniedUpdate.status, 403)
+    assert.equal((await deniedUpdate.json()).errorKey, 'grade.error.forbidden')
+    assert.equal((await requestAs(client, gradePath, 'DELETE')).status, 204)
+    const emptyGpa = await requestAs(student, gpaPath)
+    assert.equal(emptyGpa.status, 404)
+    assert.equal((await emptyGpa.json()).errorKey, 'grade.error.noGrades')
+
+    await student.logout()
+    await outsider.logout()
+    await client.logout()
+  } finally {
+    student.destroy()
+    outsider.destroy()
+  }
+}
+
 /** Exercise a running API with the version of the published client pinned by mlcl. */
 async function verifyClient(endpoint, options) {
   if (!endpoint) throw new Error('Pass the local scaffold API base URL as the first argument.')
@@ -944,10 +1058,17 @@ async function verifyClient(endpoint, options) {
   let phase = 'registration'
 
   try {
-    if (options.has('--room-type-admin')) {
-      phase = 'injected room-type inventory administration'
-      await verifyRoomTypeAdmin(baseURL, client)
-      console.log('Passed the authenticated room-type inventory contract against the local API.')
+    if (options.has('--room-type-admin') || options.has('--grade-admin')) {
+      if (options.has('--room-type-admin')) {
+        phase = 'injected room-type inventory administration'
+        await verifyRoomTypeAdmin(baseURL, client)
+        console.log('Passed the authenticated room-type inventory contract against the local API.')
+      }
+      if (options.has('--grade-admin')) {
+        phase = 'injected grade administration and student privacy'
+        await verifyGradeAdmin(baseURL, client, clientOptions)
+        console.log('Passed the authenticated grade contract against the local API.')
+      }
       return
     }
     const { user } = await client.register({ username, email, password })
@@ -2068,6 +2189,104 @@ async function verifyClient(endpoint, options) {
       assert.ok((await after.json()).count < count)
       assert.ok((await otherAfter.json()).count >= otherCount)
     }
+    if (options.has('--grade')) {
+      phase = 'injected grade authentication'
+      const guest = await request('/grades', 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const ownGrades = await request('/grades?perPage=1', 'GET')
+      assert.equal(ownGrades.status, 200)
+      assert.deepEqual(await ownGrades.json(), { data: [], page: 1, perPage: 1 })
+    }
+    if (options.has('--version-history')) {
+      phase = 'injected version history without an owner resolver'
+      const versions = `/rust-fixture-document/${username}-versioned/versions`
+      const guest = await request(versions, 'GET', undefined, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      for (const [method, path, data] of [
+        ['POST', versions, { snapshot: { title: username }, reason: 'rust-version-fixture' }],
+        ['GET', versions],
+        ['GET', `${versions}/count`],
+        ['GET', `${versions}/1`],
+      ]) {
+        const denied = await request(path, method, data)
+        assert.equal(denied.status, 404)
+        assert.equal((await denied.json()).errorKey, 'versionHistory.error.notFound')
+      }
+    }
+    if (options.has('--trash')) {
+      phase = 'injected trash owner listing and restore configuration'
+      const resourceType = 'rust-fixture-document'
+      const resourceId = `${username}-trashed`
+      const snapshot = { title: username, published: false }
+      const reason = 'rust-trash-fixture'
+      const trashed = `/${resourceType}/${resourceId}/trash`
+      const guest = await request(trashed, 'POST', { snapshot, reason }, false)
+      assert.equal(guest.status, 401)
+      assert.equal((await guest.json()).errorKey, 'resource.error.unauthorized')
+      const created = await request(trashed, 'POST', { snapshot, reason, userId: randomUUID() })
+      assert.equal(created.status, 201)
+      const item = await created.json()
+      assert.equal(item.resourceType, resourceType)
+      assert.equal(item.resourceId, resourceId)
+      assert.equal(item.userId, user.id)
+      assert.deepEqual(item.snapshot, snapshot)
+      assert.equal(item.reason, reason)
+      assert.equal(item.restoredAt, null)
+      assert.equal(item.purgedAt, null)
+      assert.ok(Number.isFinite(Date.parse(item.trashedAt)))
+
+      const path = `/trash/${item.id}`
+      const restore = `${path}/restore`
+      const purge = `${path}/purge`
+      for (const [method, target] of [
+        ['GET', path],
+        ['POST', restore],
+        ['POST', purge],
+      ]) {
+        const denied = await requestAsStranger(target, method)
+        assert.equal(denied.status, 404)
+        assert.equal((await denied.json()).errorKey, 'trash.error.notFound')
+      }
+      const list = `/trash?resourceType=${resourceType}&limit=1`
+      const own = await request(list, 'GET')
+      assert.equal(own.status, 200)
+      assert.deepEqual(await own.json(), { data: [item], total: 1, limit: 1, offset: 0 })
+      const other = await requestAsStranger(`${list}&userId=${user.id}`, 'GET')
+      assert.equal(other.status, 200)
+      assert.deepEqual(await other.json(), { data: [], total: 0, limit: 1, offset: 0 })
+      const unconfigured = await request(restore, 'POST')
+      assert.equal(unconfigured.status, 501)
+      assert.equal((await unconfigured.json()).errorKey, 'trash.error.noRestoreHandler')
+      const unchanged = await request(path, 'GET')
+      assert.equal(unchanged.status, 200)
+      assert.deepEqual(await unchanged.json(), item)
+
+      phase = 'injected trash owner purge and inactive listing'
+      const purged = await request(purge, 'POST')
+      assert.equal(purged.status, 200)
+      const inactiveItem = await purged.json()
+      assert.ok(Number.isFinite(Date.parse(inactiveItem.purgedAt)))
+      assert.deepEqual(inactiveItem, { ...item, purgedAt: inactiveItem.purgedAt })
+      const count = await request(`/trash/count?resourceType=${resourceType}`, 'GET')
+      assert.equal(count.status, 200)
+      assert.deepEqual(await count.json(), { total: 0 })
+      const inactive = await request(`${list}&includeInactive=1`, 'GET')
+      assert.equal(inactive.status, 200)
+      assert.deepEqual(await inactive.json(), {
+        data: [inactiveItem],
+        total: 1,
+        limit: 1,
+        offset: 0,
+      })
+      const repeated = await request(purge, 'POST')
+      assert.equal(repeated.status, 404)
+      assert.equal((await repeated.json()).errorKey, 'trash.error.notFound')
+      const resolved = await request(restore, 'POST')
+      assert.equal(resolved.status, 409)
+      assert.equal((await resolved.json()).errorKey, 'trash.error.alreadyResolved')
+    }
     phase = 'API key ownership and one-time delivery'
     const keys = '/api-keys'
     const input = { name: username, scopes: ['read'] }
@@ -2162,6 +2381,19 @@ async function verifyClient(endpoint, options) {
         const operator = createJWTAuthClient(clientOptions)
         try {
           const { user: account } = await operator.register(roomTypeFixtureAccount())
+          if (options.has('--grade')) {
+            phase = 'injected grade operator before trusted grant'
+            const token = operator.getAccessToken()
+            assert.ok(typeof token === 'string' && token.length > 0)
+            const denied = await requestWithHeaders(
+              { authorization: `Bearer ${token}` },
+              '/grades',
+              'POST',
+              {},
+            )
+            assert.equal(denied.status, 403)
+            assert.equal((await denied.json()).errorKey, 'grade.error.forbidden')
+          }
           await operator.logout()
           await writeFile(adminIdPath, account.id, { mode: 0o600, flag: 'wx' })
         } finally {

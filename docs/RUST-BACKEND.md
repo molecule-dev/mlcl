@@ -81,6 +81,18 @@ Run `mlcl add @molecule/api-resource-medication --inject` to let signed-in users
 
 Run `mlcl add @molecule/api-resource-journal-entry --inject` to let signed-in users list and create entries at `/api/journal/entries`. Use `/api/journal/entries/{id}` to read, update with `PUT`, or delete an entry. Use `GET /api/journal/streak` for the current writing streak and `GET /api/journal/export/{format}` to download entries as `json`, `csv`, or `txt`. All routes are scoped to the signed-in owner. The resource installs its schema at startup on SQLite and PostgreSQL. The scaffold stores entry bodies in plaintext by default. Register an encryption provider to encrypt entry bodies at rest.
 
+Run `mlcl add @molecule/api-resource-grade --inject` for grades on SQLite or PostgreSQL. Signed-in users can list their own grades at `GET /api/grades` and read individual grades at `GET /api/grades/{id}`. The same owner scope applies to `GET /api/enrollments/{enrollmentId}/grade-average`, `GET /api/users/{userId}/gpa`, and `GET /api/users/{userId}/transcript`.
+
+Set `MOLECULE_GRADE_ADMIN_USER_IDS` to a comma-separated list of trusted user UUIDs and restart the API. The scaffold grants those accounts `grade:manage`. Grade admins can read across accounts and manage records with `POST /api/grades` and `PATCH` or `DELETE` on `/api/grades/{id}`.
+
+Run `mlcl add @molecule/api-resource-version-history --inject` for append-only snapshots on SQLite or PostgreSQL. Signed-in users list versions with `GET /api/{resourceType}/{resourceId}/versions` and append a `snapshot` with `POST` on the same path. Append `/count` to count versions or `/{version}` to read by version number. Read by UUID with `GET /api/versions/{versionId}` and compare two snapshots for the same resource with `GET /api/versions/{fromVersionId}/diff/{toVersionId}`. `POST /api/versions/{versionId}/restore` appends a new version with the selected snapshot.
+
+For each versioned resource type, register a `VersionOwnershipResolver` under `molecule_api_version_history::OWNER_RESOLVER` with `bonds.bond_named`. Use the exact `resourceType` as the bond name. The scaffold returns `404` when the named resolver is missing or ownership cannot be established.
+
+Run `mlcl add @molecule/api-trash --inject` for trash snapshots on SQLite or PostgreSQL. Send a `snapshot` and optional `reason` and `ttlMs` to `POST /api/{resourceType}/{resourceId}/trash`. `GET /api/trash`, `GET /api/trash/count`, and `GET /api/trash/{trashId}` let signed-in users list, count, or read their own trash records. Owners restore or purge records with `POST /api/trash/{trashId}/restore` or `POST /api/trash/{trashId}/purge`.
+
+Register a `RestoreCallback` under `molecule_api_trash::RESTORE_CALLBACK` with `bonds.bond_named`, using the exact `resourceType` as the bond name. The callback authorizes and recreates the original resource using the supplied transaction-backed `DataStore`. The API records the restore in the same transaction. Restoring an active trash record without a callback returns `501`.
+
 Run `mlcl add @molecule/api-resource-status-page --inject` to publish a status page API backed by SQLite or PostgreSQL. The public `GET` routes expose the summary at `/api/status`, the service list and details at `/api/status/services` and `/api/status/services/{id}`, incident history at `/api/status/incidents`, and uptime at `/api/status/uptime`.
 
 Status writes require a signed-in user with `manage` permission on `status` (`status:manage`). Operators can create services and incidents with `POST`, update them with `PATCH` on their ID routes, and delete services with `DELETE /api/status/services/{id}`.

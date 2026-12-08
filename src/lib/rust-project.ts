@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { withProjectLock } from './project-lock.js'
 
 const MANIFEST = 'molecule.rust.json'
-const PREVIEW_RUNTIME = '5bcbd014eafdd36164983da08069ddb041cffffa'
+const PREVIEW_RUNTIME = '85652ef5bcf2bcf1c6801a5bef6c926bebc629de'
 const SQLITE = '@molecule/api-database-sqlite'
 const POSTGRES = '@molecule/api-database-postgresql'
 const CORS = '@molecule/api-middleware-cors-express'
@@ -48,6 +48,7 @@ const RATE_LIMIT_MEMORY = '@molecule/api-rate-limit-memory'
 const RATE_LIMIT_REDIS = '@molecule/api-rate-limit-redis'
 const FEATURE_FLAG = '@molecule/api-resource-feature-flag'
 const FOLLOW = '@molecule/api-resource-follow'
+const GRADE = '@molecule/api-resource-grade'
 const INVOICE = '@molecule/api-resource-invoice'
 const JOURNAL_ENTRY = '@molecule/api-resource-journal-entry'
 const MEDICATION = '@molecule/api-resource-medication'
@@ -64,6 +65,8 @@ const SUBSCRIBER = '@molecule/api-resource-subscriber'
 const TAG = '@molecule/api-resource-tag'
 const TASK = '@molecule/api-resource-task'
 const THREAD = '@molecule/api-resource-thread'
+const TRASH = '@molecule/api-trash'
+const VERSION_HISTORY = '@molecule/api-resource-version-history'
 const WORKSPACE = '@molecule/api-resource-workspace'
 const NOTIFICATION = '@molecule/api-resource-notification'
 const NOTIFICATION_DATABASE = '@molecule/api-notification-center-database'
@@ -111,6 +114,7 @@ const packages = z.enum([
   RATE_LIMIT_REDIS,
   FEATURE_FLAG,
   FOLLOW,
+  GRADE,
   INVOICE,
   JOURNAL_ENTRY,
   MEDICATION,
@@ -127,6 +131,8 @@ const packages = z.enum([
   TAG,
   TASK,
   THREAD,
+  TRASH,
+  VERSION_HISTORY,
   WORKSPACE,
   NOTIFICATION,
   NOTIFICATION_DATABASE,
@@ -225,6 +231,7 @@ molecule-api-comment = { ${runtime} }
 molecule-api-event-type = { ${runtime} }
 molecule-api-feature-flag-resource = { ${runtime} }
 molecule-api-follow = { ${runtime} }
+molecule-api-grade = { ${runtime} }
 molecule-api-invoice = { ${runtime} }
 molecule-api-journal-entry = { ${runtime} }
 molecule-api-medication = { ${runtime} }
@@ -253,6 +260,8 @@ molecule-api-subscriber = { ${runtime} }
 molecule-api-tag = { ${runtime} }
 molecule-api-task = { ${runtime} }
 molecule-api-thread = { ${runtime} }
+molecule-api-trash = { ${runtime} }
+molecule-api-version-history = { ${runtime} }
 molecule-api-workspace = { ${runtime} }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.149"
@@ -307,6 +316,7 @@ use molecule_api_comment::CommentResource;
 use molecule_api_event_type::{Dialect as EventTypeDialect, EventTypeStore, EventTypes};
 use molecule_api_feature_flag_resource::FeatureFlagResource;
 use molecule_api_follow::FollowResource;
+use molecule_api_grade::{GradeRoutes, Grades};
 use molecule_api_invoice::{Dialect as InvoiceDialect, InvoiceStore, Invoices};
 use molecule_api_journal_entry::{JournalEntries, JournalStore};
 use molecule_api_medication::{MedicationStore, Medications};
@@ -336,6 +346,8 @@ use molecule_api_subscriber::{Dialect as SubscriberDialect, SubscriberStore, Sub
 use molecule_api_tag::{Dialect as TagDialect, TagResource, TagStore};
 use molecule_api_task::{TaskStore, Tasks};
 use molecule_api_thread::{ThreadRoutes, ThreadStore};
+use molecule_api_trash::{Trash, TrashRoutes};
+use molecule_api_version_history::{VersionHistoryRoutes, Versions};
 use molecule_api_workspace::{Dialect as WorkspaceDialect, WorkspaceStore, Workspaces};
 use serde::Deserialize;
 use tokio::net::TcpListener;
@@ -471,6 +483,7 @@ async fn configure_operator_permissions(
     let permissions = Arc::new(CustomPermissions::new(false));
     let mut configured = false;
     for (package, variable, resource) in [
+        ("${GRADE}", "MOLECULE_GRADE_ADMIN_USER_IDS", "grade"),
         ("${PRODUCT}", "MOLECULE_PRODUCT_ADMIN_USER_IDS", "product"),
         ("${ROOM_TYPE}", "MOLECULE_ROOM_TYPE_ADMIN_USER_IDS", "roomType"),
         ("${STATUS_PAGE}", "MOLECULE_STATUS_ADMIN_USER_IDS", "status"),
@@ -709,6 +722,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
         let follows = FollowResource::new(Arc::clone(&database), auth.clone()).await?;
         api = api.merge(follows.router());
     }
+    if config.includes("${GRADE}") {
+        let store = Grades::open(Arc::clone(&database)).await?;
+        api = api.merge(GradeRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
     if config.includes("${JOURNAL_ENTRY}") {
         let store = JournalStore::open(Arc::clone(&database), Arc::clone(&bonds)).await?;
         api = api.nest("/journal", JournalEntries::new(store, auth.clone()).router());
@@ -784,6 +801,14 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     if config.includes("${THREAD}") {
         let store = ThreadStore::open(Arc::clone(&database)).await?;
         api = api.merge(ThreadRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
+    if config.includes("${TRASH}") {
+        let store = Trash::open(Arc::clone(&database)).await?;
+        api = api.merge(TrashRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
+    }
+    if config.includes("${VERSION_HISTORY}") {
+        let store = Versions::open(Arc::clone(&database)).await?;
+        api = api.merge(VersionHistoryRoutes::new(store, auth.clone(), Arc::clone(&bonds)).router());
     }
     if config.includes("${WORKSPACE}") {
         let dialect = match &config.database {
@@ -877,6 +902,7 @@ export async function createRustProject(
         '# GOOGLE_PLAY_PACKAGE_NAME=\n' +
         '# Set REDIS_URL when using the Redis rate limiter.\n' +
         '# Set MOLECULE_RATE_LIMIT_PREFIX to give Redis keys a unique application prefix.\n' +
+        '# Set MOLECULE_GRADE_ADMIN_USER_IDS to a comma-separated list of grade admin user UUIDs.\n' +
         '# Set MOLECULE_PRODUCT_ADMIN_USER_IDS to a comma-separated list of product admin user UUIDs.\n' +
         '# Set MOLECULE_ROOM_TYPE_ADMIN_USER_IDS to a comma-separated list of room-type admin user UUIDs.\n' +
         '# Set MOLECULE_STATUS_ADMIN_USER_IDS to a comma-separated list of status admin user UUIDs.\n' +
@@ -952,6 +978,7 @@ export async function addRustPackages(
     [RATE_LIMIT_REDIS, 'molecule-api-rate-limit', 'Redis rate limit'],
     [FEATURE_FLAG, 'molecule-api-feature-flag-resource', 'feature flag'],
     [FOLLOW, 'molecule-api-follow', 'follow'],
+    [GRADE, 'molecule-api-grade', 'grade'],
     [INVOICE, 'molecule-api-invoice', 'invoice'],
     [JOURNAL_ENTRY, 'molecule-api-journal-entry', 'journal entry'],
     [MEDICATION, 'molecule-api-medication', 'medication'],
@@ -968,6 +995,8 @@ export async function addRustPackages(
     [TAG, 'molecule-api-tag', 'tag'],
     [TASK, 'molecule-api-task', 'task'],
     [THREAD, 'molecule-api-thread', 'thread'],
+    [TRASH, 'molecule-api-trash', 'trash'],
+    [VERSION_HISTORY, 'molecule-api-version-history', 'version history'],
     [WORKSPACE, 'molecule-api-workspace', 'workspace'],
     [NOTIFICATION, 'molecule-api-notification-resource', 'notification resource'],
     [NOTIFICATION_DATABASE, 'molecule-api-notification-center-database', 'notification center'],
@@ -989,6 +1018,7 @@ export async function addRustPackages(
       BOOKING,
       CART,
       EVENT_TYPE,
+      GRADE,
       INVOICE,
       JOURNAL_ENTRY,
       MEDICATION,
@@ -1011,6 +1041,8 @@ export async function addRustPackages(
       TAG,
       TASK,
       THREAD,
+      TRASH,
+      VERSION_HISTORY,
       WORKSPACE,
     ].includes(name),
   )
