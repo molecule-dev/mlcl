@@ -181,11 +181,11 @@ export default class Add extends Command {
 
   public async run(): Promise<void> {
     const { argv, flags } = await this.parse(Add)
+    assertProjectRuntime(process.cwd(), flags.runtime)
     const named = (argv as string[]).filter((argument) => argument.length > 0)
     if (named.length === 0 && !flags.capability) this.error(t('commands.add.errors.missingName'))
 
     p.intro(chalk.bgCyan(` ${t('commands.add.labels.intro')} `))
-    assertProjectRuntime(process.cwd(), flags.runtime)
     if (flags.capability) named.unshift(this.capabilityPackage(flags.capability, named))
     const rust = detectRustProject(process.cwd())
     const rustNames = named.map((argument) => parseAddArgument(argument).name)

@@ -430,6 +430,11 @@ export default class Create extends Command {
       }
     }
 
+    const runtime = apiRuntimeConfig(flags.runtime)
+    if (runtime && flags.template)
+      this.error('--runtime requires a custom API or full-stack scaffold.')
+    const apiFramework = runtime?.framework ?? 'express'
+
     const apiAuthContract = flags['api-contract']
       ? await readOpenApiAuthContract(flags['api-contract'])
       : undefined
@@ -497,11 +502,6 @@ export default class Create extends Command {
       if (verification && ('error' in verification || !verification.ok)) this.exit(1)
       return
     }
-
-    const runtime = apiRuntimeConfig(flags.runtime)
-    if (runtime && flags.template)
-      this.error('--runtime requires a custom API or full-stack scaffold.')
-    const apiFramework = runtime?.framework ?? 'express'
 
     let templateFramework: string | undefined
 

@@ -89,6 +89,7 @@ export default class Swap extends Command {
 
   public async run(): Promise<void> {
     const { args, flags } = await this.parse(Swap)
+    assertProjectRuntime(process.cwd(), flags.runtime)
     const target = await this.resolveTarget(args, flags)
     if ('rustPath' in target) {
       await swapRustDatabase(target.rustPath, args.molecule, flags.replace)
@@ -114,7 +115,6 @@ export default class Swap extends Command {
     args: Interfaces.InferredArgs<typeof Swap.args>,
     flags: Interfaces.InferredFlags<typeof Swap.flags>,
   ): Promise<SwapTarget | { rustPath: string }> {
-    assertProjectRuntime(process.cwd(), flags.runtime)
     setTelemetryContext({
       swapTo: args.molecule?.slice(0, 80),
       swapFrom: flags.replace?.slice(0, 80),

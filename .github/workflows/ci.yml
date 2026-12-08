@@ -30,8 +30,8 @@ jobs:
       - name: Check out mlcl
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           path: mlcl
+          fetch-depth: 0
       - name: Check out molecule (DATA for docs:check:ci + the toolchain gate)
         uses: actions/checkout@v7
         with:
@@ -74,13 +74,9 @@ jobs:
       # drift surfaced days later as an unrelated `format:check` failure in molecule's
       # CI. Needs the molecule checkout above, which is why it lives in this job.
       #
-      # :ci runs the ~919-package ts-morph sweep ONLY when a generator input moved
-      # (registry.json, the docs-* / api-extractor sources) — the changes that alter
-      # output for packages nobody touched. Per-package source edits are already
-      # covered by the pre-commit regeneration, so the sweep would find nothing.
-      # ~0s on a typical commit, minutes when it can actually matter. It reports the
-      # skip out loud: a gate whose "pass" and "did not run" look alike is exactly
-      # the failure catalogued in docs/gate-blind-spots-2026-08-06.md.
+      # Registry-only edits check the changed packages and their document
+      # dependents. Generator changes still check the entire fleet, so provide all
+      # dependency declarations used by the extractor.
       - name: Install dependency types for README generation
         run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: molecule
