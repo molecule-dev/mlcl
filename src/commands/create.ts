@@ -358,7 +358,14 @@ export default class Create extends Command {
   }
 
   public async run(): Promise<void> {
-    const { args, flags: parsed } = await this.parse(Create)
+    // Keep the Rust alias working when another backend defines its own --backend flag.
+    const optionsEnd = this.argv.indexOf('--')
+    const argv = this.argv.map((arg, index) => {
+      if (optionsEnd !== -1 && index >= optionsEnd) return arg
+      if (arg === '--backend=rust') return '--language=rust'
+      return arg === '--backend' && this.argv[index + 1] === 'rust' ? '--language' : arg
+    })
+    const { args, flags: parsed } = await this.parse(Create, argv)
     // `--packages` as one comma list, the form the rest of this command reads (create-packages.ts).
     const named = parsed.packages
       ? readCreatePackages(parsed.packages, args.name, new Set(loadRegistry().map((p) => p.name)))
@@ -391,6 +398,9 @@ export default class Create extends Command {
     if (flags.language === 'rust' && flags['api-contract']) {
       this.error('The Rust scaffold uses Molecule’s built-in authentication routes.')
     }
+    if (flags.language === 'rust' && flags.runtime !== undefined) {
+      this.error('--runtime selects a native Hono profile. Omit it for the Rust backend.')
+    }
 
     // Validate the name argument BEFORE any path is derived from it. The name
     // becomes the scaffold target — `npm install` runs inside it — so it must
@@ -419,11 +429,6 @@ export default class Create extends Command {
         this.error(t('commands.create.errors.nameInvalid', { name }))
       }
     }
-
-    const runtime = apiRuntimeConfig(flags.runtime)
-    if (runtime && flags.template)
-      this.error('--runtime requires a custom API or full-stack scaffold.')
-    const apiFramework = runtime?.framework ?? 'express'
 
     const apiAuthContract = flags['api-contract']
       ? await readOpenApiAuthContract(flags['api-contract'])
@@ -492,6 +497,11 @@ export default class Create extends Command {
       if (verification && ('error' in verification || !verification.ok)) this.exit(1)
       return
     }
+
+    const runtime = apiRuntimeConfig(flags.runtime)
+    if (runtime && flags.template)
+      this.error('--runtime requires a custom API or full-stack scaffold.')
+    const apiFramework = runtime?.framework ?? 'express'
 
     let templateFramework: string | undefined
 
