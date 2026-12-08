@@ -3491,7 +3491,7 @@ async function verifyClient(endpoint, options) {
     phase = 'two-factor challenge and replay rejection'
     const challenge = await request('/users/log-in', 'POST', { email, password }, false)
     assert.equal(challenge.status, 206)
-    assert.equal((await challenge.json()).twoFactorRequired, true)
+    assert.deepEqual(await challenge.json(), { twoFactorRequired: true })
     const replay = await request(
       '/users/log-in',
       'POST',
@@ -3499,6 +3499,7 @@ async function verifyClient(endpoint, options) {
       false,
     )
     assert.equal(replay.status, 403)
+    assert.equal((await replay.json()).errorKey, 'user.error.invalidTwoFactorToken')
     const nextCode = authenticatorCode(configured.secret, Date.now() / 1000 + 30)
     assert.equal(
       (await client.login({ email, password, twoFactorToken: nextCode })).user.id,
@@ -3506,7 +3507,13 @@ async function verifyClient(endpoint, options) {
     )
 
     phase = 'session revocation'
+    const sessionToken = client.getAccessToken()
+    assert.ok(typeof sessionToken === 'string' && sessionToken.length > 0)
+    const sessionHeaders = { authorization: `Bearer ${sessionToken}` }
+    const currentProfile = () => fetch(`${baseURL}/users/me`, { headers: sessionHeaders })
+    assert.equal((await currentProfile()).status, 200)
     await client.logout()
+    assert.equal((await currentProfile()).status, 401)
     const revoked = await fetch(`${baseURL}/users/me`, { headers: refreshedHeaders })
     assert.equal(revoked.status, 401)
     if (options.has('--oauth')) {
