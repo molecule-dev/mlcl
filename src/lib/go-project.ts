@@ -12,6 +12,7 @@ import { z } from 'zod'
 
 import { goCacheEnvironment, goCachePackage, goCacheWiring } from './go-cache.js'
 import { goDeliveryEnvironment, goDeliverySelection, goDeliveryWiring } from './go-delivery.js'
+import { goDefaultHTTP, goHTTPEnvironment, goHTTPPackage, goHTTPWiring } from './go-http.js'
 import { goDefaultQueue, goQueueEnvironment, goQueuePackage, goQueueWiring } from './go-queue.js'
 import {
   goStorageSearchEnvironment,
@@ -38,6 +39,7 @@ const IGNORE_ENTRIES = ['.env', '.mlcl-build/', '.mlcl-go-*/', 'go-app.sqlite*',
 const SWAP_KINDS = [
   ['database', 'database'],
   ['cache', 'cache'],
+  ['http', 'HTTP client'],
   ['queue', 'queue'],
   ['rateLimiter', 'rate limiter'],
   ['permissionsProvider', 'permissions'],
@@ -86,9 +88,11 @@ function resolvePackages(registry: GoApiRegistry, names: string[]): string[] {
     pending.push(...(registry.packages[name]?.requires ?? []))
   }
   const packages = [...found].sort()
-  const defaults = [goDefaultQueue(registry, packages), goDefaultUptime(registry, packages)].filter(
-    (name) => name !== undefined,
-  )
+  const defaults = [
+    goDefaultHTTP(registry, packages),
+    goDefaultQueue(registry, packages),
+    goDefaultUptime(registry, packages),
+  ].filter((name) => name !== undefined)
   return defaults.length ? resolvePackages(registry, [...packages, ...defaults]) : packages
 }
 
@@ -181,6 +185,8 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const redis = rateLimiter?.kind === 'redis'
   const cache = registry.packages[goCachePackage(registry, packages) ?? '']?.cache
   const cacheWiring = await goCacheWiring(registry.module, cache, template)
+  const http = registry.packages[goHTTPPackage(registry, packages) ?? '']?.http
+  const httpWiring = await goHTTPWiring(registry.module, http, template)
   const queue = registry.packages[goQueuePackage(registry, packages) ?? '']?.queue
   const queueWiring = await goQueueWiring(registry.module, queue, template)
   const uptime = registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime
@@ -199,6 +205,7 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
   const usesEnvironment =
     redis ||
     (cache !== undefined && cache.kind !== 'memory') ||
+    http !== undefined ||
     queueWiring.remote ||
     storageSearch.uploads !== undefined ||
     smtp ||
@@ -249,6 +256,9 @@ async function wiring(registry: GoApiRegistry, packages: string[]): Promise<stri
     .replace('{{CACHE_IMPORTS}}\n', cacheWiring.imports)
     .replace('{{CACHE_SETUP}}\n', cacheWiring.setup)
     .replace('{{CACHE_BOND}}\n', cacheWiring.bond)
+    .replace('{{HTTP_IMPORTS}}\n', httpWiring.imports)
+    .replace('{{HTTP_SETUP}}\n', httpWiring.setup)
+    .replace('{{HTTP_BOND}}\n', httpWiring.bond)
     .replace('{{QUEUE_IMPORTS}}\n', queueWiring.imports)
     .replace('{{QUEUE_SETUP}}\n', () => queueWiring.setup)
     .replace('{{QUEUE_BOND}}\n', queueWiring.bond)
@@ -354,6 +364,7 @@ function exampleEnvironment(registry: GoApiRegistry, packages: string[]): string
   lines.push(
     ...goUptimeEnvironment(registry.packages[goUptimePackage(registry, packages) ?? '']?.uptime),
   )
+  lines.push(...goHTTPEnvironment(registry.packages[goHTTPPackage(registry, packages) ?? '']?.http))
   lines.push(
     ...goQueueEnvironment(
       registry.packages[goQueuePackage(registry, packages) ?? '']?.queue,
@@ -603,7 +614,7 @@ export async function changeGoProject(
       const kind = SWAP_KINDS.find(([key]) => replacement?.[key])?.[1]
       if (!next || !kind) {
         throw new Error(
-          'Select a supported Go database, cache, queue, rate limiter, permissions, search, uploads or uptime provider to swap in.',
+          'Select a supported Go database, cache, HTTP client, queue, rate limiter, permissions, search, uploads or uptime provider to swap in.',
         )
       }
       const database = databasePackage(registry, injected)
@@ -611,6 +622,7 @@ export async function changeGoProject(
       const active = {
         database,
         cache: goCachePackage(registry, injected),
+        'HTTP client': goHTTPPackage(registry, injected),
         queue: goQueuePackage(registry, injected),
         'rate limiter': rateLimiterPackage(registry, injected),
         permissions: permissionsPackage(registry, injected),

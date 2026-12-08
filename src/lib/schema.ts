@@ -1601,6 +1601,14 @@ export const GoApiRegistry = z.object({
           }),
         ])
         .optional(),
+      defaultHTTPProvider: z.string().optional(),
+      http: z
+        .object({
+          kind: z.enum(['fetch', 'axios']),
+          path: GoProviderPath,
+          baseUrlEnv: GoEnvironmentName,
+        })
+        .optional(),
       defaultQueueProvider: z.string().optional(),
       queue: z
         .discriminatedUnion('kind', [

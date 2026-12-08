@@ -73,6 +73,19 @@ SQLite and PostgreSQL search use the application's database. Choose `@molecule/a
 
 Give each deployment that shares a remote search service a distinct `SEARCH_INDEX_PREFIX`. Use HTTPS for non-loopback addresses. The app checks the selected search endpoint during startup.
 
+## Configure an outbound HTTP client
+
+```sh
+mlcl add @molecule/api-http --inject
+mlcl swap @molecule/api-http-axios --replace @molecule/api-http-fetch
+```
+
+Select `@molecule/api-http` at creation with `--packages` or inject it into an existing Go app. The scaffold selects Fetch by default. Go code calls the typed `httpclient` helpers with `application.Registry()`. The Axios-compatible provider also supports request, response, and error interceptors on its client instance.
+
+Set `HTTP_CLIENT_BASE_URL` in the API environment or its ignored `.env` file to make relative requests against a trusted origin. Absolute requests and request-level base URLs must stay on that origin when the setting is present. With no base URL, callers supply an absolute URL or a base URL per request. Pass only trusted destinations. The scaffold disables automatic redirects and uses the runtime defaults of a 10-second request timeout and a 4 MiB buffered response limit.
+
+Run `node scripts/verify-go-http-client.mjs` from the built checkout to exercise Fetch and Axios swaps against loopback HTTP fixtures.
+
 ## Configure job queues
 
 ```sh

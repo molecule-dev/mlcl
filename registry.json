@@ -84,6 +84,32 @@
           "path": "bonds/featureflags/database"
         }
       },
+      "@molecule/api-http": {
+        "minimumRuntime": "v0.0.0-20261208144511-c7dcac17f2bc",
+        "defaultHTTPProvider": "@molecule/api-http-fetch"
+      },
+      "@molecule/api-http-axios": {
+        "requires": [
+          "@molecule/api-http"
+        ],
+        "minimumRuntime": "v0.0.0-20261208211341-53ed14f1f908",
+        "http": {
+          "kind": "axios",
+          "path": "bonds/http/axios",
+          "baseUrlEnv": "HTTP_CLIENT_BASE_URL"
+        }
+      },
+      "@molecule/api-http-fetch": {
+        "requires": [
+          "@molecule/api-http"
+        ],
+        "minimumRuntime": "v0.0.0-20261208211341-53ed14f1f908",
+        "http": {
+          "kind": "fetch",
+          "path": "bonds/http/fetch",
+          "baseUrlEnv": "HTTP_CLIENT_BASE_URL"
+        }
+      },
       "@molecule/api-notification-center": {
         "minimumRuntime": "v0.0.0-20261207102323-1edf5848acd2"
       },
